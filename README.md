@@ -332,9 +332,10 @@ loopback HTTP/1.0–1.1 with content-length or chunked bodies. HTTP uses one req
 connection, shared message/socket identity, socket close events and native TCP_NODELAY.
 HTTP socket state reflects the real connection. `tls.Server` supports type discrimination, while construction and
 `tls.createServer` throw `ERR_TLS_UNSUPPORTED_SERVER`. TLS transport, custom agents,
-persistent connections and callback `exec`/`execFile` remain unsupported.
+persistent connections and callback `execFile` remain unsupported.
 
-On Unix, `spawn` uses real asynchronous child pipes and `fork` exchanges JSON messages
+On Unix, shell `exec` supports callbacks and `util.promisify`, `spawn` uses real asynchronous
+child pipes, and `fork` exchanges JSON messages
 with an actual Node child over `NODE_CHANNEL_FD`. Standard pipe/ignore/inherit modes,
 stdin writes, output backpressure, exit/close/error events, SIGINT/SIGTERM/SIGKILL and timeouts are
 supported. Each context owns at most 32 children; input/IPC queues and JSON messages

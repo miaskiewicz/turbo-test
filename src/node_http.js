@@ -71,10 +71,19 @@ function __httpReset() {
 }
 function __httpWrite(connection, bytes, finish, callback) {
   if (!bytes.length && !finish) { __httpLater(callback); return; }
+  __httpWriteChunk(connection, bytes, 0, finish, __httpCapture(callback));
+}
+function __httpWriteChunk(connection, bytes, offset, finish, callback) {
+  const end = Math.min(offset + 65536, bytes.length);
+  const last = end === bytes.length;
   try {
-    __httpNative('send', { id: connection.id, data: bytes.toString('base64'), finish });
-    if (bytes.length) __httpRequestActivity(connection);
-    connection.callbacks.push(__httpCapture(callback)); __httpEnsurePoll();
+    __httpNative('send', { id: connection.id, data: bytes.subarray(offset, end).toString('base64'), finish: finish && last });
+    if (end > offset) __httpRequestActivity(connection);
+    connection.callbacks.push((error) => {
+      if (error || last) callback(error);
+      else __httpWriteChunk(connection, bytes, end, finish, callback);
+    });
+    __httpEnsurePoll();
   } catch (error) { __httpLater(() => callback(error)); }
 }
 function __httpForget(connection) {

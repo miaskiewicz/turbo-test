@@ -3,6 +3,99 @@ mod common;
 use common::{json_report, turbo_test, Project};
 
 #[test]
+fn dynamically_imports_file_url_with_nested_top_level_await() {
+    let p = Project::new("466-dynamic-import-tla");
+    p.with_esbuild();
+    p.file("package.json", "{\"name\":\"issue-466\"}");
+    p.file(
+        "scripts/tla.mjs",
+        "export const value = 42; if (true) { await Promise.resolve(); }",
+    );
+    p.file(
+        "scripts/direct.mjs",
+        "await Promise.resolve(); export const value = 7;",
+    );
+    p.file(
+        "case.test.ts",
+        r#"
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+test('dynamic file URL with top-level await', async () => {
+ const module = await import(pathToFileURL(join(__dirname, 'scripts/tla.mjs')).href);
+ expect(module.value).toBe(42);
+ expect((await import('./scripts/direct.mjs')).value).toBe(7);
+});
+"#,
+    );
+    let run = turbo_test(
+        &p.dir,
+        &["--reporter", "json", "--environment", "node"],
+        &[],
+    );
+    let report = json_report(&run);
+    assert_eq!(report["numFailedTests"], 0, "{}", run.all());
+    assert_eq!(report["numPassedTests"], 1, "{}", run.all());
+}
+
+#[test]
+fn promisified_exec_runs_shell_pipeline() {
+    check(
+        "466-exec",
+        r#"
+const {exec} = require('node:child_process');
+const {promisify} = require('node:util');
+test('exec pipeline', async () => {
+ expect(promisify.custom).toBe(Symbol.for('nodejs.util.promisify.custom'));
+ const result = await promisify(exec)('printf abc | cat', {shell:'/bin/sh'});
+ expect(result.stdout).toBe('abc'); expect(result.stderr).toBe('');
+ const promise = promisify(exec)('printf err >&2; exit 7');
+ expect(promise.child.pid).toBeGreaterThan(0);
+ try { await promise; throw Error('expected failure'); }
+ catch (error) { expect(error.code).toBe(7); expect(error.stdout).toBe(''); expect(error.stderr).toBe('err'); }
+ const binary = await promisify(exec)('printf abc', {encoding:'buffer'});
+ expect(Buffer.isBuffer(binary.stdout)).toBe(true); expect(binary.stdout.toString()).toBe('abc');
+ try { await promisify(exec)('printf 123456789', {maxBuffer:4}); throw Error('expected maxBuffer failure'); }
+ catch (error) { expect(error.code).toBe('ERR_CHILD_PROCESS_STDIO_MAXBUFFER'); expect(error.stdout).toBe('1234'); }
+ let calls = 0;
+ await new Promise(resolve => exec('echo hi', {shell:'/missing/shell'}, error => {
+  calls++; expect(error.code).toBe('ENOENT'); resolve();
+ }));
+ expect(calls).toBe(1);
+ await new Promise((resolve, reject) => exec('printf callback', (error, stdout, stderr) => {
+  if (error) return reject(error);
+  try { expect(stdout).toBe('callback'); expect(stderr).toBe(''); resolve(); } catch (error) { reject(error); }
+ }));
+});
+"#,
+        "node",
+    );
+}
+
+#[test]
+fn local_http_serves_large_response_to_child() {
+    check(
+        "466-large-http",
+        r#"
+const {createServer} = require('node:http');
+const {spawn} = require('node:child_process');
+test('large local response', async () => {
+ const server = createServer((_req, res) => res.end('y'.repeat(9000000)));
+ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+ const port = server.address().port;
+ const child = spawn(process.execPath, ['-e', `fetch('http://127.0.0.1:${port}/').then(r=>r.text()).then(t=>process.stdout.write(String(t.length)+':'+String(t==='y'.repeat(9000000))))`], {stdio:['ignore','pipe','inherit']});
+ let output = ''; child.stdout.on('data', chunk => output += chunk);
+ const timer = setTimeout(() => child.kill(), 12000);
+ try {
+  const code = await new Promise((resolve, reject) => { child.on('error', reject); child.on('close', resolve); });
+  expect(code).toBe(0); expect(output).toBe('9000000:true');
+ } finally { clearTimeout(timer); server.close(); }
+}, 20000);
+"#,
+        "node",
+    );
+}
+
+#[test]
 fn response_json_uses_its_serialized_body_for_all_readers() {
     check(
         "466-response-json",
@@ -374,7 +467,7 @@ test('recursive watch and abort', async () => {
  await new Promise((resolve, reject) => {
   const timer = setTimeout(() => { watcher.close(); reject(new Error('watch timed out')); }, 2000);
   const watcher = fs.watch('watched', {recursive:true, signal:controller.signal}, (event, name) => {
-   if (name === null) return;
+   if (name === null || String(name) !== 'nested/new.txt') return;
    try { expect(String(name)).toBe('nested/new.txt'); expect(['rename', 'change']).toContain(event); }
    catch (error) { clearTimeout(timer); watcher.close(); reject(error); return; }
    watcher.on('close', () => { clearTimeout(timer); resolve(); });

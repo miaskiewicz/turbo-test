@@ -78,7 +78,6 @@ struct Decoder {
     phase: Phase,
     request: bool,
     head: bool,
-    body: usize,
 }
 impl Decoder {
     fn new(request: bool, head: bool) -> Self {
@@ -87,7 +86,6 @@ impl Decoder {
             phase: Phase::Headers,
             request,
             head,
-            body: 0,
         }
     }
     fn feed(&mut self, id: u64, data: &[u8], events: &mut Vec<Value>) -> Result<()> {
@@ -127,10 +125,6 @@ impl Decoder {
         Ok(true)
     }
     fn data(&mut self, id: u64, count: usize, events: &mut Vec<Value>) -> Result<()> {
-        self.body += count;
-        if self.body > 8 * 1024 * 1024 {
-            return Err(fail("ERR_HTTP_BODY_TOO_LARGE", "HTTP body exceeds 8 MiB"));
-        }
         let bytes: Vec<u8> = self.input.drain(..count).collect();
         if !bytes.is_empty() {
             events.push(json!({"kind":"data","id":id,"data":encoded(&bytes)}));
@@ -831,6 +825,19 @@ mod tests {
     }
 
     #[test]
+    fn decoder_streams_bodies_larger_than_eight_mib() {
+        let mut decoder = Decoder::new(false, false);
+        decoder.phase = Phase::Eof;
+        let bytes = vec![b'x'; 8192];
+        let mut events = Vec::new();
+        for _ in 0..1025 {
+            decoder.feed(1, &bytes, &mut events).unwrap();
+            assert_eq!(events.len(), 1);
+            events.clear();
+        }
+    }
+
+    #[test]
     fn fragmented_chunk_boundaries_wait_and_invalid_framing_fails() {
         let mut events = Vec::new();
         let mut decoder = Decoder::new(false, false);
@@ -849,13 +856,6 @@ mod tests {
         assert_eq!(
             invalid.feed(2, b"xx", &mut events).unwrap_err().code,
             "HPE_INVALID_CHUNK_SIZE"
-        );
-        let mut oversized = Decoder::new(false, false);
-        oversized.phase = Phase::Eof;
-        oversized.body = 8 * 1024 * 1024;
-        assert_eq!(
-            oversized.feed(3, b"x", &mut events).unwrap_err().code,
-            "ERR_HTTP_BODY_TOO_LARGE"
         );
         assert_eq!(
             parse_headers("bad\r\n").unwrap_err().code,

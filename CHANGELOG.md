@@ -27,6 +27,8 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Preserve top-level await in dynamic imports, stream large loopback HTTP bodies, and support
+  asynchronous shell `exec`, including its promisified form (#466).
 - Enable native `document.open`, `write`, `writeln` and `close` for created HTML and iframe
   documents by pinning the upstream turbo-dom document-stream fix (#467).
 - Rerun tests when previously missing project inputs or unresolved imports can change their

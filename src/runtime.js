@@ -3786,7 +3786,7 @@ const __utilIsDate = (value) => {
 };
 const __util = {
   inherits(ctor, superCtor) { if (ctor && ctor.prototype && superCtor && superCtor.prototype) { ctor.super_ = superCtor; Object.setPrototypeOf(ctor.prototype, superCtor.prototype); } },
-  promisify: (f) => (...args) => new Promise((res, rej) => { try { f(...args, (e, v) => e ? rej(e) : res(v)); } catch (e) { rej(e); } }),
+  promisify: (f) => f[Symbol.for('nodejs.util.promisify.custom')] || ((...args) => new Promise((res, rej) => { try { f(...args, (e, v) => e ? rej(e) : res(v)); } catch (e) { rej(e); } })),
   callbackify: (f) => (...args) => { const cb = args.pop(); Promise.resolve(f(...args)).then((v) => cb(null, v), (e) => cb(e)); },
   inspect: (x, opts) => __nodeInspect(x, opts),
   format: (...a) => __nodeFormat(...a),
@@ -3800,6 +3800,7 @@ const __util = {
   TextDecoder: globalThis.TextDecoder,
 };
 __util.inspect.custom = Symbol.for('nodejs.util.inspect.custom');
+__util.promisify.custom = Symbol.for('nodejs.util.promisify.custom');
 // ---- querystring (Node's legacy API, per its docs; verified against Node's results) ----
 const __qsUnescape = (s) => {
   try { return decodeURIComponent(s); } catch (e) {

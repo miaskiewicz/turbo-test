@@ -3676,7 +3676,7 @@ fn native_transform_cjs(file: &Path) -> Option<String> {
     // runtime.js's `__ttToESM` (turbo-test#122)
     // v7: ES-module namespaces without `__esModule`, `export *` of the namespace (turbo-test#133)
     // v8: export getters take runtime.js's jest setter (writable namespace exports under jest)
-    "native-cjs-v8".hash(&mut h);
+    "native-cjs-v9-dynamic-import".hash(&mut h);
     ts_commonjs_no_interop(file).hash(&mut h);
     // Legacy-decorator lowering happens inside esm_cjs::emit when the project enables
     // experimentalDecorators/emitDecoratorMetadata AND this file uses a decorator. Without it the
@@ -4001,7 +4001,7 @@ fn mr_cjs_cache_path(file: &Path, root: &Path, raw: &str, use_meta: bool, cov: b
     // order (turbo-test#141)
     // v8: __reExport's __toESMStar calls globalThis.__ttToESM (turbo-test#165)
     // v9: export getters take runtime.js's jest setter (writable namespace exports under jest)
-    "mr-cjs-static-policy-v10".hash(&mut h);
+    "mr-cjs-static-policy-v11-dynamic-import".hash(&mut h);
     ts_commonjs_no_interop(file).hash(&mut h);
     // esbuild can't emit decorator metadata. By default we DON'T pay that cost — only when a
     // decorator file actually threw at load (Mongoose @Prop / Sequelize @Column read design:type
@@ -4131,7 +4131,6 @@ fn build_esbuild_cjs_cmd(
         "--jsx=automatic",
         "--log-level=silent",
         "--define:process.env.NODE_ENV=globalThis.process.env.NODE_ENV",
-        "--supported:dynamic-import=false",
     ]);
     // Under --coverage: emit an inline source map so coverage.rs can map V8 byte ranges back to
     // the original .ts line. (No --sourcefile: that's stdin-only; with a file arg esbuild names
@@ -7076,8 +7075,7 @@ fn compile_cjs_module<'s>(
     }
 }
 
-/// Resolve the script origin for `abs`: a named origin when coverage, locations or failure
-/// frames or backend package discovery need it — `None` otherwise.
+/// Name CommonJS scripts so V8 resolves dynamic imports relative to their actual source.
 fn cjs_script_origin<'s>(
     tc: &mut v8::PinScope<'s, '_>,
     abs: &Path,
@@ -7086,16 +7084,6 @@ fn cjs_script_origin<'s>(
     let located = crate::location::is_entry(abs);
     if located {
         crate::location::set_offset(abs, 1);
-    }
-    // (failure frames name an app module's file too: junit, turbo-test#81)
-    let framed = crate::location::frames_enabled()
-        && !abs.components().any(|c| c.as_os_str() == "node_modules");
-    let backend = CJS_FIRST_RESOLUTION.with(|value| value.get());
-    // Per-file hook ownership examines caller paths under reuse. Name dependency
-    // scripts too, so their hooks remain distinguishable from project hooks.
-    let reused = on_reuse_path();
-    if ![crate::coverage::enabled(), located, framed, backend, reused].contains(&true) {
-        return None;
     }
     v8::String::new(tc, &abs.to_string_lossy()).map(|name| script_origin(tc, name))
 }
