@@ -7,6 +7,8 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Added
 
+- Prepare synthetic CommonJS module evaluation for V8 15.8 and add DOM mutation correctness
+  coverage for the Fast API candidate. The V8 158 dependency is not enabled by this change.
 - Add an experimental, opt-in Node-process bridge for selected CommonJS packages with legacy
   NAN addons (#391). Calls through the bridge add overhead and can slow affected tests; most
   backend tests and Node-API addons do not need it. The bridge has a limited object and callback

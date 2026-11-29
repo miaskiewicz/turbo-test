@@ -737,6 +737,35 @@ fn a_synthetic_module_without_exports_fails_evaluation_instead_of_aborting() {
 }
 
 #[test]
+fn synthetic_module_evaluation_returns_a_fulfilled_promise() {
+    with_context(|scope, _| {
+        let path = PathBuf::from("/synthetic.cjs");
+        let exports = eval_value(scope, "({answer: 42})");
+        let module = make_synthetic(scope, &["answer".to_string()]).unwrap();
+        REGISTRY.with(|registry| {
+            let mut registry = registry.borrow_mut();
+            registry
+                .path_by_hash
+                .insert(module.get_identity_hash().get(), path.clone());
+            registry
+                .cjs_exports
+                .insert(path.clone(), v8::Global::new(scope, exports));
+            registry
+                .cjs_export_names
+                .insert(path, vec!["answer".to_string()]);
+        });
+        assert_eq!(
+            module.instantiate_module(scope, resolve_callback),
+            Some(true)
+        );
+        let evaluation = module.evaluate(scope).unwrap();
+        let promise = v8::Local::<v8::Promise>::try_from(evaluation).unwrap();
+        assert_eq!(promise.state(), v8::PromiseState::Fulfilled);
+        assert_eq!(module.get_status(), v8::ModuleStatus::Evaluated);
+    });
+}
+
+#[test]
 fn the_esm_mock_prepass_falls_back_and_fails_loudly_when_nothing_compiles() {
     // turbo-test#79 item 1: a prepass that cannot compile was skipped silently, so the file ran
     // against the real modules.

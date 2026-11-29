@@ -253,7 +253,16 @@ fn cjs_synth_eval<'s>(
     if let Ok(obj) = v8::Local::<v8::Object>::try_from(exports) {
         export_named_cjs(scope, module, obj, &names)?;
     }
-    Some(v8::undefined(scope).into())
+    resolved_synthetic_eval(scope)
+}
+
+fn resolved_synthetic_eval<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let resolver = v8::PromiseResolver::new(scope)?;
+    let promise = resolver.get_promise(scope);
+    resolver.resolve(scope, v8::undefined(scope).into())?;
+    Some(promise.into())
 }
 
 /// Set each non-`default` named export to `obj[name]`.

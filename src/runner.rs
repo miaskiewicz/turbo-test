@@ -7394,6 +7394,16 @@ fn make_synthetic<'s>(
     ))
 }
 
+// V8 15.8 requires a synthetic module's evaluation steps to return a Promise.
+fn resolved_synthetic_eval<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let resolver = v8::PromiseResolver::new(scope)?;
+    let promise = resolver.get_promise(scope);
+    resolver.resolve(scope, v8::undefined(scope).into())?;
+    Some(promise.into())
+}
+
 fn synth_eval<'s>(
     context: v8::Local<'s, v8::Context>,
     module: v8::Local<v8::Module>,
@@ -7449,7 +7459,7 @@ fn synth_eval<'s>(
     if let Ok(obj) = v8::Local::<v8::Object>::try_from(exports) {
         set_synthetic_named_exports(scope, module, obj, &names)?;
     }
-    Some(v8::undefined(scope).into())
+    resolved_synthetic_eval(scope)
 }
 
 /// Bind every non-default name the CJS object actually carries as a synthetic export. A name
@@ -9292,10 +9302,10 @@ fn variant_eval<'s>(
     if kind == Variant::Ns {
         let k = v8::String::new(scope, "default")?;
         module.set_synthetic_module_export(scope, k, view)?;
-        return Some(v8::undefined(scope).into());
+        return resolved_synthetic_eval(scope);
     }
     copy_variant_named_exports(scope, module, view, &names);
-    Some(v8::undefined(scope).into())
+    resolved_synthetic_eval(scope)
 }
 
 /// Build the `view` that `variant_eval`'s named-export copy reads from: either CJS exports as
@@ -10058,7 +10068,7 @@ fn dynamic_import_namespace<'s>(
     chain_evaluation(scope, evaluation, ns)
 }
 
-/// Chain the module's evaluation promise onto `ns`; synthetic modules give no promise and settle
+/// Chain the module's evaluation promise onto `ns`. A legacy non-Promise result still settles
 /// directly with `ns`.
 fn chain_evaluation<'s>(
     scope: &mut v8::PinScope<'s, '_>,
