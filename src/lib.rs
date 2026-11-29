@@ -35,6 +35,10 @@ pub mod idna;
 pub mod import_glob;
 pub mod key_compat;
 pub mod launcher;
+#[cfg(unix)]
+mod legacy_addon_bridge;
+#[cfg(unix)]
+mod legacy_addon_transport;
 pub mod location;
 pub mod mock_read;
 pub mod mock_scope;

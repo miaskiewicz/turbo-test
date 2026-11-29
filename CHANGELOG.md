@@ -7,6 +7,10 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Added
 
+- Add an experimental, opt-in Node-process bridge for selected CommonJS packages with legacy
+  NAN addons (#391). Calls through the bridge add overhead and can slow affected tests; most
+  backend tests and Node-API addons do not need it. The bridge has a limited object and callback
+  surface; see README for configuration and the documented limits.
 - Add `--since-last-run` to rerun tests with changed recorded dependencies, failed tests,
   and tests without a previous record, without requiring Git.
 - Collect Vite plugin watch-file dependencies for affected-test selection, with a conservative
@@ -19,6 +23,11 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Rerun tests when previously missing project inputs or unresolved imports can change their
+  behavior, instead of silently treating the old dependency history as current.
+- Preserve the serialized body and explicit content type of `Response.json()`.
+- Normalize common numeric IPv4 hosts and support legacy `url.parse` for common hierarchical
+  database connection URLs, unblocking Sequelize's URL-based configuration.
 - Support loopback HTTP `fetch`, binary response bodies, synchronous child processes with
   ignored stdio, the `P-256` EC curve alias, rejection of special URLs with empty hosts, and
   Node VM contexts in mixed Node/DOM projects.

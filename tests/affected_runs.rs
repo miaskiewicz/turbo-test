@@ -423,3 +423,109 @@ fn global_watch_stays_global_when_a_module_watches_the_same_file() {
         changed.all()
     );
 }
+
+#[test]
+fn new_project_inputs_and_snapshots_invalidate_history() {
+    let p = Project::new("new-project-inputs");
+    p.with_esbuild();
+    p.file("a.test.js", "test('a', () => expect(1).toBe(1));");
+    assert_eq!(run(&p).code, Some(0));
+    assert!(run(&p).all().contains("no changed test files"));
+    p.file(".env.test", "NEW_SETTING=1\n");
+    let changed = run(&p);
+    assert_eq!(changed.code, Some(0), "{}", changed.all());
+    assert!(changed.all().contains("a.test.js"), "{}", changed.all());
+    assert!(run(&p).all().contains("no changed test files"));
+    p.file("__snapshots__/a.test.js.snap", "// new snapshot\n");
+    let changed = run(&p);
+    assert_eq!(changed.code, Some(0), "{}", changed.all());
+    assert!(changed.all().contains("a.test.js"), "{}", changed.all());
+}
+
+#[test]
+fn creating_previously_missing_relative_dependency_reruns_its_test() {
+    let p = Project::new("new-optional-dependency");
+    p.with_esbuild();
+    p.file(
+        "a.test.js",
+        r#"
+test('optional', () => {
+  let value = 'missing';
+  try { value = require('./optional.js'); } catch (_) {}
+  expect(value).toBe('missing');
+});
+"#,
+    );
+    assert_eq!(run(&p).code, Some(0));
+    assert!(run(&p).all().contains("no changed test files"));
+    p.file("optional.js", "module.exports = 'now present';");
+    let changed = run(&p);
+    assert_ne!(changed.code, Some(0), "{}", changed.all());
+    assert!(changed.all().contains("a.test.js"), "{}", changed.all());
+}
+
+#[test]
+fn unresolved_extensionless_imports_remain_conservatively_dirty() {
+    let p = Project::new("extensionless-optional-dependency");
+    p.with_esbuild();
+    p.file(
+        "a.test.js",
+        r#"
+test('optional', () => { try { require('./optional'); } catch (_) {} });
+"#,
+    );
+    assert_eq!(run(&p).code, Some(0));
+    let repeated = run(&p);
+    assert_eq!(repeated.code, Some(0), "{}", repeated.all());
+    assert!(repeated.all().contains("a.test.js"), "{}", repeated.all());
+    p.file("optional.js", "module.exports = 1;");
+    let resolved = run(&p);
+    assert_eq!(resolved.code, Some(0), "{}", resolved.all());
+    assert!(resolved.all().contains("a.test.js"), "{}", resolved.all());
+    assert!(run(&p).all().contains("no changed test files"));
+}
+
+#[test]
+fn unresolved_bare_packages_remain_dirty_until_they_resolve() {
+    let p = Project::new("optional-bare-package");
+    p.with_esbuild();
+    p.file(
+        "a.test.js",
+        r#"
+test('optional package', () => { try { require('optional-package-for-history'); } catch (_) {} });
+"#,
+    );
+    assert_eq!(run(&p).code, Some(0));
+    let retry = run(&p);
+    assert_eq!(retry.code, Some(0), "{}", retry.all());
+    assert!(retry.all().contains("a.test.js"), "{}", retry.all());
+    p.file(
+        "node_modules/optional-package-for-history/index.js",
+        "module.exports = 1;",
+    );
+    let resolved = run(&p);
+    assert_eq!(resolved.code, Some(0), "{}", resolved.all());
+    assert!(resolved.all().contains("a.test.js"), "{}", resolved.all());
+    assert!(run(&p).all().contains("no changed test files"));
+}
+
+#[test]
+fn node_builtins_and_vitest_api_do_not_make_history_dirty() {
+    let p = Project::new("history-builtins");
+    p.with_esbuild();
+    p.file(
+        "a.test.js",
+        r#"
+import { test, expect } from 'vitest';
+import { basename } from 'node:path';
+test('builtins', () => expect(basename('/a/b')).toBe('b'));
+"#,
+    );
+    assert_eq!(run(&p).code, Some(0));
+    let unchanged = run(&p);
+    assert!(
+        unchanged.all().contains("no changed test files"),
+        "{}",
+        unchanged.all()
+    );
+}

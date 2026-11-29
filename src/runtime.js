@@ -1073,12 +1073,46 @@ if (typeof globalThis.URL === 'undefined') {
       if (this._special && !this._isFile && URL._badHostPort(hp)) {
         throw Object.assign(new TypeError('Invalid URL: ' + url), { code: 'ERR_INVALID_URL', input: url });
       }
-      if (URL._badIpv6(hp)) throw Object.assign(new TypeError('Invalid URL: ' + url), { code: 'ERR_INVALID_URL', input: url });
+      if (URL._badIpv6(hp) || this._badIpv4(hp)) throw Object.assign(new TypeError('Invalid URL: ' + url), { code: 'ERR_INVALID_URL', input: url });
     }
     // any scheme: a host opening with `[` must be a whole valid IPv6 address (WHATWG host parser)
     static _badIpv6(hp) {
       const name = hp ? hp[1] : '';
       return name.startsWith('[') && URL._ipv6(name) === null;
+    }
+    _badIpv4(hp) {
+      return this._special && !!hp && !hp[1].startsWith('[') && URL._ipv4(URL._idnAscii(hp[1])) === null;
+    }
+    // WHATWG numeric hosts may use one to four decimal, octal, or hexadecimal pieces.
+    static _ipv4Radix(piece) {
+      if (/^0x/i.test(piece)) return [16, piece.slice(2)];
+      if (piece.length > 1 && piece[0] === '0') return [8, piece.slice(1)];
+      return [10, piece];
+    }
+    static _ipv4Number(piece) {
+      const [base, digits] = URL._ipv4Radix(piece);
+      const pattern = base === 16 ? /^[0-9a-f]*$/i : base === 8 ? /^[0-7]*$/ : /^[0-9]+$/;
+      if (!pattern.test(digits)) return null;
+      const number = digits ? parseInt(digits, base) : 0;
+      return Number.isSafeInteger(number) ? number : null;
+    }
+    static _ipv4EndsInNumber(piece) {
+      return /^\d+$/.test(piece) || /^0x[0-9a-f]*$/i.test(piece);
+    }
+    static _ipv4Address(parts) {
+      if (parts.length > 4) return null;
+      const numbers = parts.map(URL._ipv4Number);
+      if (numbers.some(n => n === null)) return null;
+      const last = numbers.pop();
+      if (numbers.some(n => n > 255) || last >= 256 ** (4 - numbers.length)) return null;
+      const address = numbers.reduce((sum, n, i) => sum + n * 256 ** (3 - i), last);
+      return [24, 16, 8, 0].map(shift => Math.floor(address / 2 ** shift) % 256).join('.');
+    }
+    static _ipv4(name) {
+      const parts = name.split('.');
+      if (parts.length > 1 && parts[parts.length - 1] === '') parts.pop();
+      if (!URL._ipv4EndsInNumber(parts[parts.length - 1])) return name;
+      return URL._ipv4Address(parts);
     }
     _parseAuthority(url, m) {
       this._hierarchical = true;
@@ -1185,7 +1219,8 @@ if (typeof globalThis.URL === 'undefined') {
     _setHostName(name, port, withPort) {
       if (this._rejectHostName(name, port, withPort)) return null;
       if (name.startsWith('[')) return URL._ipv6(name);
-      if (this._special) name = URL._idnAscii(name);
+      if (this._special) name = URL._ipv4(URL._idnAscii(name));
+      if (name === null) return null;
       if (this._isFile && name === 'localhost') return '';
       return name;
     }
@@ -1720,7 +1755,7 @@ if (typeof globalThis.fetch === 'undefined') {
     async text() { this._markBody(); return new TextDecoder().decode(await __consumeBodyBytes(this._body)); }
     async arrayBuffer() { this._markBody(); return (await __consumeBodyBytes(this._body)).buffer; }
     clone() { if (this.bodyUsed) throw new TypeError('Body is unusable'); return new globalThis.Response(this._body, { status: this.status, statusText: this.statusText, headers: this.headers }); }
-    static json(data, init) { const r = new globalThis.Response(JSON.stringify(data), init); r._body = data; r.headers.set('content-type', 'application/json'); return r; }
+    static json(data, init) { const body = JSON.stringify(data); if (body === undefined) throw new TypeError('Value is not JSON serializable'); const r = new globalThis.Response(body, init); if (!r.headers.has('content-type')) r.headers.set('content-type', 'application/json'); return r; }
     static error() { return new globalThis.Response(null, { status: 500 }); }
     static redirect(url, status) { const r = new globalThis.Response(null, { status: status || 302 }); r.headers.set('location', String(url)); return r; }
   };
@@ -3839,6 +3874,78 @@ const __querystring = {
 };
 __querystring.decode = __querystring.parse;
 __querystring.encode = __querystring.stringify;
+// Legacy url.parse keeps its historical host spelling (unlike WHATWG URL) and is used by
+// connection-string consumers such as Sequelize. Query values follow node:querystring.
+function __legacyAuthorityWithoutAuth(result, authority) {
+  const at = authority.lastIndexOf('@');
+  if (at < 0) return authority;
+  result.auth = decodeURIComponent(authority.slice(0, at));
+  return authority.slice(at + 1);
+}
+function __legacyHostName(host) {
+  if (host.startsWith('[')) return host.slice(1, -1);
+  return globalThis.__ttIdnaToAscii?.(host) ?? host;
+}
+function __legacyUrlAuthority(result, authority) {
+  authority = __legacyAuthorityWithoutAuth(result, authority);
+  const match = /^(\[[^\]]+\]|[^:]*)(?::(\d*))?$/.exec(authority);
+  if (!match) throw Object.assign(new TypeError('Invalid URL'), { code: 'ERR_INVALID_URL' });
+  const host = match[1].toLowerCase();
+  result.hostname = __legacyHostName(host);
+  result.port = match[2] || null;
+  result.host = (host.startsWith('[') ? host : result.hostname) + (result.port ? ':' + result.port : '');
+}
+function __legacyUrlParts(input) {
+  const match = /^([a-z][a-z0-9+.-]*:)?(\/\/)?([^?#]*)(\?[^#]*)?(#.*)?$/i.exec(input);
+  if (!match) throw Object.assign(new TypeError('Invalid URL'), { code: 'ERR_INVALID_URL' });
+  return match;
+}
+function __legacyUrlAuthText(auth) {
+  return auth === null ? '' : encodeURIComponent(auth).replace(/%3A/gi, ':') + '@';
+}
+function __legacyAuthorityPath(result, body) {
+  const slash = body.indexOf('/');
+  __legacyUrlAuthority(result, slash < 0 ? body : body.slice(0, slash));
+  return slash < 0 ? null : body.slice(slash);
+}
+function __legacyDefaultPath(result, pathname) {
+  if (!pathname && result.slashes && /^(https?|wss?|ftp):$/.test(result.protocol || '')) return '/';
+  return pathname;
+}
+function __legacyUrlPath(result, match) {
+  if (result.slashes) return __legacyDefaultPath(result, __legacyAuthorityPath(result, match[3]));
+  if (match[2]) return '//' + match[3];
+  return match[3] || null;
+}
+function __legacyUrlQuery(result, parseQueryString) {
+  const query = result.search === null ? null : result.search.slice(1);
+  return parseQueryString ? __querystring.parse(query || '') : query;
+}
+function __legacyUrlPathAndSearch(result) {
+  if (result.pathname === null && result.search === null) return null;
+  return (result.pathname || '') + (result.search || '');
+}
+function __legacyUrlHref(result) {
+  const authority = result.slashes ? '//' + __legacyUrlAuthText(result.auth) + result.host : '';
+  return (result.protocol || '') + authority + (result.pathname || '') + (result.search || '') + (result.hash || '');
+}
+function __legacyUrlSlashes(match, protocol, slashesDenoteHost) {
+  return (!!match[2] && (!!protocol || !!slashesDenoteHost)) || null;
+}
+function __legacyUrlFields(match, slashesDenoteHost) {
+  const protocol = match[1]?.toLowerCase() || null;
+  return { protocol, slashes: __legacyUrlSlashes(match, protocol, slashesDenoteHost), auth: null, host: null, port: null,
+    hostname: null, hash: match[5] || null, search: match[4] || null, query: null, pathname: null, path: null, href: '' };
+}
+function __legacyUrlParse(input, parseQueryString = false, slashesDenoteHost = false) {
+  if (typeof input !== 'string') throw Object.assign(new TypeError('The url argument must be of type string'), { code: 'ERR_INVALID_ARG_TYPE' });
+  const match = __legacyUrlParts(input.trim()), result = __legacyUrlFields(match, slashesDenoteHost);
+  result.pathname = __legacyUrlPath(result, match);
+  result.query = __legacyUrlQuery(result, parseQueryString);
+  result.path = __legacyUrlPathAndSearch(result);
+  result.href = __legacyUrlHref(result);
+  return result;
+}
 // Length of the incomplete-but-valid UTF-8 sequence at the end of b (0 if none).
 // Continuation bytes a lead byte needs (0 for non-leads / disallowed bytes).
 function __utf8LeadNeed(c) {
@@ -4228,7 +4335,7 @@ globalThis.__nodeBuiltins = {
   'node:module': __module,
   os: __os,
   'node:os': __os,
-  url: { fileURLToPath: globalThis.__fileURLToPath, pathToFileURL: globalThis.__pathToFileURL, URL: globalThis.URL },
+  url: { fileURLToPath: globalThis.__fileURLToPath, pathToFileURL: globalThis.__pathToFileURL, URL: globalThis.URL, parse: __legacyUrlParse },
   util: __util,
   'node:util': __util,
   'util/types': __util.types,

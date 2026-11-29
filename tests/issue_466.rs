@@ -2,6 +2,24 @@
 mod common;
 use common::{json_report, turbo_test, Project};
 
+#[test]
+fn response_json_uses_its_serialized_body_for_all_readers() {
+    check(
+        "466-response-json",
+        r#"
+test('Response.json serializes the actual body', async () => {
+ const value = {x: 1};
+ expect(await Response.json(value).text()).toBe('{"x":1}');
+ expect(new TextDecoder().decode(await Response.json(value).arrayBuffer())).toBe('{"x":1}');
+ expect(await Response.json(value).json()).toEqual(value);
+ expect(Response.json(value, {headers:{'content-type':'application/custom'}}).headers.get('content-type')).toBe('application/custom');
+ expect(() => Response.json(undefined)).toThrow(TypeError);
+});
+"#,
+        "node",
+    );
+}
+
 fn check(name: &str, code: &str, environment: &str) {
     let p = Project::new(name);
     p.with_esbuild();

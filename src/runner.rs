@@ -802,6 +802,8 @@ pub fn resolve_spec_as(spec: &str, from_dir: &Path, esm: bool) -> Option<PathBuf
     let result = resolve_spec_recorded(spec, from_dir, esm);
     if let Some(path) = &result {
         crate::run_history::capture(path);
+    } else if !spec.starts_with("node:") && !is_node_builtin(spec) && !is_test_api_module(spec) {
+        crate::run_history::capture_unresolved(spec, from_dir);
     }
     result
 }
@@ -7818,7 +7820,7 @@ fn native_require_scoped(
         let reg = r.borrow();
         (put || reg.mocks.contains_key(&abs)) && reg.cjs_exports.contains_key(&abs)
     });
-    if !mocked && !require_load_for_kind(scope, &mut rv, &args, &abs, &spec) {
+    if !mocked && require_load_or_selected(scope, &mut rv, &args, &abs, &spec) {
         return;
     }
     // a mock factory that threw: the import fails with its error (vitest)
@@ -7827,6 +7829,88 @@ fn native_require_scoped(
         return;
     }
     set_cjs_exports(scope, &mut rv, &abs);
+}
+
+/// Whether loading has already returned exports or thrown an error to the caller.
+fn require_load_or_selected(
+    scope: &mut v8::PinScope,
+    rv: &mut v8::ReturnValue,
+    args: &v8::FunctionCallbackArguments,
+    abs: &Path,
+    spec: &str,
+) -> bool {
+    require_selected_legacy(scope, rv, abs, spec)
+        || !require_load_for_kind(scope, rv, args, abs, spec)
+}
+
+/// An explicitly named package runs its complete CJS entry and native dependencies in Node.
+/// No fallback is attempted for unselected addons or for failures in the selected worker.
+#[cfg(unix)]
+fn require_selected_legacy(
+    scope: &mut v8::PinScope,
+    rv: &mut v8::ReturnValue,
+    abs: &Path,
+    spec: &str,
+) -> bool {
+    if !crate::legacy_addon_bridge::enabled() || !legacy_package_selected(spec) {
+        return false;
+    }
+    if set_cjs_exports(scope, rv, abs) {
+        return true;
+    }
+    let Some(load) = legacy_load_function(scope) else {
+        throw(scope, "legacy addon bridge is unavailable");
+        return true;
+    };
+    let Some(path) = v8::String::new(scope, &abs.to_string_lossy()) else {
+        throw(scope, "legacy addon package path is too long");
+        return true;
+    };
+    let receiver = v8::undefined(scope).into();
+    let Some(exports) = load.call(scope, receiver, &[path.into()]) else {
+        return true;
+    };
+    let value = v8::Global::new(scope, exports);
+    REGISTRY.with(|registry| {
+        registry
+            .borrow_mut()
+            .cjs_exports
+            .insert(abs.to_path_buf(), value)
+    });
+    rv.set(exports);
+    true
+}
+
+#[cfg(unix)]
+fn legacy_package_selected(spec: &str) -> bool {
+    std::env::var("TURBO_LEGACY_ADDON_PACKAGES")
+        .ok()
+        .is_some_and(|packages| {
+            packages
+                .split(',')
+                .any(|entry| entry.trim() == spec && !spec.is_empty())
+        })
+}
+
+#[cfg(unix)]
+fn legacy_load_function<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+) -> Option<v8::Local<'s, v8::Function>> {
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "__ttLegacyAddonBridge")?;
+    let bridge = v8::Local::<v8::Object>::try_from(global.get(scope, key.into())?).ok()?;
+    let key = v8::String::new(scope, "load")?;
+    v8::Local::<v8::Function>::try_from(bridge.get(scope, key.into())?).ok()
+}
+
+#[cfg(not(unix))]
+fn require_selected_legacy(
+    _scope: &mut v8::PinScope,
+    _rv: &mut v8::ReturnValue,
+    _abs: &Path,
+    _spec: &str,
+) -> bool {
+    false
 }
 
 /// Importer module kind (ESM vs CJS) selects the export conditions for resolution. Defaults to ESM.
@@ -10594,7 +10678,22 @@ fn load_lazy_bundled(scope: &mut v8::PinScope, abs: &Path) -> Option<Option<()>>
     Some(exports.and_then(|e| register_cjs_exports(scope, global, abs, e)))
 }
 
+#[cfg(unix)]
+fn install_legacy_bridge(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    if crate::legacy_addon_bridge::enabled() {
+        bind_fn(
+            scope,
+            global,
+            "__ttLegacyAddonRequest",
+            crate::legacy_addon_bridge::native_request,
+        );
+        run_js(scope, include_str!("node_legacy_addon_bridge.js"));
+    }
+}
+
 fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    #[cfg(unix)]
+    install_legacy_bridge(scope, global);
     bind_fn(
         scope,
         global,

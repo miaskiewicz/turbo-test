@@ -485,11 +485,13 @@ requires, configured aliases, and setup files. Deleted files and project configu
 conservatively select all tests. Computed imports cannot always be resolved statically.
 
 `--since-last-run` records each executed test file's dependencies, including dynamic imports,
-setup files and existing snapshots, without Git. It reruns files with changed or deleted inputs,
+setup files and snapshots, without Git. It reruns files with changed or deleted inputs,
 files that failed, and files with no recorded run. Only runs with this flag update the records;
 filters, shards and bail update only files that actually ran. History lives in
 `node_modules/.cache/turbo-test` under the project root (`--root`, or the current directory).
 When both flags are supplied, the last-run provider is used, as in Vitest.
+Arbitrary files read directly through filesystem APIs are not tracked unless they are also
+imports or registered Vite watch files.
 
 For Vite configurations that can contain plugins, affected-test selection also invokes the
 project's installed Vite in a short-lived Node process to collect files registered through
@@ -600,6 +602,15 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
 
 ## Compatibility notes
 
+- The experimental legacy native-addon bridge runs selected NAN addons in a separate Node
+  process for compatibility. It is off by default and is not needed for most backend tests
+  or for Node-API addons. Calls across the process boundary add overhead and may slow suites
+  that use the bridge heavily. On Unix, enable it for specific CommonJS package names, for example
+  `TURBO_LEGACY_ADDON_BRIDGE=1 TURBO_LEGACY_ADDON_PACKAGES=libxmljs2`. The selected package and
+  its dependencies run in Node; compatible Node and addon binaries must be installed. This is
+  experimental and does not support every JavaScript object or addon API. See
+  [the bridge plan](docs/LEGACY-ADDON-BRIDGE.md) for capabilities and limits.
+
 - `fetch` supports `data:` URLs and the native loopback HTTP transport; HTTPS and non-loopback
   network requests remain unsupported. `fs.watch` uses OS notifications; `persistent: false`
   and `unref()` currently report an unsupported-capability error. `fs.cpSync` supports recursive
@@ -614,6 +625,8 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
 - Node built-in modules (`node:buffer`, `fs/promises`, `assert/strict`, `timers/promises`,
   `querystring`, `string_decoder`, `vm`, `worker_threads`, …) are runtime shims; what each one
   provides is listed in [vitest.compat.md](vitest.compat.md#node-built-in-modules).
+- The legacy `node:url.parse` shim supports common hierarchical connection URLs and relative
+  paths; it does not cover every historical opaque-scheme or malformed-input case.
 - Under a DOM environment the window is a 1024 x 768 viewport at `devicePixelRatio` 1, the size
   vitest's jsdom and happy-dom report; assigning `window.innerWidth` (a simulated resize) replaces
   it, as in Chrome.

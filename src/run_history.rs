@@ -10,6 +10,9 @@ use crate::cli::FileResult;
 
 pub type Fingerprints = HashMap<String, String>;
 pub type History = HashMap<String, Value>;
+const MISSING: &str = "<turbo-test:missing>";
+const UNREADABLE: &str = "<turbo-test:unreadable>";
+const UNRESOLVED: &str = "<turbo-test:unresolved-import>";
 thread_local! {
     static ACTIVE: RefCell<Option<Fingerprints>> = const { RefCell::new(None) };
 }
@@ -37,6 +40,16 @@ pub fn fingerprint(path: &Path) -> Option<String> {
     Some(format!("{modified}:{:x}", Sha256::digest(contents)))
 }
 
+fn fingerprint_state(path: &Path) -> Option<String> {
+    if let Some(value) = fingerprint(path) {
+        return Some(value);
+    }
+    match std::fs::metadata(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(MISSING.into()),
+        _ => None,
+    }
+}
+
 pub fn load(root: &Path) -> History {
     std::fs::read(cache_path(root))
         .ok()
@@ -57,7 +70,7 @@ pub fn changed(history: &History, path: &Path) -> bool {
     deps.is_empty()
         || deps
             .iter()
-            .any(|(file, hash)| fingerprint(Path::new(file)).as_deref() != hash.as_str())
+            .any(|(file, hash)| fingerprint_state(Path::new(file)).as_deref() != hash.as_str())
 }
 
 pub fn begin(file: &Path) {
@@ -78,11 +91,27 @@ pub fn capture(path: &Path) {
         let Some(deps) = active.as_mut() else { return };
         let path = key(path);
         if let std::collections::hash_map::Entry::Vacant(entry) = deps.entry(path) {
-            if let Some(hash) = fingerprint(Path::new(entry.key())) {
-                entry.insert(hash);
-            }
+            let hash =
+                fingerprint_state(Path::new(entry.key())).unwrap_or_else(|| UNREADABLE.into());
+            entry.insert(hash);
         }
     });
+}
+
+/// A missing module can become resolvable without changing the importer. Exact relative file
+/// paths are tracked as missing; ambiguous relative paths and packages remain dirty until resolved.
+pub fn capture_unresolved(spec: &str, from_dir: &Path) {
+    let relative = spec.starts_with("./") || spec.starts_with("../");
+    let path = from_dir.join(spec);
+    if relative && path.extension().is_some() && !spec.contains(['?', '#']) {
+        capture(&path);
+    } else {
+        ACTIVE.with(|active| {
+            if let Some(deps) = active.borrow_mut().as_mut() {
+                deps.insert(UNRESOLVED.into(), UNREADABLE.into());
+            }
+        });
+    }
 }
 
 pub fn capture_project_inputs(root: &Path) {
