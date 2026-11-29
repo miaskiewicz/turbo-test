@@ -2802,14 +2802,20 @@ fn load_setup_bundle_error(scope: &mut v8::PinScope, target: &Path) -> Option<St
 /// compile at all fails the file with the SyntaxError: its mocks would otherwise fall through
 /// silently to the real modules (turbo-test#79 item 1). A factory that throws registers its
 /// error stand-in in runtime.js.
-fn run_prepass(scope: &mut v8::PinScope, first: &str, fallback: &str) -> Result<(), String> {
-    if run_js_ok(scope, first) {
+fn run_prepass(
+    scope: &mut v8::PinScope,
+    entry: &Path,
+    first: &str,
+    fallback: &str,
+) -> Result<(), String> {
+    if run_js_ok(scope, first, entry) {
         return Ok(());
     }
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
     let code = v8::String::new(tc, fallback).ok_or("prepass too long")?;
-    match v8::Script::compile(tc, code, None) {
+    let origin = cjs_script_origin(tc, entry);
+    match v8::Script::compile(tc, code, origin.as_ref()) {
         Some(script) => {
             let _ = script.run(tc);
             Ok(())
@@ -2822,11 +2828,12 @@ fn run_prepass(scope: &mut v8::PinScope, first: &str, fallback: &str) -> Result<
 }
 
 /// Run `js` as a script; whether it completed without throwing (the exception is cleared).
-fn run_js_ok(scope: &mut v8::PinScope, js: &str) -> bool {
+fn run_js_ok(scope: &mut v8::PinScope, js: &str, entry: &Path) -> bool {
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
+    let origin = cjs_script_origin(tc, entry);
     v8::String::new(tc, js)
-        .and_then(|code| v8::Script::compile(tc, code, None))
+        .and_then(|code| v8::Script::compile(tc, code, origin.as_ref()))
         .and_then(|s| s.run(tc))
         .is_some()
 }
@@ -3049,6 +3056,7 @@ fn run_entry_mocks_untransformed(
     let scoped = |code: String| scope_prepass_code(entry, entry_dir, &bindings, code);
     let prepass = run_prepass(
         scope,
+        entry,
         &scoped(format!("(() => {{\n{hoisted}\n{calls}}})();")),
         &scoped(format!("(() => {{\n{calls}}})();")),
     );
@@ -3186,7 +3194,8 @@ fn run_prepass_wrapper(scope: &mut v8::PinScope, entry: &Path, dir: &Path, raw: 
     let code = v8_str!(scope, &wrapped);
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
-    let Some(wf) = v8::Script::compile(tc, code, None)
+    let origin = cjs_script_origin(tc, entry);
+    let Some(wf) = v8::Script::compile(tc, code, origin.as_ref())
         .and_then(|s| s.run(tc))
         .and_then(|v| v8::Local::<v8::Function>::try_from(v).ok())
     else {

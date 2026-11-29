@@ -106,4 +106,4 @@ turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb
 turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb89d966d41578e3723c554c754521d7d4c914ae" }
 
 # Local V8 158 candidate; replace with a portable source before publishing.
-turbo-dom-v8 = { path = "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-merged-coverage/crates/turbo-dom-v8/crate" }
+turbo-dom-v8 = { path = "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/crates/turbo-dom-v8/crate" }

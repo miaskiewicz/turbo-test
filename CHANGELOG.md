@@ -27,6 +27,8 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Resolve dynamic imports in hoisted async mock factories relative to the test file, including
+  package imports and imports from nested test directories.
 - Select untracked changes correctly when `--changed` is run from a Git subdirectory, and
   preserve symlink targets and existing files during filesystem copies.
 - Preserve top-level await in dynamic imports, stream large loopback HTTP bodies, and support

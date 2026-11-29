@@ -28,6 +28,36 @@ fn esm_graph_project(name: &str) -> Project {
 }
 
 #[test]
+fn hoisted_async_factories_resolve_dynamic_imports_from_the_test_directory() {
+    for esbuild in [false, true] {
+        let p = esm_graph_project("hoisted-dynamic-import-origin");
+        if esbuild {
+            p.with_esbuild();
+        }
+        p.file(
+            "node_modules/helper/package.json",
+            r#"{"type":"module","exports":"./index.mjs"}"#,
+        );
+        p.file("node_modules/helper/index.mjs", "export const n = 40;");
+        p.file("nested/dep.js", "export const n = 2;");
+        p.file("nested/target.js", "export const value = 0;");
+        p.file(
+            "nested/a.test.js",
+            r#"
+import { value } from './target.js';
+vi.mock('./target.js', async () => {
+ const helper = await import('helper');
+ const local = await import('./dep.js');
+ return {value: helper.n + local.n};
+});
+test('hoisted factory import origin', () => expect(value).toBe(42));
+"#,
+        );
+        assert_passes(&turbo_test(&p.dir, &[], &[]), 1);
+    }
+}
+
+#[test]
 fn do_mock_then_dynamic_import_sees_the_mock_on_every_path() {
     // turbo-test#39 item 1: on the ESM graph (and the TURBO_NO_MR bundle path) vi.doMock had no
     // effect on a later import() — also when the real module was imported before.
