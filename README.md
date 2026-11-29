@@ -602,6 +602,10 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
 
 ## Compatibility notes
 
+- Native HTML document streams support created documents and iframe documents. The current
+  turbo-dom implementation rejects scripts in browsing-context streams and rejects template
+  and custom-element markup; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/da4890c2f25bb54d3ac00aa3351f4f79fcd4e847/docs/DOCUMENT-STREAMS.md).
+
 - The experimental legacy native-addon bridge runs selected NAN addons in a separate Node
   process for compatibility. It is off by default and is not needed for most backend tests
   or for Node-API addons. Calls across the process boundary add overhead and may slow suites

@@ -23,6 +23,8 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Enable native `document.open`, `write`, `writeln` and `close` for created HTML and iframe
+  documents by pinning the upstream turbo-dom document-stream fix (#467).
 - Rerun tests when previously missing project inputs or unresolved imports can change their
   behavior, instead of silently treating the old dependency history as current.
 - Preserve the serialized body and explicit content type of `Response.json()`.

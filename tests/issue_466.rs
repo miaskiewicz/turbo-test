@@ -165,7 +165,6 @@ test('recursive copy and glob', () => {
 }
 
 #[test]
-#[ignore = "waiting for turbo-dom#586; tracked by turbo-test#467"]
 fn document_open_exists_on_created_documents() {
     check(
         "466-document-open",
@@ -174,6 +173,38 @@ test('document.open', () => {
  const doc = document.implementation.createHTMLDocument('');
  expect(typeof doc.open).toBe('function');
  expect(doc.open()).toBe(doc);
+ doc.write('<main id="result">hello');
+ const retained = doc.getElementById('result');
+ doc.writeln(' world</main>');
+ doc.close();
+ expect(doc.getElementById('result')).toBe(retained);
+ expect(retained.textContent).toContain('hello world');
+});
+"#,
+        "jsdom",
+    );
+}
+
+#[test]
+fn document_streams_work_in_iframe_documents() {
+    check(
+        "466-iframe-document-stream",
+        r#"
+test('iframe document stream', () => {
+ const frame = document.createElement('iframe');
+ document.body.appendChild(frame);
+ const doc = frame.contentDocument;
+ expect(doc).toBe(frame.contentWindow.document);
+ expect(doc.open()).toBe(doc);
+ doc.write('<p id="frame-result">iframe</p>');
+ doc.close();
+ expect(doc.getElementById('frame-result').textContent).toBe('iframe');
+ expect(frame.contentDocument).toBe(doc);
+ doc.open();
+ expect(doc.getElementById('frame-result')).toBeNull();
+ expect(() => doc.write('<script>window.injected = true</script>')).toThrow();
+ expect(frame.contentWindow.injected).toBeUndefined();
+ frame.remove();
 });
 "#,
         "jsdom",

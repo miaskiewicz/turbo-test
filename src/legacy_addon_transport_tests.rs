@@ -135,8 +135,7 @@ fn slowly_dripping_response_cannot_extend_deadline() {
 fn timeout_during_request_reaps_worker() {
     let source = r#"const f=require('fs'); let n=0; require('fs').createReadStream(null,{fd:4}).on('data', b=>{ n++; if(n===1) f.writeSync(3,'{\"id\":1,\"ok\":true,\"value\":\"pong\"}\n'); else while(true) {} });"#;
     let mut worker =
-        LegacyAddonTransport::start_with_source("node", Duration::from_secs(5), source)
-            .unwrap();
+        LegacyAddonTransport::start_with_source("node", Duration::from_secs(5), source).unwrap();
     worker.timeout = Duration::from_millis(200);
     let pid = worker.pid();
     assert!(worker.request(json!({"op":"ping"})).is_err());
