@@ -3273,7 +3273,7 @@ dependencies = [
 [[package]]
 name = "turbo-dom"
 version = "0.8.7"
-source = "git+https://github.com/miaskiewicz/turbo-dom?rev=da4890c2f25bb54d3ac00aa3351f4f79fcd4e847#da4890c2f25bb54d3ac00aa3351f4f79fcd4e847"
+source = "git+https://github.com/miaskiewicz/turbo-dom?rev=cb89d966d41578e3723c554c754521d7d4c914ae#cb89d966d41578e3723c554c754521d7d4c914ae"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -3288,7 +3288,7 @@ dependencies = [
 [[package]]
 name = "turbo-dom-browser-env"
 version = "0.8.7"
-source = "git+https://github.com/miaskiewicz/turbo-dom?rev=da4890c2f25bb54d3ac00aa3351f4f79fcd4e847#da4890c2f25bb54d3ac00aa3351f4f79fcd4e847"
+source = "git+https://github.com/miaskiewicz/turbo-dom?rev=cb89d966d41578e3723c554c754521d7d4c914ae#cb89d966d41578e3723c554c754521d7d4c914ae"
 dependencies = [
  "cssparser",
  "lightningcss",
@@ -3306,7 +3306,7 @@ dependencies = [
 [[package]]
 name = "turbo-dom-layout"
 version = "0.8.7"
-source = "git+https://github.com/miaskiewicz/turbo-dom?rev=da4890c2f25bb54d3ac00aa3351f4f79fcd4e847#da4890c2f25bb54d3ac00aa3351f4f79fcd4e847"
+source = "git+https://github.com/miaskiewicz/turbo-dom?rev=cb89d966d41578e3723c554c754521d7d4c914ae#cb89d966d41578e3723c554c754521d7d4c914ae"
 dependencies = [
  "core-foundation",
  "core-text",
@@ -3324,9 +3324,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-v8"
-version = "150.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67c3b5d118f416f4fd9b2da942f4122e1e084483a2b080ca2e2a1e75579217b7"
+version = "158.0.0"
 dependencies = [
  "bindgen",
  "bitflags 2.13.2",

@@ -7,6 +7,8 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Added
 
+- Integrate the turbo-dom V8 158 and Fast API candidate using a temporary local V8 crate pin.
+  Builds require the matching local crate and SDK until a portable dependency is available.
 - Prepare synthetic CommonJS module evaluation for V8 15.8 and add DOM mutation correctness
   coverage for the Fast API candidate. The V8 158 dependency is not enabled by this change.
 - Add an experimental, opt-in Node-process bridge for selected CommonJS packages with legacy

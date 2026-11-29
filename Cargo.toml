@@ -31,10 +31,10 @@ path = "src/bin/m5_affected.rs"
 
 [dependencies]
 # V8 bindings for the runner, the Node-API host and the module loader: turbo-dom's
-# rusty_v8 fork (the interceptor ShouldThrowOnError fix). `~150.4.2` admits fork patch
+# rusty_v8 fork (the interceptor ShouldThrowOnError fix). `~158.0.0` admits fork patch
 # releases only and must resolve to the same single turbo-dom-v8 that
 # turbo-dom-browser-env links (scripts/check-single-v8.sh).
-v8 = { package = "turbo-dom-v8", version = "~150.4.2" }
+v8 = { package = "turbo-dom-v8", version = "~158.0.0" }
 # The browser environment (window, document, CSSOM, forms, events) the runner
 # installs into each test context.
 turbo-dom-browser-env = "=0.8.7"
@@ -101,6 +101,9 @@ lto = "thin"
 codegen-units = 1
 
 [patch.crates-io]
-turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "da4890c2f25bb54d3ac00aa3351f4f79fcd4e847" }
-turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "da4890c2f25bb54d3ac00aa3351f4f79fcd4e847" }
-turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "da4890c2f25bb54d3ac00aa3351f4f79fcd4e847" }
+turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb89d966d41578e3723c554c754521d7d4c914ae" }
+turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb89d966d41578e3723c554c754521d7d4c914ae" }
+turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb89d966d41578e3723c554c754521d7d4c914ae" }
+
+# Local V8 158 candidate; replace with a portable source before publishing.
+turbo-dom-v8 = { path = "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-merged-coverage/crates/turbo-dom-v8/crate" }
