@@ -27,6 +27,8 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Preserve mocked dynamic-import exports without adding a native module namespace tag, matching
+  Vitest's mock object shape and deep-equality behavior.
 - Resolve dynamic imports in hoisted async mock factories relative to the test file, including
   package imports and imports from nested test directories.
 - Select untracked changes correctly when `--changed` is run from a Git subdirectory, and

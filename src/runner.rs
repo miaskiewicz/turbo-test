@@ -9883,7 +9883,7 @@ fn resolve_not_found_id(spec: &str, importer: &str, root: &Path) -> String {
     id.join("/")
 }
 
-/// The namespace an import() of `abs` settles with: a guarded no-default mock, vitest's interop
+/// The namespace an import() of `abs` settles with: a mock's exports, vitest's interop
 /// namespace of a CommonJS module, an app ES module's names in source order, else `ns`.
 fn import_namespace<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -9893,9 +9893,9 @@ fn import_namespace<'s>(
 ) -> Option<v8::Local<'s, v8::Value>> {
     let cjs = cjs_exports_for_ns(abs, is_builtin);
     let app_esm = is_app_esm(abs, is_builtin);
-    let guarded = guarded_mock_default(scope, abs);
+    let mocked = dynamic_mock_exports(scope, abs);
     Some(match cjs {
-        _ if guarded.is_some() => guarded?,
+        _ if mocked.is_some() => mocked?,
         Some(g) => {
             let exports = v8::Local::new(scope, &g);
             variant_view(scope, exports, Variant::Ns)?
@@ -9930,9 +9930,9 @@ fn is_app_esm(abs: &Path, is_builtin: bool) -> bool {
         })
 }
 
-/// a vi.mock factory's without `default`: the mock itself, whose `default` throws
-/// vitest's error on every read (turbo-test#158).
-fn guarded_mock_default<'s>(
+/// Dynamic imports expose the factory's exports object, including its missing-export guards.
+/// A native module namespace would add its own tag and break equality with the factory shape.
+fn dynamic_mock_exports<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     abs: &Path,
 ) -> Option<v8::Local<'s, v8::Value>> {
@@ -9945,7 +9945,6 @@ fn guarded_mock_default<'s>(
                 .flatten()
         })
         .map(|g| v8::Local::new(scope, &g))
-        .filter(|m| mock_guarded(scope, *m))
 }
 
 /// import()'s load of a non-builtin target (CJS under the module runner, else the ESM graph).
@@ -10133,19 +10132,6 @@ fn reject_not_found<'s>(
     exc.cast::<v8::Object>().set(scope, key.into(), code.into());
     resolver.reject(scope, exc);
     Some(())
-}
-
-/// Whether the registered mock `m` is a vi.mock factory's without `default` (runtime.js
-/// `__ttMockGuarded`).
-fn mock_guarded(scope: &mut v8::PinScope, m: v8::Local<v8::Value>) -> bool {
-    let global = scope.get_current_context().global(scope);
-    let f = v8::String::new(scope, "__ttMockGuarded")
-        .and_then(|k| global.get(scope, k.into()))
-        .and_then(|f| v8::Local::<v8::Function>::try_from(f).ok());
-    let Some(f) = f else { return false };
-    let undefined = v8::undefined(scope).into();
-    f.call(scope, undefined, &[m])
-        .is_some_and(|v| v.boolean_value(scope))
 }
 
 /// A function returning its data value (the namespace a dynamic import settles with).

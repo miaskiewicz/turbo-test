@@ -28,6 +28,32 @@ fn esm_graph_project(name: &str) -> Project {
 }
 
 #[test]
+fn dynamic_import_of_default_only_mock_has_no_extra_exports() {
+    for esbuild in [false, true] {
+        let p = esm_graph_project("dynamic-default-mock-exports");
+        if esbuild {
+            p.with_esbuild();
+        }
+        p.file("target.js", "export default function original() {};");
+        p.file(
+            "a.test.js",
+            r#"
+vi.mock('./target.js', () => ({ default: () => 42 }));
+test('mock namespace exports', async () => {
+ const namespace = await import('./target.js');
+ expect(Object.keys(namespace)).toEqual(['default']);
+ expect(Reflect.ownKeys(namespace)).toEqual(['default']);
+ expect(Object.prototype.toString.call(namespace)).toBe('[object Object]');
+ expect(namespace).toEqual({default: expect.any(Function)});
+ expect(namespace.default()).toBe(42);
+});
+"#,
+        );
+        assert_passes(&turbo_test(&p.dir, &[], &[]), 1);
+    }
+}
+
+#[test]
 fn hoisted_async_factories_resolve_dynamic_imports_from_the_test_directory() {
     for esbuild in [false, true] {
         let p = esm_graph_project("hoisted-dynamic-import-origin");
