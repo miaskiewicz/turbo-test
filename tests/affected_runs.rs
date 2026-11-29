@@ -7,6 +7,48 @@ fn run(p: &Project) -> common::Run {
 }
 
 #[test]
+fn changed_finds_untracked_tests_from_a_repository_subdirectory() {
+    let p = Project::new("changed-untracked-subdirectory");
+    p.with_esbuild();
+    p.file(".gitignore", "node_modules/\n.tt-cache/\n.tt-tmp/\n");
+    p.file("sub/existing.test.cjs", "test('existing', () => {});");
+    p.file("new.test.cjs", "test('root', () => {});");
+    for args in [
+        &["init", "-q"][..],
+        &["add", "."][..],
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "-qm",
+            "base",
+        ][..],
+    ] {
+        assert!(std::process::Command::new("git")
+            .args(args)
+            .current_dir(&p.dir)
+            .status()
+            .unwrap()
+            .success());
+    }
+    p.file("sub/new.test.cjs", "test('new', () => {});");
+    let result = turbo_test(&p.path("sub"), &["--changed", "--jobs", "1"], &[]);
+    assert_eq!(result.code, Some(0), "{}", result.all());
+    assert!(result.all().contains("new.test.cjs"), "{}", result.all());
+    assert!(
+        !result.all().contains("existing.test.cjs"),
+        "{}",
+        result.all()
+    );
+}
+
+#[test]
 fn dependencies_failures_and_setup_in_each_mode() {
     for (mode, config_name, config) in [
         (

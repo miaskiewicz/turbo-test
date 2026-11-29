@@ -27,6 +27,8 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Select untracked changes correctly when `--changed` is run from a Git subdirectory, and
+  preserve symlink targets and existing files during filesystem copies.
 - Preserve top-level await in dynamic imports, stream large loopback HTTP bodies, and support
   asynchronous shell `exec`, including its promisified form (#466).
 - Enable native `document.open`, `write`, `writeln` and `close` for created HTML and iframe

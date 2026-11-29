@@ -258,6 +258,46 @@ test('recursive copy and glob', () => {
 }
 
 #[test]
+fn filesystem_copy_replaces_destination_symlink_without_modifying_target() {
+    check(
+        "466-copy-destination-symlink",
+        r#"
+const fs = require('node:fs');
+test('copy over symlink', () => {
+ fs.writeFileSync('source', 'fresh'); fs.writeFileSync('target', 'original');
+ fs.symlinkSync('target', 'destination');
+ fs.cpSync('source', 'destination', {force:false});
+ expect(fs.lstatSync('destination').isSymbolicLink()).toBe(true);
+ expect(fs.readFileSync('target', 'utf8')).toBe('original');
+ fs.cpSync('source', 'destination');
+ expect(fs.lstatSync('destination').isSymbolicLink()).toBe(false);
+ expect(fs.readFileSync('destination', 'utf8')).toBe('fresh');
+ expect(fs.readFileSync('target', 'utf8')).toBe('original');
+ fs.symlinkSync('source', 'self-link');
+ expect(() => fs.cpSync('source', 'self-link')).toThrow();
+ expect(() => fs.cpSync('source', 'self-link', {force:false})).toThrow();
+ expect(fs.lstatSync('self-link').isSymbolicLink()).toBe(true);
+ expect(fs.readFileSync('source', 'utf8')).toBe('fresh');
+ fs.symlinkSync('target', 'source-link'); fs.writeFileSync('existing', 'safe');
+ expect(() => fs.cpSync('source-link', 'existing')).toThrow();
+ expect(() => fs.cpSync('source-link', 'existing', {force:false})).toThrow();
+ expect(fs.readFileSync('existing', 'utf8')).toBe('safe');
+ fs.symlinkSync('target', 'same-target-link');
+ expect(() => fs.cpSync('source-link', 'same-target-link')).toThrow();
+ expect(fs.lstatSync('same-target-link').isSymbolicLink()).toBe(true);
+ fs.symlinkSync('source', 'other-link');
+ fs.cpSync('source-link', 'other-link', {force:false, errorOnExist:true});
+ expect(fs.readFileSync('other-link', 'utf8')).toBe('original');
+ fs.mkdirSync('directory');
+ try { fs.cpSync('source', 'directory', {force:false}); throw Error('expected failure'); }
+ catch (error) { expect(error.code).toBe('ERR_FS_CP_NON_DIR_TO_DIR'); }
+});
+"#,
+        "node",
+    );
+}
+
+#[test]
 fn document_open_exists_on_created_documents() {
     check(
         "466-document-open",

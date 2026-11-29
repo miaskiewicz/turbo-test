@@ -1557,7 +1557,9 @@ fn git_changed(since: &str, cwd: &Path) -> Option<HashSet<PathBuf>> {
     }
     let mut set = HashSet::new();
     for args in commands {
-        collect_git_paths(&args, cwd, &repo_root, &mut set)?;
+        // `ls-files` prints paths relative to its working directory, unlike `git diff`.
+        // Run both from the repository root so every returned path has the same base.
+        collect_git_paths(&args, &repo_root, &repo_root, &mut set)?;
     }
     Some(set)
 }

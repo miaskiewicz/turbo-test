@@ -5,11 +5,28 @@ function __cpOptions(options) {
   if (options.preserveTimestamps) throw __fsArgumentError('ERR_TURBO_UNSUPPORTED_FS_CP', 'Requested fs.cpSync option is not supported', Error);
   return options;
 }
+function __cpSameFile(source, destination) {
+  const target = __fs.statSync(destination, { throwIfNoEntry: false });
+  if (!target) return false;
+  const from = __fs.statSync(source);
+  return from.dev === target.dev && from.ino === target.ino;
+}
+function __cpSkipExisting(target, destination, options) {
+  if (!target || options.force !== false) return false;
+  if (options.errorOnExist) throw __fsArgumentError('ERR_FS_CP_EEXIST', 'Destination already exists: ' + destination, Error);
+  return true;
+}
+function __cpValidateFileTarget(target, destination) {
+  if (target && target.isDirectory()) throw __fsArgumentError('ERR_FS_CP_NON_DIR_TO_DIR', 'Cannot copy a file over a directory: ' + destination, Error);
+}
 function __cpFile(source, destination, options) {
-  if (__fs.existsSync(destination) && options.force === false) {
-    if (options.errorOnExist) throw __fsArgumentError('ERR_FS_CP_EEXIST', 'Destination already exists: ' + destination, Error);
-    return;
+  const target = __fs.lstatSync(destination, { throwIfNoEntry: false });
+  __cpValidateFileTarget(target, destination);
+  if (target && __cpSameFile(source, destination)) {
+    throw __fsArgumentError('ERR_FS_CP_EINVAL', 'Source and destination must not be the same', Error);
   }
+  if (__cpSkipExisting(target, destination, options)) return;
+  if (target && target.isSymbolicLink()) __fs.unlinkSync(destination);
   __copyFileSync(source, destination, options.mode);
 }
 function __cpDirectory(source, destination, options, ancestors) {
@@ -17,16 +34,17 @@ function __cpDirectory(source, destination, options, ancestors) {
   __mkdir(destination, { recursive: true });
   for (const name of __readdir(source)) __cpEntry(__path.join(source, name), __path.join(destination, name), options, ancestors);
 }
+function __cpPrepareLink(source, destination) {
+  const existing = __fs.lstatSync(destination, { throwIfNoEntry: false });
+  if (!existing) return;
+  if (!existing.isSymbolicLink()) throw __fsArgumentError('EEXIST', 'Destination already exists: ' + destination, Error);
+  if (__cpSameFile(source, destination)) throw __fsArgumentError('ERR_FS_CP_EINVAL', 'Source and destination must not be the same', Error);
+  __fs.unlinkSync(destination);
+}
 function __cpLink(source, destination, options) {
-  if (__fs.lstatSync(destination, { throwIfNoEntry: false })) {
-    if (options.force === false) {
-      if (options.errorOnExist) throw __fsArgumentError('ERR_FS_CP_EEXIST', 'Destination already exists: ' + destination, Error);
-      return;
-    }
-    __fs.unlinkSync(destination);
-  }
+  __cpPrepareLink(source, destination);
   const target = globalThis.__fs_readlink(__fsPath(source));
-  __fs.symlinkSync(options.verbatimSymlinks ? target : __path.resolve(__path.dirname(source), target), destination);
+  __fs.symlinkSync(options.verbatimSymlinks ? target : __path.resolve(__path.dirname(__path.resolve(source)), target), destination);
 }
 function __cpCheckedDirectory(source, destination, options, ancestors) {
   const real = globalThis.__fs_realpath(__fsPath(source));
