@@ -72,7 +72,8 @@ selected load failures do not fall back to runner execution. A synchronous Node 
 start a reentrant ESM import; that operation reports `ERR_BRIDGE_REENTRANT_IMPORT`.
 
 Unix uses dedicated descriptors and Windows uses an authenticated loopback connection, never
-addon stdout for protocol messages. Windows consumer acceptance is pending its actual CI run.
+addon stdout for protocol messages. Native Windows release-build and genuine NAN consumer acceptance passed; the receipt
+records the exact tested source and separate latest-source follow-up.
 The embedded worker uses a short private source-file path, avoiding Windows command-line size
 limits. Workers are reaped before their source files are removed.
 
@@ -85,7 +86,7 @@ when the test enables fake timers. `cancel(promise)` rejects that observer witho
 to cancel native work or its side effects. Worker failure/disposal invalidates references;
 `--no-isolate` retains the worker and resumes pending delivery after per-file timer reset.
 Constructor callbacks and first-time ESM imports inside synchronous callbacks remain explicit
-limits. Expanded final integration gates are still pending. See
+limits. See
 [async/lifetime details](LEGACY-ADDON-ASYNC.md) and [object scope](LEGACY-ADDON-OBJECTS.md).
 
 An unchanged CFDI certifier suite passed 19/19 against an isolated local consumer checkout with

@@ -32,8 +32,8 @@ handles are introduced.
 - [x] Portable dedicated IPC preserves protocol/output separation and bounded lifecycle.
 - [x] Node-oracled CommonJS/ESM/subpath selection honors exports and mocks; no silent fallback.
 - [x] Missing/incompatible Node and actual addon ABI mismatch produce clear diagnostics.
-- [ ] Run shared production transport/worker tests on actual Windows and Unix runners.
-- [ ] Validate the full release runner on Windows with a matching V8 SDK; a transport-only
+- [x] Run shared production transport/worker tests on actual Windows and Unix runners.
+- [x] Validate the full release runner on Windows with a matching V8 SDK; a transport-only
   Windows result does not establish full-runner acceptance.
 
 ## #466 — compatibility harness and closure
@@ -57,7 +57,9 @@ handles are introduced.
 #466 evidence is committed at `733b5c1`. The closure/retest note is
 https://github.com/miaskiewicz/turbo-test/issues/466#issuecomment-7289756010 .
 #468 and #469 are closed with executed acceptance and contract/reproduction links.
-#470 remains open pending actual Windows consumer acceptance; local producer/transport proof alone is insufficient.
+#470 is closed after actual native Windows one-V8 release build, NAN oracle 7/7
+and consumer 4/4 passed at `91a2098`. The separate latest-source follow-up remains
+in progress; no result for that run is claimed yet.
 
 Integrated source is pushed at `6b59312`, with workflow context fix `a1ff119`.
 The full Rust library suite passes 744/744; launcher 101/101, portable transport 21/21,

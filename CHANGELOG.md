@@ -24,14 +24,13 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Expand explicit legacy-addon selection to package subpaths and CommonJS/static/dynamic ESM
   imports, preserving export conditions, live named exports, mock priority and load errors
   (#470). Add authenticated Windows loopback transport alongside Unix descriptors, private
-  embedded-worker source files and bounded startup/frame/request cleanup. Actual Windows
-  consumer acceptance remains pending the dedicated CI run.
+  embedded-worker source files and bounded startup/frame/request cleanup. Actual native Windows
+  acceptance passed the release build, genuine NAN oracle (7/7) and consumer tests (4/4).
 - Implement opt-in legacy-addon synchronous and asynchronous callbacks, Promise results,
   exact primitive throws/rejections and bounded callback reentry (#468). Use native Error
   branding across realms; cancellation rejects one observer without promising cancellation
   of native side effects. Preserve per-isolate references across reused files, resume pending
-  delivery after timer reset, and retire failed-worker references. Expanded final gates are
-  pending; see [async scope](docs/LEGACY-ADDON-ASYNC.md) and
+  delivery after timer reset, and retire failed-worker references. See [async scope](docs/LEGACY-ADDON-ASYNC.md) and
   [object compatibility](docs/LEGACY-ADDON-OBJECTS.md).
 - Add `--since-last-run` to rerun tests with changed recorded dependencies, failed tests,
   and tests without a previous record, without requiring Git.

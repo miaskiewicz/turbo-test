@@ -46,8 +46,9 @@ a sandbox against addon code running with the same user's permissions.
 The V8-independent production-transport harness is
 `cargo test --manifest-path tests/legacy-addon-platform/Cargo.toml --locked -- --test-threads=1`.
 The Windows workflow also builds the actual runner against the verified V8 SDK and exercises a
-genuine NAN addon. **Windows acceptance remains pending an actual successful consumer CI run**;
-Mac transport tests and producer SDK checks alone do not prove it.
+genuine NAN addon. Native Windows acceptance passed at `91a2098`: one-V8 release build, genuine NAN
+oracle 7/7 and actual consumer 4/4. See the [revision-specific receipt](evidence/legacy-addon-expansion/README.md);
+the later latest-source async follow-up is recorded separately.
 
 With `isolate: false`, the worker and remote references survive between files like cached Node
 modules. Per-file timer resets resume bridge polling rather than destroying those references.
@@ -96,8 +97,8 @@ workers whose teardown invalidates their references.
     reentry. Node timers stay real under guest fake timers; per-isolate delivery resumes after
     reused-file timer reset. Cancellation rejects one Promise observer, not arbitrary native
     work. Worker failure retires old references before a fresh session can start. Constructor
-    callbacks and reentrant first-time ESM imports remain unsupported. Final expanded gates
-    are in progress; the earlier synchronous-only acceptance does not establish this scope.
+    callbacks and reentrant first-time ESM imports remain unsupported. Expanded Node/DOM acceptance passes 9/9 each, with cross-file reuse 2/2;
+    see the revision-specific receipt for native Windows evidence and follow-up scope.
     See [async/lifetime rules](LEGACY-ADDON-ASYNC.md) and the separate
     [object/reflection contract](LEGACY-ADDON-OBJECTS.md) for supported graphs and limits.
 - [ ] **4. Real libxmljs2 vertical slice.** Select and load the actual installed addon/package

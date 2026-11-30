@@ -660,13 +660,13 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
   respective package export conditions, and ESM named exports receive live updates. Mocks take
   priority, private package exports stay private, and selected load errors never silently fall
   back. Unix uses dedicated descriptors; Windows uses an authenticated loopback channel.
-  Windows consumer acceptance is pending the dedicated CI run; this is not yet a Windows
-  compatibility claim. The implemented callback surface includes synchronous returns and
+  Native Windows acceptance passed a one-V8 release build, the genuine NAN oracle
+  (7/7) and actual bridge tests (4/4); see the revision-specific acceptance receipt. The implemented callback surface includes synchronous returns and
   thrown values, later Node callbacks, Promise results and bounded calls back into Node from
   a callback. Child timers remain real under fake timers. Cancellation stops observation of
   one Promise; the native operation can continue. Worker failure invalidates its references,
   while `--no-isolate` intentionally retains the worker and resumes pending delivery between
-  files. Final expanded acceptance gates remain in progress. See
+  files. See
   [async and lifetime rules](docs/LEGACY-ADDON-ASYNC.md),
   [object compatibility](docs/LEGACY-ADDON-OBJECTS.md), and
   [the bridge plan](docs/LEGACY-ADDON-BRIDGE.md).
