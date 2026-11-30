@@ -1,6 +1,6 @@
 [package]
 name = "turbo-test"
-version = "0.8.7"
+version = "0.8.8"
 edition = "2021"
 license = "MIT"
 description = "A blazing-fast native test runner — drop-in replacement for Vitest"
@@ -101,9 +101,9 @@ lto = "thin"
 codegen-units = 1
 
 [patch.crates-io]
-turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb89d966d41578e3723c554c754521d7d4c914ae" }
-turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb89d966d41578e3723c554c754521d7d4c914ae" }
-turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "cb89d966d41578e3723c554c754521d7d4c914ae" }
+turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
+turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
+turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
 
 # Local V8 158 candidate; replace with a portable source before publishing.
 turbo-dom-v8 = { path = "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/crates/turbo-dom-v8/crate" }

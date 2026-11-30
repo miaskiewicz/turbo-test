@@ -22,6 +22,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Changed
 
+- Prepare the local 0.8.8 candidate with aligned Cargo/npm versions and accepted turbo-dom
+  release revision `9e34ed08`, including bounded deferred-pin buffer reuse.
+
 - Extend `--changed` to select tests affected by transitive imports, aliases and setup files;
   conservatively run all candidates for deleted files and configuration changes.
 
