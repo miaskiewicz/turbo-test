@@ -29,3 +29,13 @@ The four-worker payroll block measured 6.92% less elapsed time (68.68s to 63.92s
 more CPU time and 38,466 passes/one expected skip throughout. Normal desktop activity and a brief
 profile parse from another lane qualify the short payroll timing block. See
 [the measurement record](PERFORMANCE-v0.8.8.md) for source, controls and limitations.
+
+### Lower CPU cost with bounded compilation
+
+Background compilation now limits Maglev and TurboFan concurrency to one thread each and the
+concurrent recompilation queue to two jobs. A second four-run UI ABBA comparison against the
+initial faster background-JIT build used 3.63% less CPU time and finished 2.58% sooner. Both pair
+orders favored the candidate. Payroll elapsed time was unchanged; its small mean CPU reduction
+was not consistent across pair orders and is treated as flat. All test inventories matched.
+These results are separate comparisons; their percentages should not be added to the initial
+speedup. The existing spare-core policy, opt-out, foreground GC and heap settings remain.

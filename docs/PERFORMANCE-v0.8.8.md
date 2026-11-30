@@ -85,3 +85,44 @@ The final policy automatically permits background compilation only when at least
 UI timing used the initial always-background prototype; the final automatic policy selects exactly the same flags for this four-worker/18-CPU configuration. Payroll timing used the final automatic-policy build. Unit boundary/override tests, snapshot-key tests, an end-to-end 0→1→0 window-snapshot regression, the Fast API semantics regression and all 23 #466 Node/DOM compatibility regressions passed. Clippy all-targets with warnings denied, formatting and CC <= 7 passed. Source and DOM dependency pins were not changed by this optimization.
 
 Raw runs, candidate patch and SHA256 records are retained locally under /private/tmp/tt-release-bench/hotspot/{concurrent-jit,background-jit-payroll}. No universal 10% claim is made: the observed gain depends on the suite, worker count and spare CPU capacity.
+
+
+## Second runner iteration: bound background compiler work
+
+Baseline is the accepted background-JIT build from bbd4d07. Candidate keeps the same runner,
+DOM cb89d966, V8 158 SDK, compiler, heap settings, foreground GC, Maglev and Fast API; it sets
+`--concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1
+--concurrent-recompilation-queue-length=2` only in the existing background-JIT branch.
+Small/full-core hosts and explicit custom V8 flags keep their prior behavior.
+
+Prespecified UI acceptance required approximately 3% lower CPU time, both paired CPU directions
+favorable, and no more than approximately 2% elapsed regression. Payroll was the secondary
+regression check: preserve elapsed and CPU within approximately 2%, with matching inventories.
+No extra blocks were added to seek a favorable result.
+
+The accepted automatic-policy binary had not warmed its independent UI cache, so both UI
+binaries received full correctness warmups before the four measured ABBA runs. Payroll needed
+one candidate warmup; its baseline cache was already warm. Warmups are excluded below.
+
+| Suite | Accepted wall | Bounded wall | Wall change | Accepted child CPU | Bounded child CPU | CPU change |
+|---|---:|---:|---:|---:|---:|---:|
+| UI | 25.874s | 25.207s | -2.58% | 130.503s | 125.772s | -3.63% |
+| Payroll | 62.921s | 62.899s | -0.03% | 309.668s | 306.726s | -0.95% |
+
+UI paired CPU changes were -3.30% and -3.94%; paired elapsed changes were -2.18% and -2.96%.
+Payroll is effectively flat: its paired directions disagree, so the -0.95% mean CPU value is
+not claimed as a proven payroll improvement. The decision retains the consistent directional
+UI screen without introducing a material payroll regression; these short checks do not prove
+a universal benefit. Normal desktop activity remained, including low-CPU Chrome testing helpers
+in the payroll process preflight; other coordinated build/test/profile lanes held heavy work.
+
+Every UI run passed all 7,526 tests; every payroll run passed 38,466 with one expected skip.
+Inventories matched exactly. The flags unit test was observed failing before implementation,
+then passed; window-snapshot mode switching, Fast API semantics and all 23 Node/DOM compatibility
+regressions passed. Clippy all-targets with warnings denied, formatting and CC <= 7 passed.
+Raw runs, exact candidate patch, binary SHA256 and prespecified plans are retained under
+/private/tmp/tt-release-bench/hotspot/{jit-cpu-cap,jit-cpu-cap-payroll}.
+
+The accepted faster policy remains enabled under the same spare-core guard. This iteration
+reduces measured UI CPU time relative to that policy; it does not eliminate the original CPU
+tradeoff or justify adding percentages measured in different blocks.

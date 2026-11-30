@@ -106,6 +106,8 @@ allow background JIT compilation (`--single-threaded-gc`). Other runs keep the f
 single-threaded policy (`--single-threaded`), avoiding competition with full-core worker pools.
 A four-worker full UI comparison measured about 12% less elapsed time with background JIT,
 using about 16% more CPU time; this is a spare-core tradeoff, not a reduction in CPU work.
+Background compiler concurrency and pending work are bounded: a second UI comparison used
+about 3.6% less CPU time while preserving the speed gain; payroll was effectively flat.
 `TURBO_BACKGROUND_JIT=0` disables it, useful on shared hosts; `=1` forces it on.
 
 Young-generation semispace limits remain 32–128 MB (`--min-semi-space-size=32`,

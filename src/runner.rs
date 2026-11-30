@@ -13978,7 +13978,7 @@ fn v8_flags(env: Option<&str>, heap_limited: bool, background_jit: bool) -> Stri
         return flags.to_string();
     }
     let threading = if background_jit {
-        "--single-threaded-gc"
+        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2"
     } else {
         "--single-threaded"
     };

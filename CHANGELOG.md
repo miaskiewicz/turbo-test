@@ -27,6 +27,11 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Performance
 
+- Bound background Maglev/TurboFan compiler concurrency and pending optimization work. Relative
+  to the initial background-JIT policy, a four-run UI comparison used 3.63% less CPU time and
+  2.58% less elapsed time with identical tests. Payroll was effectively flat; these are short
+  workload-specific comparisons, not universal CPU savings.
+
 - Allow background JIT compilation when a host has at least 8 logical CPUs and test workers
   use at most half of them; retain foreground GC and the existing policy for full-core runs.
   A four-worker full UI ABBA comparison measured 11.96% less elapsed time with 15.51% more CPU
