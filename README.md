@@ -89,6 +89,7 @@ turbo-test has no Cargo feature flags; behaviour switches are environment variab
 | `TURBO_ZERO_DELAY_TIMERS=1` / `=0` | zero-delay timers on (default) / off (see below) |
 | `TURBO_CHROME_MEDIA=1` / `=0` | Chrome's media / jsdom's (default) (see below) |
 | `TURBO_CSS_TRANSITIONS=1` / `=0` | Chrome's CSS transitions and animations / jsdom's none (default) (see below) |
+| `TURBO_BACKGROUND_JIT=1` / `=0` | force background JIT compilation on / off (automatic with spare cores; see below) |
 | `TURBO_SNAPSHOT=0` | each DOM file runs turbo-dom's engine install instead of opening the window snapshot (see below) |
 
 **Window snapshot** (on by default for runs with at least 8 DOM-environment files). The worker
@@ -99,13 +100,19 @@ file). Building the blob costs about 170 ms once per process, so smaller runs sk
 `TURBO_SNAPSHOT=0` turns it off, and so does any `TURBO_V8_FLAGS` (code deserialized from the blob
 can conflict with custom V8 flags).
 
-**Single-threaded V8 with a larger young generation** (the default V8 flags). Each worker's
-isolate compiles and collects garbage on its own thread (`--single-threaded`): with an isolate per
-core, V8's background compile and GC helpers only contend with the other workers (payroll's full
-run: about 9% less wall and CPU time). Its young generation starts at 32 MB
-(`--min-semi-space-size=32`), so a test file's short-lived objects take fewer scavenges (3-8% less
-wall time across the reference projects). `TURBO_V8_FLAGS` replaces the defaults (set it empty to
-run V8 with none).
+**V8 compilation and a larger young generation**. GC stays on each worker's thread.
+On hosts exposing at least 8 logical CPUs, runs using at most half that many test workers
+allow background JIT compilation (`--single-threaded-gc`). Other runs keep the fully
+single-threaded policy (`--single-threaded`), avoiding competition with full-core worker pools.
+A four-worker full UI comparison measured about 12% less elapsed time with background JIT,
+using about 16% more CPU time; this is a spare-core tradeoff, not a reduction in CPU work.
+`TURBO_BACKGROUND_JIT=0` disables it, useful on shared hosts; `=1` forces it on.
+
+Young-generation semispace limits remain 32–128 MB (`--min-semi-space-size=32`,
+`--max-semi-space-size=128`), reducing collection of short-lived test objects. Explicit heap
+limits retain V8's own young-generation sizing. `TURBO_V8_FLAGS` replaces all these defaults
+(set it empty to run V8 with none). The background-JIT switch preserves the window snapshot;
+the effective flags remain part of its cache key.
 
 The startup blob (window or framework-only) is saved in the build's cache directory and reused by
 later runs: a rebuilt blob is not byte-identical, and V8 rejects module bytecode caches made

@@ -1021,20 +1021,39 @@ fn saved_blob_keys_follow_their_inputs() {
     assert_ne!(base, blob_key_from("window", 1, "chai", "--predictable"));
 }
 
-/// Every worker isolate runs single-threaded by default: with one isolate per core, V8's
-/// background compile and GC helpers only contend with the other workers (payroll: about 9%
-/// wall and CPU); and with a 32 MB young generation, so a test file's short-lived objects take
-/// fewer scavenges (ui-design-components: about 8% wall). `TURBO_V8_FLAGS` replaces the
-/// defaults; set empty, it runs none. The startup blob is keyed on the effective flags.
 #[test]
-fn v8_runs_single_threaded_unless_turbo_v8_flags_says_otherwise() {
+fn background_compilation_requires_spare_cores_or_an_explicit_override() {
+    for (jobs, cores, expected) in [
+        (4, 18, true),
+        (4, 8, true),
+        (5, 8, false),
+        (8, 8, false),
+        (1, 2, false),
+        (0, 18, false),
+    ] {
+        assert_eq!(background_jit_policy(jobs, cores, None), expected);
+    }
+    assert!(!background_jit_policy(4, 18, Some("0")));
+    assert!(background_jit_policy(8, 8, Some("1")));
+    assert!(!background_jit_policy(4, 18, Some("invalid")));
+}
+
+#[test]
+fn v8_keeps_gc_local_and_allows_background_compilation() {
     assert_eq!(
-        v8_flags(None, false),
+        v8_flags(None, false, true),
+        "--single-threaded-gc --min-semi-space-size=32 --max-semi-space-size=128"
+    );
+    assert_eq!(v8_flags(None, true, true), "--single-threaded-gc");
+    assert_eq!(
+        v8_flags(None, false, false),
         "--single-threaded --min-semi-space-size=32 --max-semi-space-size=128"
     );
-    assert_eq!(v8_flags(None, true), "--single-threaded");
-    assert_eq!(v8_flags(Some(""), false), "");
-    assert_eq!(v8_flags(Some("--max-lazy"), true), "--max-lazy");
+    assert_eq!(v8_flags(None, true, false), "--single-threaded");
+    for background in [false, true] {
+        assert_eq!(v8_flags(Some(""), false, background), "");
+        assert_eq!(v8_flags(Some("--max-lazy"), true, background), "--max-lazy");
+    }
 }
 
 #[test]

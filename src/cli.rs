@@ -2114,6 +2114,7 @@ pub fn run(opts: Options) -> i32 {
     let human = human_kind(opts.reporter, opts.reporter_explicit);
     let colors = reporter_env(opts.reporter, human.is_some());
 
+    runner::plan_worker_parallelism(opts.jobs);
     runner::plan_window_snapshot(&files);
     runner::init_v8(); // builds the framework snapshot once, before workers spawn
 

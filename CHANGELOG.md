@@ -25,6 +25,15 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Extend `--changed` to select tests affected by transitive imports, aliases and setup files;
   conservatively run all candidates for deleted files and configuration changes.
 
+### Performance
+
+- Allow background JIT compilation when a host has at least 8 logical CPUs and test workers
+  use at most half of them; retain foreground GC and the existing policy for full-core runs.
+  A four-worker full UI ABBA comparison measured 11.96% less elapsed time with 15.51% more CPU
+  time and identical test results; payroll measured 6.92% less elapsed time with 17.17% more CPU.
+  Set `TURBO_BACKGROUND_JIT=0` to disable or `=1` to force it;
+  custom `TURBO_V8_FLAGS` remain authoritative.
+
 ### Fixed
 
 - Preserve mocked dynamic-import exports without adding a native module namespace tag, matching

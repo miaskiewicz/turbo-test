@@ -15,3 +15,17 @@ Node executable and addon binary. Some object behaviors and callbacks are unsupp
 An unchanged CFDI certifier suite passed 19/19 against an isolated local consumer checkout with
 the bridge enabled; without it, 6 passed and 13 failed on the legacy addon boundary. See
 [the project checklist](LEGACY-ADDON-BRIDGE.md) for the verified scope and remaining work.
+
+## Background compilation with spare cores
+
+Runs on hosts with at least 8 logical CPUs and at most half as many test workers can compile
+optimized JavaScript in the background. GC stays on the test worker. A full four-worker UI
+ABBA comparison measured 11.96% less elapsed time (27.26s to 24.00s) with 15.51% more CPU time;
+all 7,526 tests passed with matching inventories. Full-core worker pools and small hosts keep
+the previous policy. This trades spare CPU capacity for latency and does not promise a gain
+on every suite. `TURBO_BACKGROUND_JIT=0` disables it on shared hosts; `=1` forces it.
+
+The four-worker payroll block measured 6.92% less elapsed time (68.68s to 63.92s), with 17.17%
+more CPU time and 38,466 passes/one expected skip throughout. Normal desktop activity and a brief
+profile parse from another lane qualify the short payroll timing block. See
+[the measurement record](PERFORMANCE-v0.8.8.md) for source, controls and limitations.

@@ -13940,12 +13940,29 @@ fn clear_registry() {
     });
 }
 
+static BACKGROUND_JIT_WANTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn background_jit_policy(jobs: usize, cores: usize, override_value: Option<&str>) -> bool {
+    match override_value {
+        Some(value) => value == "1",
+        None => jobs > 0 && cores >= 8 && jobs <= cores / 2,
+    }
+}
+
+/// Reserve background compilation for runs that leave CPU headroom. Full-core worker pools
+/// keep compilation on the owning worker to avoid competing for already occupied cores.
+pub fn plan_worker_parallelism(jobs: usize) {
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let override_value = std::env::var("TURBO_BACKGROUND_JIT").ok();
+    BACKGROUND_JIT_WANTED.store(
+        background_jit_policy(jobs, cores, override_value.as_deref()),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
 /// The V8 flags a run applies: `TURBO_V8_FLAGS` when set (empty: none), else the defaults.
-/// `--single-threaded`: each worker's isolate compiles and collects on its own thread. With an
-/// isolate per core, V8's background compile and GC helpers (a platform pool as large as the
-/// machine, shared by every isolate) only contend with the other workers: payroll's full run
-/// takes about 9% less wall and CPU time, ui about the same, a run of a few dozen files at most
-/// a tenth of a second more.
+/// GC stays on the owning worker; spare cores can compile optimized code in the background.
 /// `--min-semi-space-size=32`: a 32 MB young generation from the start, so a test file's mostly
 /// short-lived objects (React trees, DOM nodes, matcher diffs) take fewer scavenges: 3-8% less
 /// wall and 5-7% less CPU on the four reference projects (ui-design-components 8%, payroll 5%),
@@ -13956,13 +13973,20 @@ fn clear_registry() {
 /// alone; payroll was ambiguous (within noise). Peak RSS unchanged on quieter projects (the
 /// young gen only grows when it needs to).
 /// Explicit heap limits let V8 size the young generation within the requested heap.
-fn v8_flags(env: Option<&str>, heap_limited: bool) -> String {
-    match (env, heap_limited) {
-        (Some(flags), _) => flags,
-        (None, true) => "--single-threaded",
-        (None, false) => "--single-threaded --min-semi-space-size=32 --max-semi-space-size=128",
+fn v8_flags(env: Option<&str>, heap_limited: bool, background_jit: bool) -> String {
+    if let Some(flags) = env {
+        return flags.to_string();
     }
-    .to_string()
+    let threading = if background_jit {
+        "--single-threaded-gc"
+    } else {
+        "--single-threaded"
+    };
+    if heap_limited {
+        threading.to_string()
+    } else {
+        format!("{threading} --min-semi-space-size=32 --max-semi-space-size=128")
+    }
 }
 
 /// This run's V8 flags ([`v8_flags`] of `TURBO_V8_FLAGS`).
@@ -13970,6 +13994,7 @@ fn run_v8_flags() -> String {
     v8_flags(
         std::env::var("TURBO_V8_FLAGS").ok().as_deref(),
         crate::heap_guard::max_heap_bytes().is_some(),
+        BACKGROUND_JIT_WANTED.load(std::sync::atomic::Ordering::Relaxed),
     )
 }
 
