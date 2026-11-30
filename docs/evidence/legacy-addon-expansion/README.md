@@ -47,9 +47,12 @@ before source retrieval fixed the initial generated-tree mismatch.
 
 The later Promise observer-release fix is independently validated on macOS above.
 [Follow-up run 46514076809](https://github.com/miaskiewicz/turbo-test/actions/runs/46514076809)
-validates source `f518ac1`, including additional actual Windows async Node/DOM and
-cross-file reuse controls plus 13 Windows-portable controls (24 total on macOS,
-including 11 Unix-only controls). Its result is not claimed yet.
+passed source `f518ac1`: verified SDK/source generation, one-V8 release build,
+genuine NAN oracle 7/7, actual addon consumer 4/4, async Node 8/8, async DOM 8/8,
+cross-file reuse 2/2 (reuse only, no retry), and 13/13 Windows-portable controls.
+The macOS harness additionally runs 11 Unix-only controls, for 24 total.
+The optional real libxmljs2 case was exercised on macOS (9/9 each), not installed
+in this Windows fixture (8/8 each).
 Linux coverage remains a separate gate; these focused results do not establish its floor.
 
 Final lifecycle review also reproduced a released pending-Promise observer leak.

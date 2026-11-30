@@ -58,8 +58,9 @@ handles are introduced.
 https://github.com/miaskiewicz/turbo-test/issues/466#issuecomment-7289756010 .
 #468 and #469 are closed with executed acceptance and contract/reproduction links.
 #470 is closed after actual native Windows one-V8 release build, NAN oracle 7/7
-and consumer 4/4 passed at `91a2098`. The separate latest-source follow-up remains
-in progress; no result for that run is claimed yet.
+and consumer 4/4 passed at `91a2098`. The separate latest-source follow-up at `f518ac1` also passed its native build,
+NAN oracle 7/7, actual addon consumer 4/4, async Node/DOM 8/8 each, reused files 2/2
+and portable Windows controls 13/13 (run 46514076809).
 
 Integrated source is pushed at `6b59312`, with workflow context fix `a1ff119`.
 The full Rust library suite passes 744/744; launcher 101/101, portable transport 21/21,

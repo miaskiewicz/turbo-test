@@ -48,7 +48,8 @@ The V8-independent production-transport harness is
 The Windows workflow also builds the actual runner against the verified V8 SDK and exercises a
 genuine NAN addon. Native Windows acceptance passed at `91a2098`: one-V8 release build, genuine NAN
 oracle 7/7 and actual consumer 4/4. See the [revision-specific receipt](evidence/legacy-addon-expansion/README.md);
-the later latest-source async follow-up is recorded separately.
+the later `f518ac1` follow-up also passed async Node/DOM 8/8 each, reuse 2/2
+and portable Windows controls 13/13, alongside its own native build and NAN fixture.
 
 With `isolate: false`, the worker and remote references survive between files like cached Node
 modules. Per-file timer resets resume bridge polling rather than destroying those references.
