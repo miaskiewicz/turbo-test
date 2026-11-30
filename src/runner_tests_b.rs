@@ -1042,9 +1042,9 @@ fn background_compilation_requires_spare_cores_or_an_explicit_override() {
 fn v8_keeps_gc_local_and_allows_background_compilation() {
     assert_eq!(
         v8_flags(None, false, true),
-        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --min-semi-space-size=32 --max-semi-space-size=128"
+        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --max-inlined-bytecode-size-cumulative=460 --min-semi-space-size=32 --max-semi-space-size=128"
     );
-    assert_eq!(v8_flags(None, true, true), "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2");
+    assert_eq!(v8_flags(None, true, true), "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --max-inlined-bytecode-size-cumulative=460");
     assert_eq!(
         v8_flags(None, false, false),
         "--single-threaded --min-semi-space-size=32 --max-semi-space-size=128"

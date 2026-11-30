@@ -1,0 +1,6 @@
+{
+  "base": "02038f8",
+  "DOM": "9e34ed08",
+  "binary_sha256": "4640e5619b33fe6900a60686ad5d60d758db14bb5eda56d50b777b3665a64ca9",
+  "change": "background JIT regular cumulative inline budget460vs920 only"
+}

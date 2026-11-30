@@ -30,6 +30,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Performance
 
+- Reduce the regular TurboFan cumulative inline budget in background-JIT mode, preserving
+  small-function inlining. A short UI screen improved wall/CPU; payroll was approximately flat.
+  See `docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md` for drift and CPU qualifications.
 - Bound background Maglev/TurboFan compiler concurrency and pending optimization work. Relative
   to the initial background-JIT policy, a four-run UI comparison used 3.63% less CPU time and
   2.58% less elapsed time with identical tests. Payroll was effectively flat; these are short

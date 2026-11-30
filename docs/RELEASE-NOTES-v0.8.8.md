@@ -39,3 +39,8 @@ orders favored the candidate. Payroll elapsed time was unchanged; its small mean
 was not consistent across pair orders and is treated as flat. All test inventories matched.
 These results are separate comparisons; their percentages should not be added to the initial
 speedup. The existing spare-core policy, opt-out, foreground GC and heap settings remain.
+
+Background JIT also uses a regular cumulative TurboFan inline budget of 460 (small-function
+inlining unchanged). The bounded UI screen improved wall/CPU; payroll was approximately flat
+with opposite pair directions. See [follow-up evidence](BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md).
+The 32 MB initial young-generation floor remains unchanged; neither tested larger floor was accepted.

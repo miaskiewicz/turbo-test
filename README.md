@@ -104,6 +104,8 @@ can conflict with custom V8 flags).
 On hosts exposing at least 8 logical CPUs, runs using at most half that many test workers
 allow background JIT compilation (`--single-threaded-gc`). Other runs keep the fully
 single-threaded policy (`--single-threaded`), avoiding competition with full-core worker pools.
+Background runs also cap the regular cumulative TurboFan inline budget at 460 bytecodes;
+small-function inlining keeps its V8 default. See the [qualified follow-up measurements](docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md).
 A four-worker full UI comparison measured about 12% less elapsed time with background JIT,
 using about 16% more CPU time; this is a spare-core tradeoff, not a reduction in CPU work.
 Background compiler concurrency and pending work are bounded: a second UI comparison used

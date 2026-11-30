@@ -13977,8 +13977,9 @@ fn v8_flags(env: Option<&str>, heap_limited: bool, background_jit: bool) -> Stri
     if let Some(flags) = env {
         return flags.to_string();
     }
+    // Bound ordinary inlining work; keep V8's separate small-function budget unchanged.
     let threading = if background_jit {
-        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2"
+        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --max-inlined-bytecode-size-cumulative=460"
     } else {
         "--single-threaded"
     };

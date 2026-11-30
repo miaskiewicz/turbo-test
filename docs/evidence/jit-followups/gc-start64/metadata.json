@@ -1,0 +1,6 @@
+{
+  "base": "02038f8",
+  "DOM": "9e34ed08",
+  "binary_sha256": "3d39cdb96db29b05df4a843c5f42214533a8f4003c0730eb358294d6bd44167a",
+  "change": "background/no-explicit-heap semispace minimum64vs32, maximum128 unchanged"
+}
