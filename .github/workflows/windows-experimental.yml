@@ -141,6 +141,27 @@ jobs:
           } finally {
             Stop-Transcript
           }
+      - name: Exercise asynchronous Node and DOM bridge lifecycles
+        shell: pwsh
+        run: |
+          $binary = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc/release/turbo-test.exe'
+          $chai = Join-Path $env:GITHUB_WORKSPACE 'node_modules/chai/index.js'
+          Start-Transcript -Path "$env:GITHUB_WORKSPACE/windows-addon-async.log"
+          try {
+            Remove-Item Env:TT_ASYNC_LIBXML -ErrorAction SilentlyContinue
+            foreach ($environment in @('node', 'jsdom')) {
+              $env:TT_ASYNC_ENV = $environment
+              node tests/legacy_addon_async_runner.cjs $binary $chai
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+            $env:TT_ASYNC_ENV = 'node'
+            $env:TT_ASYNC_REUSE = '1'
+            node tests/legacy_addon_async_runner.cjs $binary $chai
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item Env:TT_ASYNC_ENV, Env:TT_ASYNC_REUSE -ErrorAction SilentlyContinue
+            Stop-Transcript
+          }
       - name: Preserve consumer evidence (no SDK binaries)
         if: always()
         uses: actions/upload-artifact@v4
@@ -150,4 +171,5 @@ jobs:
             windows-addon-receipt.json
             windows-native-fixture.log
             windows-addon-consumer.log
+            windows-addon-async.log
           if-no-files-found: warn
