@@ -151,3 +151,39 @@ fn source_lifetime_cleans_up_startup_and_protocol_failures() {
     assert!(!path.exists());
     assert!(!path.parent().unwrap().exists());
 }
+
+#[test]
+fn portable_missing_node_reports_spawn_failure() {
+    let missing = std::env::temp_dir().join("turbo-test-missing-node-470-does-not-exist");
+    let error = LegacyAddonTransport::start(missing.to_str().unwrap(), Duration::from_secs(2))
+        .err()
+        .expect("a missing Node executable must fail");
+    assert!(error.contains("I/O"), "{error}");
+}
+
+#[test]
+fn production_workers_can_run_concurrently_without_shared_channels() {
+    let mut first = LegacyAddonTransport::start("node", Duration::from_secs(3)).unwrap();
+    let mut second = LegacyAddonTransport::start("node", Duration::from_secs(3)).unwrap();
+    assert_ne!(first.pid(), second.pid());
+    assert_eq!(
+        first.request(json!({"op":"ping"})).unwrap()["value"],
+        "pong"
+    );
+    drop(first);
+    assert_eq!(
+        second.request(json!({"op":"ping"})).unwrap()["value"],
+        "pong"
+    );
+}
+
+#[test]
+fn portable_handshake_rejects_an_unsupported_worker_protocol() {
+    let old_protocol = pong_source().replace("value:'pong'", "value:'old-protocol'");
+    let mut transport = tcp(&old_protocol);
+    let path = transport.source.as_ref().unwrap().path().to_path_buf();
+    let error = transport.handshake().unwrap_err();
+    assert!(error.contains("handshake failed"), "{error}");
+    drop(transport);
+    assert!(!path.exists());
+}

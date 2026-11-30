@@ -147,6 +147,13 @@ globalThis.__ttCreateLegacyAsync = function (options) {
     pending.reject(Object.assign(new Error('Legacy addon operation cancelled'),{name:'AbortError',code:'ERR_BRIDGE_CANCELLED'}));
     return !!cancelled;
   }
+  function releasePromise(id) {
+    const pending = promises.get(id);
+    if (!pending) return false;
+    promises.delete(id);
+    pending.reject(Object.assign(new Error('Legacy addon Promise reference has been released'),{code:'ERR_BRIDGE_RELEASED'}));
+    return true;
+  }
   function clear(failure = new Error('Legacy addon bridge disposed')) {
     if (timer !== null) timers.clearTimeout(timer);
     timer = null;
@@ -176,6 +183,6 @@ globalThis.__ttCreateLegacyAsync = function (options) {
     }
     return undefined;
   }
-  return {error,failureValue,localReference,registerCallback,releaseCallback,encodeReference,promiseReference,event,clear,ensurePoll,cancel,releaseLocal,
+  return {error,failureValue,localReference,registerCallback,releaseCallback,encodeReference,promiseReference,event,clear,ensurePoll,cancel,releaseLocal,releasePromise,
     watchNamespace(path) { if (!namespaces.has(path)) namespaces.set(path,null); ensurePoll(); }};
 };

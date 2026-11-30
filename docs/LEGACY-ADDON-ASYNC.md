@@ -27,7 +27,9 @@ Constructor callbacks are not supported.
 remote Promise with `AbortError` / `ERR_BRIDGE_CANCELLED`. It does not generally
 cancel the underlying native operation: side effects can continue until worker
 teardown. Other pending Promises remain independent. Explicit `release(value)`
-invalidates a retained reference; callers should release listeners/callbacks they
+invalidates a retained reference. Releasing a pending remote Promise rejects its observer
+with `ERR_BRIDGE_RELEASED` and stops polling for it; it does not cancel native side effects.
+Callers should release listeners/callbacks they
 no longer need. `__ttLegacyAddonReset()` rejects pending work and closes the worker.
 An isolate's disposal also closes its worker. References from a failed or disposed
 worker remain invalid when a fresh module is loaded.

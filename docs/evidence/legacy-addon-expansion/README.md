@@ -6,7 +6,7 @@ or a claim that arbitrary native addons are supported.
 
 ## Executed on macOS ARM64
 
-- Actual rebuilt runner: async acceptance 8/8 Node and 8/8 DOM, including real
+- Actual rebuilt runner: async acceptance 9/9 Node and 9/9 DOM, including real
   libxmljs2 SAX callbacks, reentry, Promise returns, primitive errors, fake timers,
   cancellation isolation, worker death and recovery.
 - Reused isolate: 2/2 across files, with no retry. A pending Promise from the first
@@ -14,10 +14,10 @@ or a claim that arbitrary native addons are supported.
 - Actual object acceptance: 16/16 Node/DOM; 4,100 register/release cycles pass.
   The earlier runner failed after 4,096: invalidation retained inactive map slots.
 - Genuine NAN C++ addon (not Node-API): 4/4 through the final rebuilt runner.
-- Production transport/source harness: 21/21, including TCP framing/authentication,
+- Production transport/source harness: 24/24, including TCP framing/authentication,
   private temporary source cleanup and guest source parsing.
 - Launcher regression suite against the rebuilt binary: 101/101.
-- Combined helper regressions: 42 passed, two optional native-fixture cases skipped;
+- Combined helper regressions: 45 passed, two optional native-fixture cases skipped;
   the object agent separately ran all 25 object controls with both native fixtures.
 - Full Rust library suite: 744/744.
 - Committed Rust runner integration tests: 7/7 (bridge 2, objects 2, module selection 3).
@@ -39,3 +39,9 @@ Windows producer SDK evidence does not establish consumer acceptance. The dedica
 Windows consumer workflow must build this runner and pass the genuine addon tests
 before #470 can be declared complete. Linux coverage and the broader Rust gates
 remain separate checks; the focused results above do not establish their coverage.
+
+Final lifecycle review also reproduced a released pending-Promise observer leak.
+The fix rejects that observer with ERR_BRIDGE_RELEASED, frees its pending slot,
+and preserves independent work and failed-release behavior. Three targeted controls
+and the rebuilt Node/DOM suites pass. Portable controls also cover missing Node,
+concurrent production workers and unsupported old handshake diagnostics.

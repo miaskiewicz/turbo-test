@@ -56,6 +56,12 @@ test('cancelled Promise does not poison another result',async()=>{
  expect(globalThis.__ttLegacyAddonBridge.cancel(pending)).toBe(true);
  await rejection; expect(await independent).toBe(44);
 });
+test('releasing a pending Promise rejects its observer without poisoning other work',async()=>{
+ const pending=addon.never(), independent=addon.delayed(46);
+ const rejection=expect(pending).rejects.toThrow('released');
+ expect(globalThis.__ttLegacyAddonBridge.release(pending)).toBe(true);
+ await rejection;expect(await independent).toBe(46);
+});
 test('worker death invalidates pending and old references',async()=>{
  const pending=addon.never(), rejection=expect(pending).rejects.toThrow();
  expect(()=>addon.crash()).toThrow(); await rejection;

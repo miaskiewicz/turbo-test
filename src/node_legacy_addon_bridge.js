@@ -73,6 +73,7 @@
     const entry = entryFor(value);
     if (!entry) fail('release requires a bridge reference');
     const result = codec.decode(request({op:'release',ref:entry.id}));
+    if (result) asynchronous.releasePromise(entry.id);
     entry.active = false; references.delete(entry.id); return result;
   }
   function snapshot(value) {
