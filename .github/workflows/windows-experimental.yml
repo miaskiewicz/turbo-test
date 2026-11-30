@@ -78,6 +78,9 @@ jobs:
       actions: read
     timeout-minutes: 60
     steps:
+      - name: Preserve checksum-pinned producer checkout bytes
+        shell: pwsh
+        run: git config --global core.autocrlf false
       - name: Set isolated consumer target
         shell: pwsh
         run: |
