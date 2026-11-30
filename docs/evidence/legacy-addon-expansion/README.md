@@ -20,6 +20,7 @@ or a claim that arbitrary native addons are supported.
 - Combined helper regressions: 42 passed, two optional native-fixture cases skipped;
   the object agent separately ran all 25 object controls with both native fixtures.
 - Full Rust library suite: 744/744.
+- Committed Rust runner integration tests: 7/7 (bridge 2, objects 2, module selection 3).
 - Strict release Clippy, formatting and Rust/JS cyclomatic complexity <= 7 passed.
 
 The Unix worker-exit regression failed with a blocking fs.read on its protocol pipe.
