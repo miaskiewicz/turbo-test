@@ -1,4 +1,4 @@
-/** Restricted native light-DOM fixture capture. Requires an opt-in runner build and TURBO_DOM_RASTER=1. */
+/** Restricted native light-DOM fixture capture. Included in standard builds; requires TURBO_DOM_RASTER=1 at runtime. */
 export interface DOMRasterOptions {
   /** Effective static CSS; style imports are stubbed and are not collected automatically. */
   css: string;

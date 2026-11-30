@@ -11,8 +11,8 @@ bound directly to V8 (no jsdom, no Node). It runs your existing `*.test.ts(x)` f
 
 > **For AI agents and humans running the common workflows:** see [`docs/AGENTS.md`](docs/AGENTS.md) and the one-shot scripts under [`scripts/agent/`](scripts/agent).
 
-Experimental DOM fixture painting is available only in builds made with
-`--features dom-raster` and runs enabled with `TURBO_DOM_RASTER=1`.
+Experimental DOM fixture painting is included in standard builds and runs only when
+`TURBO_DOM_RASTER=1` is set.
 The `@miaskiewicz/turbo-test/raster` helper freezes a restricted static light-DOM
 fixture and returns PNG bytes. Normal runs do no raster work. See
 [the capture contract and limitations](docs/DOM-RASTER.md); CSS imports are stubs,
@@ -105,8 +105,9 @@ while consecutive files in the same environment retain the configured reuse beha
 
 ### Switches
 
-Most behavior switches are environment variables. The experimental raster add-on also
-requires the optional Cargo `dom-raster` feature; standard builds exclude it:
+Behavior switches are environment variables. Raster support is compiled into standard
+builds but stays inactive without explicit runtime opt-in. Custom minimal builds can omit
+it with Cargo `--no-default-features`:
 
 | variable | effect |
 |---|---|
@@ -115,7 +116,7 @@ requires the optional Cargo `dom-raster` feature; standard builds exclude it:
 | `TURBO_ZERO_DELAY_TIMERS=1` / `=0` | zero-delay timers on (default) / off (see below) |
 | `TURBO_CHROME_MEDIA=1` / `=0` | Chrome's media / jsdom's (default) (see below) |
 | `TURBO_CSS_TRANSITIONS=1` / `=0` | Chrome's CSS transitions and animations / jsdom's none (default) (see below) |
-| `TURBO_DOM_RASTER=1` | enable capture callbacks in a `--features dom-raster` build only |
+| `TURBO_DOM_RASTER=1` | enable capture callbacks (included in standard builds; off by default at runtime) |
 | `TURBO_LEGACY_ADDON_BRIDGE=1` | enable the experimental Node-process bridge for `TURBO_LEGACY_ADDON_PACKAGES` |
 | `TURBO_BACKGROUND_JIT=1` / `=0` | force background JIT compilation on / off (automatic with spare cores; see below) |
 | `TURBO_SNAPSHOT=0` | each DOM file runs turbo-dom's engine install instead of opening the window snapshot (see below) |

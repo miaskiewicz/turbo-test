@@ -47,3 +47,9 @@ is retained as historical isolated-feature evidence, not substituted for the mer
 Focused LLVM coverage passed 201/201 production module lines (100%), 13 unit and 2 native
 integration checks, without changing the 99.80 threshold. See `coverage-summary.json`,
 `coverage-report.json` and `coverage-run.txt`; this is module-only coverage.
+
+Raster was subsequently enabled in Cargo default features. `standard-build.json` records
+the normal (no explicit feature flags) build, matching npm tarball, runtime on/off checks
+and all 7,526 UI tests passing with capture disabled. Older feature-disabled evidence
+remains applicable to custom `--no-default-features` builds. Production raster code did not
+change, so the focused coverage report remains applicable.

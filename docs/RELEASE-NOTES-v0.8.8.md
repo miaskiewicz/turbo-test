@@ -44,9 +44,11 @@ no published v0.8.8 or universal Fast API speedup is claimed.
 ## Experimental opt-in DOM painting
 
 `@miaskiewicz/turbo-test/raster` exposes `captureDOM(document, { css, viewport })` returning
-PNG bytes. Build with `cargo build --release --features dom-raster`, then enable that binary
-with `TURBO_DOM_RASTER=1`. Both are required. Standard builds omit the raster dependency;
-normal runs do no capture, layout, decoding or painting. Importing the helper is inert.
+PNG bytes. Standard builds include support: enable it with
+`TURBO_DOM_RASTER=1 npx turbo-test`. Without that flag, normal runs do no capture, layout,
+decoding or painting. Importing the helper is inert. Custom minimal Cargo builds can omit
+the dependency with `--no-default-features`. Local macOS ARM64 measurements show about
+4.22 MiB extra binary size (about 1.93 MiB gzip); other platforms may differ.
 
 This first milestone freezes a restricted static light-DOM fixture synchronously, then paints
 on the same worker in a microtask. It uses explicit CSS, bundled fonts and scale 1; imported

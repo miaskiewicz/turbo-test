@@ -30,7 +30,7 @@ name = "m5-affected"
 path = "src/bin/m5_affected.rs"
 
 [features]
-default = []
+default = ["dom-raster"]
 dom-raster = ["dep:turbo-dom", "dep:turbo-dom-raster", "turbo-dom-browser-env/host-internals"]
 
 [dependencies]

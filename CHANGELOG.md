@@ -8,9 +8,10 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 ### Added
 
 - Add experimental `@miaskiewicz/turbo-test/raster` static light-DOM fixture capture,
-  behind the optional Cargo `dom-raster` feature and explicit runtime opt-in. It returns
+  included in standard builds behind explicit `TURBO_DOM_RASTER=1` runtime opt-in. It returns
   PNG bytes using bundled fonts and explicit CSS, rejects unsupported live state, and
-  leaves normal runs without raster capture/layout/paint work. See `docs/DOM-RASTER.md`.
+  leaves normal runs without raster capture/layout/paint work. Custom minimal builds can
+  omit it with `--no-default-features`. See `docs/DOM-RASTER.md`.
 
 - Integrate the turbo-dom V8 158 and Fast API candidate using a temporary local V8 crate pin.
   Builds require the matching local crate and SDK until a portable dependency is available.

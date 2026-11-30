@@ -4,13 +4,20 @@ This experimental add-on paints a frozen ordinary light-DOM fixture using
 `turbo-dom-raster`. It is a synthetic native render, not a browser screenshot or
 a promise of Chrome pixel parity. Normal test execution does no raster work.
 
-Build explicitly with `cargo build --release --features dom-raster`, then enable
-that runner with `TURBO_DOM_RASTER=1`. Both switches are required. Run the newly
-built binary directly with `TURBO_CHAI` pointing at chai's `index.js`, or refresh
-the platform binary used by `cli.js`; otherwise its existing prebuilt binary can
-win over the feature-enabled build. The normal
-Cargo build excludes the raster dependency. Importing the helper performs no
-capture, layout, font initialization, decode or painting.
+Standard npm binaries include raster support. Enable it for a run:
+
+```sh
+TURBO_DOM_RASTER=1 npx turbo-test
+```
+
+No custom Rust build is required for the standard package. Runtime opt-in is still
+required: without it no capture callbacks are installed and no capture, layout,
+font initialization, decode or painting occurs. Importing the helper is inert.
+Custom minimal builds may exclude the dependency with
+`cargo build --release --no-default-features`. To build standard support from source,
+use `cargo build --release`; refresh the platform binary used by `cli.js` afterward.
+The v0.8.8 release branch is not yet a published npm release; local consumers need
+its packed npm package and matching binary until publication.
 
 ```js
 // @vitest-environment jsdom
@@ -70,13 +77,13 @@ features are not provided by this restricted API.
 
 ```sh
 node --test test/raster.test.cjs
-cargo test --locked --features dom-raster --lib dom_raster
-cargo test --locked --features dom-raster --test dom_raster
+cargo test --locked --lib dom_raster
+cargo test --locked --test dom_raster
 cargo test --locked --no-default-features --test dom_raster
 ```
 
 The feature-enabled integration check covers a real runner, default-disabled
 callbacks, PNG output, synchronous freeze, forged/non-document arguments,
 detached XML, adopted sheets, script animation, live form state and closed shadow
-roots. The feature-disabled check verifies no raster callbacks are registered;
+roots. The custom feature-disabled build check verifies no raster callbacks are registered;
 `cargo tree --no-default-features -e normal` must contain no `turbo-dom-raster`.
