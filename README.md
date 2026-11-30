@@ -652,11 +652,24 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
 - The experimental legacy native-addon bridge runs selected NAN addons in a separate Node
   process for compatibility. It is off by default and is not needed for most backend tests
   or for Node-API addons. Calls across the process boundary add overhead and may slow suites
-  that use the bridge heavily. On Unix, enable it for specific CommonJS package names, for example
+  that use the bridge heavily. Enable it for selected package names, for example
   `TURBO_LEGACY_ADDON_BRIDGE=1 TURBO_LEGACY_ADDON_PACKAGES=libxmljs2`. The selected package and
   its dependencies run in Node; compatible Node and addon binaries must be installed. This is
-  experimental and does not support every JavaScript object or addon API. See
-  [the bridge plan](docs/LEGACY-ADDON-BRIDGE.md) for capabilities and limits.
+  experimental and does not support every JavaScript object or addon API. A root selector also
+  selects its exported subpaths; CommonJS `require` and static/dynamic ESM imports retain their
+  respective package export conditions, and ESM named exports receive live updates. Mocks take
+  priority, private package exports stay private, and selected load errors never silently fall
+  back. Unix uses dedicated descriptors; Windows uses an authenticated loopback channel.
+  Windows consumer acceptance is pending the dedicated CI run; this is not yet a Windows
+  compatibility claim. The implemented callback surface includes synchronous returns and
+  thrown values, later Node callbacks, Promise results and bounded calls back into Node from
+  a callback. Child timers remain real under fake timers. Cancellation stops observation of
+  one Promise; the native operation can continue. Worker failure invalidates its references,
+  while `--no-isolate` intentionally retains the worker and resumes pending delivery between
+  files. Final expanded acceptance gates remain in progress. See
+  [async and lifetime rules](docs/LEGACY-ADDON-ASYNC.md),
+  [object compatibility](docs/LEGACY-ADDON-OBJECTS.md), and
+  [the bridge plan](docs/LEGACY-ADDON-BRIDGE.md).
 
 - `fetch` supports `data:` URLs and the native loopback HTTP transport; HTTPS and non-loopback
   network requests remain unsupported. `fs.watch` uses OS notifications; `persistent: false`

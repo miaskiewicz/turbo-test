@@ -73,6 +73,7 @@ struct Registry {
     /// Layer-B lazy module stubs (TURBO_LAZY_STUBS): per-isolate Proxy namespace per barrel
     /// specifier. Built once on first require, reused for every importer in this file's isolate.
     lazy_stub_ns: HashMap<String, v8::Global<v8::Value>>,
+    legacy_esm: HashMap<PathBuf, LegacyEsmModule>,
     /// Reverse dependency map for isolate-reuse mock-graph invalidation: imported path -> set of
     /// paths that require()d it. When a file mocks module M, every (transitive) importer of M is
     /// evicted so it re-imports the mock instead of the version it captured under an old mock.
@@ -81,6 +82,12 @@ struct Registry {
     /// lives in the cache dir (no node_modules beside it), so resolve_callback resolves its
     /// externalized bare imports relative to this dir instead of the cache file's location.
     bundle_src_dir: HashMap<PathBuf, PathBuf>,
+}
+
+struct LegacyEsmModule {
+    exports: v8::Global<v8::Value>,
+    module: v8::Global<v8::Module>,
+    names: Vec<String>,
 }
 
 thread_local! {
@@ -333,6 +340,7 @@ fn reset_app_registry(stale: &[PathBuf]) {
         reg.loading.clear();
         reg.propagated_cjs_errors.clear();
         reg.lazy_stub_ns.clear();
+        reg.legacy_esm.clear();
     });
 }
 
@@ -7812,9 +7820,6 @@ fn native_require_scoped(
     };
     let abs = query_mock_variant(&spec, abs);
     record_import_edge(scope, &args, &abs);
-    if require_special(scope, &mut rv, &abs) {
-        return;
-    }
     // mocked? A registered mock is served from its cjs_exports below. Its exports stay while it
     // is registered (invalidate_importers never evicts a mocked module, turbo-test#31 item 2);
     // a mocks entry without them would load the real module rather than serve an empty `{}`.
@@ -7827,7 +7832,7 @@ fn native_require_scoped(
         let reg = r.borrow();
         (put || reg.mocks.contains_key(&abs)) && reg.cjs_exports.contains_key(&abs)
     });
-    if !mocked && require_load_or_selected(scope, &mut rv, &args, &abs, &spec) {
+    if !mocked && require_load_or_selected(scope, &mut rv, &args, &abs, &spec, esm) {
         return;
     }
     // a mock factory that threw: the import fails with its error (vitest)
@@ -7845,79 +7850,248 @@ fn require_load_or_selected(
     args: &v8::FunctionCallbackArguments,
     abs: &Path,
     spec: &str,
+    esm: bool,
 ) -> bool {
-    require_selected_legacy(scope, rv, abs, spec)
+    if let Some(error) = mock_factory_error(scope, abs) {
+        scope.throw_exception(error);
+        return true;
+    }
+    require_selected_legacy(scope, rv, abs, spec, esm)
+        || require_special(scope, rv, abs)
         || !require_load_for_kind(scope, rv, args, abs, spec)
 }
 
-/// An explicitly named package runs its complete CJS entry and native dependencies in Node.
-/// No fallback is attempted for unselected addons or for failures in the selected worker.
-#[cfg(unix)]
+/// Explicitly selected packages run in Node; failures never fall back to the host loader.
 fn require_selected_legacy(
     scope: &mut v8::PinScope,
     rv: &mut v8::ReturnValue,
     abs: &Path,
     spec: &str,
+    esm: bool,
 ) -> bool {
-    if !crate::legacy_addon_bridge::enabled() || !legacy_package_selected(spec) {
+    if !legacy_module_selected(spec) || legacy_mocked(abs) {
         return false;
     }
-    if set_cjs_exports(scope, rv, abs) {
-        return true;
+    let exports = if esm && detect_kind(abs) == Kind::Esm {
+        load_legacy_esm(scope, abs)
+    } else {
+        load_legacy_cjs(scope, abs)
+    };
+    if let Some(exports) = exports {
+        rv.set(exports);
     }
-    let Some(load) = legacy_load_function(scope) else {
-        throw(scope, "legacy addon bridge is unavailable");
-        return true;
-    };
-    let Some(path) = v8::String::new(scope, &abs.to_string_lossy()) else {
-        throw(scope, "legacy addon package path is too long");
-        return true;
-    };
-    let receiver = v8::undefined(scope).into();
-    let Some(exports) = load.call(scope, receiver, &[path.into()]) else {
-        return true;
-    };
-    let value = v8::Global::new(scope, exports);
-    REGISTRY.with(|registry| {
-        registry
-            .borrow_mut()
-            .cjs_exports
-            .insert(abs.to_path_buf(), value)
-    });
-    rv.set(exports);
     true
 }
 
-#[cfg(unix)]
+fn legacy_module_selected(spec: &str) -> bool {
+    crate::legacy_addon_bridge::enabled() && legacy_package_selected(spec)
+}
+
 fn legacy_package_selected(spec: &str) -> bool {
+    let spec = legacy_bare_specifier(spec);
+    if spec.contains('?') {
+        return false;
+    }
     std::env::var("TURBO_LEGACY_ADDON_PACKAGES")
         .ok()
         .is_some_and(|packages| {
             packages
                 .split(',')
-                .any(|entry| entry.trim() == spec && !spec.is_empty())
+                .map(str::trim)
+                .any(|entry| legacy_selection_matches(entry, spec))
         })
 }
 
-#[cfg(unix)]
+fn legacy_bare_specifier(spec: &str) -> &str {
+    use crate::esm_cjs::{NODE_QUERY, NS_QUERY, STAR_QUERY};
+    [NODE_QUERY, NS_QUERY, STAR_QUERY]
+        .iter()
+        .find_map(|suffix| spec.strip_suffix(suffix))
+        .unwrap_or(spec)
+}
+
+fn legacy_selection_matches(entry: &str, spec: &str) -> bool {
+    valid_legacy_selector(entry)
+        && (spec == entry
+            || spec
+                .strip_prefix(entry)
+                .is_some_and(|tail| tail.starts_with('/')))
+}
+
+fn valid_legacy_selector(entry: &str) -> bool {
+    if entry.is_empty() || entry.starts_with('.') || entry.starts_with('/') {
+        return false;
+    }
+    if entry.contains('\\') || entry.contains(':') {
+        return false;
+    }
+    !entry.starts_with('@') || entry.split('/').nth(1).is_some_and(|name| !name.is_empty())
+}
+
+fn legacy_mocked(abs: &Path) -> bool {
+    REGISTRY.with(|registry| registry.borrow().mocks.contains_key(abs))
+        || CACHE_PUT.with(|cache| cache.borrow().contains(abs))
+}
+
 fn legacy_load_function<'s>(
     scope: &mut v8::PinScope<'s, '_>,
+    name: &str,
 ) -> Option<v8::Local<'s, v8::Function>> {
     let global = scope.get_current_context().global(scope);
     let key = v8::String::new(scope, "__ttLegacyAddonBridge")?;
     let bridge = v8::Local::<v8::Object>::try_from(global.get(scope, key.into())?).ok()?;
-    let key = v8::String::new(scope, "load")?;
+    let key = v8::String::new(scope, name)?;
     v8::Local::<v8::Function>::try_from(bridge.get(scope, key.into())?).ok()
 }
 
-#[cfg(not(unix))]
-fn require_selected_legacy(
-    _scope: &mut v8::PinScope,
-    _rv: &mut v8::ReturnValue,
-    _abs: &Path,
-    _spec: &str,
-) -> bool {
-    false
+fn legacy_load_value<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+    method: &str,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let Some(load) = legacy_load_function(scope, method) else {
+        throw(scope, "legacy addon bridge is unavailable");
+        return None;
+    };
+    let path = v8::String::new(scope, &abs.to_string_lossy())?;
+    let receiver = v8::undefined(scope).into();
+    load.call(scope, receiver, &[path.into()])
+}
+
+fn load_legacy_cjs<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+) -> Option<v8::Local<'s, v8::Value>> {
+    if let Some(value) = REGISTRY.with(|registry| registry.borrow().cjs_exports.get(abs).cloned()) {
+        return Some(v8::Local::new(scope, &value));
+    }
+    let exports = legacy_load_value(scope, abs, "load")?;
+    let global = scope.get_current_context().global(scope);
+    register_cjs_exports(scope, global, abs, exports)?;
+    Some(exports)
+}
+
+fn load_legacy_esm<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+) -> Option<v8::Local<'s, v8::Value>> {
+    if let Some(value) = REGISTRY.with(|registry| {
+        registry
+            .borrow()
+            .legacy_esm
+            .get(abs)
+            .map(|entry| entry.exports.clone())
+    }) {
+        return Some(v8::Local::new(scope, &value));
+    }
+    let exports = legacy_load_value(scope, abs, "loadImport")?;
+    register_legacy_esm(scope, abs, exports)?;
+    Some(exports)
+}
+
+fn prepare_selected_legacy(scope: &mut v8::PinScope, abs: &Path, spec: &str) -> Option<()> {
+    if !legacy_module_selected(spec) || legacy_mocked(abs) {
+        return Some(());
+    }
+    match detect_kind(abs) {
+        Kind::Esm => load_legacy_esm(scope, abs).map(|_| ()),
+        Kind::Cjs => load_legacy_cjs(scope, abs).map(|_| ()),
+    }
+}
+
+fn register_legacy_esm(
+    scope: &mut v8::PinScope,
+    abs: &Path,
+    exports: v8::Local<v8::Value>,
+) -> Option<()> {
+    let global = scope.get_current_context().global(scope);
+    let names = object_keys(scope, global, exports);
+    let keys: Option<Vec<_>> = names
+        .iter()
+        .map(|name| v8::String::new(scope, name))
+        .collect();
+    let module_name = v8::String::new(scope, &abs.to_string_lossy())?;
+    let module = v8::Module::create_synthetic_module(scope, module_name, &keys?, legacy_esm_eval);
+    let hash = module.get_identity_hash().get();
+    let entry = LegacyEsmModule {
+        exports: v8::Global::new(scope, exports),
+        module: v8::Global::new(scope, module),
+        names,
+    };
+    REGISTRY.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        registry.legacy_esm.insert(abs.to_path_buf(), entry);
+        registry.path_by_hash.insert(hash, abs.to_path_buf());
+    });
+    Some(())
+}
+
+fn legacy_esm_eval<'s>(
+    context: v8::Local<'s, v8::Context>,
+    module: v8::Local<v8::Module>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    v8::callback_scope!(unsafe scope, context);
+    let (exports, names) = REGISTRY
+        .with(|registry| {
+            let registry = registry.borrow();
+            let path = registry
+                .path_by_hash
+                .get(&module.get_identity_hash().get())?;
+            let entry = registry.legacy_esm.get(path)?;
+            Some((entry.exports.clone(), entry.names.clone()))
+        })
+        .or_else(|| throw_none(scope, "legacy addon module was unloaded"))?;
+    let exports = v8::Local::new(scope, &exports);
+    let exports = v8::Local::<v8::Object>::try_from(exports).ok()?;
+    set_legacy_esm_values(scope, module, exports, &names)?;
+    resolved_synthetic_eval(scope)
+}
+
+fn set_legacy_esm_values(
+    scope: &mut v8::PinScope,
+    module: v8::Local<v8::Module>,
+    values: v8::Local<v8::Object>,
+    names: &[String],
+) -> Option<()> {
+    for name in names {
+        let key = v8::String::new(scope, name)?;
+        if values.has_own_property(scope, key.into()) == Some(true) {
+            let value = values.get(scope, key.into())?;
+            module.set_synthetic_module_export(scope, key, value)?;
+        }
+    }
+    Some(())
+}
+
+fn legacy_bindings_changed(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let path = PathBuf::from(args.get(0).to_rust_string_lossy(scope));
+    let Some((module, names)) = REGISTRY.with(|registry| {
+        registry
+            .borrow()
+            .legacy_esm
+            .get(&path)
+            .map(|entry| (entry.module.clone(), entry.names.clone()))
+    }) else {
+        rv.set_bool(true);
+        return;
+    };
+    let module = v8::Local::new(scope, &module);
+    if !matches!(
+        module.get_status(),
+        v8::ModuleStatus::Evaluating | v8::ModuleStatus::Evaluated
+    ) {
+        rv.set_bool(true);
+        return;
+    }
+    let Ok(values) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
+        throw(scope, "invalid legacy addon module binding update");
+        return;
+    };
+    rv.set_bool(set_legacy_esm_values(scope, module, values, &names).is_some());
 }
 
 /// Importer module kind (ESM vs CJS) selects the export conditions for resolution. Defaults to ESM.
@@ -9124,9 +9298,14 @@ fn load_module_requests(
             throw_with_code(scope, &message, code);
             return None;
         };
-        load_dep(scope, &dep)?;
+        load_requested_dependency(scope, &dep, &spec)?;
     }
     Some(())
+}
+
+fn load_requested_dependency(scope: &mut v8::PinScope, dep: &Path, spec: &str) -> Option<()> {
+    prepare_selected_legacy(scope, dep, spec)?;
+    load_dep(scope, dep)
 }
 
 /// `esm_cjs::graph_interop_rewrite` of a graph module's source: its requests of a CommonJS module
@@ -9476,6 +9655,9 @@ fn load_dep<'s>(scope: &mut v8::PinScope<'s, '_>, dep: &Path) -> Option<()> {
     if mocked {
         return Some(());
     }
+    if REGISTRY.with(|registry| registry.borrow().legacy_esm.contains_key(dep)) {
+        return Some(());
+    }
     if let Some(res) = load_asset_stub(scope, dep) {
         return res;
     }
@@ -9548,15 +9730,24 @@ fn resolve_callback<'s>(
     if let Some(m) = resolve_prepared_module(scope, referrer, &spec, &abs) {
         return Some(m);
     }
-    // Externalized package not loaded yet (a setup bundle's `import 'react'` etc. under
-    // --packages=external): lazy-load it now via the shared loaders so the bundle binds to the
-    // ONE instance every other importer gets, instead of a copy baked into the bundle.
-    if mr_enabled() && esbuild_transform_cjs(&abs, false).is_some() {
-        load_cjs(scope, &abs, true);
-    } else {
-        load_dep(scope, &abs);
+    load_resolved_dependency(scope, &abs, &spec)
+}
+
+fn load_resolved_dependency<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+    spec: &str,
+) -> Option<v8::Local<'s, v8::Module>> {
+    prepare_selected_legacy(scope, abs, spec)?;
+    if let Some(module) = loaded_module(scope, abs) {
+        return Some(module);
     }
-    loaded_module(scope, &abs)
+    if mr_enabled() && esbuild_transform_cjs(abs, false).is_some() {
+        load_cjs(scope, abs, true);
+    } else {
+        load_dep(scope, abs);
+    }
+    loaded_module(scope, abs)
 }
 
 /// Look for an already-prepared module for this import: a real-ESM reroute, a CJS variant view,
@@ -9618,6 +9809,11 @@ fn loaded_module<'s>(
 ) -> Option<v8::Local<'s, v8::Module>> {
     let g = REGISTRY.with(|r| {
         let reg = r.borrow();
+        if !reg.mocks.contains_key(abs) {
+            if let Some(entry) = reg.legacy_esm.get(abs) {
+                return Some(entry.module.clone());
+            }
+        }
         reg.esm_by_path
             .get(abs)
             .or_else(|| reg.cjs_synth_by_path.get(abs))
@@ -9947,10 +10143,18 @@ fn dynamic_mock_exports<'s>(
         .map(|g| v8::Local::new(scope, &g))
 }
 
+fn legacy_esm_loaded(abs: &Path) -> bool {
+    let loaded = REGISTRY.with(|registry| registry.borrow().legacy_esm.contains_key(abs));
+    loaded && !legacy_mocked(abs)
+}
+
 /// import()'s load of a non-builtin target (CJS under the module runner, else the ESM graph).
 fn import_load_target(scope: &mut v8::PinScope, abs: &Path) -> Option<()> {
     // Module-runner: load app modules via the CJS transform path (live bindings, mocks,
     // re-runs after vi.resetModules). Falls back to the ESM graph loader otherwise.
+    if legacy_esm_loaded(abs) {
+        return Some(());
+    }
     if mr_enabled() && esbuild_transform_cjs(abs, false).is_some() {
         load_cjs(scope, abs, true)?;
     } else {
@@ -9974,7 +10178,10 @@ fn import_module_record(abs: &Path) -> Option<v8::Global<v8::Module>> {
         if mocked && synth.is_some() {
             synth.cloned()
         } else {
-            reg.esm_by_path.get(abs).or(synth).cloned()
+            reg.legacy_esm
+                .get(abs)
+                .map(|entry| entry.module.clone())
+                .or_else(|| reg.esm_by_path.get(abs).or(synth).cloned())
         }
     })
 }
@@ -10027,7 +10234,8 @@ fn settle_dynamic_import(
     is_builtin: bool,
     spec: &str,
 ) -> Option<()> {
-    let ns = dynamic_import_namespace(scope, abs, is_builtin);
+    let ns = prepare_selected_legacy(scope, abs, spec)
+        .and_then(|_| dynamic_import_namespace(scope, abs, is_builtin));
     match ns {
         Some(ns) => {
             resolver.resolve(scope, ns);
@@ -10671,7 +10879,6 @@ fn load_lazy_bundled(scope: &mut v8::PinScope, abs: &Path) -> Option<Option<()>>
     Some(exports.and_then(|e| register_cjs_exports(scope, global, abs, e)))
 }
 
-#[cfg(unix)]
 fn install_legacy_bridge(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     if crate::legacy_addon_bridge::enabled() {
         bind_fn(
@@ -10680,7 +10887,19 @@ fn install_legacy_bridge(scope: &mut v8::PinScope, global: v8::Local<v8::Object>
             "__ttLegacyAddonRequest",
             crate::legacy_addon_bridge::native_request,
         );
-        run_js(scope, include_str!("node_legacy_addon_bridge.js"));
+        bind_fn(
+            scope,
+            global,
+            "__ttLegacyIsNativeError",
+            crate::legacy_addon_bridge::native_is_error,
+        );
+        bind_fn(
+            scope,
+            global,
+            "__ttLegacyBindingsChanged",
+            legacy_bindings_changed,
+        );
+        run_js(scope, &crate::legacy_addon_source::guest_source());
     }
 }
 
@@ -10705,7 +10924,6 @@ fn install_dom_raster(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
 fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     #[cfg(feature = "dom-raster")]
     install_dom_raster(scope, global);
-    #[cfg(unix)]
     install_legacy_bridge(scope, global);
     bind_fn(
         scope,
@@ -12773,6 +12991,9 @@ fn prepare_reused_context(
                 s.run(scope);
             }
         }
+        if crate::legacy_addon_bridge::enabled() {
+            let _ = call_global_bool(scope, global, "__ttLegacyAddonResume");
+        }
     }
 }
 
@@ -14097,3 +14318,7 @@ mod tests_b;
 #[cfg(all(test, unix))]
 #[path = "runner_tests_jest.rs"]
 mod tests_jest;
+
+#[cfg(test)]
+#[path = "legacy_addon_selection_tests.rs"]
+mod legacy_selection_tests;

@@ -7,6 +7,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
 const { once } = require('node:events');
+const codec = require('../src/legacy_addon_values.cjs')({origin:'test',decodeReference:wire=>Object.hasOwn(wire,'ref')?function remoteAccessor(){}:undefined});
 
 function worker() {
   const child = spawn(process.execPath, [path.join(__dirname, '../src/legacy_addon_worker.cjs')], {
@@ -83,7 +84,8 @@ test('errors, malformed input, unsupported values, and protocol limits return er
   assert.equal(failed.error.message, 'bad argument');
   assert.equal(failed.error.code, 'E_BAD');
   assert.match(failed.error.stack, /TypeError: bad argument/);
-  assert.equal((await w.send({ id: 5, op: 'call', ref: root, key: 'bad', args: [] })).error.code, 'ERR_BRIDGE_VALUE');
+  const symbol = await w.send({ id: 5, op: 'call', ref: root, key: 'bad', args: [] });
+  assert.equal(symbol.ok,true); assert.equal(codec.decode(symbol.value).description,'x');
   assert.deepEqual(await w.send({ id: 6, op: 'call', ref: root, key: 'missing', args: [] }), ok(6, { type: 'undefined' }));
   const large = await w.send({ id: 61, op: 'call', ref: root, key: 'large', args: [] });
   assert.equal(large.id, 61);
@@ -171,16 +173,19 @@ test('structured values, property operations, functions and constructors preserv
     assert.deepEqual(await w.send({id:113+index,op:'hasIteratorOverride',ref:custom.ref}),ok(113+index,true));
   }
   const snapshot = { type:'array', value:[1, {type:'object', value:[['label', 'nested']]}, {type:'bytes',value:'AP8='}] };
-  assert.deepEqual(await w.send({ id: 12, op: 'snapshot', ref: arr.ref }), ok(12, snapshot));
+  const expected = [1,{label:'nested'},Buffer.from([0,255])];
+  assert.deepEqual(codec.decode((await w.send({ id: 12, op: 'snapshot', ref: arr.ref })).value),expected);
   const copied = (await w.send({ id: 13, op:'call', ref:root, key:'echo', args:[snapshot] })).value;
   assert.equal(copied.kind, 'array');
-  assert.deepEqual(await w.send({ id: 14, op:'snapshot', ref:copied.ref }), ok(14, snapshot));
+  assert.deepEqual(codec.decode((await w.send({ id: 14, op:'snapshot', ref:copied.ref })).value),expected);
   const proto = {type:'object',value:[['__proto__', 'safe'], ['x', {type:'number',value:'-0'}]]};
   const obj = (await w.send({id:15,op:'call',ref:root,key:'echo',args:[proto]})).value;
-  assert.deepEqual(await w.send({id:16,op:'snapshot',ref:obj.ref}), ok(16,proto));
+  const objectCopy=codec.decode((await w.send({id:16,op:'snapshot',ref:obj.ref})).value);
+  assert.equal(Object.getOwnPropertyDescriptor(objectCopy,'__proto__').value,'safe');
+  assert.equal(Object.is(objectCopy.x,-0),true);
 });
 
-test('special primitives round-trip and snapshot rejects unsupported object graphs', async t => {
+test('special primitives round-trip and snapshots preserve supported object graphs', async t => {
   const file = fixture(t), w = worker();
   t.after(() => w.close());
   const root = (await w.send({ id: 1, op: 'load', path: file })).value.ref;
@@ -190,7 +195,17 @@ test('special primitives round-trip and snapshot rejects unsupported object grap
   }
   for (const [i,key] of ['cycle','accessor','symbols','sparse','shared','nullProto','frozen','bytesExtra'].entries()) {
     const value = (await w.send({id:20+i,op:'call',ref:root,key,args:[]})).value;
-    assert.equal((await w.send({id:30+i,op:'snapshot',ref:value.ref})).error.code, 'ERR_BRIDGE_VALUE');
+    const response=await w.send({id:30+i,op:'snapshot',ref:value.ref});
+    assert.equal(response.ok,true,key);
+    const copy=codec.decode(response.value);
+    if(key==='cycle') assert.equal(copy.self,copy);
+    if(key==='accessor') assert.equal(typeof Object.getOwnPropertyDescriptor(copy,'x').get,'function');
+    if(key==='symbols') assert.equal(copy[Object.getOwnPropertySymbols(copy)[0]],2);
+    if(key==='sparse') assert.equal(Object.hasOwn(copy,0),false);
+    if(key==='shared') assert.equal(copy[0],copy[1]);
+    if(key==='nullProto') assert.equal(Object.getPrototypeOf(copy),null);
+    if(key==='frozen') assert.equal(Object.isFrozen(copy),true);
+    if(key==='bytesExtra') assert.equal(copy.extra,2);
   }
   let deep = 1;
   for (let i = 0; i < 66; i++) deep = {type:'array',value:[deep]};

@@ -3,6 +3,11 @@ name: Windows experimental
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      legacy_addon_acceptance:
+        description: Run verified V8 158 and genuine NAN addon acceptance
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,3 +53,96 @@ jobs:
           "- Release build: ${{ steps.build.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Locked tests: ${{ steps.tests.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "This lane is informational. The existing release binary matrix is unchanged." >> $env:GITHUB_STEP_SUMMARY
+
+  legacy-addon-transport:
+    name: Portable legacy addon transport (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run shared production transport tests without a V8 build
+        run: cargo test --locked --manifest-path tests/legacy-addon-platform/Cargo.toml -j 1 -- --test-threads=1
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/legacy-addon-platform-target
+
+  legacy-addon-consumer:
+    name: Windows V8 158 legacy addon consumer acceptance
+    if: github.event_name == 'workflow_dispatch' && (inputs.legacy_addon_acceptance || github.ref == 'refs/heads/release/0.8.8')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/turbo-test-windows-addon-target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: 07e739b967bcb4b9f5fdb728a0136c5df47befa7
+          path: .sdk-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Verify the existing Windows SDK and prepare its matching fork
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/windows-legacy-addon-sdk.ps1
+      - name: Install consumer test dependencies
+        run: npm ci
+      - name: Build the actual Windows consumer with one V8
+        shell: pwsh
+        run: |
+          $patch = "patch.crates-io.turbo-dom-v8.path='$env:TURBO_WINDOWS_V8_FORK'"
+          cargo tree --locked --target x86_64-pc-windows-msvc --config $patch -i turbo-dom-v8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --locked --target x86_64-pc-windows-msvc --bin turbo-test -j 1 --config $patch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile and oracle-test the real NAN fixture under Node
+        working-directory: tests/data/legacy_native_fixture
+        shell: pwsh
+        run: |
+          Start-Transcript -Path "$env:GITHUB_WORKSPACE/windows-native-fixture.log"
+          try {
+            npm ci --ignore-scripts
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm run build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm test
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Stop-Transcript
+          }
+      - name: Execute the actual Windows turbo-test bridge against the NAN addon
+        shell: pwsh
+        run: |
+          $binary = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc/release/turbo-test.exe'
+          $chai = Join-Path $env:GITHUB_WORKSPACE 'node_modules/chai/index.js'
+          Start-Transcript -Path "$env:GITHUB_WORKSPACE/windows-addon-consumer.log"
+          try {
+            node tests/data/legacy_native_fixture/run-bridge.cjs $binary $chai
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Stop-Transcript
+          }
+      - name: Preserve consumer evidence (no SDK binaries)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-legacy-addon-consumer-receipt
+          path: |
+            windows-addon-receipt.json
+            windows-native-fixture.log
+            windows-addon-consumer.log
+          if-no-files-found: warn

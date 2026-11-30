@@ -63,10 +63,30 @@ process supplies the Node/V8 addon environment, avoiding unsafe V8 C++ symbol sh
 across that process boundary add overhead and can slow tests that use the bridge heavily.
 The bridge is off by default, and most backend tests and Node-API addons do not need it.
 
-This is a draft, not a release announcement. On Unix, opt in with
+This is a draft, not a release announcement. Opt in with
 `TURBO_LEGACY_ADDON_BRIDGE=1 TURBO_LEGACY_ADDON_PACKAGES=libxmljs2` (or a comma-separated list
-of exact CommonJS package specifiers). The selected package runs in Node, so it needs a compatible
-Node executable and addon binary. Some object behaviors and callbacks are unsupported.
+of package selectors). A root selector includes exported subpaths. CommonJS `require` and static
+or dynamic ESM imports use their respective export conditions; live named ESM values update
+after calls and Node timers. Existing mocks win, private exports remain inaccessible, and
+selected load failures do not fall back to runner execution. A synchronous Node callback cannot
+start a reentrant ESM import; that operation reports `ERR_BRIDGE_REENTRANT_IMPORT`.
+
+Unix uses dedicated descriptors and Windows uses an authenticated loopback connection, never
+addon stdout for protocol messages. Windows consumer acceptance is pending its actual CI run.
+The embedded worker uses a short private source-file path, avoiding Windows command-line size
+limits. Workers are reaped before their source files are removed.
+
+The selected package runs in Node, so it needs a compatible
+Node executable and addon binary. The implemented async surface covers synchronous callback
+return/throw, later callbacks, Node Promise results, guest Promise callback returns, and
+bounded reentry into selected Node functions. Native Error details are reconstructed in the
+receiving realm; other thrown/rejected values use the value codec. Node timers remain real
+when the test enables fake timers. `cancel(promise)` rejects that observer without claiming
+to cancel native work or its side effects. Worker failure/disposal invalidates references;
+`--no-isolate` retains the worker and resumes pending delivery after per-file timer reset.
+Constructor callbacks and first-time ESM imports inside synchronous callbacks remain explicit
+limits. Expanded final integration gates are still pending. See
+[async/lifetime details](LEGACY-ADDON-ASYNC.md) and [object scope](LEGACY-ADDON-OBJECTS.md).
 
 An unchanged CFDI certifier suite passed 19/19 against an isolated local consumer checkout with
 the bridge enabled; without it, 6 passed and 13 failed on the legacy addon boundary. See

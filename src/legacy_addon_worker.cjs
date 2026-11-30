@@ -4,6 +4,21 @@
 // Dedicated descriptors keep addon stdout/stderr out of the protocol.
 const fs = require('node:fs');
 const path = require('node:path');
+const { Worker, MessageChannel, receiveMessageOnPort } = require('node:worker_threads');
+const nativePromiseThen = Promise.prototype.then;
+const nativeNow = Date.now;
+const nativeSetTimeout = setTimeout;
+const callbackErrors = {TypeError,RangeError,SyntaxError,ReferenceError,Error};
+const {isPromise,isNativeError} = require('node:util').types;
+const promises = new Map();
+const callbacks = new Map();
+const callbackCalls = new Map();
+const guestPromises = new Map();
+const callbackInfo = new WeakMap();
+const guestPromiseInfo = new WeakMap();
+const namespaces = new Map();
+let nextCallbackCall = 1;
+let callbackDepth = 0;
 const MAX_LINE = 1024 * 1024;
 const MAX_REFS = 4096;
 const originalArrayIterator = Array.prototype[Symbol.iterator];
@@ -26,7 +41,7 @@ function getRef(id) {
 function saveRef(value) {
   const existing = ids.get(value);
   if (existing && refs.has(existing)) return existing;
-  if (refs.size >= MAX_REFS) failure('ERR_BRIDGE_LIMIT', 'Too many live references');
+  if (refs.size >= MAX_REFS || !Number.isSafeInteger(nextRef)) failure('ERR_BRIDGE_LIMIT', 'Too many live references');
   const id = nextRef++;
   refs.set(id, value);
   ids.set(value, id);
@@ -44,23 +59,48 @@ function special(value) {
   return undefined;
 }
 function kind(value) {
+  if (isPromise(value)) return 'promise';
   if (typeof value === 'function') return 'function';
   if (Array.isArray(value)) return 'array';
   if (Buffer.isBuffer(value)) return 'buffer';
   if (value instanceof Uint8Array) return 'uint8array';
   return 'object';
 }
-function encode(value) {
-  if (primitive(value)) return value;
-  const scalar = special(value);
-  if (scalar) return scalar;
-  if (value instanceof Promise) {
-    value.catch(() => {});
-    return failure('ERR_BRIDGE_VALUE', 'Promises are not supported');
+function codecOperation(operation) {
+  try { return operation(); }
+  catch (error) {
+    if (!error.code && String(error.message).startsWith('Legacy addon bridge:')) {
+      error.code = String(error.message).includes('limit') ? 'ERR_BRIDGE_LIMIT' : 'ERR_BRIDGE_VALUE';
+    }
+    throw error;
   }
-  if (typeof value === 'object' || typeof value === 'function') return { ref: saveRef(value), kind: kind(value) };
-  return failure('ERR_BRIDGE_VALUE', 'Unsupported return value');
 }
+function encode(value) {
+  const graph = codecOperation(() => codecValues.encode(value));
+  return graph.nodes.length ? graph : graph.roots[0];
+}
+function encodeReference(value, context = {}) {
+  if (callbackInfo.has(value)) return {type:'callback',id:callbackInfo.get(value),constructible:false};
+  if (guestPromiseInfo.has(value)) return {type:'guestPromise',id:guestPromiseInfo.get(value)};
+  const owner = owners.encodeReference(value);
+  if (owner !== undefined) return owner;
+  if (isPromise(value)) return encodePromise(value);
+  return encodeNodeReference(value,context);
+}
+function encodeNodeReference(value,context) {
+  if (context.copy && typeof value !== 'function') return undefined;
+  const wire = {ref:saveRef(value),kind:kind(value)};
+  if (wire.kind === 'function') wire.constructible = reflection.isConstructible(value);
+  return wire;
+}
+function decodeReference(wire) {
+  if (wire.type === 'callback') return guestCallback(wire.id);
+  if (wire.type === 'guestPromise') return guestPromise(wire.id);
+  if (wire.type === 'localObject') return owners.decodeReference(wire);
+  if (Object.hasOwn(wire,'ref')) return getRef(wire.ref);
+  return undefined;
+}
+
 function readNumber(value) {
   const values = { 'NaN': NaN, 'Infinity': Infinity, '-Infinity': -Infinity, '-0': -0 };
   if (!Object.hasOwn(values, value)) return failure('ERR_BRIDGE_VALUE', 'Invalid special number');
@@ -106,22 +146,22 @@ function readTaggedValue(value, depth) {
     case 'number': return readNumber(value.value);
     case 'bigint': return readBigint(value.value);
     case 'bytes': return readBytes(value.value);
+    case 'callback': return guestCallback(value.value);
+    case 'guestPromise': return guestPromise(value.value);
     default: return readCollection(value, depth);
   }
-}
-function decodeObject(value, depth) {
-  if (Object.hasOwn(value, 'ref')) {
-    const keys = Object.keys(value);
-    if (keys.length > 2 || (keys.length === 2 && !Object.hasOwn(value, 'kind'))) return failure('ERR_BRIDGE_VALUE', 'Invalid reference');
-    return getRef(value.ref);
-  }
-  return readTagged(value, depth);
 }
 function decode(value, depth = 0) {
   if (depth > MAX_DEPTH) return failure('ERR_BRIDGE_LIMIT', 'Value nesting limit exceeded');
   if (primitive(value)) return value;
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return failure('ERR_BRIDGE_VALUE', 'Unsupported argument value');
-  return decodeObject(value, depth);
+  validateWireObject(value);
+  const modern = ['graph','symbol','intrinsic','callback','guestPromise','localObject'].includes(value.type);
+  if (modern || Object.hasOwn(value,'ref')) return codecOperation(() => codecValues.decode(value));
+  return readTagged(value, depth);
+}
+
+function validateWireObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return failure('ERR_BRIDGE_VALUE','Unsupported argument value');
 }
 
 function ordinaryDescriptor(descriptor) {
@@ -178,6 +218,7 @@ function member(request) {
   return [object, Reflect.get(object, key)];
 }
 function args(request) {
+  if (request.args?.type === 'graph') return codecOperation(() => codecValues.decodeMany(request.args));
   if (!Array.isArray(request.args)) failure('ERR_BRIDGE_REQUEST', 'Expected argument array');
   const values = [];
   for (let i = 0; i < request.args.length; i++) values.push(decode(request.args[i]));
@@ -222,13 +263,21 @@ function getArrayMethod(request) {
   if (value === originalArrayMethods.get(request.key)) return { type: 'arrayMethod', original: true };
   return { type: 'arrayMethod', original: false, value: encode(value) };
 }
+const requestOperations = {
+  reflect:request=>codecOperation(() => reflection.execute(getRef(request.ref),request.method,request.args)),
+  releaseLocal:request=>owners.invalidate(request.wire),
+  cancel:request=>cancelPromise(request.ref),
+  releaseCallback:request=>callbacks.delete(request.callback),
+  settleGuest:settleGuestPromise,
+  releaseGuestPromise:request=>guestPromises.delete(request.promise),
+  ping:()=> 'pong', getSymbolFor,
+  getToStringTag:request=>Reflect.get(getRef(request.ref),Symbol.toStringTag),
+  hasIteratorOverride,
+  set:executeProperty,has:executeProperty,hasOwn:executeProperty,delete:executeProperty,
+  apply:executeCall,construct:executeCall,
+};
 function executeRequest(request) {
-  if (request.op === 'ping') return 'pong';
-  if (request.op === 'getSymbolFor') return getSymbolFor(request);
-  if (request.op === 'getToStringTag') return Reflect.get(getRef(request.ref), Symbol.toStringTag);
-  if (request.op === 'hasIteratorOverride') return hasIteratorOverride(request);
-  if (['set', 'has', 'hasOwn', 'delete'].includes(request.op)) return executeProperty(request);
-  if (['apply', 'construct'].includes(request.op)) return executeCall(request);
+  if (Object.hasOwn(requestOperations,request.op)) return requestOperations[request.op](request);
   return execute(request);
 }
 function load(request) {
@@ -245,22 +294,22 @@ function execute(request) {
     case 'instanceof': return getRef(request.ref) instanceof getRef(request.constructor);
     case 'release':
       getRef(request.ref);
+      cancelPromise(request.ref);
       return refs.delete(request.ref);
     default: return failure('ERR_BRIDGE_REQUEST', 'Unknown operation');
   }
 }
-function writeAll(bytes) {
-  for (let offset = 0; offset < bytes.length;) {
-    offset += fs.writeSync(3, bytes, offset, bytes.length - offset);
-  }
-}
 function respond(response) {
-  let data = Buffer.from(JSON.stringify(response) + '\n');
-  if (data.length > MAX_LINE) {
-    data = Buffer.from(JSON.stringify(errorResponse(response.id,
-      Object.assign(new Error('Response too large'), { code: 'ERR_BRIDGE_LIMIT' }))) + '\n');
+  if (response.event !== 'bindings') flushBindings();
+  let data = JSON.stringify(response) + '\n';
+  if (Buffer.byteLength(data) > MAX_LINE) {
+    const error = Object.assign(new Error('Response too large'), {code:'ERR_BRIDGE_LIMIT'});
+    if (response.event === 'callback') throw error;
+    const rejected = errorResponse(response.id, error);
+    if (response.event === 'settle') Object.assign(rejected, {event:'settle',ref:response.ref});
+    data = JSON.stringify(rejected) + '\n';
   }
-  writeAll(data);
+  io.port.postMessage({write:data});
 }
 function errorField(error, field) {
   try { return typeof error?.[field] === 'string' ? error[field] : undefined; }
@@ -271,10 +320,16 @@ function errorMessage(error) {
   if (message !== undefined) return message;
   try { return String(error); } catch { return 'Non-Error thrown'; }
 }
+function thrownValue(value) {
+  return isNativeError(value) ? {} : {thrown:encode(value)};
+}
+function receivedFailure(frame) {
+  return Object.hasOwn(frame,'thrown') ? decode(frame.thrown) : receivedError(frame.error);
+}
 function errorResponse(id, error) {
   const code = errorField(error, 'code');
   const stack = errorField(error, 'stack');
-  return { id, ok: false, error: {
+  return { id, ok: false, ...thrownValue(error), error: {
     name: errorField(error, 'name') ?? 'Error',
     message: errorMessage(error),
     ...(code === undefined ? {} : { code }),
@@ -296,7 +351,8 @@ function parseRequest(line) {
   return request;
 }
 function responseValue(request) {
-  if (request.op === 'snapshot') return snapshot(getRef(request.ref));
+  if (request.op === 'snapshot') return codecOperation(() => codecValues.encodeCopyDeep(getRef(request.ref)));
+  if (request.op === 'reflect') return executeRequest(request);
   if (request.op === 'getArrayMethod') return getArrayMethod(request);
   return encode(executeRequest(request));
 }
@@ -304,34 +360,198 @@ function processLine(line) {
   let id = null;
   try {
     const request = parseRequest(line);
+    if (request.event === 'callbackResult') return finishCallback(request);
     id = request.id;
-    const value = responseValue(request);
-    respond({ id, ok: true, value });
+    if (request.op === 'poll') return nativeSetTimeout(() => respond({id,ok:true,value:true}), 1);
+    if (request.op === 'loadImport') return loadImport(request);
+    respond({ id, ok: true, value: responseValue(request) });
   } catch (error) {
     respond(errorResponse(id, error));
   }
 }
-let pending = Buffer.alloc(0);
-let overflow = false;
-function consumePart(part, ended) {
-  if (!overflow && pending.length + part.length <= MAX_LINE) pending = Buffer.concat([pending, part]);
-  else overflow = true;
-  if (!ended) return;
-  if (overflow) respond(errorResponse(null, Object.assign(new Error('Request too large'), { code: 'ERR_BRIDGE_LIMIT' })));
-  else processLine(pending.toString('utf8'));
-  pending = Buffer.alloc(0);
-  overflow = false;
+function acceptLine(line) {
+  let frame;
+  try { frame = JSON.parse(line); } catch { return processLine(line); }
+  if (frame?.event === 'callbackResult') return finishCallback(frame);
+  processLine(line);
 }
-fs.createReadStream(null, { fd: 4 }).on('data', chunk => {
-  let start = 0;
-  for (let i = 0; i < chunk.length; i++) {
-    if (chunk[i] !== 10) continue;
-    consumePart(chunk.subarray(start, i), true);
-    start = i + 1;
+function readIncoming(message) {
+  if (message.line !== undefined) return acceptLine(message.line);
+  if (message.error) respond(errorResponse(null, Object.assign(new Error(message.error.message), {code:message.error.code})));
+  if (message.end) io.port.postMessage({shutdown:true});
+  if (message.closed) process.exit(0);
+}
+function finishCallback(frame) {
+  const pending = callbackCalls.get(frame.call);
+  if (!pending) return failure('ERR_BRIDGE_CALLBACK', 'Unknown callback completion');
+  if (typeof frame.ok !== 'boolean') return failure('ERR_BRIDGE_CALLBACK', 'Invalid callback completion');
+  pending.frame = frame;
+}
+function receivedError(detail) {
+  detail ||= {};
+  const Constructor = Object.hasOwn(callbackErrors,detail.name) ? callbackErrors[detail.name] : callbackErrors.Error;
+  const error = new Constructor(detail.message || 'Guest callback failed');
+  if (detail.name) error.name = detail.name;
+  if (detail.code !== undefined) error.code = detail.code;
+  if (typeof detail.stack === 'string') error.stack = detail.stack;
+  return error;
+}
+function waitForCallback(pending, raw) {
+  const deadline = nativeNow() + 10000;
+  while (!pending.frame) {
+    const sequence = Atomics.load(io.wake, 0);
+    const item = receiveMessageOnPort(io.port);
+    if (item) { readIncoming(item.message); continue; }
+    const remaining = deadline - nativeNow();
+    if (remaining <= 0) failure('ERR_BRIDGE_TIMEOUT', 'Guest callback timed out');
+    Atomics.wait(io.wake, 0, sequence, remaining);
   }
-  consumePart(chunk.subarray(start), false);
-}).on('end', () => {
-  if (overflow) respond(errorResponse(null, Object.assign(new Error('Request too large'), { code: 'ERR_BRIDGE_LIMIT' })));
-  else if (pending.length) respond(errorResponse(null, Object.assign(new Error('Incomplete request'), { code: 'ERR_BRIDGE_REQUEST' })));
-  process.exit(0);
-});
+  if (!pending.frame.ok) throw receivedFailure(pending.frame);
+  return raw ? pending.frame.value : decode(pending.frame.value);
+}
+function callGuest(callback, receiver, values, settings = {}) {
+  if (callbackDepth >= 32 || callbackCalls.size >= 4096) failure('ERR_BRIDGE_LIMIT', 'Callback nesting limit exceeded');
+  if (!Number.isSafeInteger(nextCallbackCall)) failure('ERR_BRIDGE_LIMIT', 'Callback id exhausted');
+  const call = nextCallbackCall++, pending = {frame:null};
+  callbackCalls.set(call, pending); callbackDepth++;
+  try {
+    respond({event:'callback',call,callback,wire:!!settings.wire,args:settings.wire ? values : codecOperation(() => codecValues.encodeMany(values)),receiver:encode(receiver)});
+    return waitForCallback(pending,settings.wire);
+  } finally { callbackDepth--; callbackCalls.delete(call); }
+}
+function guestCallback(id) {
+  if (!Number.isSafeInteger(id) || id < 1) failure('ERR_BRIDGE_CALLBACK', 'Invalid callback id');
+  if (callbacks.has(id)) return callbacks.get(id);
+  if (callbacks.size >= 4096) failure('ERR_BRIDGE_LIMIT', 'Too many callback references');
+  const callback = {invoke(...values) {
+    if (!callbacks.has(id)) failure('ERR_BRIDGE_CALLBACK_RELEASED','Guest callback has been released');
+    return callGuest(id, this, values);
+  }}.invoke;
+  callbackInfo.set(callback,id); callbacks.set(id, callback); return callback;
+}
+function guestPromise(id) {
+  if (!Number.isSafeInteger(id) || id < 1) failure('ERR_BRIDGE_VALUE', 'Invalid guest Promise id');
+  if (guestPromises.has(id)) return guestPromises.get(id).promise;
+  if (guestPromises.size >= 4096) failure('ERR_BRIDGE_LIMIT', 'Too many guest Promises');
+  let resolve, reject;
+  const promise = new Promise((ok, no) => {resolve=ok;reject=no;});
+  guestPromiseInfo.set(promise,id); guestPromises.set(id, {promise,resolve,reject,settled:false}); return promise;
+}
+function settleGuestPromise(request) {
+  const pending = guestPromises.get(request.promise);
+  if (!pending) failure('ERR_BRIDGE_VALUE', 'Unknown guest Promise');
+  if (pending.settled) return false;
+  pending.settled = true;
+  if (request.ok) pending.resolve(decode(request.value));
+  else pending.reject(receivedFailure(request));
+  return true;
+}
+function settlePromise(id, state, ok, value) {
+  if (state.cancelled) return;
+  if (ok) {
+    try { return respond({event:'settle',ref:id,ok:true,value:encode(value)}); }
+    catch (error) { return respond({...errorResponse(null,error),event:'settle',ref:id}); }
+  }
+  respond({...errorResponse(null,value),event:'settle',ref:id});
+}
+function encodePromise(value) {
+  const ref = saveRef(value);
+  if (!promises.has(ref)) {
+    const state = {cancelled:false}; promises.set(ref,state);
+    nativePromiseThen.call(value, value => settlePromise(ref,state,true,value), error => settlePromise(ref,state,false,error));
+  }
+  return {ref,kind:'promise'};
+}
+function cancelPromise(ref) {
+  const state = promises.get(ref);
+  if (!state) return false;
+  state.cancelled = true; promises.delete(ref); return true;
+}
+function loadImport(request) {
+  if (callbackDepth) return respond(errorResponse(request.id,Object.assign(new Error('Async module import during synchronous callback is unsupported'),{code:'ERR_BRIDGE_REENTRANT_IMPORT'})));
+  if (typeof request.path !== 'string' || !path.isAbsolute(request.path)) return respond(errorResponse(request.id,new TypeError('Expected absolute module path')));
+  import(require('node:url').pathToFileURL(request.path).href).then(
+    value => { namespaces.set(request.path,{value,previous:new Map()}); respond({id:request.id,ok:true,value:encode(value)}); },
+    error => respond(errorResponse(request.id,error)));
+}
+
+function flushBindings() {
+  for (const [modulePath, state] of namespaces) {
+    const changed = {};
+    for (const key of Object.keys(state.value)) {
+      const value = state.value[key];
+      if (state.previous.has(key) && Object.is(state.previous.get(key),value)) continue;
+      state.previous.set(key,value); Object.defineProperty(changed,key,{value,enumerable:true});
+    }
+    if (Object.keys(changed).length) respond({event:'bindings',path:modulePath,values:codecValues.encodeCopy(changed)});
+  }
+}
+
+// A separate I/O thread continues receiving nested requests while a synchronous guest
+// callback blocks this thread. Main-thread net/fs reads would deadlock or steal frames.
+function ioThread() {
+  const {workerData} = require('node:worker_threads');
+  const fs = require('node:fs');
+  const port = workerData.port, wake = new Int32Array(workerData.wake);
+  const maximum = 1024*1024;
+  let pending = Buffer.alloc(0), overflow = false, output;
+  function post(message) { port.postMessage(message); Atomics.add(wake,0,1); Atomics.notify(wake,0); }
+  function part(chunk, ended) {
+    if (!overflow && pending.length+chunk.length <= maximum) pending=Buffer.concat([pending,chunk]);
+    else overflow=true;
+    if (!ended) return;
+    if (overflow) post({error:{code:'ERR_BRIDGE_LIMIT',message:'Request too large'}});
+    else post({line:pending.toString('utf8')});
+    pending=Buffer.alloc(0); overflow=false;
+  }
+  function receive(chunk) {
+    let start=0;
+    for (let index=0;index<chunk.length;index++) {
+      if (chunk[index]!==10) continue;
+      part(chunk.subarray(start,index),true); start=index+1;
+    }
+    part(chunk.subarray(start),false);
+  }
+  function ended() {
+    if (overflow) post({error:{code:'ERR_BRIDGE_LIMIT',message:'Request too large'}});
+    else if (pending.length) post({error:{code:'ERR_BRIDGE_REQUEST',message:'Incomplete request'}});
+    post({end:true});
+  }
+  function writeSync(text) {
+    const bytes=Buffer.from(text);
+    for(let offset=0;offset<bytes.length;) offset+=fs.writeSync(3,bytes,offset,bytes.length-offset);
+  }
+  const endpoint=process.env.TURBO_LEGACY_BRIDGE_ENDPOINT;
+  if (endpoint) {
+    const split=endpoint.lastIndexOf(':');
+    output=require('node:net').createConnection({host:endpoint.slice(0,split),port:Number(endpoint.slice(split+1))});
+    output.setNoDelay(true);
+    output.on('connect',()=>output.write(JSON.stringify({bridgeToken:process.env.TURBO_LEGACY_BRIDGE_TOKEN})+'\n'));
+    output.on('data',receive).on('end',ended).on('error',error=>post({error:{code:'ERR_BRIDGE_IO',message:error.message},end:true}));
+  } else {
+    output={write:writeSync};
+    // Socket reads are pollable: a blocking libuv fs.read can prevent worker teardown.
+    new (require('node:net').Socket)({fd:4,readable:true,writable:false})
+      .on('data',receive).on('end',ended).on('error',error=>post({error:{code:'ERR_BRIDGE_IO',message:error.message},end:true}));
+  }
+  port.on('message',message=>{
+    if (!message.shutdown) return output.write(message.write);
+    if (typeof output.end === 'function') output.end(()=>post({closed:true}));
+    else post({closed:true});
+  });
+}
+const createValues = typeof __ttCreateLegacyValues === 'function' ? __ttCreateLegacyValues : require('./legacy_addon_values.cjs');
+const createReflection = typeof __ttCreateLegacyReflection === 'function' ? __ttCreateLegacyReflection : require('./legacy_addon_reflection.cjs');
+const createOwners = typeof __ttCreateLegacyOwners === 'function' ? __ttCreateLegacyOwners : require('./legacy_addon_owners.cjs');
+const codecValues = createValues({origin:'worker',encodeReference,decodeReference});
+const reflection = createReflection(codecValues);
+const owners = createOwners(codecValues,reflection,{
+  registerCallback() { return failure('ERR_BRIDGE_CALLBACK','Worker owner callbacks are unavailable'); },
+  releaseCallback(id) { return callbacks.delete(id); },
+  invokeCallback(id,request,settings) { return callGuest(id,undefined,request,settings); },
+},{origin:'worker'});
+const channel = new MessageChannel();
+const wakeBuffer = new SharedArrayBuffer(4);
+const io = {port:channel.port1,wake:new Int32Array(wakeBuffer)};
+new Worker('('+ioThread.toString()+')()', {eval:true,workerData:{port:channel.port2,wake:wakeBuffer},transferList:[channel.port2]});
+io.port.on('message',readIncoming);
