@@ -1,0 +1,1 @@
+{"name":"turbo-test-legacy-native-fixture","version":"1.0.0","private":true,"main":"index.cjs","scripts":{"build":"node-gyp rebuild","test":"node --test oracle.test.cjs"},"devDependencies":{"nan":"2.30.0","node-gyp":"12.1.0"}}
