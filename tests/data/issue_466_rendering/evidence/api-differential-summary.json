@@ -1,0 +1,21 @@
+{
+  "node": "v26.11.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "scope": "isolated API examples and issue-comment followups for #466",
+  "versions": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.2",
+    "vitest": "5.1.0",
+    "jsdom": "31.0.0"
+  },
+  "files": 2,
+  "tests": 12,
+  "oraclePassed": 12,
+  "turboPassed": 12,
+  "identicalInventory": true,
+  "turboCli": "/Users/grzegorz/github-flux/turbo-test/cli.js",
+  "nativeBinarySha256": "95c5e94715bb839ecd9f573dc586dcf0bc5df92e2fa3e8fec66c6eb2008fc60f"
+}

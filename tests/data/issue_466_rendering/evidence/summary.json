@@ -1,0 +1,21 @@
+{
+  "node": "v26.11.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "scope": "representative controls for #466, not the reporter's unavailable original suite",
+  "versions": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.2",
+    "vitest": "5.1.0",
+    "jsdom": "31.0.0"
+  },
+  "files": 9,
+  "tests": 25,
+  "oraclePassed": 25,
+  "turboPassed": 25,
+  "identicalInventory": true,
+  "turboCli": "/Users/grzegorz/github-flux/turbo-test/cli.js",
+  "nativeBinarySha256": "95c5e94715bb839ecd9f573dc586dcf0bc5df92e2fa3e8fec66c6eb2008fc60f"
+}

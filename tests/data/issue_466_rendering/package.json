@@ -1,0 +1,19 @@
+{
+	"name": "turbo-test-issue-466-rendering-controls",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"test:oracle": "vitest run --config vitest.config.mjs",
+		"test:turbo": "node ../../../cli.js --config vitest.config.mjs --jobs 2",
+		"test:differential": "node run-differential.mjs",
+		"test:api-differential": "node run-differential.mjs --fixture-dir api-controls"
+	},
+	"devDependencies": {
+		"@testing-library/dom": "10.4.2",
+		"@testing-library/react": "16.3.3",
+		"jsdom": "31.0.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"vitest": "5.1.0"
+	}
+}
