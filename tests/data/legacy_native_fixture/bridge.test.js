@@ -1,7 +1,9 @@
-import { it, expect } from 'vitest';
+import { test, expect } from 'vitest';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 const addon = require('legacy-native-fixture');
 
-it('runs a real NAN AsyncWorker and propagates errors', async () => {
+test('runs a real NAN AsyncWorker and propagates errors', async () => {
   const value = await new Promise((resolve, reject) => {
     addon.asyncValue(42, (error, value) => error ? reject(error) : resolve(value));
   });
@@ -10,16 +12,16 @@ it('runs a real NAN AsyncWorker and propagates errors', async () => {
     addon.asyncError(error => error ? reject(error) : resolve());
   })).rejects.toThrow('native async failure');
 });
-it('returns synchronous callback values and reenters native code', () => {
+test('returns synchronous callback values and reenters native code', () => {
   expect(addon.callCallback(value => addon.echo(value + 1), 4)).toBe(5);
   expect(() => addon.callCallback(() => { throw new Error('guest failure'); }, 0)).toThrow('guest failure');
   expect(addon.echo(11)).toBe(11);
 });
-it('preserves local callback receiver identity', () => {
+test('preserves local callback receiver identity', () => {
   const value = { value: 3 };
   expect(addon.callCallback(function (arg) { return this === arg; }, value, value)).toBe(true);
 });
-it('reflects genuine native object cycles, methods, and properties', () => {
+test('reflects genuine native object cycles, methods, and properties', () => {
   const value = addon.createObject();
   expect(value.self).toBe(value);
   expect(value.receiver()).toBe(value);

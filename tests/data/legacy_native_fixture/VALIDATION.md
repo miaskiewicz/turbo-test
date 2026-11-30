@@ -24,3 +24,10 @@ This receipt establishes the Node baseline only. It does not claim Windows
 consumer execution, turbo-test bridge acceptance, or arbitrary addon support.
 `run-bridge.cjs` and `bridge.test.js` provide the independent runner acceptance
 step, which must be recorded against its actual runner and platform.
+
+The first bridge acceptance probe was invalid because an ESM test referenced
+an undefined `require`. The corrected test explicitly uses `createRequire` from
+`node:module`. Against the pre-expansion release binary, all four test bodies now
+execute and fail for the intended missing features: three report `callbacks are
+unsupported`, and the reflection test reports `property enumeration is unsupported`.
+This is feature RED, not a module-loading/setup failure (140 ms runner duration).
