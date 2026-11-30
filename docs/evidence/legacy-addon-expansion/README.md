@@ -14,7 +14,7 @@ or a claim that arbitrary native addons are supported.
 - Actual object acceptance: 16/16 Node/DOM; 4,100 register/release cycles pass.
   The earlier runner failed after 4,096: invalidation retained inactive map slots.
 - Genuine NAN C++ addon (not Node-API): 4/4 through the final rebuilt runner.
-- Production transport/source harness: 24/24, including TCP framing/authentication,
+- Production transport/source harness on macOS: 24/24 (11 Unix-only plus 13 portable), including TCP framing/authentication,
   private temporary source cleanup and guest source parsing.
 - Launcher regression suite against the rebuilt binary: 101/101.
 - Combined helper regressions: 45 passed, two optional native-fixture cases skipped;
@@ -40,14 +40,16 @@ an absolute runner path and Chai path; `TT_ASYNC_ENV=jsdom` selects DOM mode,
 [Run 46512324672, consumer job 142178644980](https://github.com/miaskiewicz/turbo-test/actions/runs/46512324672/job/142178644980)
 passed at `91a2098564e878154b020f937f6ea17d2fdfec5a`: verified SDK/source generation,
 one-V8 release build, genuine NAN Node oracle 7/7 (including actual ABI mismatch),
-and actual turbo-test bridge consumer 4/4. Its production Windows transport job passed.
+and actual turbo-test bridge consumer 4/4. Its production Windows transport job passed 10/10 portable controls; Unix-only tests
+are excluded on Windows.
 The producer SDK identity and checksum guards were preserved; configuring LF checkout
 before source retrieval fixed the initial generated-tree mismatch.
 
 The later Promise observer-release fix is independently validated on macOS above.
 [Follow-up run 46514076809](https://github.com/miaskiewicz/turbo-test/actions/runs/46514076809)
 validates source `f518ac1`, including additional actual Windows async Node/DOM and
-cross-file reuse controls plus 24 portable controls. Its result is not claimed yet.
+cross-file reuse controls plus 13 Windows-portable controls (24 total on macOS,
+including 11 Unix-only controls). Its result is not claimed yet.
 Linux coverage remains a separate gate; these focused results do not establish its floor.
 
 Final lifecycle review also reproduced a released pending-Promise observer leak.
