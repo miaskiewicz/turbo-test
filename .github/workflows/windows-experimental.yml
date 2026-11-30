@@ -77,9 +77,11 @@ jobs:
       contents: read
       actions: read
     timeout-minutes: 60
-    env:
-      CARGO_TARGET_DIR: ${{ runner.temp }}/turbo-test-windows-addon-target
     steps:
+      - name: Set isolated consumer target
+        shell: pwsh
+        run: |
+          "CARGO_TARGET_DIR=$(Join-Path $env:RUNNER_TEMP 'turbo-test-windows-addon-target')" >> $env:GITHUB_ENV
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
