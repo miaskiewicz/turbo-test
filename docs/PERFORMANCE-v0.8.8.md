@@ -126,3 +126,26 @@ Raw runs, exact candidate patch, binary SHA256 and prespecified plans are retain
 The accepted faster policy remains enabled under the same spare-core guard. This iteration
 reduces measured UI CPU time relative to that policy; it does not eliminate the original CPU
 tradeoff or justify adding percentages measured in different blocks.
+
+
+## Rejected experiment: delay TurboFan tiering
+
+Against the accepted `86e9247` build, tested adding
+`--invocation-count-for-turbofan=6000` only in the background-JIT branch (V8 default: 3000).
+The setting feeds V8's tiering budget and can affect loops; separate Maglev and OSR flags,
+compiler bounds, GC, heap sizing and Fast API were unchanged. Same SDK/compiler/DOM and four
+workers, one candidate correctness warmup, then exactly four warmed UI ABBA runs.
+
+| Build | Mean wall | Mean child CPU |
+|---|---:|---:|
+| Accepted | 23.469s | 117.483s |
+| Delayed TurboFan | 23.839s | 125.899s |
+
+The candidate used **7.16% more CPU time** and took **1.58% longer**. Both paired CPU directions
+were worse. All 7,526 tests passed with identical inventories, and the flags/snapshot checks
+passed, but the candidate failed the prespecified CPU-reduction screen. Rejected without
+expanding to payroll or changing release runtime settings. This measures net cost; it does
+not separately attribute time to compilation versus execution in lower optimization tiers.
+Normal desktop activity remained; other coordinated native build/test/profile lanes held.
+Raw runs, binary SHA256, source patch and plan are retained locally under
+`/private/tmp/tt-release-bench/hotspot/jit-tier-delay`.
