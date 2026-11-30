@@ -773,6 +773,7 @@ fn the_esm_mock_prepass_falls_back_and_fails_loudly_when_nothing_compiles() {
         assert_eq!(
             run_prepass(
                 scope,
+                Path::new("/prepass.test.js"),
                 "globalThis.__p = 'first';",
                 "globalThis.__p = 'fallback';"
             ),
@@ -781,13 +782,19 @@ fn the_esm_mock_prepass_falls_back_and_fails_loudly_when_nothing_compiles() {
         assert_eq!(eval(scope, "globalThis.__p"), "first");
         // the first throws (or does not compile): the fallback runs
         assert_eq!(
-            run_prepass(scope, "throw 1;", "globalThis.__p = 'after throw';"),
+            run_prepass(
+                scope,
+                Path::new("/prepass.test.js"),
+                "throw 1;",
+                "globalThis.__p = 'after throw';"
+            ),
             Ok(())
         );
         assert_eq!(eval(scope, "globalThis.__p"), "after throw");
         assert_eq!(
             run_prepass(
                 scope,
+                Path::new("/prepass.test.js"),
                 "(n: string) => n",
                 "globalThis.__p = 'after syntax';"
             ),
@@ -795,11 +802,15 @@ fn the_esm_mock_prepass_falls_back_and_fails_loudly_when_nothing_compiles() {
         );
         assert_eq!(eval(scope, "globalThis.__p"), "after syntax");
         // a fallback that throws is the factories' business (their error stand-ins)
-        assert_eq!(run_prepass(scope, "throw 1;", "throw 2;"), Ok(()));
+        assert_eq!(
+            run_prepass(scope, Path::new("/prepass.test.js"), "throw 1;", "throw 2;"),
+            Ok(())
+        );
         // nothing compiles: the file fails with the SyntaxError
         assert_eq!(
             run_prepass(
                 scope,
+                Path::new("/prepass.test.js"),
                 "(n: string) => n",
                 "vi.mock('./d', (n: string) => n);"
             ),
