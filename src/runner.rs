@@ -10684,7 +10684,27 @@ fn install_legacy_bridge(scope: &mut v8::PinScope, global: v8::Local<v8::Object>
     }
 }
 
+#[cfg(feature = "dom-raster")]
+fn install_dom_raster(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    if std::env::var("TURBO_DOM_RASTER").as_deref() == Ok("1") {
+        bind_fn(
+            scope,
+            global,
+            "__ttRasterFreeze",
+            crate::dom_raster::native_freeze,
+        );
+        bind_fn(
+            scope,
+            global,
+            "__ttRasterPaint",
+            crate::dom_raster::native_paint,
+        );
+    }
+}
+
 fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    #[cfg(feature = "dom-raster")]
+    install_dom_raster(scope, global);
     #[cfg(unix)]
     install_legacy_bridge(scope, global);
     bind_fn(
@@ -10731,6 +10751,7 @@ fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     bind_fn(scope, global, "__fs_existsSync", fs_exists_sync);
     bind_fn(scope, global, "__ttFsWatch", crate::fs_watch::native_watch);
     bind_fn(scope, global, "__ttFsGlobMatch", fs_glob_match);
+    bind_fn(scope, global, "__ttIsPromise", fs_is_promise);
     bind_fn(scope, global, "__fs_readdir", fs_readdir);
     bind_fn(scope, global, "__fs_stat", fs_stat);
     bind_fn(scope, global, "__fs_realpath", fs_realpath);
@@ -11248,6 +11269,14 @@ fn fs_glob_match(
             glob::Pattern::new(pattern).is_ok_and(|pattern| pattern.matches_with(&path, options))
         });
     rv.set(v8::Boolean::new(scope, matches).into());
+}
+
+fn fs_is_promise(
+    _scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    rv.set_bool(args.get(0).is_promise());
 }
 
 fn fs_exists_sync(

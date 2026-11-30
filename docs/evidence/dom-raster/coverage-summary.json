@@ -1,0 +1,14 @@
+{
+  "scope": "src/dom_raster.rs only, not the full release-wide coverage gate",
+  "lines_covered": 201,
+  "lines_total": 201,
+  "line_percent": 100.0,
+  "fail_under_retained": 99.8,
+  "unit_tests_passed": 13,
+  "native_integration_tests_passed": 2,
+  "production_source_sha256": "cf9b2c78e56f654e851a2b8c8113c2f78c0bc469c73a3d3f75ad13945277807c",
+  "source_identical_to_merged_release_module": true,
+  "method": "LLVM instrumentation with actual child process profile maps",
+  "platform": "macOS ARM64",
+  "tarpaulin_version": "0.37.5"
+}

@@ -303,6 +303,27 @@ fn required_specs(cjs: &str) -> Vec<String> {
     v.0
 }
 
+/// Parse output and retain dynamic import sources without converting them into require calls.
+fn dynamic_import_sources(code: &str) -> Vec<Option<String>> {
+    use oxc_ast_visit::{walk, Visit};
+    struct Imports(Vec<Option<String>>);
+    impl<'a> Visit<'a> for Imports {
+        fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
+            self.0.push(match &import.source {
+                Expression::StringLiteral(source) => Some(source.value.to_string()),
+                _ => None,
+            });
+            walk::walk_import_expression(self, import);
+        }
+    }
+    let alloc = Allocator::default();
+    let parsed = Parser::new(&alloc, code, SourceType::mjs()).parse();
+    assert!(parsed.errors.is_empty(), "{:?}\n{code}", parsed.errors);
+    let mut imports = Imports(Vec::new());
+    imports.visit_program(&parsed.program);
+    imports.0
+}
+
 #[test]
 fn module_specifiers_are_emitted_as_escaped_string_literals() {
     // turbo-test#37 item 3: specifiers were interpolated raw into `require("…")`, so a `"` or
@@ -317,12 +338,15 @@ fn module_specifiers_are_emitted_as_escaped_string_literals() {
         "export * from './q\"x\\\\y.js';",
         "export * as ns from './q\"x\\\\y.js';",
         "export { a as b } from './q\"x\\\\y.js';",
-        "export const p = import('./q\"x\\\\y.js');",
     ] {
         let o = e(src);
         assert!(o.contains(&format!("require({lit})")), "{src}: {o}");
         assert_eq!(required_specs(&o), vec![spec], "{src}: {o}");
     }
+    let dynamic = e("export const p = import('./q\"x\\\\y.js');");
+    assert!(dynamic.contains(&format!("import({lit})")), "{dynamic}");
+    assert_eq!(dynamic_import_sources(&dynamic), vec![Some(spec.into())]);
+    assert!(required_specs(&dynamic).is_empty(), "{dynamic}");
 }
 
 #[test]
@@ -436,37 +460,29 @@ fn references_are_rewritten_scope_correctly() {
 }
 
 #[test]
-fn dynamic_import_inside_dynamic_import_lowers_both() {
+fn nested_dynamic_imports_remain_for_the_async_host_loader() {
     let o = e("const m = import((await import(\"./a\")).name);");
-    assert!(
-        o.contains(
-            "((__tt_spec) => Promise.resolve().then(() => __toESM(require(__tt_spec))))\
-             ((await Promise.resolve().then(() => __toESM(require(\"./a\")))).name)"
-        ),
-        "{o}"
-    );
+    assert!(o.contains("import((await import(\"./a\")).name)"), "{o}");
+    assert_eq!(dynamic_import_sources(&o), vec![None, Some("./a".into())]);
+    assert!(!o.contains("require("), "{o}");
 }
 
 #[test]
-fn dynamic_import_defers_the_load_and_evaluates_the_specifier_eagerly() {
-    // turbo-test#37 item 2: `Promise.resolve(__toESM(require(x)))` ran the module body
-    // synchronously, so a throwing module threw out of `import()` instead of rejecting. Node /
-    // vitest / esbuild defer the load to a later job: the promise rejects.
+fn dynamic_import_preserves_the_eager_specifier_and_native_deferred_load() {
+    // The host loader, rather than a require() microtask, owns async evaluation and TLA.
+    // Keeping import() also keeps V8's eager evaluation of a computed specifier.
     let o = e("const p = import(\"./t.js\");");
-    assert!(
-        o.contains("const p = Promise.resolve().then(() => __toESM(require(\"./t.js\")));"),
-        "{o}"
-    );
-    // a computed specifier is still evaluated at the `import()` call (Node semantics; a later
-    // reassignment must not change what is loaded), only the load is deferred
+    assert_eq!(o, "const p = import(\"./t.js\");\n");
+    assert_eq!(dynamic_import_sources(&o), vec![Some("./t.js".into())]);
     let o = e("let s = \"./a\"; const p = import(s + \".js\"); s = \"./b\";");
+    assert!(o.contains("const p = import(s + \".js\");"), "{o}");
     assert!(
-        o.contains(
-            "const p = ((__tt_spec) => Promise.resolve().then(() => __toESM(require(__tt_spec))))\
-             (s + \".js\");"
-        ),
+        o.find("import(s +").unwrap() < o.find("s = \"./b\"").unwrap(),
         "{o}"
     );
+    assert_eq!(dynamic_import_sources(&o), vec![None]);
+    assert!(required_specs(&o).is_empty(), "{o}");
+    assert!(!o.contains("Promise.resolve"), "{o}");
 }
 
 // ---- app-mode exports -----------------------------------------------------------------------
@@ -611,30 +627,25 @@ fn script_without_module_syntax_is_returned_unwrapped() {
 }
 
 #[test]
-fn script_whose_only_import_is_dynamic_declares_to_esm() {
-    // turbo-test#37 item 1: the lowered `import()` calls `__toESM`, which only the module
-    // preamble declared, so a script (no static import/export) threw "__toESM is not defined".
+fn script_whose_only_import_is_dynamic_needs_no_interop_helper() {
     let src = "const p = import(\"./m.js\");\nmodule.exports = p;\n";
     let o = emit(Path::new("plain.js"), src).unwrap();
-    let (helper, rest) = o.split_once('\n').unwrap();
-    assert!(helper.starts_with("var __toESM = (mod) =>"), "{o}");
-    assert!(
-        PREAMBLE.lines().any(|l| l == helper),
-        "the preamble's own helper: {o}"
-    );
-    assert!(rest.contains("__toESM(require(\"./m.js\"))"), "{o}");
-    assert!(rest.ends_with("module.exports = p;\n"), "{o}");
+    assert_eq!(o, src, "native import() needs no script interop preamble");
+    assert_eq!(dynamic_import_sources(&o), vec![Some("./m.js".into())]);
+    assert!(required_specs(&o).is_empty(), "{o}");
+    assert!(!o.contains("__toESM"), "{o}");
     assert!(!o.contains("__toCommonJS"), "still a script: {o}");
-    // under coverage the body's mappings start after the helper line
+    // No helper line is prepended, so the body's mappings start on generated line zero.
     let o = emit_inner(Path::new("plain.ts"), src, false, true).unwrap();
     let mappings = inline_map(&o)["mappings"].as_str().unwrap().to_string();
     assert!(
-        mappings.starts_with(';') && !mappings.starts_with(";;"),
+        !mappings.is_empty() && !mappings.starts_with(';'),
         "{mappings}"
     );
-    // a module already gets the helper from the preamble, once
+    // Exported modules still get exactly one preamble, without lowering the import().
     let o = e("export const p = import(\"./m.js\");");
     assert_eq!(o.matches("var __toESM =").count(), 1, "{o}");
+    assert_eq!(dynamic_import_sources(&o), vec![Some("./m.js".into())]);
 }
 
 // ---- TS / JSX / decorators -----------------------------------------------------------------

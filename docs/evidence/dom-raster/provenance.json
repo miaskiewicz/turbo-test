@@ -1,0 +1,59 @@
+{
+  "source_base_commit": "02038f8597c5c9c65dac48cb22023325e5deb6d0",
+  "source_state": "base plus isolated staged raster feature patch; pre-e45 runner performance policy",
+  "dom_revision": "9e34ed0819de2be32b85edd8b9366b7c65c81c03",
+  "toolchain": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "build_command": "source /private/tmp/tt-release-bench/build-env.sh; export CARGO_TARGET_DIR=/private/tmp/tt-dom-raster-target; cargo +stable test --release --locked --offline --features dom-raster --test dom_raster -j1",
+  "binary": {
+    "path": "/private/tmp/tt-dom-raster-enabled",
+    "sha256": "b2ac8ef0f0009a3960cbe80e2610ca3a50b4e66d508df26277fe03672b01f035"
+  },
+  "native_integration": {
+    "passed": 2,
+    "failed": 0,
+    "log": "/private/tmp/tt-dom-raster-final-cancellation.log"
+  },
+  "component_command": "TURBO_DOM_RASTER=1 TURBO_CHAI=/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js /private/tmp/tt-dom-raster-enabled --jobs 1 component.test.jsx",
+  "component_cwd": "/private/tmp/tt-raster-component-fixture",
+  "component_result": {
+    "test_files_passed": 1,
+    "tests_passed": 1,
+    "failed": 0
+  },
+  "consumer_dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "tarball": {
+    "path": "/private/tmp/miaskiewicz-turbo-test-0.8.8.tgz",
+    "sha256": "9976a1ee94108294f2d9879a2eb41ef3cea7198780a5781b47df36a8c6684bf1",
+    "public_import": "@miaskiewicz/turbo-test/raster"
+  },
+  "source_sha256": {
+    "Cargo.toml": "ecca028b61a5f3593c6dca9abfe0b96763b529a4de2622c9e1f6ab45ff95c5d2",
+    "Cargo.lock": "d51ed280b4708157daa584125b847ba0660224645a89eccea0df6560979a796e",
+    "src/lib.rs": "ff9cde8e8cfd67323a70a522f35acd4fe2303df57216ca6be6f44dcf640004c5",
+    "src/runner.rs": "e09ad2b5648c1e8bd4e4043db35ba405353c825cab586dee6ff59b87d8dfe9fe",
+    "src/dom_raster.rs": "89ca7b91df10550470bfe703480b75018e2a8f13329e36a058d90ac993cd1318",
+    "raster.js": "8cb1fd0512b0c4efd3ff4ccbaf1b5c8c0f2197a5907311027a6fad5f6f70f342",
+    "raster.d.ts": "d565fcff2fecc5200e4d69ded7ba1328b6fa75d7ae2eb6a3481388e28804484b",
+    "package.json": "2326e668911372f6e977f94f712e70a545ac20817f2e37e995b90397fb154974",
+    "docs/evidence/dom-raster/component.test.jsx": "78022ff2da518cd859ac8cbc5f5b2ba7e3883a60765505bb84757a583ced2631"
+  },
+  "artifacts": {
+    "before.png": "b517230dba538fbc41e285f3446cd1d549e215cc86d2a4195feb544502876ab9",
+    "after.png": "2557641d47be769336964d6dc4336e26ad3d3b810a532e691d14f21a7ec6a2e9",
+    "pixels.json": "827d49803fc0a0dec62e5a4d5408e313753a918ab28d95bacdb322071ba6670c"
+  },
+  "v8_sdk_expected_sha256": {
+    "archive": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "bindings": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "qualifications": [
+    "Synthetic native renderer, not universal Chrome pixel parity.",
+    "Restricted ordinary light DOM, explicit static CSS, bundled fonts, scale1, no external resources.",
+    "Root visually inspected final-equivalent preview before final binary rerun.",
+    "Merged e45 runner-policy build/component rerun and defaultfeature-off guards are parent-owned.",
+    "Full repository99.80% coverage gate has not been rerun."
+  ]
+}

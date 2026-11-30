@@ -1,0 +1,84 @@
+#![cfg(unix)]
+mod common;
+use common::{json_report, turbo_test, Project};
+
+fn check(name: &str, source: &str) {
+    let project = Project::new(name);
+    project.file("case.test.js", source);
+    let run = turbo_test(
+        &project.dir,
+        &["--environment", "node", "--reporter", "json"],
+        &[],
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 1, "{}", run.all());
+}
+
+#[test]
+fn glob_exclusions_prune_directories_and_literal_prefixes() {
+    check(
+        "review-glob-exclusions",
+        r#"
+import fs from 'node:fs';
+test('directory exclusions prevent descent', () => {
+ fs.mkdirSync('scan/keep/deep', {recursive:true}); fs.mkdirSync('scan/skip/deep', {recursive:true});
+ fs.writeFileSync('scan/keep/deep/yes.js', ''); fs.writeFileSync('scan/keep/deep/omit.js', ''); fs.writeFileSync('scan/skip/deep/no.js', '');
+ expect(fs.globSync('**/*.js', {cwd:'scan', exclude:['skip', '**/omit.js']})).toEqual(['keep/deep/yes.js']);
+ const visited = [];
+ expect(fs.globSync('**/*.js', {cwd:'scan', exclude: value => { visited.push(value); return value === 'skip' || value.endsWith('/omit.js'); }})).toEqual(['keep/deep/yes.js']);
+ expect(visited).not.toContain('skip/deep');
+ expect(fs.globSync('skip/**/*.js', {cwd:'scan', exclude:['skip']})).toEqual([]);
+ expect(fs.globSync('skip/deep/*.js', {cwd:'scan', exclude:['skip']})).toEqual([]);
+ expect(fs.globSync('**/*.js', {cwd:'scan', withFileTypes:true, exclude: entry => entry.name === 'skip' || entry.name === 'omit.js'}).map(entry => entry.name)).toEqual(['yes.js']);
+});
+"#,
+    );
+}
+
+#[test]
+fn copy_sync_rejects_actual_promise_filters_before_mutation() {
+    check(
+        "review-copy-promise-filter",
+        r#"
+import fs from 'node:fs';
+test('Promise filter is rejected without changing destination', () => {
+ fs.writeFileSync('source', 'secret');
+ const promise = Promise.resolve(false), altered = Promise.resolve(false);
+ Object.setPrototypeOf(altered, null);
+ for (const result of [promise, altered]) {
+  expect(() => fs.cpSync('source', 'new-file', {filter:()=>result})).toThrow(/filter/);
+  expect(fs.existsSync('new-file')).toBe(false);
+  fs.writeFileSync('existing', 'original');
+  try { fs.cpSync('source', 'existing', {filter:()=>result}); throw Error('expected rejection'); }
+  catch (error) { expect(error.code).toBe('ERR_INVALID_RETURN_VALUE'); }
+  expect(fs.readFileSync('existing', 'utf8')).toBe('original');
+ }
+ for (const result of [undefined, null, 0, '']) {
+  fs.cpSync('source', 'skipped', {filter:()=>result}); expect(fs.existsSync('skipped')).toBe(false);
+ }
+ for (const result of [1, 'yes', {}, {then(){}}, Object.create(Promise.prototype)]) {
+  fs.cpSync('source', 'copied', {filter:()=>result}); expect(fs.readFileSync('copied','utf8')).toBe('secret'); fs.unlinkSync('copied');
+ }
+});
+"#,
+    );
+}
+
+#[test]
+fn copy_sync_validates_filter_option_without_coercing_it() {
+    check(
+        "review-copy-filter-option",
+        r#"
+import fs from 'node:fs';
+test('invalid filter option fails before copying', () => {
+ fs.writeFileSync('source', 'secret');
+ for (const filter of [null, false, 0, '', 1, 'yes', {}]) {
+  try { fs.cpSync('source', 'destination', {filter}); throw Error('expected rejection'); }
+  catch (error) { expect(error.code).toBe('ERR_INVALID_ARG_TYPE'); }
+  expect(fs.existsSync('destination')).toBe(false);
+ }
+ fs.cpSync('source', 'destination', {filter:undefined}); expect(fs.readFileSync('destination','utf8')).toBe('secret');
+});
+"#,
+    );
+}

@@ -29,6 +29,10 @@ path = "src/bin/turbo_test.rs"
 name = "m5-affected"
 path = "src/bin/m5_affected.rs"
 
+[features]
+default = []
+dom-raster = ["dep:turbo-dom", "dep:turbo-dom-raster", "turbo-dom-browser-env/host-internals"]
+
 [dependencies]
 # V8 bindings for the runner, the Node-API host and the module loader: turbo-dom's
 # rusty_v8 fork (the interceptor ShouldThrowOnError fix). `~158.0.0` admits fork patch
@@ -38,6 +42,8 @@ v8 = { package = "turbo-dom-v8", version = "~158.0.0" }
 # The browser environment (window, document, CSSOM, forms, events) the runner
 # installs into each test context.
 turbo-dom-browser-env = "=0.8.7"
+turbo-dom = { version = "=0.8.7", optional = true }
+turbo-dom-raster = { version = "=0.8.7", optional = true, default-features = false }
 oxc_allocator = "0.134"
 oxc_parser = "0.134"
 oxc_span = "0.134"
@@ -101,6 +107,7 @@ lto = "thin"
 codegen-units = 1
 
 [patch.crates-io]
+turbo-dom-raster = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
 turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
 turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
 turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }

@@ -11,6 +11,13 @@ bound directly to V8 (no jsdom, no Node). It runs your existing `*.test.ts(x)` f
 
 > **For AI agents and humans running the common workflows:** see [`docs/AGENTS.md`](docs/AGENTS.md) and the one-shot scripts under [`scripts/agent/`](scripts/agent).
 
+Experimental DOM fixture painting is available only in builds made with
+`--features dom-raster` and runs enabled with `TURBO_DOM_RASTER=1`.
+The `@miaskiewicz/turbo-test/raster` helper freezes a restricted static light-DOM
+fixture and returns PNG bytes. Normal runs do no raster work. See
+[the capture contract and limitations](docs/DOM-RASTER.md); CSS imports are stubs,
+so fixture CSS must be supplied explicitly.
+
 ## Where it sits: turbo-dom is the shared base
 
 Since 0.6.0 the browser engine lives in one place,
@@ -20,20 +27,38 @@ Since 0.6.0 the browser engine lives in one place,
 |---|---|---|
 | `turbo-dom` | the Rust DOM (`rtdom`, html5ever), selector engine, CSSOM | turbo-test, turbo-html2pdf, turbo-surf |
 | `turbo-dom-browser-env` | `window` / `document` / CSSOM / forms / events bound to V8 | **turbo-test**, turbo-surf |
-| `turbo-dom-v8` (150.4.x) | turbo-dom's rusty_v8 fork (interceptor `ShouldThrowOnError` fix) | **turbo-test**, turbo-surf |
+| `turbo-dom-v8` (158.0.0) | turbo-dom's rusty_v8 fork (interceptor `ShouldThrowOnError` fix) | **turbo-test**, turbo-surf |
 | `turbo-dom-layout` | HTML/CSS layout | turbo-html2pdf, turbo-surf |
-| `turbo-dom-raster` | synthetic screenshots | turbo-surf |
+| `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
-turbo-test links `turbo-dom-browser-env` 0.8.7 and `turbo-dom-v8 ~150.4.2` (under the local alias
-`v8`; `scripts/check-single-v8.sh` keeps exactly one V8 in the graph). This repository carries no
-copy of the binding or of V8: the binding, its probes and the Chrome-control collectors that
-record their oracles live in turbo-dom's
-[`crates/turbo-dom-browser-env`](https://github.com/miaskiewicz/turbo-dom/tree/main/crates/turbo-dom-browser-env)
-— fix DOM behaviour and recollect controls there. The 0.8.7 candidate pins
-`turbo-dom`, `turbo-dom-layout` and `turbo-dom-browser-env` to
-`dd2771f66da8670e22d6136c0ec13027e6c1a0e3`. It uses `turbo-dom-v8` 150.4.2
-from crates.io. Follow [the release procedure](RELEASING.md) to switch the
-DOM packages to the registry and verify the production graph before tagging.
+The local v0.8.8 release branch uses the coherent turbo-dom revision
+`9e34ed0819de2be32b85edd8b9366b7c65c81c03` and V8 158.0.0 (15.8.62.31), including
+DOM Fast API paths. `scripts/check-single-v8.sh` keeps exactly one V8 in the graph.
+The generated V8 crate and matching verified SDK are currently local build requirements;
+this is not a portable published dependency claim. Binding fixes and browser controls live
+in [turbo-dom](https://github.com/miaskiewicz/turbo-dom), not copied here. See
+[the release procedure](RELEASING.md) before tagging or publishing.
+
+## What's in the v0.8.8 release branch
+
+- Affected tests: `--changed [ref]`, Git-free `--since-last-run`, transitive dependencies,
+  aliases/setup inputs and Vite plugin watch files, with conservative fallbacks.
+- Node compatibility: local HTTP fetch and binary responses, synchronous and asynchronous
+  child processes, EC key aliases, URL handling, worker-local `process.chdir`, recursive
+  copies, globbing and filesystem watching. The [compatibility notes](#compatibility-notes)
+  describe unsupported options and network boundaries.
+- Correct origins for dynamic imports in hoisted async mocks, top-level await and mocked
+  dynamic-import object shape; mixed Node/DOM environment isolation and VM contexts.
+- Native HTML document streams from turbo-dom, V8 158 and DOM Fast API integration.
+- Opt-in legacy NAN addon bridge, with compatibility limits and extra process/call overhead;
+  most backend tests do not need it.
+- Spare-core background compilation, bounded compiler work and a smaller regular inlining
+  budget; CPU/latency tradeoffs remain workload-dependent.
+- Experimental opt-in static DOM-to-PNG capture with explicit CSS and bundled fonts;
+  [capture limits and setup](docs/DOM-RASTER.md), including before/after React click evidence.
+
+See the [changelog](CHANGELOG.md) and [draft release notes](docs/RELEASE-NOTES-v0.8.8.md)
+for scope, configuration and validation. No tag or published v0.8.8 is implied.
 
 ## Install and run
 
@@ -80,7 +105,8 @@ while consecutive files in the same environment retain the configured reuse beha
 
 ### Switches
 
-turbo-test has no Cargo feature flags; behaviour switches are environment variables:
+Most behavior switches are environment variables. The experimental raster add-on also
+requires the optional Cargo `dom-raster` feature; standard builds exclude it:
 
 | variable | effect |
 |---|---|
@@ -89,6 +115,8 @@ turbo-test has no Cargo feature flags; behaviour switches are environment variab
 | `TURBO_ZERO_DELAY_TIMERS=1` / `=0` | zero-delay timers on (default) / off (see below) |
 | `TURBO_CHROME_MEDIA=1` / `=0` | Chrome's media / jsdom's (default) (see below) |
 | `TURBO_CSS_TRANSITIONS=1` / `=0` | Chrome's CSS transitions and animations / jsdom's none (default) (see below) |
+| `TURBO_DOM_RASTER=1` | enable capture callbacks in a `--features dom-raster` build only |
+| `TURBO_LEGACY_ADDON_BRIDGE=1` | enable the experimental Node-process bridge for `TURBO_LEGACY_ADDON_PACKAGES` |
 | `TURBO_BACKGROUND_JIT=1` / `=0` | force background JIT compilation on / off (automatic with spare cores; see below) |
 | `TURBO_SNAPSHOT=0` | each DOM file runs turbo-dom's engine install instead of opening the window snapshot (see below) |
 
@@ -494,7 +522,9 @@ value flag takes either form, `--reporter json` or `--reporter=json`.
 without a ref it includes staged, unstaged, and untracked files. A ref compares from its merge
 base with HEAD. It follows literal imports,
 requires, configured aliases, and setup files. Deleted files and project configuration changes
-conservatively select all tests. Computed imports cannot always be resolved statically.
+conservatively select all tests. Computed expressions (including quoted-prefix concatenation) trigger conservative selection
+when they cannot be resolved statically. Changes to a forced `--config` file or its static
+transitive imports also select all candidates.
 
 `--since-last-run` records each executed test file's dependencies, including dynamic imports,
 setup files and snapshots, without Git. It reruns files with changed or deleted inputs,
@@ -630,7 +660,8 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
 - `fetch` supports `data:` URLs and the native loopback HTTP transport; HTTPS and non-loopback
   network requests remain unsupported. `fs.watch` uses OS notifications; `persistent: false`
   and `unref()` currently report an unsupported-capability error. `fs.cpSync` supports recursive
-  copies and symlinks but does not yet support `preserveTimestamps`. `fs.globSync` supports
+  copies and symlinks but does not yet support `preserveTimestamps`. Its filter is synchronous;
+  returning a Promise is rejected. Glob exclusions prune matching directories as well as files. `fs.globSync` supports
   common glob patterns and character classes but reports extglobs as unsupported.
 
 - A handful of vitest features that depend on a full Node runtime are stubbed/approximated; e2e
@@ -755,12 +786,13 @@ publish packages; `v*` tag publishing remains enabled.
 - **Release** (`v*` tag): `release-guard` (no `[patch]`, no git sources, versions equal the tag),
   then the npm and crates.io publish jobs ([RELEASING.md](RELEASING.md)).
 
-## Status (0.8.3)
+## Status (v0.8.8 release branch)
 
 - vitest suites: drop-in; the `vi` / mock / `expect` surface is vitest 4.1.12's
   ([vitest.compat.md](vitest.compat.md) lists what is covered and what is approximated).
 - jest suites: experimental (see above).
-- DOM: turbo-dom-browser-env 0.8.3, Chrome 156-controlled in turbo-dom.
+- DOM/V8: coherent turbo-dom `9e34ed08` integration with V8 158 and DOM Fast API paths.
+  Local generated crate/SDK requirements remain; see the build notes above.
 - Open work is tracked as GitHub issues in this repository and in turbo-dom.
 
 ## License

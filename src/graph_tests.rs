@@ -153,3 +153,26 @@ fn computed_imports_are_conservative() {
         "import('./known.js'); require (\"./known.js\")"
     ));
 }
+
+#[test]
+fn computed_import_detection_checks_the_whole_first_argument() {
+    for source in [
+        "import('./' + name)",
+        "import /* webpackIgnore: true */ ('./' + name)",
+        "require // prefix
+ ('./' + name)",
+        "require(\"./\".concat(name))",
+        "import(`./` + name)",
+        "import(`./${name}`)",
+        "import('./escaped\\u002ejs')",
+    ] {
+        assert!(has_computed_import(source), "{source}");
+    }
+    for source in [
+        "import('./dep.js')",
+        "require(\"./dep.js\")",
+        "import(`./dep.js`)",
+    ] {
+        assert!(!has_computed_import(source), "{source}");
+    }
+}

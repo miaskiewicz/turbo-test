@@ -199,20 +199,36 @@ fn has_computed_import(source: &str) -> bool {
     ["import", "require"].iter().any(|keyword| {
         source.match_indices(keyword).any(|(index, _)| {
             let tail = source[index + keyword.len()..].trim_start();
+            // Comments can hide the call delimiter; keep those cases conservative too.
+            if tail.starts_with("/*") || tail.starts_with("//") {
+                return true;
+            }
             let Some(argument) = tail.strip_prefix('(') else {
                 return false;
             };
             let argument = argument.trim_start();
-            match argument.chars().next() {
-                Some('\'' | '"') => false,
-                Some('`') => argument[1..]
-                    .split('`')
-                    .next()
-                    .is_some_and(|s| s.contains("${")),
-                _ => true,
-            }
+            !sole_literal_argument(argument)
         })
     })
+}
+
+// A quoted prefix can still be a computed expression, e.g. import('./' + name).
+fn sole_literal_argument(argument: &str) -> bool {
+    let Some(quote) = argument.chars().next() else {
+        return false;
+    };
+    if !matches!(quote, '\'' | '"' | '`') {
+        return false;
+    }
+    let Some(end) = argument[1..].find(quote) else {
+        return false;
+    };
+    static_literal(quote, &argument[1..end + 1])
+        && argument[end + 2..].trim_start().starts_with(')')
+}
+
+fn static_literal(quote: char, literal: &str) -> bool {
+    !literal.contains('\\') && (quote != '`' || !literal.contains("${"))
 }
 
 #[cfg(all(test, unix))]

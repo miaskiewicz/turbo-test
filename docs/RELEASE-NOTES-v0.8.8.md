@@ -1,5 +1,59 @@
 # v0.8.8 release notes — draft
 
+## Affected-test selection
+
+`--changed [ref]` selects tests through transitive imports, configured aliases and setup
+inputs. Without a ref it includes staged, unstaged and untracked changes; refs use a merge
+base. Deleted inputs and configuration changes trigger conservative selection.
+`--since-last-run` needs no Git: it records dependencies of tests actually executed and
+reruns new, failed or changed-input tests. Only runs using this flag update its history;
+filters, shards and bail do not mark unexecuted tests current. When both flags are present,
+last-run history takes precedence. Dynamic dependencies and snapshots are recorded; arbitrary
+filesystem reads require imports or registered watch dependencies to participate.
+
+Vite's installed plugin pipeline collects `this.addWatchFile()` dependencies. If collection
+is unavailable or incomplete, selection falls back conservatively and warns rather than
+silently trusting incomplete history. This selection helper can execute normal Vite plugin
+hooks; test execution stays native. See [CLI details](../README.md#cli).
+
+## Node, mock and document compatibility
+
+- Loopback HTTP `fetch`, large streamed bodies, `Response.arrayBuffer()` and JSON responses
+  preserving explicit content type. General remote HTTP/HTTPS remains outside this transport.
+- `spawnSync`/`execFileSync`/`execSync`, ignored stdio, asynchronous shell `exec` and its
+  promisified form; the native backend environment is required for backend capabilities.
+- P-256 EC curve aliases, special-URL empty-host validation, numeric IPv4 normalization and
+  common hierarchical database URLs through legacy `url.parse`.
+- Worker-local `process.chdir`, recursive `fs.cpSync` including symlinks, `fs.globSync` and
+  OS-backed `fs.watch`. Advanced options remain limited: see
+  [compatibility boundaries](../README.md#compatibility-notes).
+- Top-level await in dynamic imports, correct test-relative imports in hoisted async mock
+  factories, and mocked namespace exports retaining Vitest's object shape.
+- Node VM contexts in mixed Node/DOM suites, plus native `document.open/write/writeln/close`
+  for created HTML and iframe documents. Upstream stream restrictions still apply, including
+  unsupported script/template/custom-element cases.
+
+## V8 and DOM integration
+
+The candidate pins coherent turbo-dom `9e34ed08`, V8 158 (15.8.62.31) and its DOM Fast API
+paths; synthetic CommonJS evaluation follows the engine's Promise contract. Single-V8 and
+DOM mutation/teardown controls were validated. Building currently needs the generated local
+V8 crate and its matching verified SDK. Publication/portable dependency migration is separate;
+no published v0.8.8 or universal Fast API speedup is claimed.
+
+## Experimental opt-in DOM painting
+
+`@miaskiewicz/turbo-test/raster` exposes `captureDOM(document, { css, viewport })` returning
+PNG bytes. Build with `cargo build --release --features dom-raster`, then enable that binary
+with `TURBO_DOM_RASTER=1`. Both are required. Standard builds omit the raster dependency;
+normal runs do no capture, layout, decoding or painting. Importing the helper is inert.
+
+This first milestone freezes a restricted static light-DOM fixture synchronously, then paints
+on the same worker in a microtask. It uses explicit CSS, bundled fonts and scale 1; imported
+CSS is still stubbed. Unsupported live state/resources fail clearly. It does not provide a
+browser screenshot, general CSS fidelity or automatic image-golden matching. See
+[the capture contract](DOM-RASTER.md) and [before/click/after React evidence](evidence/dom-raster/README.md).
+
 ## Experimental legacy native-addon compatibility
 
 The release branch is developing an optional bridge for legacy NAN addons. A separate Node
@@ -44,3 +98,12 @@ Background JIT also uses a regular cumulative TurboFan inline budget of 460 (sma
 inlining unchanged). The bounded UI screen improved wall/CPU; payroll was approximately flat
 with opposite pair directions. See [follow-up evidence](BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md).
 The 32 MB initial young-generation floor remains unchanged; neither tested larger floor was accepted.
+
+## Adversarial review regressions
+
+Changed-test selection now treats quoted-prefix computed imports conservatively and includes
+forced custom config files plus static transitive config imports in global change checks.
+Glob exclusions prune matching directories; synchronous copy filters reject actual Promises
+before destination mutation while retaining Node's ordinary truthy/falsy return semantics.
+The restricted raster path refuses live DOM structures that HTML reparsing would repair,
+rather than silently changing the image. Regression cases accompany these fixes.

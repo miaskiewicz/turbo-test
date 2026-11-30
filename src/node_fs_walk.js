@@ -2,6 +2,7 @@
 function __cpOptions(options) {
   if (options == null) return {};
   if (typeof options !== 'object') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'options must be an object');
+  if (options.filter !== undefined && typeof options.filter !== 'function') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'The filter option must be a function');
   if (options.preserveTimestamps) throw __fsArgumentError('ERR_TURBO_UNSUPPORTED_FS_CP', 'Requested fs.cpSync option is not supported', Error);
   return options;
 }
@@ -52,8 +53,14 @@ function __cpCheckedDirectory(source, destination, options, ancestors) {
   ancestors.add(real);
   try { __cpDirectory(source, destination, options, ancestors); } finally { ancestors.delete(real); }
 }
+function __cpFilterAllowed(source, destination, options) {
+  if (options.filter === undefined) return true;
+  const result = options.filter(source, destination);
+  if (globalThis.__ttIsPromise(result)) throw __fsArgumentError('ERR_INVALID_RETURN_VALUE', 'The filter function must not return a Promise');
+  return !!result;
+}
 function __cpEntry(source, destination, options, ancestors) {
-  if (options.filter && !options.filter(source, destination)) return;
+  if (!__cpFilterAllowed(source, destination, options)) return;
   let stat = __fs.lstatSync(source);
   if (stat.isSymbolicLink()) {
     if (!options.dereference) { __cpLink(source, destination, options); return; }
@@ -75,13 +82,15 @@ function __globPrefix(pattern) {
   const head = pattern.slice(0, index), slash = head.lastIndexOf('/');
   return slash < 0 ? '.' : head.slice(0, slash) || '/';
 }
-function __globAllowed(pattern, relative, options) {
+function __globAllowed(pattern, relative) {
   const explicit = pattern.split('/').filter(part => part.startsWith('.'));
   if (relative.split('/').some(part => part.startsWith('.') && !explicit.some(p => globalThis.__ttFsGlobMatch(p, part)))) return false;
-  const excluded = options.exclude;
-  if (typeof excluded === 'function' && excluded(relative)) return false;
-  if (Array.isArray(excluded) && excluded.some(glob => globalThis.__ttFsGlobMatch(String(glob), relative))) return false;
   return globalThis.__ttFsGlobMatch(pattern, relative);
+}
+function __globExcluded(relative, entry, options) {
+  const excluded = options.exclude;
+  if (typeof excluded === 'function') return !!excluded(options.withFileTypes ? entry : relative);
+  return Array.isArray(excluded) && excluded.some(glob => globalThis.__ttFsGlobMatch(String(glob), relative));
 }
 function __globReadDirectory(dir) {
   try { return __readdir(dir, { withFileTypes: true }); }
@@ -91,17 +100,41 @@ function __globCanDescend(pattern, path) {
   if (pattern.includes('**') || pattern.includes('{')) return true;
   return path.split('/').filter(Boolean).length < pattern.split('/').filter(Boolean).length;
 }
+function __globRelative(pattern, base, full) {
+  return pattern.startsWith('/') ? full : __path.relative(base, full);
+}
 function __globDirectory(base, dir, pattern, options, out) {
   for (const entry of __globReadDirectory(dir)) {
-    const full = __path.join(dir, entry.name), relative = pattern.startsWith('/') ? full : __path.relative(base, full);
-    if (__globAllowed(pattern, relative, options)) out.set(relative, options.withFileTypes ? entry : relative);
+    const full = __path.join(dir, entry.name), relative = __globRelative(pattern, base, full);
+    if (__globExcluded(relative, entry, options)) continue;
+    if (__globAllowed(pattern, relative)) out.set(relative, options.withFileTypes ? entry : relative);
     if (entry.isDirectory() && __globCanDescend(pattern, relative)) __globDirectory(base, full, pattern, options, out);
   }
+}
+function __globPrefixDirectories(base, start) {
+  const directories = [];
+  while (start !== base) {
+    directories.unshift(start);
+    const parent = __path.dirname(start);
+    if (parent === start) break;
+    start = parent;
+  }
+  return directories;
+}
+function __globPrefixExcluded(base, start, pattern, options) {
+  if (typeof options.exclude !== 'function' && !Array.isArray(options.exclude)) return false;
+  for (const full of __globPrefixDirectories(base, start)) {
+    const entry = __globReadDirectory(__path.dirname(full)).find(item => item.name === __path.basename(full));
+    const relative = __globRelative(pattern, base, full);
+    if (entry && __globExcluded(relative, entry, options)) return true;
+  }
+  return false;
 }
 function __globAddPattern(value, base, options, out) {
   if (typeof value !== 'string') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'pattern must be a string');
   if (/[!+@?*]\(/.test(value)) throw __fsArgumentError('ERR_TURBO_UNSUPPORTED_FS_GLOB', 'Extglobs are not supported', Error);
-  __globDirectory(base, __path.resolve(base, __globPrefix(value)), value, options, out);
+  const start = __path.resolve(base, __globPrefix(value));
+  if (!__globPrefixExcluded(base, start, value, options)) __globDirectory(base, start, value, options, out);
 }
 function __globSync(pattern, options = {}) {
   if (options == null || typeof options !== 'object') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'options must be an object');

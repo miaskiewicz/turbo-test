@@ -1,0 +1,8 @@
+
+ RUN  v4.1.12 /private/tmp/tt-raster-component-fixture
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:24:41
+   Duration  119ms (transform 0ms, setup 0ms, import 95ms, tests 21ms, environment 2ms)

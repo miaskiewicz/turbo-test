@@ -2330,7 +2330,7 @@ fn keep_changed(
     let changed: Vec<_> = changed.into_iter().collect();
     // Deleted files cannot be resolved from the current tree, and configuration changes can
     // affect every test. Conservatively keep all candidates in those cases.
-    if changed.iter().any(|p| !p.exists() || is_global_change(p)) {
+    if global_inputs_changed(forced, &changed) {
         return None;
     }
     let plugin_affected = match plugin_affected_tests(cwd, forced, &absolute, &changed, messages) {
@@ -2351,6 +2351,24 @@ fn keep_changed(
         return Some(0);
     }
     None
+}
+
+fn global_inputs_changed(forced: Option<&Path>, changed: &[PathBuf]) -> bool {
+    changed
+        .iter()
+        .any(|path| !path.exists() || is_global_change(path))
+        || forced_config_changed(forced, changed)
+}
+
+fn forced_config_changed(forced: Option<&Path>, changed: &[PathBuf]) -> bool {
+    let Some(config) = forced else { return false };
+    let config = crate::vite_watch::absolute(config);
+    let mut inputs =
+        crate::graph::transitive_imports(&config, &mut std::collections::HashMap::new());
+    inputs.insert(config);
+    changed
+        .iter()
+        .any(|path| inputs.contains(&crate::vite_watch::absolute(path)))
 }
 
 fn plugin_affected_tests(

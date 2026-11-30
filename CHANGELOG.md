@@ -7,10 +7,15 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Added
 
+- Add experimental `@miaskiewicz/turbo-test/raster` static light-DOM fixture capture,
+  behind the optional Cargo `dom-raster` feature and explicit runtime opt-in. It returns
+  PNG bytes using bundled fonts and explicit CSS, rejects unsupported live state, and
+  leaves normal runs without raster capture/layout/paint work. See `docs/DOM-RASTER.md`.
+
 - Integrate the turbo-dom V8 158 and Fast API candidate using a temporary local V8 crate pin.
   Builds require the matching local crate and SDK until a portable dependency is available.
-- Prepare synthetic CommonJS module evaluation for V8 15.8 and add DOM mutation correctness
-  coverage for the Fast API candidate. The V8 158 dependency is not enabled by this change.
+- Adapt synthetic CommonJS evaluation to V8 15.8 Promise semantics and validate DOM
+  mutation behavior through the integrated Fast API paths.
 - Add an experimental, opt-in Node-process bridge for selected CommonJS packages with legacy
   NAN addons (#391). Calls through the bridge add overhead and can slow affected tests; most
   backend tests and Node-API addons do not need it. The bridge has a limited object and callback
@@ -47,6 +52,12 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Keep computed imports with quoted prefixes and forced custom configuration dependencies
+  eligible under `--changed`, avoiding false successful skips.
+- Prune excluded glob directories and reject Promise-returning synchronous copy filters
+  before copying, preserving ordinary Node filter-return coercion.
+- Reject raster captures whose DOM structure cannot survive HTML serialization/reparsing,
+  instead of silently painting parser-repaired nesting.
 - Preserve mocked dynamic-import exports without adding a native module namespace tag, matching
   Vitest's mock object shape and deep-equality behavior.
 - Resolve dynamic imports in hoisted async mock factories relative to the test file, including

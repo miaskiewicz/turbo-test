@@ -1734,3 +1734,20 @@ fn since_last_run_uses_its_non_git_provider_when_combined_with_changed() {
         vec!["a.test.js"]
     );
 }
+
+#[test]
+fn changed_forced_config_tracks_its_imports_without_treating_unrelated_files_as_global() {
+    let t = Tmp::new("changed-forced-config-inputs");
+    let config = t.file(
+        "custom.config.js",
+        "import './config-input.js'; export default {};",
+    );
+    let dependency = t.file("config-input.js", "import './nested-input.js';");
+    let nested = t.file("nested-input.js", "export const value = 1;");
+    let unrelated = t.file("unrelated.js", "export const value = 1;");
+    for input in [config.clone(), dependency, nested] {
+        assert!(global_inputs_changed(Some(&config), &[input]));
+    }
+    assert!(!global_inputs_changed(Some(&config), &[unrelated.clone()]));
+    assert!(!global_inputs_changed(None, &[unrelated]));
+}
