@@ -1384,3 +1384,30 @@ fn unreferenced_tcp_listener_does_not_keep_an_idle_loop_polling() {
         assert!(!crate::tcp_compat::has_pending_io());
     });
 }
+
+#[test]
+fn prepass_and_esm_origins_preserve_the_real_entry_location_offset() {
+    let dir = scratch("entry-origin-offset");
+    let entry = dir.join("entry.mjs");
+    std::fs::write(&entry, "export const value = 1;\n").unwrap();
+    let script = entry.to_str().unwrap();
+    with_context(|scope, _| {
+        crate::location::begin(&entry, "expect(1).toMatchInlineSnapshot(`1`)");
+        crate::location::set_identity(&entry);
+        assert!(run_js_ok(scope, "void 0;", &entry));
+        assert_eq!(crate::location::resolve(script, 3, 7), Some((3, 7)));
+        assert!(run_prepass(scope, &entry, "throw new Error('retry');", "void 0;").is_ok());
+        assert_eq!(crate::location::resolve(script, 3, 7), Some((3, 7)));
+        assert!(cjs_script_origin(scope, &entry).is_some());
+        assert_eq!(crate::location::resolve(script, 3, 7), Some((2, 7)));
+        assert!(named_script_origin(scope, &entry).is_some());
+        assert_eq!(crate::location::resolve(script, 3, 7), Some((2, 7)));
+        assert!(load_graph(scope, &entry).is_some());
+        assert_eq!(crate::location::resolve(script, 3, 7), Some((3, 7)));
+        // A cached ESM load must also clear any later wrapper offset.
+        crate::location::set_offset(&entry, 1);
+        assert!(load_graph(scope, &entry).is_some());
+        assert_eq!(crate::location::resolve(script, 3, 7), Some((3, 7)));
+    });
+    std::fs::remove_dir_all(dir).unwrap();
+}

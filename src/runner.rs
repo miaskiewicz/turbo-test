@@ -2775,7 +2775,7 @@ fn evaluate_async_setup(scope: &mut v8::PinScope, file: &Path, code: &str) -> Re
     let tc = &mut tc.init();
     let wrapped = wrap_cjs_source(file, code).replacen("(function", "(async function", 1);
     let source = v8_str!(tc, &wrapped);
-    let origin = cjs_script_origin(tc, file);
+    let origin = named_script_origin(tc, file);
     let wrapper = v8::Script::compile(tc, source, origin.as_ref())
         .and_then(|script| script.run(tc))
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
@@ -2866,7 +2866,7 @@ fn run_prepass(
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
     let code = v8::String::new(tc, fallback).ok_or("prepass too long")?;
-    let origin = cjs_script_origin(tc, entry);
+    let origin = named_script_origin(tc, entry);
     match v8::Script::compile(tc, code, origin.as_ref()) {
         Some(script) => {
             let _ = script.run(tc);
@@ -2883,7 +2883,7 @@ fn run_prepass(
 fn run_js_ok(scope: &mut v8::PinScope, js: &str, entry: &Path) -> bool {
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
-    let origin = cjs_script_origin(tc, entry);
+    let origin = named_script_origin(tc, entry);
     v8::String::new(tc, js)
         .and_then(|code| v8::Script::compile(tc, code, origin.as_ref()))
         .and_then(|s| s.run(tc))
@@ -3246,7 +3246,7 @@ fn run_prepass_wrapper(scope: &mut v8::PinScope, entry: &Path, dir: &Path, raw: 
     let code = v8_str!(scope, &wrapped);
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
-    let origin = cjs_script_origin(tc, entry);
+    let origin = named_script_origin(tc, entry);
     let Some(wf) = v8::Script::compile(tc, code, origin.as_ref())
         .and_then(|s| s.run(tc))
         .and_then(|v| v8::Local::<v8::Function>::try_from(v).ok())
@@ -7138,7 +7138,15 @@ fn compile_cjs_module<'s>(
     }
 }
 
-/// Name CommonJS scripts so V8 resolves dynamic imports relative to their actual source.
+/// Name temporary setup/prepass scripts without changing the entry module's location offset.
+fn named_script_origin<'s>(
+    tc: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+) -> Option<v8::ScriptOrigin<'s>> {
+    v8::String::new(tc, &abs.to_string_lossy()).map(|name| script_origin(tc, name))
+}
+
+/// The actual CommonJS module body runs below the wrapper's first line.
 fn cjs_script_origin<'s>(
     tc: &mut v8::PinScope<'s, '_>,
     abs: &Path,
@@ -7148,7 +7156,7 @@ fn cjs_script_origin<'s>(
     if located {
         crate::location::set_offset(abs, 1);
     }
-    v8::String::new(tc, &abs.to_string_lossy()).map(|name| script_origin(tc, name))
+    named_script_origin(tc, abs)
 }
 
 /// Compile `abs` through esbuild (the pre-transform CJS source) and return its script, or
@@ -9238,6 +9246,8 @@ fn load_graph<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     abs: &Path,
 ) -> Option<v8::Local<'s, v8::Module>> {
+    // A prior prepass may have used a CJS wrapper; the real ESM module has no prefix line.
+    crate::location::set_offset(abs, 0);
     if let Some(g) = REGISTRY.with(|r| r.borrow().esm_by_path.get(abs).cloned()) {
         return Some(v8::Local::new(scope, &g));
     }

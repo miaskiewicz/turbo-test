@@ -96,3 +96,26 @@ failure fixed by writing Unicode scalar values as UTF-8 rather than JSON surroga
 `cargo tarpaulin --locked` and the existing 99.80 floor; its outcome must be recorded after
 execution. No floor or complexity limit is lowered, and no safety guarantee is inferred
 from review alone.
+
+
+## Full-gate task-location follow-up
+
+Remote run [46693025701](https://github.com/miaskiewicz/turbo-test/actions/runs/46693025701)
+on `35b102f` passed the actual Windows V8 consumer, genuine NAN fixture/consumer controls,
+10 async cases in Node, 10 in DOM and two reused-file cases. Portable Windows transport
+also passed. The informational Windows job failed at the existing machine-local V8 path
+before compilation; this is not full Windows-suite acceptance.
+
+The full Linux coverage command compiled successfully but stopped at
+`json_report_has_vitest_task_locations` before a coverage result. The same native failure
+was reproduced on the review baseline: mock prepasses left the one-line CommonJS wrapper
+offset on the actual ESM entry, reporting TypeScript test positions 6:1/8:6 rather than
+7:3/8:16. Actual Vitest 5.1 confirmed the unchanged expected positions.
+
+An exact-map snapping hypothesis passed a synthetic unit but failed native execution; it
+was discarded. The retained fix separates temporary script naming from actual CommonJS
+wrapper offsets and resets fresh/cached ESM entry offsets. A JavaScript mock/no-mock matrix
+independently reproduced the defect and matched Vitest 5.1. The rebuilt native integration
+now passes all three JSON reporter tests, including all existing TypeScript/esbuild/config
+variants and the new JavaScript controls. Full Linux coverage must be rerun on this fix;
+no coverage percentage or floor pass is inferred from these targeted tests.

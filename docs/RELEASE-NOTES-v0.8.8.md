@@ -25,6 +25,10 @@ hooks; test execution stays native. See [CLI details](../README.md#cli).
 
 ## Node, mock and document compatibility
 
+- JSON task locations remain in the original source after mock prepasses, for JavaScript
+  and TypeScript with either native transforms or esbuild. Temporary script names no longer
+  change the actual entry module’s wrapper offset.
+
 - Loopback HTTP `fetch`, large streamed bodies, `Response.arrayBuffer()` and JSON responses
   preserving explicit content type. General remote HTTP/HTTPS remains outside this transport.
 - `spawnSync`/`execFileSync`/`execSync`, ignored stdio, asynchronous shell `exec` and its

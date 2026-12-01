@@ -70,6 +70,10 @@ they have not been repeated for the `402e2eb4` candidate.
 
 ### Fixed
 
+- Preserve original JSON task locations after mock prepasses: temporary script origins no
+  longer leave a CommonJS wrapper offset on ESM modules. Real CommonJS wrapper locations
+  retain their offset; JavaScript/TypeScript and esbuild/native controls match Vitest 5.1.
+
 - Record runtime imports from global teardown and preserve the earliest observed global
   dependency fingerprints when setup and teardown share inputs.
 - Include actual resolver manifests, lexical symlink identities and tested missing candidates
