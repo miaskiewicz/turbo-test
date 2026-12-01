@@ -28,6 +28,10 @@ jobs:
     # This observation lane does not replace or weaken the release binary build matrix.
     continue-on-error: true
     timeout-minutes: 60
+    env:
+      # Full test builds keep debug assertions; reduced DWARF avoids duplicate disk cost.
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_TEST_DEBUG: '1'
     permissions:
       contents: read
       actions: read
@@ -64,17 +68,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: Swatinem/rust-cache@v2
         with:
-          key: windows-experimental-v8158
+          key: windows-experimental-v8158-normal-tests
       - name: Install test dependencies
         id: npm
         run: npm ci
       - name: Build the native runner
         id: build
-        run: cargo build --release --locked --bin turbo-test -j 1
+        # The separate native consumer job validates the optimized release binary.
+        run: cargo build --locked --bin turbo-test -j 1
       - name: Run locked Rust tests, including Windows path fixtures
         id: tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: cargo test --release --locked --no-fail-fast -j 1
+        run: cargo test --locked --no-fail-fast -j 1
         env:
           TURBO_CHAI: ${{ github.workspace }}/node_modules/chai/index.js
       - name: Record actual outcomes
@@ -84,7 +89,7 @@ jobs:
           "## Windows experimental (nonblocking)" >> $env:GITHUB_STEP_SUMMARY
           "- Reviewed SDK: ${{ steps.sdk.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Dependencies: ${{ steps.npm.outcome }}" >> $env:GITHUB_STEP_SUMMARY
-          "- Release build: ${{ steps.build.outcome }}" >> $env:GITHUB_STEP_SUMMARY
+          "- Test-profile runner build: ${{ steps.build.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Locked tests: ${{ steps.tests.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "This lane is informational. The existing release binary matrix is unchanged." >> $env:GITHUB_STEP_SUMMARY
       - name: Preserve reviewed SDK evidence
