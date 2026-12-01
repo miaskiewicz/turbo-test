@@ -17,7 +17,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-experimental-${{ github.event.pull_request.number || github.ref }}
+  # Windows-only reruns must not wait behind the long Linux coverage gate.
+  group: windows-experimental-${{ github.event.pull_request.number || github.ref }}-${{ inputs.review_coverage && 'coverage' || 'windows' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
