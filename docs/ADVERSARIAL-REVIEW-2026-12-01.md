@@ -198,3 +198,26 @@ skips. The 52-case crypto matrix, cached ESM and framework-specific teardown reg
 passed. All 14 selected native integration suites passed against the fixed runner; npm
 passed 122 launcher/runtime/type tests and 51 helper tests (two existing optional skips).
 Strict all-target Clippy, formatting and the unchanged complete complexity limits passed.
+
+## Windows CI setup and full test gate
+
+The red Windows lane originally stopped before compilation because its Cargo patch
+pointed at a Mac-only generated fork path. It now uses the same checksum-verified SDK
+and coherent generated-source preparation as the successful native consumer lane.
+Byte-exact producer checkout, Node 26 and the locked dependency graph are checked first.
+Manual Windows reruns have a separate concurrency group from long Linux coverage runs.
+
+A first full release-profile test attempt exhausted the 60-minute job limit while
+compiling harnesses, before any test ran. The full suite now uses the normal Rust test
+profile with debug assertions, while the separate native consumer still builds and
+tests the optimized release binary. No tests, existing platform guards, or job timeout
+were removed or weakened. The full Windows job passed 337 tests, zero failed/ignored/
+filtered, across 208 reported result groups; existing Unix-only targets have zero cases
+on Windows. Native release consumer and portable transport jobs also passed.
+See [the exact CI receipt](evidence/review-2026-12-01/windows-ci.json).
+
+The separate Linux coverage attempt exhausted runner disk space, as confirmed by
+GitHub's runner annotation. Its rerun adds lossless DWARF compression only. An offline
+Linux differential control preserved exact LLVM file maps and uncovered-line counts;
+the 99.80% floor and full test command remain unchanged. The full Linux rerun is still
+pending here; this is not a Linux coverage success claim.

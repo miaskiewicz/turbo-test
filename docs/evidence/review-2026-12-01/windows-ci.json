@@ -1,0 +1,27 @@
+{
+  "run": 46766979411,
+  "source": "de5f8f2e0394369c58402023149fc4dfde53aaef",
+  "producer": "6d575412dc7f2789aa6d12b3d57a8617fb7630fb",
+  "job": 143070204588,
+  "conclusion": "success",
+  "started_at": "2026-12-01T23:09:21Z",
+  "completed_at": "2026-12-01T23:18:52Z",
+  "rust_test_result_groups": 208,
+  "rust_tests": {
+    "passed": 337,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0
+  },
+  "scope": "Every Windows-applicable Rust test; existing whole-file Unix cfg guards are unchanged. No added test filters or skips.",
+  "command": "cargo test --locked --no-fail-fast -j 1",
+  "release_acceptance_job": 143070204141,
+  "release_acceptance": "success",
+  "portable_transport_job": 143070204322,
+  "portable_transport": "success",
+  "original_failure": "Missing prepared generated V8 crate; Windows tried the absolute Mac path before compilation.",
+  "followup_timeout": "Full release-profile test harness LTO exceeded60min before any tests ran; normal test profile restored, debug assertions preserved, timeout unchanged.",
+  "profile_debug": 1,
+  "normal_build_command": "cargo build --locked --bin turbo-test -j 1",
+  "linux_coverage": "Separate run46756983172 still pending at receipt creation; no Linux green claim."
+}
