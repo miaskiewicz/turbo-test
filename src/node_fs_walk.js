@@ -102,15 +102,19 @@ function __globPrefix(pattern) {
   const head = pattern.slice(0, index), slash = head.lastIndexOf('/');
   return slash < 0 ? '.' : head.slice(0, slash) || '/';
 }
-function __globAllowed(pattern, relative) {
-  const explicit = pattern.split('/').filter(part => part.startsWith('.'));
-  if (relative.split('/').some(part => part.startsWith('.') && !explicit.some(p => globalThis.__ttFsGlobMatch(p, part)))) return false;
-  return globalThis.__ttFsGlobMatch(pattern, relative);
+function __globMatch(pattern, relative) {
+  return globalThis.__ttFsGlobMatch(pattern.replaceAll('[.]', '.'), relative);
+}
+function __globVisible(pattern, relative) {
+  const parts = pattern.split('/');
+  // Brace alternatives spanning separators need the full matcher, not prefix pruning.
+  if (parts.some(part => part.split('{').length !== part.split('}').length)) return true;
+  return !relative.split('/').some(part => part.startsWith('.') && !parts.some(pattern => __globMatch(pattern, part)));
 }
 function __globExcluded(relative, entry, options) {
   const excluded = options.exclude;
   if (typeof excluded === 'function') return !!excluded(options.withFileTypes ? entry : relative);
-  return Array.isArray(excluded) && excluded.some(glob => globalThis.__ttFsGlobMatch(String(glob), relative));
+  return Array.isArray(excluded) && excluded.some(glob => __globMatch(String(glob), relative));
 }
 function __globReadDirectory(dir) {
   try { return __readdir(dir, { withFileTypes: true }); }
@@ -123,11 +127,14 @@ function __globCanDescend(pattern, path) {
 function __globRelative(pattern, base, full) {
   return pattern.startsWith('/') ? full : __path.relative(base, full);
 }
+function __globSkipEntry(pattern, relative, entry, options) {
+  return !__globVisible(pattern, relative) || __globExcluded(relative, entry, options);
+}
 function __globDirectory(base, dir, pattern, options, out) {
   for (const entry of __globReadDirectory(dir)) {
     const full = __path.join(dir, entry.name), relative = __globRelative(pattern, base, full);
-    if (__globExcluded(relative, entry, options)) continue;
-    if (__globAllowed(pattern, relative)) out.set(relative, options.withFileTypes ? entry : relative);
+    if (__globSkipEntry(pattern, relative, entry, options)) continue;
+    if (__globMatch(pattern, relative)) out.set(relative, options.withFileTypes ? entry : relative);
     if (entry.isDirectory() && __globCanDescend(pattern, relative)) __globDirectory(base, full, pattern, options, out);
   }
 }

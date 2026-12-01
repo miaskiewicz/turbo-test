@@ -176,3 +176,46 @@ fn namespace_export_assignment_follows_the_test_runner() {
         assert_passes(&p, &["a.test.ts"], 1);
     }
 }
+
+#[test]
+fn explicit_commonjs_vitest_entries_work_without_node_modules_or_esbuild() {
+    for extension in ["cjs", "cts"] {
+        let p = Project::new(&format!("native-vitest-commonjs-{extension}"));
+        p.file("package.json", r#"{"type":"module"}"#);
+        p.file(
+            "vitest.config.mjs",
+            "export default {test:{environment:'node',globals:true}};",
+        );
+        p.file("answer.cjs", "module.exports = 42;");
+        let entry = format!("nested/entry.test.{extension}");
+        p.file(
+            &entry,
+            r#"
+const path = require('node:path');
+test('CommonJS entry keeps its require and wrapper bindings', () => {
+ expect(require('../answer.cjs')).toBe(42);
+ expect(path.basename(__filename)).toMatch(/^entry\.test\.c[jt]s$/);
+ expect(path.basename(__dirname)).toBe('nested');
+ expect(typeof module.exports).toBe('object');
+});
+"#,
+        );
+        assert!(!p.path("node_modules").exists());
+        assert_passes(&p, &[&entry], 1);
+    }
+}
+
+#[test]
+fn no_esbuild_vitest_es_modules_keep_top_level_await() {
+    for extension in ["js", "mjs"] {
+        let p = Project::new(&format!("native-vitest-esm-tla-{extension}"));
+        p.file("package.json", r#"{"type":"module"}"#);
+        p.file(
+            "vitest.config.mjs",
+            "export default {test:{environment:'node',globals:true}};",
+        );
+        let entry = format!("entry.test.{extension}");
+        p.file(&entry, "const answer = await Promise.resolve(42); test('ESM top-level await', () => expect(answer).toBe(42));");
+        assert_passes(&p, &[&entry], 1);
+    }
+}

@@ -107,10 +107,10 @@ lto = "thin"
 codegen-units = 1
 
 [patch.crates-io]
-turbo-dom-raster = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
-turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
-turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
-turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "9e34ed0819de2be32b85edd8b9366b7c65c81c03" }
+turbo-dom-raster = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "402e2eb4f96387237f9f945d80f5d82aeb517248" }
+turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "402e2eb4f96387237f9f945d80f5d82aeb517248" }
+turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "402e2eb4f96387237f9f945d80f5d82aeb517248" }
+turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "402e2eb4f96387237f9f945d80f5d82aeb517248" }
 
 # Local V8 158 candidate; replace with a portable source before publishing.
 turbo-dom-v8 = { path = "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/crates/turbo-dom-v8/crate" }

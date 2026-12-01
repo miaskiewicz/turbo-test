@@ -268,3 +268,23 @@ fn blocked_authored_style_different_from_applied_cssom_refuses_capture() {
         assert!(error.contains("CSSOM inline overrides"), "{error}");
     });
 }
+
+#[test]
+fn painter_validates_html_even_without_a_document_freeze() {
+    for html in [
+        "<img src='file:///missing-review-resource.png'>",
+        "<div style='color:red'></div>",
+        "<div popover>popup</div>",
+    ] {
+        assert!(paint(html, "", 2, 2).unwrap_err().contains("unsupported"));
+    }
+    let wide = "<div></div>".repeat(MAX_NODES + 1);
+    let deep = format!(
+        "{}x{}",
+        "<div>".repeat(MAX_DEPTH + 1),
+        "</div>".repeat(MAX_DEPTH + 1)
+    );
+    for html in [wide, deep] {
+        assert!(paint(&html, "", 2, 2).unwrap_err().contains("node/depth"));
+    }
+}

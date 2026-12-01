@@ -685,3 +685,155 @@ fn failed_global_teardown_does_not_establish_a_successful_history() {
     );
     assert!(run(&p).all().contains("no changed test files"));
 }
+
+#[test]
+fn since_last_run_records_computed_teardown_dependencies() {
+    for asynchronous in [false, true] {
+        let p = Project::new("review-computed-teardown-input");
+        p.file(
+            "jest.config.cjs",
+            "module.exports={testEnvironment:'node',globalTeardown:'./teardown.cjs'};",
+        );
+        let prefix = if asynchronous { "async " } else { "" };
+        let delay = if asynchronous {
+            "await Promise.resolve();"
+        } else {
+            ""
+        };
+        p.file("teardown.cjs", &format!("module.exports={prefix}()=>{{{delay}const name='./teardown-value.cjs'; if(require(name)) throw new Error('computed teardown changed')}};"));
+        p.file("teardown-value.cjs", "module.exports=0;");
+        p.file("a.test.cjs", "test('a',()=>expect(1).toBe(1));");
+        assert_eq!(run(&p).code, Some(0));
+        assert!(run(&p).all().contains("no changed test files"));
+        p.file("teardown-value.cjs", "module.exports=1;");
+        for _ in 0..2 {
+            let changed = run(&p);
+            assert_eq!(changed.code, Some(1), "{}", changed.all());
+            assert!(
+                changed.all().contains("computed teardown changed"),
+                "{}",
+                changed.all()
+            );
+        }
+        p.file("teardown-value.cjs", "module.exports=0;");
+        assert_eq!(run(&p).code, Some(0));
+        assert!(run(&p).all().contains("no changed test files"));
+    }
+}
+
+#[test]
+fn teardown_capture_keeps_the_earliest_global_input_fingerprint() {
+    let p = Project::new("review-global-input-first-observation");
+    p.file("jest.config.cjs", "module.exports={testEnvironment:'node',globalSetup:'./setup.cjs',globalTeardown:'./teardown.cjs'};");
+    p.file("setup.cjs", "const value=require('./value.cjs');module.exports=()=>{if(value)throw new Error('setup saw new value')};");
+    p.file(
+        "teardown.cjs",
+        "module.exports=()=>{const name='./value.cjs';require(name)};",
+    );
+    p.file("value.cjs", "module.exports=0;");
+    p.file("a.test.cjs", "const fs=require('node:fs');test('mutates the setup input',()=>fs.writeFileSync('value.cjs','module.exports=1;'));");
+    assert_eq!(run(&p).code, Some(0));
+    let changed = run(&p);
+    assert_eq!(changed.code, Some(1), "{}", changed.all());
+    assert!(
+        changed.all().contains("setup saw new value"),
+        "{}",
+        changed.all()
+    );
+}
+
+#[test]
+fn since_last_run_tracks_file_and_parent_directory_aliases_for_each_file() {
+    for directory in [false, true] {
+        let p = Project::new("review-resolution-aliases");
+        p.file("package.json", r#"{"type":"module"}"#);
+        p.file(
+            "vitest.config.mjs",
+            "export default {test:{environment:'node'}};",
+        );
+        p.file("one/index.js", "export const value=0;");
+        p.file("two/index.js", "export const value=1;");
+        let first = if directory { "one" } else { "one/index.js" };
+        let second = if directory { "two" } else { "two/index.js" };
+        std::os::unix::fs::symlink(first, p.dir.join("link")).unwrap();
+        let spec = if directory {
+            "./link/index.js"
+        } else {
+            "./link"
+        };
+        for name in ["a.test.js", "b.test.js"] {
+            p.file(name, &format!("import {{test,expect}}from'vitest';import{{value}}from'{spec}';test('value',()=>expect(value).toBe(0));"));
+        }
+        assert_eq!(run(&p).code, Some(0));
+        assert!(run(&p).all().contains("no changed test files"));
+        std::fs::remove_file(p.dir.join("link")).unwrap();
+        std::os::unix::fs::symlink(second, p.dir.join("link")).unwrap();
+        let changed = run(&p);
+        assert_eq!(changed.code, Some(1), "{}", changed.all());
+        assert!(changed.all().contains("2 failed"), "{}", changed.all());
+    }
+}
+
+#[test]
+fn since_last_run_tracks_package_resolution_manifests_for_each_file() {
+    let p = Project::new("review-resolution-manifest");
+    p.file("package.json", r#"{"type":"module"}"#);
+    p.file(
+        "vitest.config.mjs",
+        "export default {test:{environment:'node'}};",
+    );
+    p.file(
+        "node_modules/pkg/package.json",
+        r#"{"name":"pkg","main":"one.cjs"}"#,
+    );
+    p.file("node_modules/pkg/one.cjs", "exports.value=0;");
+    p.file("node_modules/pkg/two.cjs", "exports.value=1;");
+    for name in ["a.test.js", "b.test.js"] {
+        p.file(name, "import {test,expect}from'vitest';import{value}from'pkg';test('value',()=>expect(value).toBe(0));");
+    }
+    assert_eq!(run(&p).code, Some(0));
+    assert!(run(&p).all().contains("no changed test files"));
+    p.file(
+        "node_modules/pkg/package.json",
+        r#"{"name":"pkg","main":"two.cjs"}"#,
+    );
+    let changed = run(&p);
+    assert_eq!(changed.code, Some(1), "{}", changed.all());
+    assert!(changed.all().contains("2 failed"), "{}", changed.all());
+}
+
+#[test]
+fn since_last_run_tracks_higher_priority_module_candidates() {
+    for higher_priority in [false, true] {
+        let p = Project::new("review-resolution-candidate-priority");
+        p.file("package.json", r#"{"type":"module"}"#);
+        p.file(
+            "vitest.config.mjs",
+            "export default {test:{environment:'node'}};",
+        );
+        let (initial, added) = if higher_priority {
+            ("dep.js", "dep.ts")
+        } else {
+            ("dep.ts", "dep.js")
+        };
+        p.file(initial, "export const value=0;");
+        for name in ["a.test.js", "b.test.js"] {
+            p.file(name, "import {test,expect}from'vitest';import{value}from'./dep';test('value',()=>expect(value).toBe(0));");
+        }
+        assert_eq!(run(&p).code, Some(0));
+        assert!(run(&p).all().contains("no changed test files"));
+        p.file(added, "export const value=1;");
+        let changed = run(&p);
+        if higher_priority {
+            assert_eq!(changed.code, Some(1), "{}", changed.all());
+            assert!(changed.all().contains("2 failed"), "{}", changed.all());
+        } else {
+            assert_eq!(changed.code, Some(0), "{}", changed.all());
+            assert!(
+                changed.all().contains("no changed test files"),
+                "{}",
+                changed.all()
+            );
+        }
+    }
+}

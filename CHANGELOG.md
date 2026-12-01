@@ -39,13 +39,19 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Changed
 
-- Prepare the local 0.8.8 candidate with aligned Cargo/npm versions and accepted turbo-dom
-  release revision `9e34ed08`, including bounded deferred-pin buffer reuse.
+- Coherently repin the local 0.8.8 candidate's four DOM crates to reviewed producer revision
+  `402e2eb4`, retaining V8 158 and its matching SDK. Add revision/hash-checked local source
+  preparation through `scripts/agent/prepare-local-dom.py`; generated V8/Tiny-Skia sources
+  are prepared together without editing Cargo's global Git cache. Consumer rebuild gates
+  are recorded separately from the earlier `9e34ed08` acceptance and performance receipts.
 
 - Extend `--changed` to select tests affected by transitive imports, aliases and setup files;
   conservatively run all candidates for deleted files and configuration changes.
 
 ### Performance
+
+The historical measurements below retain their recorded `9e34ed08` dependency graph;
+they have not been repeated for the `402e2eb4` candidate.
 
 - Reduce the regular TurboFan cumulative inline budget in background-JIT mode, preserving
   small-function inlining. A short UI screen improved wall/CPU; payroll was approximately flat.
@@ -64,6 +70,20 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Record runtime imports from global teardown and preserve the earliest observed global
+  dependency fingerprints when setup and teardown share inputs.
+- Include actual resolver manifests, lexical symlink identities and tested missing candidates
+  in last-run history, replaying these inputs on resolution-cache hits. Older incomplete
+  records rerun until complete runs write the current metadata schema.
+- Keep explicit `.cjs`/`.cts` Vitest entries' CommonJS wrapper bindings without requiring a
+  local `node_modules` or esbuild installation; preserve native ES-module top-level await.
+- Accept ordinary addon receiver prototypes that explicitly retain the Object constructor,
+  without invoking constructor getters or admitting class/native local receivers.
+- Prune hidden glob subtrees before callbacks and descent while retaining explicit dot,
+  brace and character-class patterns; validate watcher option shapes before opening and
+  release abort listeners on close.
+- Apply static fixture/resource/node/depth checks at the native raster paint entry as well
+  as the public capture helper, preventing unsupported markup from bypassing the contract.
 - Track Jest global setup/teardown scripts and their static imports in affected-test selection;
   keep failing teardown runs eligible instead of recording a successful history.
 - Reject recursive copies into source aliases before mutation and create missing copy destination

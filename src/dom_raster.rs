@@ -358,6 +358,8 @@ pub(crate) fn native_freeze<'s>(
 fn paint(html: &str, css: &str, width: u32, height: u32) -> Result<Vec<u8>, String> {
     check_size(html, css, width, height)?;
     validate_css(css)?;
+    let tree = Tree::parse(html);
+    validate_capture_tree(&tree, tree.root())?;
     turbo_dom_raster::screenshot_png_with_css(
         html,
         css,

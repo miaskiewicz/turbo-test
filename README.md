@@ -31,13 +31,29 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-layout` | HTML/CSS layout | turbo-html2pdf, turbo-surf |
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
-The local v0.8.8 release branch uses the coherent turbo-dom revision
-`9e34ed0819de2be32b85edd8b9366b7c65c81c03` and V8 158.0.0 (15.8.62.31), including
+The local v0.8.8 candidate coherently pins turbo-dom revision
+`402e2eb4f96387237f9f945d80f5d82aeb517248` and V8 158.0.0 (15.8.62.31), including
 DOM Fast API paths. `scripts/check-single-v8.sh` keeps exactly one V8 in the graph.
-The generated V8 crate and matching verified SDK are currently local build requirements;
-this is not a portable published dependency claim. Binding fixes and browser controls live
-in [turbo-dom](https://github.com/miaskiewicz/turbo-dom), not copied here. See
-[the release procedure](RELEASING.md) before tagging or publishing.
+Generated V8 and Tiny-Skia sources plus a matching verified V8 SDK are local build
+requirements; this is not a portable published dependency claim. Binding fixes and
+browser controls live in [turbo-dom](https://github.com/miaskiewicz/turbo-dom).
+
+Use a clean producer checkout at the exact revision in `Cargo.toml` to prepare all
+local DOM overrides together:
+
+```bash
+python3 scripts/agent/prepare-local-dom.py \
+  --producer /absolute/path/to/turbo-dom --prepare --download
+```
+
+This verifies the checkout and generated source hashes, then writes an ignored local
+`.cargo/config.toml`. It refuses to overwrite an unrelated Cargo configuration.
+Source preparation does not build or choose a V8 SDK: retain the matching verified
+`RUSTY_V8_ARCHIVE`, `RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH` and
+`RUSTY_V8_SRC_BINDING_SHA256` inputs before building. Use the prepared checkout rather
+than editing Cargo's global Git cache. See [the release procedure](RELEASING.md)
+before tagging or publishing. Earlier performance receipts remain tied to their
+recorded `9e34ed08` graph; they are not new measurements of this candidate.
 
 ## What's in the v0.8.8 release branch
 
@@ -529,10 +545,15 @@ when they cannot be resolved statically. Changes to a forced `--config` file or 
 transitive imports also select all candidates.
 
 `--since-last-run` records each executed test file's dependencies, including dynamic imports,
-setup files, Jest global setup/teardown scripts and snapshots, without Git. It reruns files with changed or deleted inputs,
-files that failed, and files with no recorded run. A failing global teardown keeps the run eligible. Only runs with this flag update the records;
-filters, shards and bail update only files that actually ran. History lives in
-`node_modules/.cache/turbo-test` under the project root (`--root`, or the current directory).
+setup files, Jest global setup/teardown scripts and snapshots, without Git. Runtime imports
+from teardown also participate. It tracks the resolver's actual package manifests, symlink
+identities and missing candidates, so retargeted imports and newly higher-priority modules
+remain eligible. Files that failed, files with changed/deleted inputs and files without a
+recorded run are rerun; a failing global teardown keeps the run eligible.
+Only runs with this flag update history, and filters, shards and bail update only files that
+actually ran. Older incomplete records stay eligible until a complete test-file run writes
+current dependency metadata. History lives in `node_modules/.cache/turbo-test` under the
+project root (`--root`, or the current directory).
 When both flags are supplied, the last-run provider is used, as in Vitest.
 Arbitrary files read directly through filesystem APIs are not tracked unless they are also
 imports or registered Vite watch files.
@@ -678,7 +699,9 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
   copies and symlinks, creates missing destination parents, and rejects directory copies into
   a source alias before writing. It does not yet support `preserveTimestamps`. Its filter is synchronous;
   returning a Promise is rejected. Glob exclusions prune matching directories as well as files. `fs.globSync` supports
-  common glob patterns and character classes but reports extglobs as unsupported.
+  common glob patterns and character classes but reports extglobs as unsupported. Hidden
+  subtrees are pruned unless explicitly matched by a dot pattern; watcher options are
+  validated before opening and abort listeners are detached on close.
 
 - A handful of vitest features that depend on a full Node runtime are stubbed/approximated; e2e
   helper files that import heavy Node-only packages (e.g. `@playwright/test`) get those deps
@@ -807,8 +830,9 @@ publish packages; `v*` tag publishing remains enabled.
 - vitest suites: drop-in; the `vi` / mock / `expect` surface is vitest 4.1.12's
   ([vitest.compat.md](vitest.compat.md) lists what is covered and what is approximated).
 - jest suites: experimental (see above).
-- DOM/V8: coherent turbo-dom `9e34ed08` integration with V8 158 and DOM Fast API paths.
-  Local generated crate/SDK requirements remain; see the build notes above.
+- DOM/V8: coherent turbo-dom `402e2eb4` candidate with V8 158 and DOM Fast API paths.
+  Prepared local source/SDK requirements remain; new-graph validation is tracked in the
+  [December review record](docs/ADVERSARIAL-REVIEW-2026-12-01.md).
 - Open work is tracked as GitHub issues in this repository and in turbo-dom.
 
 ## License

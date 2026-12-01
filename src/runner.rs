@@ -779,7 +779,8 @@ pub fn resolve_spec(spec: &str, from_dir: &Path) -> Option<PathBuf> {
 }
 
 /// Resolutions keyed by specifier, importer, module/condition mode, config and pnpm opt-in.
-type ResolveMemo = HashMap<(String, PathBuf, bool, bool, u64, bool, bool), Option<PathBuf>>;
+type ResolveKey = (String, PathBuf, bool, bool, u64, bool, bool);
+type ResolveMemo = HashMap<ResolveKey, Option<PathBuf>>;
 
 /// Project mappings must retain their original import/require conditions.
 fn vue_runtime_resolution(spec: &str, from: &Path, esm: bool, resolved: PathBuf) -> PathBuf {
@@ -825,6 +826,7 @@ fn resolve_spec_recorded(spec: &str, from_dir: &Path, esm: bool) -> Option<PathB
     if e12_enabled() {
         thread_local! {
             static RES_MEMO: RefCell<ResolveMemo> = RefCell::new(HashMap::new());
+            static RES_INPUT_MEMO: RefCell<HashMap<ResolveKey, crate::run_history::Fingerprints>> = RefCell::new(HashMap::new());
         }
         let cjs = CJS_FIRST_RESOLUTION.with(|c| c.get());
         let cfg = RESOLVE_CONFIG_ID.with(|c| c.get());
@@ -838,9 +840,27 @@ fn resolve_spec_recorded(spec: &str, from_dir: &Path, esm: bool) -> Option<PathB
             crate::vue::enabled(from_dir),
         );
         if let Some(v) = RES_MEMO.with(|m| m.borrow().get(&key).cloned()) {
-            return v;
+            if !crate::run_history::enabled() {
+                return v;
+            }
+            let replayed = RES_INPUT_MEMO.with(|memo| {
+                let memo = memo.borrow();
+                let Some(inputs) = memo.get(&key) else {
+                    return false;
+                };
+                crate::run_history::replay_resolution_inputs(inputs);
+                true
+            });
+            if replayed {
+                return v;
+            }
         }
-        let v = resolve_spec_as_uncached(spec, from_dir, esm);
+        let (v, inputs) = crate::run_history::collect_resolution_inputs(|| {
+            resolve_spec_as_uncached(spec, from_dir, esm)
+        });
+        if let Some(inputs) = inputs {
+            RES_INPUT_MEMO.with(|m| m.borrow_mut().insert(key.clone(), inputs));
+        }
         RES_MEMO.with(|m| m.borrow_mut().insert(key, v.clone()));
         return v;
     }
@@ -905,26 +925,49 @@ fn resolve_via_oxc_from(
     lookup_dir: &Path,
     esm: bool,
 ) -> Option<PathBuf> {
-    let resolved = resolver_for(config_dir, esm)
-        .resolve(lookup_dir, spec)
+    let resolved = resolve_with_recorded_inputs(&resolver_for(config_dir, esm), lookup_dir, spec)
         .or_else(|e| {
             if esm {
-                // an import of a require-only package (no import/default build): its `require`
-                resolver_with(config_dir, true, true)
-                    .resolve(lookup_dir, spec)
-                    .map_err(|_| e)
+                resolve_with_recorded_inputs(
+                    &resolver_with(config_dir, true, true),
+                    lookup_dir,
+                    spec,
+                )
+                .map_err(|_| e)
             } else {
-                resolver_for(config_dir, true).resolve(lookup_dir, spec)
+                resolve_with_recorded_inputs(&resolver_for(config_dir, true), lookup_dir, spec)
             }
         });
     let res = resolved.ok()?;
     let c = crate::canon::canonicalize(res.path()).ok()?;
-    // oxc can resolve a bare `require("..")` / `require(".")` (a directory re-export, common
-    // in NestJS package `index.js` → `require("./dist")` chains and `dist/utils/x.js →
-    // require("..")` self-references) to the DIRECTORY path rather than its index file. A
-    // directory isn't loadable as a module → fall through to the manual index probing below
-    // instead of returning the dir (which threw "cannot resolve ..").
+    // Directories are handled by the manual index probing below.
     c.is_file().then_some(c)
+}
+
+fn resolve_with_recorded_inputs(
+    resolver: &ProjectResolver,
+    directory: &Path,
+    spec: &str,
+) -> Result<oxc_resolver::Resolution, oxc_resolver::ResolveError> {
+    if !crate::run_history::enabled() {
+        return resolver.resolve(directory, spec);
+    }
+    let mut inputs = oxc_resolver::ResolveContext::default();
+    let resolved = resolver.resolve_with_context(directory, spec, None, &mut inputs);
+    for path in inputs.file_dependencies {
+        crate::run_history::capture_resolution_input(&path);
+    }
+    for path in inputs.missing_dependencies {
+        crate::run_history::capture_resolution_candidate(&path);
+    }
+    if let Some(package) = resolved
+        .as_ref()
+        .ok()
+        .and_then(|value| value.package_json())
+    {
+        crate::run_history::capture_resolution_input(package.path());
+    }
+    resolved
 }
 
 /// Try each extension / index.* form that a Node-style local import may actually mean, returning
@@ -947,6 +990,7 @@ fn probe_local_file(from_dir: &Path, spec: &str) -> Option<PathBuf> {
         base.join("index.cjs"),
     ] {
         if c.is_file() {
+            crate::run_history::capture_resolution_input(&c);
             return crate::canon::canonicalize(c).ok();
         }
     }
@@ -5682,13 +5726,15 @@ fn read_transformed_mr_app(abs: &Path, prefer_metadata: bool) -> Option<Option<S
     esbuild_transform_cjs(abs, prefer_metadata).map(Some)
 }
 
-/// Whether the entry takes the module-runner CJS path: the esbuild single-file transform, or —
-/// for a CommonJS entry of a CJS-first (jest node) project only — the native oxc emitter
-/// (turbo-test#316: singleton dep bundling without esbuild). Any other entry of a project without
-/// esbuild keeps the ESM graph loader, whose top-level await, import() errors, link-time reloads
-/// and jest.setMock a CJS wrapper does not reproduce.
+/// Explicit CommonJS entries and CJS-first Jest projects can use the native emitter without
+/// esbuild. Other no-esbuild entries keep the ESM graph loader's top-level await, import()
+/// errors, link-time reloads and jest.setMock behavior.
 fn mr_entry_transformable(abs: &Path) -> bool {
-    if cjs_first_project(abs) && is_commonjs_file(abs) && native_entry_transformable(abs) {
+    let commonjs_entry = matches!(
+        abs.extension().and_then(|e| e.to_str()),
+        Some("cjs" | "cts")
+    ) || cjs_first_project(abs);
+    if commonjs_entry && is_commonjs_file(abs) && native_entry_transformable(abs) {
         return true;
     }
     esbuild_transform_cjs(abs, false).is_some()

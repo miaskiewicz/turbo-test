@@ -2145,7 +2145,7 @@ pub fn run(opts: Options) -> i32 {
     if let Some(code) = run_jest_global_script(&mut globals, "globalSetup") {
         return code;
     }
-    let global_dependencies = crate::run_history::finish();
+    let mut global_dependencies = crate::run_history::finish();
     let vite_start = std::time::SystemTime::now();
     let checkpoint = JsonCheckpoint::new(&opts, &files, start_ms);
     let mut res = run_files_reporting(
@@ -2160,7 +2160,9 @@ pub fn run(opts: Options) -> i32 {
     let (vite_dependencies, vite_failed) =
         collect_vite_inputs(&history_root, &files, &res, vite_start);
     merge_vite_inputs(&files, &mut res, &vite_dependencies);
+    crate::run_history::begin(Path::new(""));
     let teardown_failed = run_jest_global_script(&mut globals, "globalTeardown").is_some();
+    merge_run_inputs(&mut global_dependencies, crate::run_history::finish());
     record_run_dependencies(
         &history_root,
         &files,
@@ -2250,7 +2252,8 @@ fn loaded_vite_entries(
 }
 
 fn is_vite_source(path: &Path) -> bool {
-    path.extension().is_none_or(|ext| ext != "snap") && path.is_file()
+    // Resolution markers are history metadata, not files to probe or hand to Vite.
+    path.is_absolute() && path.extension().is_none_or(|ext| ext != "snap") && path.is_file()
 }
 
 fn merge_vite_inputs(
@@ -2271,6 +2274,18 @@ fn merge_vite_inputs(
         if let Some(vite) = graph.get(&key) {
             deps.extend(vite.clone());
         }
+    }
+}
+
+// Keep the first observed fingerprint when setup and teardown read the same input.
+fn merge_run_inputs(
+    global: &mut Option<crate::run_history::Fingerprints>,
+    more: Option<crate::run_history::Fingerprints>,
+) {
+    let Some(more) = more else { return };
+    let global = global.get_or_insert_with(HashMap::new);
+    for (path, hash) in more {
+        global.entry(path).or_insert(hash);
     }
 }
 

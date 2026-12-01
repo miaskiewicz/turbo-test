@@ -13,9 +13,14 @@ class __FSWatcher extends __EventEmitter {
     if (options.persistent === false) throw __fsArgumentError('ERR_TURBO_UNSUPPORTED_FS_WATCH', 'Non-persistent fs.watch is not supported', Error);
     this._id = __watchNative('open', { path, recursive: !!options.recursive });
     this._timer = __realTimers.setInterval(__captureAsyncContext(() => this._poll()), 10);
-    if (options.signal) {
-      if (options.signal.aborted) this.close();
-      else options.signal.addEventListener('abort', () => this.close(), { once: true });
+    const signal = options.signal;
+    if (signal) {
+      if (signal.aborted) this.close();
+      else {
+        const abort = () => this.close();
+        signal.addEventListener('abort', abort, { once: true });
+        this.once('close', () => signal.removeEventListener('abort', abort));
+      }
     }
   }
   _poll() {
@@ -37,10 +42,22 @@ class __FSWatcher extends __EventEmitter {
   ref() { return this; }
   unref() { throw __fsArgumentError('ERR_TURBO_UNSUPPORTED_FS_WATCH', 'Unref for fs.watch is not supported', Error); }
 }
+function __watchSignal(signal) {
+  if (signal === undefined) return;
+  if (signal === null || typeof signal !== 'object' || !('aborted' in signal)) {
+    throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'The signal option must be an AbortSignal');
+  }
+}
+function __watchOptions(options) {
+  if (options == null) return {};
+  if (typeof options !== 'object') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'options must be a string or object');
+  __watchSignal(options.signal);
+  return options;
+}
 function __watch(path, options, listener) {
   if (typeof options === 'function') { listener = options; options = {}; }
   else if (typeof options === 'string') options = { encoding: options };
-  options ||= {};
+  options = __watchOptions(options);
   const file = __fsCheckedPath(path, 'filename');
   __fs.statSync(file);
   const watcher = new __FSWatcher(file, options);

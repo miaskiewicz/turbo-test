@@ -13,8 +13,12 @@ pub type History = HashMap<String, Value>;
 const MISSING: &str = "<turbo-test:missing>";
 const UNREADABLE: &str = "<turbo-test:unreadable>";
 const UNRESOLVED: &str = "<turbo-test:unresolved-import>";
+const RESOLUTION: &str = "<turbo-test:resolution>:";
+const CANDIDATE: &str = "<turbo-test:candidate>:";
+const SCHEMA: u64 = 1;
 thread_local! {
     static ACTIVE: RefCell<Option<Fingerprints>> = const { RefCell::new(None) };
+    static RESOLUTION_INPUTS: RefCell<Vec<Fingerprints>> = const { RefCell::new(Vec::new()) };
 }
 
 fn cache_path(root: &Path) -> PathBuf {
@@ -41,6 +45,12 @@ pub fn fingerprint(path: &Path) -> Option<String> {
 }
 
 fn fingerprint_state(path: &Path) -> Option<String> {
+    if let Some(alias) = path.to_str().and_then(|path| path.strip_prefix(RESOLUTION)) {
+        return resolution_state(Path::new(alias));
+    }
+    if let Some(candidate) = path.to_str().and_then(|path| path.strip_prefix(CANDIDATE)) {
+        return candidate_state(Path::new(candidate));
+    }
     if let Some(value) = fingerprint(path) {
         return Some(value);
     }
@@ -51,7 +61,12 @@ fn fingerprint_state(path: &Path) -> Option<String> {
 }
 
 pub fn load(root: &Path) -> History {
-    std::fs::read(cache_path(root))
+    let path = cache_path(root);
+    // Create our own cache before resolver probes can observe an absent node_modules directory.
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::read(path)
         .ok()
         .and_then(|data| serde_json::from_slice(&data).ok())
         .unwrap_or_default()
@@ -61,6 +76,9 @@ pub fn changed(history: &History, path: &Path) -> bool {
     let Some(record) = history.get(&key(path)) else {
         return true;
     };
+    if record.get("schema").and_then(Value::as_u64) != Some(SCHEMA) {
+        return true;
+    }
     if record.get("failed").and_then(Value::as_bool) != Some(false) {
         return true;
     }
@@ -83,6 +101,102 @@ pub fn begin(file: &Path) {
 
 pub fn enabled() -> bool {
     ACTIVE.with(|active| active.borrow().is_some())
+}
+
+fn resolution_state(path: &Path) -> Option<String> {
+    match crate::canon::canonicalize(path) {
+        Ok(target) => Some(target.to_string_lossy().into_owned()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(MISSING.into()),
+        Err(_) => None,
+    }
+}
+
+fn candidate_state(path: &Path) -> Option<String> {
+    match std::fs::metadata(path) {
+        Ok(metadata) if metadata.is_file() => Some("file".into()),
+        Ok(metadata) if metadata.is_dir() => Some("directory".into()),
+        Ok(_) => Some("other".into()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(MISSING.into()),
+        Err(_) => None,
+    }
+}
+
+struct ResolutionCapture;
+impl Drop for ResolutionCapture {
+    fn drop(&mut self) {
+        RESOLUTION_INPUTS.with(|stack| {
+            stack.borrow_mut().pop();
+        });
+    }
+}
+
+/// Resolve-time snapshots are replayed with memo hits, so every test retains its inputs.
+pub fn collect_resolution_inputs<T>(action: impl FnOnce() -> T) -> (T, Option<Fingerprints>) {
+    if !enabled() {
+        return (action(), None);
+    }
+    RESOLUTION_INPUTS.with(|stack| stack.borrow_mut().push(Fingerprints::new()));
+    let capture = ResolutionCapture;
+    let value = action();
+    let inputs = RESOLUTION_INPUTS.with(|stack| stack.borrow_mut().last_mut().map(std::mem::take));
+    drop(capture);
+    (value, inputs)
+}
+
+fn capture_resolution_value(path: String, read: impl FnOnce() -> String) {
+    let value = ACTIVE.with(|active| {
+        let mut active = active.borrow_mut();
+        let dependencies = active.as_mut()?;
+        Some(
+            dependencies
+                .entry(path.clone())
+                .or_insert_with(read)
+                .clone(),
+        )
+    });
+    if let Some(value) = value {
+        RESOLUTION_INPUTS.with(|stack| {
+            for inputs in stack.borrow_mut().iter_mut() {
+                inputs.entry(path.clone()).or_insert_with(|| value.clone());
+            }
+        });
+    }
+}
+
+pub fn replay_resolution_inputs(inputs: &Fingerprints) {
+    for (path, hash) in inputs {
+        capture_resolution_value(path.clone(), || hash.clone());
+    }
+}
+
+/// Negative resolver probes track kind, not directory contents or unreadable hashes.
+pub fn capture_resolution_candidate(path: &Path) {
+    if !enabled() {
+        return;
+    }
+    let lexical = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let name = format!("{CANDIDATE}{}", lexical.to_string_lossy());
+    capture_resolution_value(name, || {
+        candidate_state(&lexical).unwrap_or_else(|| UNREADABLE.into())
+    });
+}
+
+/// Keep canonical content keys; add lexical identities only where resolution crossed links.
+pub fn capture_resolution_input(path: &Path) {
+    if !enabled() {
+        return;
+    }
+    let canonical = key(path);
+    capture_resolution_value(canonical.clone(), || {
+        fingerprint_state(Path::new(&canonical)).unwrap_or_else(|| UNREADABLE.into())
+    });
+    let lexical = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    if lexical != Path::new(&canonical) {
+        let name = format!("{RESOLUTION}{}", lexical.to_string_lossy());
+        capture_resolution_value(name, || {
+            resolution_state(&lexical).unwrap_or_else(|| UNREADABLE.into())
+        });
+    }
 }
 
 pub fn capture(path: &Path) {
@@ -198,7 +312,10 @@ fn update_record(
     };
     let key = key(file);
     if graph_failed {
-        history.insert(key, json!({"failed": true, "dependencies": deps}));
+        history.insert(
+            key,
+            json!({"schema": SCHEMA, "failed": true, "dependencies": deps}),
+        );
         return;
     }
     let only = std::fs::read_to_string(file)
@@ -211,7 +328,7 @@ fn update_record(
     } else {
         history.insert(
             key,
-            json!({"failed": result.failed_file, "dependencies": deps}),
+            json!({"schema": SCHEMA, "failed": result.failed_file, "dependencies": deps}),
         );
     }
 }
@@ -261,13 +378,88 @@ mod tests {
         let mut history = History::new();
         assert!(changed(&history, &file));
         let deps = json!({key(&file): fingerprint(&file), key(&dep): fingerprint(&dep)});
-        history.insert(key(&file), json!({"failed": false, "dependencies": deps}));
+        history.insert(
+            key(&file),
+            json!({"schema": SCHEMA, "failed": false, "dependencies": deps}),
+        );
         assert!(!changed(&history, &file));
+        history.get_mut(&key(&file)).unwrap()["schema"] = Value::Null;
+        assert!(changed(&history, &file));
+        history.get_mut(&key(&file)).unwrap()["schema"] = json!(SCHEMA);
         history.get_mut(&key(&file)).unwrap()["failed"] = json!(true);
         assert!(changed(&history, &file));
         history.get_mut(&key(&file)).unwrap()["failed"] = json!(false);
         std::fs::remove_file(&dep).unwrap();
         assert!(changed(&history, &file));
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn resolution_input_snapshots_replay_nested_and_keep_earliest_values() {
+        ACTIVE.with(|active| *active.borrow_mut() = Some(Fingerprints::new()));
+        let (_, outer) = collect_resolution_inputs(|| {
+            capture_resolution_value("first".into(), || "original".into());
+            let (_, inner) = collect_resolution_inputs(|| {
+                capture_resolution_value("second".into(), || "nested".into());
+            });
+            let inner = inner.unwrap();
+            assert_eq!(inner["second"], "nested");
+            replay_resolution_inputs(&inner);
+            capture_resolution_value("first".into(), || "later".into());
+        });
+        let recorded = finish().unwrap();
+        assert_eq!(recorded["first"], "original");
+        assert_eq!(recorded["second"], "nested");
+        let outer = outer.unwrap();
+        ACTIVE.with(|active| *active.borrow_mut() = Some(Fingerprints::new()));
+        replay_resolution_inputs(&outer);
+        assert_eq!(finish().unwrap(), recorded);
+    }
+
+    #[test]
+    fn resolution_recording_is_inert_when_disabled() {
+        finish();
+        let (value, inputs) = collect_resolution_inputs(|| 42);
+        assert_eq!(value, 42);
+        assert!(inputs.is_none());
+        capture_resolution_input(Path::new("missing-resolution-input"));
+        assert!(finish().is_none());
+    }
+
+    #[test]
+    fn negative_resolution_probes_distinguish_directories_files_and_missing_paths() {
+        let root =
+            std::env::temp_dir().join(format!("turbo-history-candidate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let candidate = format!("{CANDIDATE}{}", root.to_string_lossy());
+        assert_eq!(
+            fingerprint_state(Path::new(&candidate)).as_deref(),
+            Some("directory")
+        );
+        std::fs::remove_dir(&root).unwrap();
+        std::fs::write(&root, "content").unwrap();
+        assert_eq!(
+            fingerprint_state(Path::new(&candidate)).as_deref(),
+            Some("file")
+        );
+        std::fs::remove_file(root).unwrap();
+        assert_eq!(
+            fingerprint_state(Path::new(&candidate)).as_deref(),
+            Some(MISSING)
+        );
+    }
+
+    #[test]
+    fn resolution_capture_unwinds_without_retaining_a_collector() {
+        ACTIVE.with(|active| *active.borrow_mut() = Some(Fingerprints::new()));
+        let result = std::panic::catch_unwind(|| {
+            collect_resolution_inputs(|| {
+                panic!("resolver failed");
+            });
+        });
+        assert!(result.is_err());
+        assert!(RESOLUTION_INPUTS.with(|stack| stack.borrow().is_empty()));
+        finish();
     }
 }

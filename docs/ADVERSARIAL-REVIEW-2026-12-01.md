@@ -1,8 +1,10 @@
 # December 1 release adversarial review
 
 The requested review is against release/0.8.8, starting at `7fbd33c`, relative to
-main's `82c9c0ff` merge base. No PR was opened. Dependency publication and temporary
-pins are unchanged. A second fresh four-reviewer round follows the first fixes.
+main's `82c9c0ff` merge base. No PR was opened. The first fixes were checkpointed in
+`c1b0e65`, then reviewed by four fresh agents in the second round. Both rounds' targeted
+native results below used the coherent `9e34ed08` DOM graph. A subsequent coherent repin
+to `402e2eb4` is a separate consumer-validation step; dependency publication remains separate.
 
 ## First round
 
@@ -17,7 +19,7 @@ Findings were confirmed by source reads and executed reproductions before fixes.
 | Copy through a source alias | Recursive copy made output beneath its own source until a bounded filter stopped it; Node rejected before writing | Canonical destination-parent guard before mutation, including symlink aliases |
 | Missing copy parents | File and symlink copies failed with ENOENT; Node created the destination directories | Create parents after filter/skip checks; file/link/verbatim and filtered-out controls |
 | Blocking idle watch polls | Sixteen empty polls blocked 85 ms; a 20 ms timer took 226 ms, versus about 20 ms in Node | Nonblocking bounded iterator, preserving batches/overflow/errors and removing the intermediate nonempty-batch allocation |
-| Foreign Promise owner returns | Same-realm getter worked; foreign-realm or altered-prototype Promise getter failed as an invalid local receiver | Supply native Promise-brand hooks on both sides; spoof/ordinary-thenable controls |
+| Foreign Promise owner returns | Same-realm getter worked; a genuine foreign-realm Promise getter was rejected as an invalid local receiver; altered-prototype controls retain Node identity semantics | Supply native Promise-brand hooks on both sides; spoof/ordinary-thenable controls |
 | VM cross-realm intrinsic calls | Native acceptance exposed main-realm Promise.then.call on a VM Promise failing with no-access, while Node passed | Give pristine Node VM contexts the caller token; retain distinct globals and then/catch/finally controls |
 | Popover presentation loss | Closed/open live states produced identical frozen markup and PNG despite the open-state change | Reject popover elements and `:popover-open` CSS until presentation capture exists |
 
@@ -46,9 +48,51 @@ it now passes a borrowed single-item slice.
 
 ## Second round
 
-Four fresh reviewers independently inspect language/protocol boundaries, CI history
+Four fresh reviewers independently inspected language/protocol boundaries, CI history
 and failure accounting, visual resources/presentation state, and filesystem/event-loop
-lifetimes. Their executed findings and validation will be recorded after fixes; no
-completion or safety guarantee is inferred from review alone.
+lifetimes. Findings were validated against source and executed code before integration.
 
-The full Linux coverage gate remains separate. No floor or complexity limit is lowered.
+| Confirmed finding | Reproduced behavior | Fix and retained controls |
+| --- | --- | --- |
+| Computed teardown dependencies | A helper loaded by a computed require in synchronous or async teardown changed; last-run selection skipped while a full run failed | Capture runtime teardown inputs, merge them with setup inputs without replacing the first observed fingerprint, and retain failure/recovery controls |
+| Resolution inputs and identities | Retargeting an existing file/directory link or changing a package entry mapping left the old target unchanged, so last-run selection skipped a now-failing full run | Record the resolver's found inputs and lexical identities, replay snapshots on memo hits, and exercise two files on one worker |
+| Higher-priority resolver candidates | Adding a preferred TypeScript candidate changed the full run but not the last-run selection | Record the resolver's actual negative probes with stable missing/file/directory kinds, preserving unchanged-run skipping; older incomplete records require current-schema metadata |
+| CommonJS entry wrappers | Explicit `.cjs`/`.cts` Vitest entries without local node_modules/esbuild lost require and wrapper bindings | Preserve the CommonJS entry path; retain ES-module top-level-await controls |
+| Ordinary owner prototypes | An ordinary receiver prototype declaring constructor:Object was rejected | Inspect the constructor data descriptor without invoking accessors; native/class receivers remain rejected |
+| Hidden glob traversal | Excluded hidden subtrees reached callbacks or filesystem descent, including inaccessible directories | Prune hidden entries before callbacks/descent; explicit dot, brace and character-class patterns remain covered |
+| Watch option and listener lifetime | Invalid supported-option shapes could allocate a watcher before failing; close retained its abort listener | Validate before opening and detach the abort listener on close; normal close/abort/idempotence controls remain |
+| Direct native raster paint | Calling the native paint entry bypassed the public fixture/resource/node/depth guards | Validate parsed static markup and budgets before painting, with direct native refusal controls |
+
+The retargeted-link result is a native full-run correctness differential, not a claimed
+Vitest mismatch: the installed Vitest 5.1 oracle also retained stale resolution in that
+probe. A suspected JSON-report defect on global teardown failure was ruled out: actual
+Vitest produced the same exit-1/success:true artifact shape when its tests passed and
+teardown failed. Reporter semantics were not changed on that assumption.
+
+Targeted acceptance after the second fixes, still on `9e34ed08`, passed 11/11 actual
+addon cases in Node and 11/11 in DOM, 2/2 reused-file cases, eight filesystem regressions,
+two CommonJS integration regressions, two raster integrations, and the reproduced history
+false-green controls. These targeted results are not a full release-wide gate or a claim
+about the subsequent DOM graph.
+
+## Coherent producer repin and remaining gates
+
+The subsequent candidate pins all four DOM crates to
+`402e2eb4f96387237f9f945d80f5d82aeb517248`, with unchanged matching V8 158 SDK inputs.
+`scripts/agent/prepare-local-dom.py --producer PATH --prepare --download` checks the
+exact clean producer revision, verifies generated V8/Tiny-Skia sources and writes ignored
+local `.cargo/config.toml` overrides. It refuses unrelated configuration rather than
+editing the global Cargo Git cache. Source preparation does not build or select a V8 SDK.
+
+The old-graph targeted results and historical performance receipts remain tied to
+`9e34ed08`. On the coherent `402e2eb4` graph, the final all-target check, release rebuild and strict
+all-target Clippy passed. Native acceptance passed 753 library tests, 28 affected-run
+integrations, two raster integrations, six CommonJS entry controls, eight filesystem
+regressions and three VM controls. The isolated npm gate passed 101 launcher tests plus
+51 helper tests (two optional skips). Real-addon acceptance passed 11/11 in Node and
+11/11 in DOM with libxmljs2, plus 2/2 reused-file cases. Formatting and complexity <=7
+passed. Six bootstrap controls passed, including a reproduced non-BMP path encoding
+failure fixed by writing Unicode scalar values as UTF-8 rather than JSON surrogate escapes. The optional reviewed-SDK Linux job retains
+`cargo tarpaulin --locked` and the existing 99.80 floor; its outcome must be recorded after
+execution. No floor or complexity limit is lowered, and no safety guarantee is inferred
+from review alone.

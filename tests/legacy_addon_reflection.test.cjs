@@ -113,3 +113,21 @@ test('invalidating foreign owners reclaims reference budget while old proxies st
  for(let i=0;i<5;i++){const value={i};leftOwner.registerGraph(value);const wire=leftOwner.encodeReference(value);stale.push(right.decode(left.encode(value)));leftOwner.release(value);rightOwner.invalidate(wire);}
  for(const proxy of stale)assert.throws(()=>proxy.i,/released/);
 });
+
+test('ordinary receiver prototypes can explicitly retain the Object constructor',()=>{
+ const {left,right,leftOwner}=ownerPair();
+ const prototype={constructor:Object,marker:7};
+ const value=Object.assign(Object.create(prototype),{value:42});
+ leftOwner.registerGraph(value);
+ const proxy=right.decode(left.encode(value));
+ assert.equal(proxy.value,42);assert.equal(Object.getPrototypeOf(proxy).constructor,Object);
+ proxy.value=43;assert.equal(value.value,43);
+ assert.equal(left.decode(right.encode(proxy)),value);
+});
+test('owner prototype constructor checks do not invoke getters or admit default class instances',()=>{
+ const {leftOwner}=ownerPair();class NativeLike {}
+ assert.throws(()=>leftOwner.registerGraph(new NativeLike()),/ordinary/);
+ assert.throws(()=>leftOwner.registerGraph(new Date()),/ordinary/);
+ let reads=0;const prototype={get constructor(){reads++;return Object}};
+ assert.throws(()=>leftOwner.registerGraph(Object.create(prototype)),/ordinary/);assert.equal(reads,0);
+});

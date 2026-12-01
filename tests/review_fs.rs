@@ -133,3 +133,79 @@ test('file and symbolic link copies create missing parent directories', () => {
 "#,
     );
 }
+
+#[test]
+fn glob_sync_prunes_hidden_subtrees_and_preserves_explicit_dot_patterns() {
+    check(
+        "review-glob-hidden-subtrees",
+        r#"
+import fs from 'node:fs';
+test('hidden glob subtrees are skipped before scanning, explicit dot patterns remain eligible', () => {
+ fs.mkdirSync('scan/.private/deep', {recursive:true});
+ fs.mkdirSync('scan/src/.private', {recursive:true});
+ fs.writeFileSync('scan/.private/deep/hidden.js', '');
+ fs.writeFileSync('scan/src/.private/other.js', '');
+ fs.writeFileSync('scan/visible.js', '');
+ const visited=[];
+ expect(fs.globSync('**/*.js', {cwd:'scan',exclude:entry=>{visited.push(entry);return false}})).toEqual(['visible.js']);
+ expect(visited).not.toContain('.private');
+ expect(visited).not.toContain('src/.private');
+ fs.chmodSync('scan/.private', 0);
+ try { expect(fs.globSync('**/*.{js,ts}', {cwd:'scan'})).toEqual(['visible.js']); }
+ finally { fs.chmodSync('scan/.private', 0o700); }
+ expect(fs.globSync('.private/**/*.js', {cwd:'scan'})).toEqual(['.private/deep/hidden.js']);
+ expect(fs.globSync('{.private,other}/**/*.js', {cwd:'scan'})).toEqual(['.private/deep/hidden.js']);
+ expect(fs.globSync('[.]private/**/*.js', {cwd:'scan'})).toEqual(['.private/deep/hidden.js']);
+ expect(fs.globSync('{src/.private,other}/**/*.js', {cwd:'scan'})).toEqual(['src/.private/other.js']);
+});
+"#,
+    );
+}
+
+#[test]
+fn watch_validates_options_and_signals_before_opening_a_watcher() {
+    check(
+        "review-watch-argument-validation",
+        r#"
+import fs from 'node:fs';
+test('watch validates supported option shapes without allocating invalid watchers', () => {
+ fs.mkdirSync('watched');
+ function code(options) {
+  try { const watcher=fs.watch('watched',options);watcher.close();return 'accepted'; }
+  catch(error) { return error.code; }
+ }
+ for (const options of [42,0,false]) expect(code(options)).toBe('ERR_INVALID_ARG_TYPE');
+ for (const signal of [null,{},1,'invalid']) expect(code({signal})).toBe('ERR_INVALID_ARG_TYPE');
+ for (const options of [undefined,null,'utf8',{}, {persistent:0}]) expect(code(options)).toBe('accepted');
+ let invalid;
+ try { fs.watch('missing',{signal:{}}); } catch(error) { invalid=error.code; }
+ expect(invalid).toBe('ERR_INVALID_ARG_TYPE');
+});
+"#,
+    );
+}
+
+#[test]
+fn closing_a_watch_removes_its_abort_listener() {
+    check(
+        "review-watch-abort-cleanup",
+        r#"
+import fs from 'node:fs';
+test('normal close and abort release their listener references exactly once', async () => {
+ fs.mkdirSync('abort-watched');
+ const handlers=new Set();
+ const signal={aborted:false,addEventListener(type,fn){handlers.add(fn)},removeEventListener(type,fn){handlers.delete(fn)}};
+ const watcher=fs.watch('abort-watched',{signal});
+ expect(handlers.size).toBe(1);
+ const closed=new Promise(resolve=>watcher.once('close',resolve));
+ watcher.close();await closed;
+ expect(handlers.size).toBe(0);
+ watcher.close();expect(handlers.size).toBe(0);
+ const controller=new AbortController();
+ const aborted=fs.watch('abort-watched',{signal:controller.signal});
+ const done=new Promise(resolve=>aborted.once('close',resolve));
+ controller.abort();await done;aborted.close();
+});
+"#,
+    );
+}

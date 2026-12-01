@@ -10,7 +10,8 @@ function __ttCreateLegacyOwners(codec, reflection, callbacks, options = {}) {
   function fail(message) { throw new TypeError(`Legacy addon bridge: ${message}`); }
   function ordinaryPrototype(prototype) {
     if (prototype === null || prototype === Object.prototype) return true;
-    if (Object.getOwnPropertyDescriptor(prototype,'constructor')) fail('local receivers must be ordinary objects or arrays');
+    const constructor = Object.getOwnPropertyDescriptor(prototype,'constructor');
+    if (constructor && constructor.value !== Object) fail('local receivers must be ordinary objects or arrays');
     return true;
   }
   function ordinary(value) {

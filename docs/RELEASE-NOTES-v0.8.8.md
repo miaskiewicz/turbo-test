@@ -6,12 +6,17 @@
 inputs. Without a ref it includes staged, unstaged and untracked changes; refs use a merge
 base. Deleted inputs and configuration changes trigger conservative selection. Jest global
 setup/teardown scripts and their static imports participate; a failing teardown keeps the
-run eligible for the next incremental run.
+run eligible for the next incremental run. Runtime imports from global teardown are
+recorded too, preserving the earliest observed input when setup and teardown share a module.
 `--since-last-run` needs no Git: it records dependencies of tests actually executed and
 reruns new, failed or changed-input tests. Only runs using this flag update its history;
 filters, shards and bail do not mark unexecuted tests current. When both flags are present,
-last-run history takes precedence. Dynamic dependencies and snapshots are recorded; arbitrary
-filesystem reads require imports or registered watch dependencies to participate.
+last-run history takes precedence. Actual package manifests, symlink identities and tested
+missing resolver candidates are recorded, including resolution-cache hits. Retargeted links,
+changed package entry mappings and newly higher-priority modules therefore remain eligible.
+Older incomplete records stay eligible until a complete test-file run writes the current
+metadata schema. Dynamic dependencies and snapshots are recorded; arbitrary filesystem reads
+still require imports or registered watch dependencies to participate.
 
 Vite's installed plugin pipeline collects `this.addWatchFile()` dependencies. If collection
 is unavailable or incomplete, selection falls back conservatively and warns rather than
@@ -28,8 +33,12 @@ hooks; test execution stays native. See [CLI details](../README.md#cli).
   common hierarchical database URLs through legacy `url.parse`.
 - Worker-local `process.chdir`, recursive `fs.cpSync` including symlinks, `fs.globSync` and
   OS-backed `fs.watch` with nonblocking event draining. Copies reject source aliases and
-  create missing destination parents. Advanced options remain limited: see
+  create missing destination parents. Hidden glob subtrees are pruned before callbacks and
+  descent unless explicitly matched; watcher option shapes are checked before opening and
+  abort listeners are released on close. Advanced options remain limited: see
   [compatibility boundaries](../README.md#compatibility-notes).
+- Explicit `.cjs`/`.cts` Vitest entries retain `require` and CommonJS wrapper bindings even
+  without local `node_modules` or esbuild; native ES-module top-level await remains supported.
 - Top-level await in dynamic imports, correct test-relative imports in hoisted async mock
   factories, and mocked namespace exports retaining Vitest's object shape.
 - Node VM contexts in mixed Node/DOM suites, including cross-context Promise intrinsic
@@ -39,11 +48,22 @@ hooks; test execution stays native. See [CLI details](../README.md#cli).
 
 ## V8 and DOM integration
 
-The candidate pins coherent turbo-dom `9e34ed08`, V8 158 (15.8.62.31) and its DOM Fast API
-paths; synthetic CommonJS evaluation follows the engine's Promise contract. Single-V8 and
-DOM mutation/teardown controls were validated. Building currently needs the generated local
-V8 crate and its matching verified SDK. Publication/portable dependency migration is separate;
-no published v0.8.8 or universal Fast API speedup is claimed.
+The candidate now coherently pins turbo-dom `402e2eb4f96387237f9f945d80f5d82aeb517248`, retaining
+V8 158 (15.8.62.31) and its DOM Fast API paths. Synthetic CommonJS evaluation follows the
+engine's Promise contract. Prepare a clean producer checkout at that exact revision with:
+
+```bash
+python3 scripts/agent/prepare-local-dom.py \
+  --producer /absolute/path/to/turbo-dom --prepare --download
+```
+
+The helper verifies the producer and generated V8/Tiny-Skia sources and writes coherent
+local Cargo overrides. It preserves unrelated Cargo configuration and prepares sources
+without building or selecting a V8 SDK; the matching verified SDK inputs remain required.
+The earlier targeted review and timing receipts used `9e34ed08`. Final `402e2eb4` consumer
+rebuild gates are recorded separately in the [December review receipt](ADVERSARIAL-REVIEW-2026-12-01.md);
+old-graph results do not establish the new graph's acceptance. Publication/portable dependency
+migration is separate; no published v0.8.8 or universal Fast API speedup is claimed.
 
 ## Experimental opt-in DOM painting
 
@@ -58,7 +78,8 @@ This first milestone freezes a restricted static light-DOM fixture synchronously
 on the same worker in a microtask. It uses explicit CSS, bundled fonts and scale 1; imported
 CSS is still stubbed. Popover elements (open or closed) and `:popover-open` CSS are
 rejected along with other unsupported live state/resources. It does not provide a
-browser screenshot, general CSS fidelity or automatic image-golden matching. See
+browser screenshot, general CSS fidelity or automatic image-golden matching. The native paint
+entry enforces the same static markup/resource and node/depth limits when called directly. See
 [the capture contract](DOM-RASTER.md) and [before/click/after React evidence](evidence/dom-raster/README.md).
 
 ## Experimental legacy native-addon compatibility
@@ -90,6 +111,8 @@ receiving realm; other thrown/rejected values use the value codec. Node timers r
 when the test enables fake timers. `cancel(promise)` rejects that observer without claiming
 to cancel native work or its side effects. Worker failure/disposal invalidates references;
 `--no-isolate` retains the worker and resumes pending delivery after per-file timer reset.
+Ordinary receiver prototypes may explicitly retain the Object constructor; constructor getters
+are not invoked and native/class local receivers remain outside the supported surface.
 Constructor callbacks and first-time ESM imports inside synchronous callbacks remain explicit
 limits. See
 [async/lifetime details](LEGACY-ADDON-ASYNC.md) and [object scope](LEGACY-ADDON-OBJECTS.md).
@@ -99,6 +122,9 @@ the bridge enabled; without it, 6 passed and 13 failed on the legacy addon bound
 [the project checklist](LEGACY-ADDON-BRIDGE.md) for the verified scope and remaining work.
 
 ## Background compilation with spare cores
+
+These historical measurements retain the recorded `9e34ed08` graph. They have not been
+rerun for the `402e2eb4` candidate and are not performance claims for that new graph.
 
 Runs on hosts with at least 8 logical CPUs and at most half as many test workers can compile
 optimized JavaScript in the background. GC stays on the test worker. A full four-worker UI

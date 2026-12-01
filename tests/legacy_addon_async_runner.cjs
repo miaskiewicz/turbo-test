@@ -35,6 +35,10 @@ test('Promise result and rejection',async()=>{
  expect(await addon.promise(42)).toBe(42);
  await expect(addon.reject()).rejects.toThrow('worker reject');
 });
+test('ordinary receiver custom prototypes retain an Object constructor',()=>{
+ const prototype={constructor:Object};const receiver=Object.assign(Object.create(prototype),{value:42});
+ expect(addon.readReceiver.call(receiver)).toBe(42);
+});
 test('owner getter transports foreign and altered-prototype Promises',async()=>{
  const foreign=vm.runInNewContext('Promise.resolve(42)');
  expect(foreign instanceof Promise).toBe(false);

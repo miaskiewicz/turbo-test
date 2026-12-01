@@ -8,6 +8,10 @@ on:
         description: Run verified V8 158 and genuine NAN addon acceptance
         type: boolean
         default: false
+      review_coverage:
+        description: Run the unchanged Linux tarpaulin gate using the reviewed V8 SDK
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -89,7 +93,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: miaskiewicz/turbo-dom
-          ref: 07e739b967bcb4b9f5fdb728a0136c5df47befa7
+          ref: 402e2eb4f96387237f9f945d80f5d82aeb517248
           path: .sdk-source
       - uses: actions/setup-node@v4
         with:
@@ -103,13 +107,13 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/windows-legacy-addon-sdk.ps1
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1
       - name: Install consumer test dependencies
         run: npm ci
       - name: Build the actual Windows consumer with one V8
         shell: pwsh
         run: |
-          $patch = "patch.crates-io.turbo-dom-v8.path='$env:TURBO_WINDOWS_V8_FORK'"
+          $patch = "patch.crates-io.turbo-dom-v8.path='$env:TURBO_REVIEW_V8_FORK'"
           cargo tree --locked --target x86_64-pc-windows-msvc --config $patch -i turbo-dom-v8
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --locked --target x86_64-pc-windows-msvc --bin turbo-test -j 1 --config $patch
@@ -168,8 +172,67 @@ jobs:
         with:
           name: windows-legacy-addon-consumer-receipt
           path: |
-            windows-addon-receipt.json
+            legacy-addon-sdk-receipt.json
             windows-native-fixture.log
             windows-addon-consumer.log
             windows-addon-async.log
+          if-no-files-found: warn
+
+  review-linux-coverage:
+    name: Linux release review coverage (unchanged 99.80 floor)
+    if: github.event_name == 'workflow_dispatch' && inputs.review_coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: 402e2eb4f96387237f9f945d80f5d82aeb517248
+          path: .sdk-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - name: Test reviewed dependency preparation guards
+        run: python scripts/agent/test_prepare_local_dom.py
+      - name: Verify the reviewed Linux SDK without rebuilding it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1 -Target x86_64-unknown-linux-gnu
+      - name: Verify the coherent prepared dependency graph
+        run: |
+          cargo tree --locked -i turbo-dom-v8
+          git diff --exit-code -- Cargo.lock
+      - name: Free unused SDK disk space after PowerShell setup
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/share/swift
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: review-linux-v8158-coverage
+          workspaces: '. -> target/cov'
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-tarpaulin
+      - name: Install test dependencies
+        run: npm ci
+      - name: Run the existing full coverage gate without changing its floor
+        run: cargo tarpaulin --locked
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-review-linux-coverage
+          path: |
+            target/cov/report/
+            legacy-addon-sdk-receipt.json
           if-no-files-found: warn

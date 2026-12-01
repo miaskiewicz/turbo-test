@@ -29,6 +29,9 @@ it('freezes before the promise and produces deterministic PNG', async () => {
   expect(() => globalThis.__ttRasterPaint('', '', NaN, 10)).toThrow(/viewport/);
   expect(() => globalThis.__ttRasterPaint('', '', 99999, 10)).toThrow(/viewport/);
   expect(() => globalThis.__ttRasterPaint('', '@import "missing.css";', 20, 10)).toThrow(/unsupported CSS/);
+  expect(() => globalThis.__ttRasterPaint('<img src="file:///missing-review-resource.png">', '', 2, 2)).toThrow(/unsupported/);
+  expect(() => globalThis.__ttRasterPaint('<div></div>'.repeat(10001), '', 2, 2)).toThrow(/node\/depth/);
+  expect(() => globalThis.__ttRasterPaint('<div>'.repeat(129) + 'x' + '</div>'.repeat(129), '', 2, 2)).toThrow(/node\/depth/);
   const xml = new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"><body/></html>', 'application/xhtml+xml');
   expect(() => captureDOM(xml, options)).toThrow(/Document/);
   const sheet = new CSSStyleSheet();

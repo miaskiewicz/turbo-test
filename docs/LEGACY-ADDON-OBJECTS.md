@@ -37,7 +37,9 @@ an intrinsic prototype is not a shared-global operation across processes.
 Ordinary local object/array receiver graphs are registered before arguments are
 encoded. The worker receives synchronous owner-side reflection proxies. Thus
 `fn.call(item, item)` preserves `this === item`, nested aliases and mutation of the
-original receiver, including retained references. Getter-created ordinary objects
+original receiver, including retained references. An ordinary custom prototype can
+retain an own `constructor: Object` data property. Constructor accessors and other
+constructor overrides remain unsupported; checking them never invokes their getters. Getter-created ordinary objects
 are registered on return rather than silently copied. Native/class local receiver
 graphs are rejected; native brands cannot be fabricated across V8 heaps.
 
