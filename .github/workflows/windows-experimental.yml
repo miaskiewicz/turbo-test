@@ -256,7 +256,7 @@ jobs:
           df -h /
       - uses: Swatinem/rust-cache@v2
         with:
-          key: review-linux-v8158-coverage
+          key: review-linux-v8158-coverage-compressed-debug
           workspaces: '. -> target/cov'
       - uses: taiki-e/install-action@v2
         with:
@@ -264,6 +264,9 @@ jobs:
       - name: Install test dependencies
         run: npm ci
       - name: Run the existing full coverage gate without changing its floor
+        # Lossless DWARF compression preserves LLVM coverage maps and avoids runner disk exhaustion.
+        env:
+          RUSTFLAGS: -Clink-arg=-Wl,--compress-debug-sections=zlib
         run: cargo tarpaulin --locked --no-fail-fast
       - uses: actions/upload-artifact@v4
         if: always()

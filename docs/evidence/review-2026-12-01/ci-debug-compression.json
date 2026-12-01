@@ -1,0 +1,49 @@
+{
+  "cause": "Linux review coverage143005396090 exhausted disk; GitHub runner could not write its diagnostic log",
+  "compiler": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: aarch64-unknown-linux-gnu\nrelease: 1.99.0\nLLVM version: 23.1.1\n",
+  "target": "aarch64-unknown-linux-gnu offline control; actual CI targetx86_64 remains separately gated",
+  "flags": [
+    "-C instrument-coverage",
+    "-C debuginfo=2"
+  ],
+  "candidate_extra_flag": "-C link-arg=-Wl,--compress-debug-sections=zlib",
+  "identical_full_file_maps": true,
+  "coverage_totals": {
+    "lines": {
+      "count": 8,
+      "covered": 7,
+      "percent": 87.5
+    },
+    "functions": {
+      "count": 2,
+      "covered": 2,
+      "percent": 100
+    },
+    "instantiations": {
+      "count": 2,
+      "covered": 2,
+      "percent": 100
+    },
+    "regions": {
+      "count": 9,
+      "covered": 8,
+      "notcovered": 1,
+      "percent": 88.88888888888889
+    },
+    "branches": {
+      "count": 0,
+      "covered": 0,
+      "notcovered": 0,
+      "percent": 0
+    },
+    "mcdc": {
+      "count": 0,
+      "covered": 0,
+      "notcovered": 0,
+      "percent": 0
+    }
+  },
+  "uncompressed_bytes": 4874872,
+  "compressed_bytes": 1387416,
+  "floor_unchanged": 99.8
+}
