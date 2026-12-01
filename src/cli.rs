@@ -66,6 +66,8 @@ pub struct FileResult {
     /// ms its tests waited on timers (the drive loop's clock jumps, turbo-test#95): vitest's
     /// file duration counts them.
     pub waited_ms: f64,
+    /// Run-level errors: fail the process/history without rewriting Vitest test or suite states.
+    pub unhandled_errors: Vec<String>,
     pub(crate) dependencies: Option<crate::run_history::Fingerprints>,
 }
 
@@ -666,6 +668,7 @@ pub fn file_result(idx: usize, file: &Path, r: FileOutcome, dur_ms: f64) -> File
                 load_error_info: None,
                 logs: rep.logs,
                 waited_ms: rep.waited_ms,
+                unhandled_errors: rep.unhandled_errors,
                 dependencies: None,
             }
         }
@@ -688,6 +691,7 @@ pub fn file_result(idx: usize, file: &Path, r: FileOutcome, dur_ms: f64) -> File
             load_error_info: runner::take_load_error(),
             logs: Vec::new(),
             waited_ms: 0.0,
+            unhandled_errors: Vec::new(),
             dependencies: None,
         },
     }
@@ -2183,8 +2187,24 @@ pub fn run(opts: Options) -> i32 {
             &opts, &files, &names, &res, &t, start_ms, wall_ms, jobs, &hist_path, hist,
         ),
     };
-    // a failing globalTeardown fails the run, as with jest
+    // Vitest keeps test/suite states intact for unhandled errors, but the run still fails.
+    let unhandled = render_unhandled_errors(&res, &names);
+    eprint!("{unhandled}");
     code.max(i32::from(teardown_failed))
+        .max(i32::from(!unhandled.is_empty()))
+}
+
+fn render_unhandled_errors(results: &[FileResult], names: &[PathBuf]) -> String {
+    let mut output = String::new();
+    for result in results {
+        let name = names
+            .get(result.idx)
+            .map_or_else(String::new, |path| path.display().to_string());
+        for error in &result.unhandled_errors {
+            output.push_str(&format!("\nUnhandled error in {name}:\n{error}\n"));
+        }
+    }
+    output
 }
 
 fn collect_vite_inputs(

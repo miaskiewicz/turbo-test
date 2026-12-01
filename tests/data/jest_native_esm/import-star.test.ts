@@ -1,0 +1,11 @@
+const wrap=true;
+const mockPlain={answer:42}; const mockFn=()=>42;
+const mockMarked={__esModule:true,default:mockFn,answer:42};const mockDefault={default:mockFn,answer:42};
+jest.mock('identity-plain',()=>mockPlain,{virtual:true});
+jest.mock('identity-fn',()=>mockFn,{virtual:true});
+jest.mock('identity-marked',()=>mockMarked,{virtual:true});
+jest.mock('identity-default',()=>mockDefault,{virtual:true});
+test('plain object dynamic import identity',async()=>{const ns=await import('identity-plain');expect(require('identity-plain')).toBe(mockPlain);if(wrap){expect(ns).not.toBe(mockPlain);expect(ns.default).toBe(mockPlain)}else{expect(ns).toBe(mockPlain);expect(ns.default).toBeUndefined()}expect(ns.answer).toBe(42)});
+test('function dynamic import identity',async()=>{const ns=await import('identity-fn');expect(require('identity-fn')).toBe(mockFn);if(wrap){expect(ns).not.toBe(mockFn);expect(ns.default).toBe(mockFn)}else{expect(ns).toBe(mockFn);expect(ns.default).toBeUndefined()}});
+test('marked module preserves explicit default and identity',async()=>{const ns=await import('identity-marked');expect(ns).toBe(mockMarked);expect(ns.default).toBe(mockFn);expect(ns.answer).toBe(42)});
+test('unmarked explicit default follows compiler interop policy',async()=>{const ns=await import('identity-default');expect(require('identity-default')).toBe(mockDefault);if(wrap){expect(ns).not.toBe(mockDefault);expect(ns.default).toBe(mockDefault)}else{expect(ns).toBe(mockDefault);expect(ns.default).toBe(mockFn)}});

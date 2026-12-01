@@ -612,6 +612,7 @@ fn clone_outcome(r: &FileOutcome) -> FileOutcome {
             logs: rep.logs.clone(),
             waited_ms: rep.waited_ms,
             file_errors: rep.file_errors.clone(),
+            unhandled_errors: rep.unhandled_errors.clone(),
         }),
         Err(e) => Err(e.clone()),
     }
@@ -1878,4 +1879,37 @@ fn compat_flag_sets_the_jest_vitest_switch() {
         parse(&["--compat"]).warnings,
         vec!["turbo-test: ignoring --compat '' (expected jest, vitest or auto)".to_string()]
     );
+}
+
+#[test]
+fn unhandled_run_errors_preserve_vitest_json_states_and_render_separately() {
+    let files = vec![PathBuf::from("/project/a.test.js")];
+    let result = file_result(
+        0,
+        &files[0],
+        Ok(TestReport {
+            tests: vec![case("body", "passed", 0.0, "")],
+            suites: vec!["pass".into()],
+            unhandled_errors: vec![
+                "Error: detached rejection".into(),
+                "primitive rejection".into(),
+            ],
+            ..report(1, 0)
+        }),
+        1.0,
+    );
+    assert!(!result.failed_file);
+    let results = vec![result];
+    let totals = tally(&results);
+    assert_eq!((totals.failed, totals.failed_files), (0, 0));
+    let json: serde_json::Value =
+        serde_json::from_str(&render_json(&files, &results, 0.0, false)).unwrap();
+    assert_eq!(json["success"], true);
+    assert_eq!(json["numFailedTests"], 0);
+    assert_eq!(json["testResults"][0]["status"], "passed");
+    let error = render_unhandled_errors(&results, &files);
+    assert!(error.contains("/project/a.test.js"));
+    assert!(error.contains("detached rejection"));
+    assert!(error.contains("primitive rejection"));
+    assert!(render_unhandled_errors(&[], &files).is_empty());
 }

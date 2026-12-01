@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: miaskiewicz/turbo-dom
-          ref: 402e2eb4f96387237f9f945d80f5d82aeb517248
+          ref: 6d575412dc7f2789aa6d12b3d57a8617fb7630fb
           path: .sdk-source
       - uses: actions/setup-node@v4
         with:
@@ -191,7 +191,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: miaskiewicz/turbo-dom
-          ref: 402e2eb4f96387237f9f945d80f5d82aeb517248
+          ref: 6d575412dc7f2789aa6d12b3d57a8617fb7630fb
           path: .sdk-source
       - uses: actions/setup-node@v4
         with:
@@ -227,7 +227,7 @@ jobs:
       - name: Install test dependencies
         run: npm ci
       - name: Run the existing full coverage gate without changing its floor
-        run: cargo tarpaulin --locked
+        run: cargo tarpaulin --locked --no-fail-fast
       - uses: actions/upload-artifact@v4
         if: always()
         with:

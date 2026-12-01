@@ -49,6 +49,10 @@ pub(crate) fn shared_runtime_source() -> String {
             ),
             ("/* __TT_NODE_RANDOM__ */", include_str!("node_random.js")),
             (
+                "/* __TT_NODE_UNHANDLED__ */",
+                include_str!("node_unhandled.js"),
+            ),
+            (
                 "/* __TT_NODE_WARNINGS__ */",
                 include_str!("node_warnings.js"),
             ),

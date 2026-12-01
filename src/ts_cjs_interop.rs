@@ -70,6 +70,14 @@ fn options(path: &Path, stack: &mut HashSet<PathBuf>) -> Option<Options> {
     stack.remove(&path);
     Some(result)
 }
+/// Whether the effective inherited module option lowers dynamic imports to require.
+pub(crate) fn commonjs(config: &Path) -> Option<bool> {
+    options(config, &mut HashSet::new())?
+        .module
+        .flatten()
+        .map(|module| module.eq_ignore_ascii_case("commonjs"))
+}
+
 pub(crate) fn enabled(config: &Path) -> bool {
     options(config, &mut HashSet::new()).is_some_and(|options| {
         options

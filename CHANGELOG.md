@@ -7,6 +7,16 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Added
 
+- Expose callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` so libraries such as
+  `jose` can initialize. Preserve named keypair results through `util.promisify` and
+  real callback delivery under fake timers. Computation retains the existing bounded
+  synchronous backend and supported algorithms; this is not worker-pool offloading.
+
+- Expand Jest compatibility regressions for mock state, factory identity, virtual-module
+  lifetime, native ESM mocks, teardown order, fake jobs and asynchronous errors. Preserve
+  separate Vitest behavior and add framework-specific type checks. See
+  `docs/JEST-PARITY-v0.8.8.md` for the tested contracts and validation scope.
+
 - Add experimental `@miaskiewicz/turbo-test/raster` static light-DOM fixture capture,
   included in standard builds behind explicit `TURBO_DOM_RASTER=1` runtime opt-in. It returns
   PNG bytes using bundled fonts and explicit CSS, rejects unsupported live state, and

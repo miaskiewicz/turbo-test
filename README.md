@@ -1,7 +1,7 @@
 # turbo-test
 
 **A native test runner for vitest suites — a drop-in replacement for [vitest](https://vitest.dev)
-(and, experimentally, jest).** Release candidate **0.8.7**.
+(and, experimentally, jest).** Release candidate **0.8.8**.
 
 turbo-test is written in Rust on V8: per-file transforms through [oxc](https://oxc.rs) / esbuild,
 work-stealing parallelism, native V8 coverage, an optional isolate-reuse mode, and an all-Rust DOM
@@ -32,7 +32,7 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
 The local v0.8.8 candidate coherently pins turbo-dom revision
-`402e2eb4f96387237f9f945d80f5d82aeb517248` and V8 158.0.0 (15.8.62.31), including
+`6d575412dc7f2789aa6d12b3d57a8617fb7630fb` and V8 158.0.0 (15.8.62.31), including
 DOM Fast API paths. `scripts/check-single-v8.sh` keeps exactly one V8 in the graph.
 Generated V8 and Tiny-Skia sources plus a matching verified V8 SDK are local build
 requirements; this is not a portable published dependency claim. Binding fixes and
@@ -259,6 +259,12 @@ semi-space size is 128 MiB.
 
 ## Jest compatibility (experimental)
 
+The v0.8.8 compatibility changes cover mock state and factory identity, lazy virtual
+module loading and isolation, native ESM mock registration, teardown order, fake jobs,
+and asynchronous error reporting. Jest and Vitest keep their own contracts where they
+differ. See [the compatibility guide](docs/JEST-PARITY-v0.8.8.md) for scope and regression
+fixtures. These additions do not claim complete Jest compatibility.
+
 turbo-test also runs **jest** suites — no rewrite to `vi`. A `jest` global maps onto the same
 machinery as `vi` (`jest.fn`, `jest.mock`/`doMock`, `jest.spyOn`, `jest.mocked`,
 `clearAllMocks`/`resetAllMocks`/`restoreAllMocks`, fake timers, `jest.requireActual` /
@@ -354,6 +360,10 @@ binary inputs and independent known-answer controls. PBKDF2 output is bounded to
 (`iterations × ceil(keyLength / 20)`). Larger requests throw a work-limit error
 before derivation; this runner limit bounds synchronous native work. Other
 derivation digests report an unsupported-algorithm error.
+Callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` expose the same supported
+algorithms and work limits. Successful callbacks run asynchronously through real jobs,
+including under fake timers; `util.promisify(generateKeyPair)` returns both keys.
+Computation still uses the synchronous native backend, rather than a Node worker pool.
 WebCrypto `getRandomValues` accepts integer typed arrays, uses OS entropy, and
 enforces its 65,536-byte quota. In DOM environments, WebCrypto also supports
 `SubtleCrypto` operations including key import, signing, verification and AES-GCM.
@@ -830,7 +840,7 @@ publish packages; `v*` tag publishing remains enabled.
 - vitest suites: drop-in; the `vi` / mock / `expect` surface is vitest 4.1.12's
   ([vitest.compat.md](vitest.compat.md) lists what is covered and what is approximated).
 - jest suites: experimental (see above).
-- DOM/V8: coherent turbo-dom `402e2eb4` candidate with V8 158 and DOM Fast API paths.
+- DOM/V8: coherent turbo-dom `6d575412` candidate with V8 158 and DOM Fast API paths.
   Prepared local source/SDK requirements remain; new-graph validation is tracked in the
   [December review record](docs/ADVERSARIAL-REVIEW-2026-12-01.md).
 - Open work is tracked as GitHub issues in this repository and in turbo-dom.

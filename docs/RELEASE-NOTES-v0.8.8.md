@@ -1,5 +1,14 @@
 # v0.8.8 release notes — draft
 
+## Jest compatibility
+
+This release expands mock, module, lifecycle and asynchronous-error compatibility while
+retaining separate Vitest semantics. CommonJS mocks and native ESM mocks use separate
+registries. `jest.unstable_mockModule()` supports asynchronous factories and native module
+namespaces. Teardown hooks keep Jest order and continue after failures. Fake user jobs
+remain separate from real engine I/O. Unhandled rejections fail the run using each
+framework's reporting contract. See [the compatibility guide](JEST-PARITY-v0.8.8.md).
+
 ## Affected-test selection
 
 `--changed [ref]` selects tests through transitive imports, configured aliases and setup
@@ -24,6 +33,11 @@ silently trusting incomplete history. This selection helper can execute normal V
 hooks; test execution stays native. See [CLI details](../README.md#cli).
 
 ## Node, mock and document compatibility
+
+Callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` expose the same supported
+algorithms and work limits. Successful callbacks run asynchronously through real jobs,
+including under fake timers; `util.promisify(generateKeyPair)` returns both keys.
+Computation still uses the synchronous native backend, rather than a Node worker pool.
 
 - JSON task locations remain in the original source after mock prepasses, for JavaScript
   and TypeScript with either native transforms or esbuild. Temporary script names no longer
@@ -52,7 +66,7 @@ hooks; test execution stays native. See [CLI details](../README.md#cli).
 
 ## V8 and DOM integration
 
-The candidate now coherently pins turbo-dom `402e2eb4f96387237f9f945d80f5d82aeb517248`, retaining
+The candidate now coherently pins turbo-dom `6d575412dc7f2789aa6d12b3d57a8617fb7630fb`, retaining
 V8 158 (15.8.62.31) and its DOM Fast API paths. Synthetic CommonJS evaluation follows the
 engine's Promise contract. Prepare a clean producer checkout at that exact revision with:
 
@@ -65,7 +79,7 @@ The helper verifies the producer and generated V8/Tiny-Skia sources and writes c
 local Cargo overrides. It preserves unrelated Cargo configuration and prepares sources
 without building or selecting a V8 SDK; the matching verified SDK inputs remain required.
 The earlier targeted review and timing receipts used `9e34ed08`. Final `402e2eb4` consumer
-rebuild gates are recorded separately in the [December review receipt](ADVERSARIAL-REVIEW-2026-12-01.md);
+rebuild gates (with the same Rust crates tree as `478ea72d`) are recorded separately in the [December review receipt](ADVERSARIAL-REVIEW-2026-12-01.md);
 old-graph results do not establish the new graph's acceptance. Publication/portable dependency
 migration is separate; no published v0.8.8 or universal Fast API speedup is claimed.
 

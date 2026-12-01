@@ -114,7 +114,9 @@ function __streamWrite(fd, args) {
 // (test timeout) stay on the real clock, which advancing the fake clock does not move — as
 // @sinonjs/fake-timers under vitest (shouldAdvanceTime off).
 // ===========================================================================
-function __reportUncaught(e) {
+/* __TT_NODE_UNHANDLED__ */
+function __reportUncaught(e, callback) {
+  __ttReportUnhandledException(e, callback);
   try { globalThis.console.error('uncaught', (e && e.message) || e); } catch {}
 }
 // the native host (napi_fatal_exception, an exception left by an async native callback)
@@ -129,6 +131,10 @@ const __loop = {
   // real-mode drive loop (stepMacro) so a genuinely hung async test still times out.
   internal: [],    // {id, due, cb, gen}
   nextTicks: [],
+  fjobs: [],
+  fjobHead: 0,
+  legacyJobs: false,
+  realJobFunctions: null,
   seq: 1,
   now: 0,          // logical (real) clock (ms)
   fnow: 0,         // fake clock (ms): only vi.advanceTimersByTime / runAllTimers / ... move it
@@ -234,10 +240,83 @@ __loop.drainNextTicks = function () {
   let ran = false;
   while (__loop.nextTicks.length) {
     const q = __loop.nextTicks; __loop.nextTicks = [];
-    for (const f of q) { ran = true; try { f(); } catch (e) { __reportUncaught(e); } }
+    for (const f of q) { ran = true; try { f(); } catch (e) { __reportUncaught(e, f); } }
   }
   return ran;
 };
+// Fake nextTick and queueMicrotask share the clock's strict, separately owned job queue.
+// Real host ticks keep their own error-reporting path and are never flushed by fake APIs.
+function __fakeJob(callback, args) {
+  if (typeof callback !== 'function') throw new TypeError('Callback must be a function');
+  __loop.fjobs.push(__captureAsyncContext(() => callback(...args)));
+}
+function __fakeNextTick(callback, ...args) { __fakeJob(callback, args); }
+function __fakeQueueMicrotask(callback) { __fakeJob(callback, []); }
+__fakeNextTick.clock = __fakeQueueMicrotask.clock = __loop;
+__loop.drainFakeJobs = function () {
+  if (__loop.legacyJobs) return __drainLegacyFakeJobs();
+  for (let i = 0; i < __loop.fjobs.length; i++) {
+    __loop.fjobs[i]();
+    if (i > __loop.loopLimit) throw __loopLimitError();
+  }
+  __loop.fjobs = [];
+};
+function __automaticFakeStep() {
+  try {
+    __loop.drainFakeJobs();
+    const next = __loop.fmacro.slice().sort(__byDue)[0];
+    if (next) __fireFake(next);
+    __loop.drainFakeJobs();
+  } catch (error) { __reportUncaught(error); }
+  __loop.drainNextTicks();
+}
+function __fakeTimerCount() { return __loop.fmacro.length + __loop.fjobs.length - __loop.fjobHead; }
+function __drainLegacyFakeJobs() {
+  let count = 0;
+  try {
+    while (__loop.fjobHead < __loop.fjobs.length) {
+      if (count++ >= __loop.loopLimit) throw __loopLimitError();
+      __loop.fjobs[__loop.fjobHead++]();
+    }
+  } finally { __loop.fjobs.splice(0, __loop.fjobHead); __loop.fjobHead = 0; }
+}
+function __legacyNextTick(real) {
+  const fake = (callback, ...args) => {
+    let pending = true;
+    const invoke = __captureAsyncContext(() => { if (!pending) return; pending = false; callback(...args); });
+    __loop.fjobs.push(invoke);
+    real(invoke);
+  };
+  fake.clock = __loop;
+  return fake;
+}
+function __jestFakeJobs(legacy) {
+  __loop.legacyJobs = legacy;
+  if (legacy) globalThis.process.nextTick = __legacyNextTick(__loop.realJobFunctions.nextTick);
+}
+function __installFakeJobs() {
+  const saved = {};
+  __loop.fjobs = [];
+  __loop.fjobHead = 0;
+  __loop.legacyJobs = false;
+  if (__loop.faked.has('nextTick')) {
+    saved.process = globalThis.process;
+    saved.nextTick = saved.process.nextTick;
+    saved.process.nextTick = __fakeNextTick;
+  }
+  if (__loop.faked.has('queueMicrotask')) {
+    saved.queueMicrotask = globalThis.queueMicrotask;
+    globalThis.queueMicrotask = __fakeQueueMicrotask;
+  }
+  __loop.realJobFunctions = saved;
+}
+function __restoreFakeJobs() {
+  const saved = __loop.realJobFunctions;
+  if (!saved) return;
+  if (saved.process) saved.process.nextTick = __realJobs.nextTick;
+  if (Object.hasOwn(saved, 'queueMicrotask')) globalThis.queueMicrotask = saved.queueMicrotask;
+  __loop.realJobFunctions = null;
+}
 // A host pump delivers each native event (socket, child pipe, HTTP) in a callback scope: as
 // Node's InternalCallbackScope closes, the outermost one runs the event's nextTicks, then its
 // promise jobs, until both are empty, before the next event (processTicksAndRejections).
@@ -258,13 +337,13 @@ __loop.ticks = 0;
 function __fireInternalTimer(it) {
   __loop.now = Math.max(__loop.now, it.due);
   __clearInternal(it.id);
-  try { it.cb(); } catch (e) { __reportUncaught(e); }
+  try { it.cb(); } catch (e) { __reportUncaught(e, it.cb); }
 }
 function __fireMacroTimer(m) {
   __loop.now = Math.max(__loop.now, m.due);
   if (m.interval == null) __clearTimer(m.id);
   else m.ord = m.due = __loop.now + m.interval;
-  try { m.cb(); } catch (e) { __reportUncaught(e); }
+  try { m.cb(); } catch (e) { __reportUncaught(e, m.cb); }
 }
 function __stepMacroPick(m, it) {
   if (!m && !it) return null;
@@ -292,13 +371,14 @@ __loop.stepMacro = function () {
 __loop.advance = function (ms) {
   __dropStaleTimers();
   const target = __loop.fnow + Math.max(0, ms | 0);
+  __loop.drainFakeJobs();
   let guard = 0;
   let first = null;
   while (guard++ < 1e6) {
     const next = __dueSorted(target)[0];
     if (!next) break;
     try { __fireFake(next); } catch (e) { if (!first) first = { e }; }
-    __loop.drainNextTicks();
+    __loop.drainFakeJobs();
   }
   __loop.fnow = target;
   if (first) throw first.e;
@@ -309,6 +389,7 @@ __loop.advanceAsync = async function (ms) {
   await __realTick();
   __dropStaleTimers();
   const target = __loop.fnow + Math.max(0, ms | 0);
+  __loop.drainFakeJobs();
   let guard = 0;
   let first = null;
   while (guard++ < 1e6) {
@@ -316,6 +397,7 @@ __loop.advanceAsync = async function (ms) {
     if (!next) break;
     try { __fireFake(next); } catch (e) { if (!first) first = { e }; }
     await __realTick();
+    __loop.drainFakeJobs();
   }
   __loop.fnow = Math.max(__loop.fnow, target);
   if (first) throw first.e;
@@ -326,16 +408,18 @@ __loop.advanceAsync = async function (ms) {
 __loop.loopLimit = 10000;
 const __loopLimitError = () => new Error(`Aborting after running ${__loop.loopLimit} timers, assuming an infinite loop!`);
 __loop.runAll = function () {
+  __loop.drainFakeJobs();
   for (let i = 0; i < __loop.loopLimit; i++) {
     if (!__loop.fmacro.length) return;
     __fireFake(__loop.fmacro.sort(__byDue)[0]);
-    __loop.drainNextTicks();
+    __loop.drainFakeJobs();
   }
   if (__loop.fmacro.length) throw __loopLimitError();
 };
 __loop.runAllAsync = async function () {
   for (let i = 0; i < __loop.loopLimit; i++) {
     await __realTick();
+    __loop.drainFakeJobs();
     if (!__loop.fmacro.length) return;
     __fireFake(__loop.fmacro.sort(__byDue)[0]);
   }
@@ -347,26 +431,30 @@ __loop.runAllAsync = async function () {
 __loop.runOnlyPending = function () {
   const last = __loop.fmacro.slice().sort(__byDue).pop();
   if (last) __loop.advance(last.due - __loop.fnow);
+  else __loop.drainFakeJobs();
 };
 // sinon's runToLastAsync: tickAsync to the latest timer pending now
 __loop.runOnlyPendingAsync = async function () {
+  await __realTick();
   const last = __loop.fmacro.slice().sort(__byDue).pop();
   if (last) await __loop.advanceAsync(last.due - __loop.fnow);
+  else __loop.drainFakeJobs();
 };
 // sinon's next() (+ vitest's tick(0)): the fake clock moves to the earliest fake timer and
 // fires every timer due then
 // (next() throws the timer's error before tick(0) runs the others)
 __loop.toNext = function () {
+  __loop.drainFakeJobs();
   const n = __loop.fmacro.slice().sort(__byDue)[0];
   if (!n) return;
   __fireFake(n);
-  __loop.drainNextTicks();
+  __loop.drainFakeJobs();
   __loop.advance(0);
 };
 __loop.toNextAsync = async function () {
   await __realTick();
   const n = __loop.fmacro.slice().sort(__byDue)[0];
-  if (!n) return;
+  if (!n) { await __loop.advanceAsync(0); return; }
   let err = null;
   try { __fireFake(n); } catch (e) { err = { e }; }
   await __realTick();
@@ -374,7 +462,7 @@ __loop.toNextAsync = async function () {
   __loop.advance(0);
 };
 // drop the fake clock's timers (useRealTimers / a fresh useFakeTimers: sinon's uninstall)
-__loop.dropFake = function () { __loop.fmacro = []; };
+__loop.dropFake = function (jobs = true) { __loop.fmacro = []; if (jobs) { __loop.fjobs = []; __loop.fjobHead = 0; } };
 // sinon's runToFrame: to the next 16ms frame since the clock was installed
 __loop.toFrame = function () {
   const since = __loop.systemTime + __loop.fnow - __loop.epoch0;
@@ -529,6 +617,7 @@ function __installFake(cfg) {
   __loop.epoch0 = start;
   __applyFakeDate();
   __swapFakeTimers();
+  __installFakeJobs();
   __installFakeClocks();
   // shouldAdvanceTime: a real-clock interval ticks the fake clock by advanceTimeDelta (20ms)
   if (c.shouldAdvanceTime === true) __setTickMode('interval', c.advanceTimeDelta);
@@ -565,8 +654,7 @@ function __setTickMode(mode, delta) {
         await __realTick();
         await __realTick();
         if (__loop.tickCounter !== counter) return;
-        const n = __loop.fmacro.slice().sort(__byDue)[0];
-        if (n) { try { __fireFake(n); } catch (e) { __reportUncaught(e); } __loop.drainNextTicks(); }
+        __automaticFakeStep();
       }
     })();
   }
@@ -576,6 +664,7 @@ function __uninstallFake() {
   __loop.fake = false;
   __loop.dateMocked = false;
   __loop.dropFake();
+  __restoreFakeJobs();
   __restoreDate();
   __installTimers(__realTimers);
   if (__loop.realPerf) { Object.defineProperty(globalThis, 'performance', __loop.realPerf); __loop.realPerf = null; }
@@ -591,6 +680,7 @@ if (typeof globalThis.queueMicrotask !== 'function') {
   globalThis.queueMicrotask = (cb) => Promise.resolve().then(cb);
 }
 
+const __realJobs = { nextTick: process.nextTick, queueMicrotask: globalThis.queueMicrotask };
 // Date faking
 // The body of the runner's Date constructors (the virtual and the fake one): called, the clock's
 // time as a string; under `new`, a real Date built for new.target (Reflect.construct), so a
@@ -2511,6 +2601,11 @@ const __path = {
   format: (o) => __pathFormat(o),
   delimiter: ':',
 };
+// The exported aliases retain Node's public function names, including its bound formatter.
+for (const name of ['resolve', 'normalize', 'basename', 'extname']) {
+  Object.defineProperty(__path[name], 'name', { value: name, configurable: true });
+}
+Object.defineProperty(__path.format, 'name', { value: 'bound _format', configurable: true });
 // glob-parent and others reach for path.posix / path.win32; expose both (posix is our default).
 __path.posix = __path;
 __path.win32 = Object.assign({}, __path, { sep: '\\', delimiter: ';' });
@@ -2663,7 +2758,7 @@ const __fsCheckedPath = (value, name) => {
 };
 const __fsDeferred = (operation, callback) => {
   if (typeof callback !== 'function') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'The callback argument must be a function');
-  queueMicrotask(() => {
+  __realJobs.queueMicrotask(() => {
     let error = null, value;
     try { value = operation(); } catch (e) { error = e; }
     callback(error, value);
@@ -3017,7 +3112,7 @@ const __crypto = {
   timingSafeEqual: (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a[i] ^ b[i]; return r === 0; },
 };
 Object.assign(__crypto, __nodeCryptoHashes);
-for (const name of ['generateKeyPairSync', 'createPrivateKey', 'createPublicKey', 'X509Certificate']) {
+for (const name of ['generateKeyPairSync', 'generateKeyPair', 'pbkdf2', 'createPrivateKey', 'createPublicKey', 'X509Certificate']) {
   __crypto[name] = __runtimeBackendUnavailable('crypto.' + name);
 }
 // Empty metadata is safe to enumerate for shared HMAC imports; RSA constants are backend-only.
@@ -3784,9 +3879,23 @@ const __utilDateGetTime = Date.prototype.getTime;
 const __utilIsDate = (value) => {
   try { __utilDateGetTime.call(value); return true; } catch { return false; }
 };
+const __utilPromisifyArgs = new WeakMap();
+__utilPromisifyArgs.set(__crypto.generateKeyPair, ['publicKey', 'privateKey']);
+function __utilPromisify(original) {
+  'use strict';
+  const names = __utilPromisifyArgs.get(original);
+  return function (...args) {
+    return new Promise((resolve, reject) => {
+      const callback = names
+        ? (error, ...values) => error ? reject(error) : resolve(Object.fromEntries(names.map((name, index) => [name, values[index]])))
+        : (error, value) => error ? reject(error) : resolve(value);
+      original.call(this, ...args, callback);
+    });
+  };
+}
 const __util = {
   inherits(ctor, superCtor) { if (ctor && ctor.prototype && superCtor && superCtor.prototype) { ctor.super_ = superCtor; Object.setPrototypeOf(ctor.prototype, superCtor.prototype); } },
-  promisify: (f) => f[Symbol.for('nodejs.util.promisify.custom')] || ((...args) => new Promise((res, rej) => { try { f(...args, (e, v) => e ? rej(e) : res(v)); } catch (e) { rej(e); } })),
+  promisify: (f) => f[Symbol.for('nodejs.util.promisify.custom')] || __utilPromisify(f),
   callbackify: (f) => (...args) => { const cb = args.pop(); Promise.resolve(f(...args)).then((v) => cb(null, v), (e) => cb(e)); },
   inspect: (x, opts) => __nodeInspect(x, opts),
   format: (...a) => __nodeFormat(...a),
@@ -4563,7 +4672,7 @@ function __ttRequireMock(p) {
   if (__ttMockedKeys.has(__ttSpecKey(dir, p))) return globalThis.__nativeRequire(dir, String(p));
   const manual = __ttManualMockPath(dir, p);
   if (manual) return globalThis.__ttImportActual(globalThis.__dirnameOf(manual), './' + __basename(manual));
-  return __automock(globalThis.jest.requireActual(p));
+  return __automock(__jestApi.requireActual(p));
 }
 // importMock shares the mock registry, but an unregistered module is explicitly automocked.
 // Load errors remain rejected promises; a fabricated empty namespace would hide broken imports.
@@ -5790,9 +5899,9 @@ function makeExpect(actual, negated, message, promise) {
     },
     // vitest's return / resolve families (turbo-test#155 surface): `results` for return,
     // `settledResults` for resolve
-    toHaveReturned() { returnedOnce(spyOf().mock.results, (r) => r.type !== 'throw', 'called'); },
+    toHaveReturned() { returnedOnce(spyOf().mock.results, __mockDidReturn, 'called'); },
     toHaveResolved() { returnedOnce(spyOf().mock.settledResults, (r) => r.type === 'fulfilled', 'resolved', true); },
-    toHaveReturnedTimes(times) { returnedTimes(spyOf().mock.results.reduce((n, r) => (r.type === 'throw' ? n : n + 1), 0), times, 'called'); },
+    toHaveReturnedTimes(times) { returnedTimes(spyOf().mock.results.reduce((n, r) => (__mockDidReturn(r) ? n + 1 : n), 0), times, 'called'); },
     toHaveResolvedTimes(times) { returnedTimes(spyOf().mock.settledResults.reduce((n, r) => (r.type === 'fulfilled' ? n + 1 : n), 0), times, 'resolved'); },
     toHaveReturnedWith(v) { returnedWith(spyOf(), v, 'return', 'return'); },
     toHaveResolvedWith(v) { returnedWith(spyOf(), v, 'resolve', 'fulfilled'); },
@@ -6281,17 +6390,25 @@ const __mockLength = (impl, original) => ((impl || original) ? (impl || original
 function __handleMockError(e, result, settled, fn) {
   result.type = 'throw';
   result.value = e;
-  settled.type = 'rejected';
-  settled.value = e;
+  if (settled) { settled.type = 'rejected'; settled.value = e; }
   if (e instanceof TypeError && String(e.message).includes('is not a constructor')) {
     globalThis.console.warn(`[vitest] The ${fn.getMockName()} mock did not use 'function' or 'class' in its implementation, see https://vitest.dev/api/vi#vi-spyon for examples.`);
   }
 }
-function __mockMakeState() {
+function __mockDidReturn(result) {
+  return globalThis.__ttJestProject ? result.type === 'return' : result.type !== 'throw';
+}
+function __mockMakeState(jestMode) {
   const state = {
     calls: [], contexts: [], instances: [], invocationCallOrder: [], settledResults: [], results: [],
     get lastCall() { return state.calls[state.calls.length - 1]; },
   };
+  if (jestMode) { delete state.lastCall; delete state.settledResults; }
+  return state;
+}
+function __mockJestState(state) {
+  if (!state) state = __mockMakeState(true);
+  if (state.calls.length) state.lastCall = state.calls[state.calls.length - 1];
   return state;
 }
 function __mockSettleResult(settled, ret) {
@@ -6302,13 +6419,13 @@ function __mockSettleResult(settled, ret) {
   settled.type = 'fulfilled';
   settled.value = ret;
 }
-function __mockRecordCall(state, args, ctx, newTarget) {
+function __mockRecordCall(state, args, ctx, newTarget, jestMode) {
   state.calls.push(args);
   state.invocationCallOrder.push(++__mockCallOrder);
   const result = { type: 'incomplete', value: undefined };
-  const settled = { type: 'incomplete', value: undefined };
+  const settled = jestMode ? undefined : { type: 'incomplete', value: undefined };
   state.results.push(result);
-  state.settledResults.push(settled);
+  if (settled) state.settledResults.push(settled);
   const context = newTarget ? undefined : ctx;
   const at = state.instances.push(context);
   state.contexts.push(context);
@@ -6319,15 +6436,15 @@ function __mockApplyImpl(config, original, args, newTarget, ctx) {
   if (newTarget && !config.jestConstructor) return Reflect.construct(implementation, args, newTarget);
   return implementation.apply(ctx, args);
 }
-function __mockInvoke(fn, state, config, original, args, newTarget, ctx) {
-  const { result, settled, at } = __mockRecordCall(state, args, ctx, newTarget && !config.jestConstructor);
+function __mockInvoke(fn, state, config, original, args, newTarget, ctx, jestMode) {
+  const { result, settled, at } = __mockRecordCall(state, args, ctx, newTarget && !config.jestConstructor, jestMode);
   let ret;
   try { ret = __mockApplyImpl(config, original, args, newTarget, ctx); }
   catch (e) { __handleMockError(e, result, settled, fn); throw e; }
   result.type = 'return';
   result.value = ret;
   if (newTarget && !config.jestConstructor) { state.contexts[at - 1] = ret; state.instances[at - 1] = ret; }
-  __mockSettleResult(settled, ret);
+  if (settled) __mockSettleResult(settled, ret);
   return ret;
 }
 function __mockMakeConfig(original) {
@@ -6336,20 +6453,22 @@ function __mockMakeConfig(original) {
   Object.defineProperty(config, 'original', { value: original });
   return config;
 }
-function __mockSpyName(original) { return (original && original.name) || 'Mock'; }
+function __mockSpyName(original, jestMode) { return jestMode ? 'mockConstructor' : (original && original.name) || 'Mock'; }
 function __mockInitOpts(opts, config, original, fn) {
+  if (opts.jest) config.name = 'jest.fn()';
   if (opts.restore) __mockRestores.add(opts.restore);
   if (opts.keepName) config.name = fn.name || 'vi.fn()';
 }
 function makeSpy(impl, opts) {
+  'use strict';
   opts = opts || {};
   const original = opts.original;
   const config = __mockMakeConfig(original);
-  const state = __mockMakeState();
-  const name = __mockSpyName(original);
-  const fn = { [name]: function (...args) { return __mockInvoke(fn, state, config, original, args, new.target, this); } }[name];
+  let state = __mockMakeState(opts.jest);
+  const name = __mockSpyName(original, opts.jest);
+  const fn = { [name]: function (...args) { return __mockInvoke(fn, opts.jest ? fn.mock : state, config, original, args, new.target, this, opts.jest); } }[name];
   // the original's (or implementation's) own and inherited statics, as vitest copies them
-  __copyMockStatics(fn, original || impl);
+  if (!opts.jest) __copyMockStatics(fn, original || impl);
   Object.defineProperty(fn, 'length', { writable: true, enumerable: false, configurable: true, value: __mockLength(impl, original) });
   __mockInitOpts(opts, config, original, fn);
   fn._isMockFunction = true;
@@ -6357,7 +6476,9 @@ function makeSpy(impl, opts) {
   Object.defineProperty(fn, __mockConfigKey, { value: config });
   // the implementation the next call runs (vitest: a queued once first)
   fn.getMockImplementation = () => config.once[0] || config.impl;
-  Object.defineProperty(fn, 'mock', { configurable: false, enumerable: true, writable: false, value: state });
+  Object.defineProperty(fn, 'mock', opts.jest
+    ? { configurable: false, enumerable: true, get: () => (state = __mockJestState(state)), set: value => { state = value; } }
+    : { configurable: false, enumerable: true, writable: false, value: state });
   fn.mockImplementation = (f) => { config.impl = f; return fn; };
   fn.mockImplementationOnce = (f) => { config.once.push(f); return fn; };
   // runs `cb` with `f` as the implementation (no once-queue), then puts both back; a promise
@@ -6384,6 +6505,7 @@ function makeSpy(impl, opts) {
   fn.mockRejectedValue = (v) => fn.mockImplementation(value('mockRejectedValue', () => Promise.reject(v)));
   fn.mockRejectedValueOnce = (v) => fn.mockImplementationOnce(value('mockRejectedValueOnce', () => Promise.reject(v)));
   fn.mockClear = () => {
+    if (opts.jest) { state = __mockMakeState(true); return fn; }
     state.calls = [];
     state.contexts = [];
     state.instances = [];
@@ -6396,7 +6518,7 @@ function makeSpy(impl, opts) {
   fn.mockReset = () => {
     fn.mockClear();
     config.impl = opts.resetTo;
-    config.name = opts.keepName ? fn.name || 'vi.fn()' : 'vi.fn()';
+    config.name = opts.jest ? 'jest.fn()' : opts.keepName ? fn.name || 'vi.fn()' : 'vi.fn()';
     config.once = [];
     return fn;
   };
@@ -6453,11 +6575,25 @@ function __automockFnStatics(m, mod, depth, spy) {
 // included) is applied to the allocated receiver, as jest.fn()'s (turbo-test#421). A spy keeps
 // its original (a class can't be applied), as vitest's.
 const __automockJestConstructor = (spy) => !!globalThis.__ttJestProject && !spy;
+const __jestMockReservedNames = new Set('arguments await break case catch class const continue debugger default delete do else enum eval export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield'.split(' '));
+function __jestMockIdentifier(name) {
+  if (__jestMockReservedNames.has(name) || /^\d/.test(name)) name = '$' + name;
+  return name.replace(/[\s!-/:-@[-`{-~]/g, '$');
+}
+function __jestAutomockName(name) {
+  if (!name) return 'mockConstructor';
+  let bound = false;
+  while (name.startsWith('bound ')) { bound = true; name = name.slice(6); }
+  if (name === 'mockConstructor') return name;
+  return (bound ? 'bound ' : '') + __jestMockIdentifier(name);
+}
+function __automockFunctionName(name, jestMode) { return jestMode ? __jestAutomockName(name) : name; }
 function __automockFn(mod, depth, spy) {
-  const m = __trackSpy(makeSpy(undefined, { original: spy ? mod : undefined }));
+  const jestMode = __automockJestConstructor(spy);
+  const m = jestMode ? __jestCreateMock() : __trackSpy(makeSpy(undefined, { original: spy ? mod : undefined }));
   // vitest's automocker keeps the function's own name (`Comp.name`, not the spy's) (turbo-test#136)
-  try { Object.defineProperty(m, 'name', { value: mod.name, configurable: true }); } catch (e) {}
-  m[__mockConfigKey].jestConstructor = __automockJestConstructor(spy);
+  try { Object.defineProperty(m, 'name', { value: __automockFunctionName(mod.name, jestMode), configurable: true }); } catch (e) {}
+  m[__mockConfigKey].jestConstructor = jestMode;
   if (depth < 3) {
     __automockFnStatics(m, mod, depth, spy);
     // class / constructor function: `new m()` returns an instance of m.prototype, whose
@@ -6540,7 +6676,28 @@ const __ttLenientMockKeys = new Set();
 // The strict mock proxies (to their key and whether vi.mock made them): their `default` is the factory's own (`__ttToESM` adds
 // none).
 const __ttStrictMocks = new WeakMap();
+const __ttJestMockViews = new WeakMap();
+function __ttJestMock(mod, key) {
+  if (mod === null || !['object', 'function'].includes(typeof mod) || __ttMockErrors.has(mod)) return mod;
+  __ttStrictMocks.set(mod, { key, vitest: false, target: mod });
+  return mod;
+}
+function __ttJestMockInterop(mod) {
+  const mock = __ttStrictMocks.get(mod);
+  return mock && !mock.vitest ? __ttJestMockView(mock.target) : mod;
+}
+function __ttJestMockView(mod) {
+  let view = __ttJestMockViews.get(mod);
+  if (view) return view;
+  view = new Proxy(mod, {
+    get: (target, key) => key === 'default' && !Reflect.has(target, key) ? target : Reflect.get(target, key, target),
+  });
+  __ttJestMockViews.set(mod, view);
+  __ttStrictMocks.set(view, { ...__ttStrictMocks.get(mod), target: mod });
+  return view;
+}
 function __ttStrictMock(mod, key, spec, vitest) {
+  if (vitest === false) return __ttJestMock(mod, key);
   if (mod === null || typeof mod !== 'object' || __ttMockErrors.has(mod)) return mod;
   const proxy = new Proxy(mod, {
     get: (t, k, r) => {
@@ -6570,6 +6727,7 @@ If you need to partially mock a module, you can use "importOriginal" helper insi
 // default.
 function __ttMockDefault(m) {
   const s = __ttStrictMocks.get(m);
+  if (s && !s.vitest) return s.target;
   if (!s || !s.vitest || __ttLenientMockKeys.has(s.key)) return m;
   const d = () => m.default;
   // a bound function: callable, constructible, no own non-configurable `prototype`
@@ -6717,6 +6875,7 @@ globalThis.__ttExportSetter = (to, key) => globalThis.__ttJestProject ? {
   configurable: true,
 } : undefined;
 globalThis.__ttToESM = (m) => {
+  m = __ttJestMockInterop(m);
   if (__ttToESMAsIs(m)) return m;
   if (m[__ttEsmMark]) return __ttEsmNs(m);
   if (m.__esModule || '__esModule' in m) return __ttToESMBundler(m);
@@ -6738,6 +6897,7 @@ const __ttDepAsIs = (m) => !m || __ttNotObject(m) || __ttStrictMocks.has(m) || _
 // Vitest keeps Node's native rule (turbo-test#428).
 const __ttDepJestEsModule = (m) => globalThis.__ttJestProject && m && (m.__esModule || '__esModule' in m);
 globalThis.__ttToESMDep = (m, node) => {
+  m = __ttJestMockInterop(m);
   // Node's namespace of a primitive module.exports: the value as default and 'module.exports'
   // (turbo-test#193)
   if (node && __ttNotObject(m)) return { default: m, 'module.exports': m };
@@ -6777,6 +6937,9 @@ function __ttDoMockKey(dir, spec) {
 // The pending registration an import() of `spec` from `dir` must wait for, if any (the ESM
 // loader's import() asks it) ...
 globalThis.__ttImportWait = (dir, spec) => {
+  // Native import() must materialize the same lazy Jest mock that require() would serve.
+  try { __ttJestLazyRun(dir, spec); }
+  catch (error) { return Promise.reject(error); }
   const k = __ttDoMockKey(dir, spec);
   return k && __ttDoMockWaits.get(k);
 };
@@ -6890,7 +7053,7 @@ function __ttMock(spec, factory, vitest, isDoMock, options) {
   // jest.mock(spec, factory, { virtual: true }): skip resolution; keyed by the raw spec + dir
   // (turbo-test#308). Jest-only; vi.mock has no such option. Virtual registrations take their
   // own path and don't need the automock mark below.
-  if (__ttIsVirtualMock(vitest, options)) return __ttVirtualMockEntry(spec, factory, isDoMock, dir);
+  if (__ttIsVirtualMock(vitest, options, dir, spec)) return __ttVirtualMockEntry(spec, factory, isDoMock, dir);
   if (__ttPrepassDefer(spec, factory, vitest, isDoMock, key, dir)) return;
   __ttMockApply(spec, factory, vitest, isDoMock, key, dir);
 }
@@ -6935,20 +7098,19 @@ function __ttMockApply(spec, factory, vitest, isDoMock, key, dir) {
 }
 // jest.mock(spec, factory, { virtual: true }): a mock keyed by the raw spec + caller's dir, so
 // `require('non-existent')` returns the factory's exports without ever resolving the spec
-// (turbo-test#308). Lazy for jest.mock (same as #275); eager for jest.doMock / jest.setMock.
+// (turbo-test#308). Both jest.mock and jest.doMock defer factories to the first module load.
+let __ttVirtualFactories, __ttVirtualLoaded, __ttVirtualBaseline, __ttVirtualScopes;
 function __ttVirtualRegister(dir, spec, exports) {
   if (globalThis.__ttRegisterVirtualMock && dir) {
-    try { globalThis.__ttRegisterVirtualMock(String(dir), String(spec), exports); } catch (e) {}
+    globalThis.__ttRegisterVirtualMock(String(dir), String(spec), exports);
   }
 }
-function __ttVirtualLazyEligible(factory, isDoMock) {
-  if (isDoMock || typeof factory !== 'function') return false;
-  return !(globalThis.__ttMockPrepass || globalThis.__ttNoLazyJestMock);
+// Known Node builtin spellings identify the same CJS mock; unknown node: names stay literal.
+function __ttVirtualBuiltinSpec(spec) {
+  return spec.startsWith('node:') && spec in globalThis.__nodeBuiltins ? spec.slice(5) : spec;
 }
-// A virtual mock's key, as jest-resolve's getModulePath makes it (turbo-test#405): a spec starting
-// with `.` is the path it names from `dir` (lexically, extension as written), any other (absolute
-// or bare) is itself. runner.rs's virtual_mock_key is the same.
 function __ttVirtualPath(dir, spec) {
+  spec = __ttVirtualBuiltinSpec(spec);
   if (spec[0] !== '.') return spec;
   const out = [];
   for (const seg of ((dir || '') + '/' + spec).split('/')) {
@@ -6960,24 +7122,116 @@ function __ttVirtualPath(dir, spec) {
 function __ttVirtualKey(dir, spec) {
   return '\0virtual:' + __ttVirtualPath(dir, String(spec));
 }
-function __ttIsVirtualMock(vitest, options) {
-  return !vitest && !!options && options.virtual === true;
+function __ttIsVirtualMock(vitest, options, dir, spec) {
+  if (vitest) return false;
+  return options?.virtual === true || !!__ttVirtualFactories?.has(__ttVirtualKey(dir, spec));
 }
-// Prepass can't resolve the raw spec to a path, so it's a no-op — the module's own call does
-// the work.
 function __ttVirtualMockEntry(spec, factory, isDoMock, dir) {
   if (globalThis.__ttMockPrepass) return;
   __ttVirtualMock(spec, factory, isDoMock, dir, __ttVirtualKey(dir, spec));
 }
+function __ttVirtualFactory(factory, previous) {
+  return factory === undefined ? previous?.factory : factory;
+}
 function __ttVirtualMock(spec, factory, isDoMock, dir, key) {
   __ttLenientMockKeys.add(key);
-  if (__ttVirtualLazyEligible(factory, isDoMock)) {
-    __ttJestLazy.set(key, { spec: String(spec), factory, dir, key, virtual: true });
-    return;
-  }
-  const [ok, made] = __ttFactoryExports(spec, factory, false, isDoMock, dir);
+  __ttVirtualFactories ||= new Map();
+  const previous = __ttVirtualFactories.get(key);
+  const entry = { spec: String(spec), factory: __ttVirtualFactory(factory, previous), dir, key, virtual: true };
+  __ttVirtualFactories.set(key, entry);
+  if (previous?.hasDormant) __ttVirtualRestoreDormant(previous, entry);
+  // Re-registering a factory changes the next cache miss, not an already loaded instance.
+  if (!__ttVirtualLoaded?.has(key)) __ttJestLazy.set(key, entry);
+}
+function __ttVirtualRestoreDormant(previous, entry) {
+  __ttVirtualLoaded ||= new Map();
+  __ttVirtualLoaded.set(entry.key, previous.dormant);
+  __ttVirtualRegister(entry.dir, entry.spec, previous.dormant);
+}
+function __ttVirtualFinalize(entry) {
+  const [ok, made] = __ttMockMake(entry.spec, entry.factory, false, true, entry.dir);
   if (!ok) return;
-  __ttVirtualRegister(dir, spec, __ttStrictMock(made, key, String(spec), false));
+  if (__ttMockErrors.has(made)) {
+    __ttJestLazy.set(entry.key, entry);
+    throw __ttMockErrors.get(made);
+  }
+  const value = __ttStrictMock(made, entry.key, entry.spec, false);
+  __ttVirtualLoaded ||= new Map();
+  __ttVirtualLoaded.set(entry.key, value);
+  __ttVirtualRegister(entry.dir, entry.spec, value);
+}
+function __ttVirtualDisable(dir, spec) {
+  const key = __ttVirtualKey(dir, spec), entry = __ttVirtualFactories?.get(key);
+  if (entry) {
+    entry.disabled = true;
+    if (__ttVirtualLoaded?.has(key)) {
+      entry.hasDormant = true;
+      entry.dormant = __ttVirtualLoaded.get(key);
+    }
+  }
+  __ttVirtualLoaded?.delete(key);
+  __ttJestLazy.delete(key);
+}
+function __ttVirtualShouldQueue(key, entry) {
+  return !entry.disabled && !__ttVirtualLoaded?.has(key);
+}
+function __ttVirtualRequeue() {
+  for (const [key, entry] of __ttJestLazy) if (entry.virtual) __ttJestLazy.delete(key);
+  if (!__ttVirtualFactories) return;
+  for (const [key, entry] of __ttVirtualFactories) {
+    if (__ttVirtualShouldQueue(key, entry)) __ttJestLazy.set(key, entry);
+  }
+}
+function __ttVirtualDropDormant() {
+  if (!__ttVirtualFactories) return;
+  for (const entry of __ttVirtualFactories.values()) {
+    delete entry.dormant;
+    delete entry.hasDormant;
+  }
+}
+function __ttJestResetModules() {
+  if (globalThis.__ttResetModules) globalThis.__ttResetModules(true);
+  __ttVirtualLoaded = undefined;
+  __ttVirtualDropDormant();
+  __ttVirtualRequeue();
+  globalThis.__ttJestEsmResetModules?.();
+  return __jestApi;
+}
+function __ttVirtualEnterScope() {
+  (__ttVirtualScopes ||= []).push(__ttVirtualLoaded);
+  __ttVirtualLoaded = __ttVirtualLoaded && new Map(__ttVirtualLoaded);
+  globalThis.__ttJestEsmSaveModuleScope?.();
+}
+function __ttVirtualForgetDisabled() {
+  if (!__ttVirtualFactories) return;
+  for (const entry of __ttVirtualFactories.values()) {
+    if (entry.disabled) globalThis.__ttUnmock?.(entry.dir, entry.spec);
+  }
+}
+function __ttVirtualLeaveScope() {
+  __ttVirtualLoaded = __ttVirtualScopes?.pop();
+  __ttVirtualRequeue();
+  __ttVirtualForgetDisabled();
+  globalThis.__ttJestEsmRestoreModuleScope?.();
+}
+function __ttVirtualCloneRecords(records) {
+  return records && new Map([...records].map(([key, entry]) => [key, { ...entry }]));
+}
+globalThis.__ttCaptureVirtualMockBaseline = () => {
+  __ttVirtualBaseline = __ttVirtualFactories && {
+    factories: __ttVirtualCloneRecords(__ttVirtualFactories),
+    loaded: __ttVirtualLoaded && new Map(__ttVirtualLoaded),
+  };
+};
+function __ttVirtualResetForNextFile() {
+  __ttVirtualFactories = __ttVirtualCloneRecords(__ttVirtualBaseline?.factories);
+  __ttVirtualLoaded = __ttVirtualBaseline?.loaded && new Map(__ttVirtualBaseline.loaded);
+  __ttVirtualScopes = undefined;
+  __ttVirtualRequeue();
+}
+function __ttResetModuleMockStateForNextFile() {
+  if (__ttVirtualFactories || __ttVirtualBaseline || __ttVirtualScopes?.length) __ttVirtualResetForNextFile();
+  globalThis.__ttJestEsmResetForNextFile?.();
 }
 // jest 30's lazy `jest.mock(spec, factory)`: the factory runs on the module's first require,
 // closing over bindings the test file has by then initialised (turbo-test#275). The prepass
@@ -7016,13 +7270,9 @@ function __ttJestLazyFind(dir, spec) {
   return [virtual, __ttJestLazy.get(virtual)];
 }
 function __ttJestLazyFinalize(entry) {
+  if (entry.virtual) return __ttVirtualFinalize(entry);
   const [ok, made] = __ttMockMake(entry.spec, entry.factory, false, false, entry.dir);
-  if (!ok) return;
-  if (entry.virtual) {
-    __ttVirtualRegister(entry.dir, entry.spec, __ttStrictMock(made, entry.key, entry.spec, false));
-  } else {
-    __ttMockRegister(entry.spec, entry.factory, false, false, entry.dir, entry.key, made);
-  }
+  if (ok) __ttMockRegister(entry.spec, entry.factory, false, false, entry.dir, entry.key, made);
 }
 function __ttJestLazyRun(dir, spec) {
   if (!__ttJestLazy.size) return;
@@ -7211,7 +7461,9 @@ function __viUnmockClear(spec) {
 }
 function __viUnmock(spec) {
   __viUnmockClear(spec);
-  const dir = globalThis.__ttDir || globalThis.__cwd;
+  const dir = globalThis.__ttDir || globalThis.__ttEntryDir || globalThis.__cwd;
+  __ttJestLazy.delete(__ttJestLazyKey(dir, spec));
+  __ttVirtualDisable(dir, spec);
   if (globalThis.__ttUnmock && dir) { try { globalThis.__ttUnmock(dir, String(spec)); } catch (e) {} }
   // jest automock (turbo-test#184): a `jest.unmock(spec)` opts the module out of automock.
   if (globalThis.__ttAutomockMark) globalThis.__ttAutomockMark(dir, spec);
@@ -7241,7 +7493,11 @@ function __viSpyReassign(obj, key, isNs, desc, accessType, cb) {
 // @vitest/spy's spyOn: `accessor` 'get' / 'set' spies on an accessor; a getter holding a
 // function (a live re-export) is spied through it; the original descriptor comes back on
 // restore (a method found on a prototype is deleted from the object again)
-function __viSpyOn(obj, key, accessor) {
+function __jestSpyImplementation(original) {
+  'use strict';
+  return function (...args) { return Reflect.apply(original, this, args); };
+}
+function __viSpyOn(obj, key, accessor, jestMode = false) {
   const { isNs, descObj, desc, accessType, ssr, original, originalImpl } = __viSpyLookup(obj, key, accessor);
   __viSpyOnCheck(originalImpl, accessType, original);
   if (globalThis.vi.isMockFunction(originalImpl)) return originalImpl;
@@ -7251,7 +7507,8 @@ function __viSpyOn(obj, key, accessor) {
     else if (!isNs && desc && !original) Object.defineProperty(obj, key, desc);
     else reassign(original);
   };
-  const s = makeSpy(undefined, { original: originalImpl, restore, keepName: true });
+  const s = makeSpy(undefined, { original: originalImpl, restore, keepName: !jestMode, jest: jestMode });
+  if (jestMode) s.mockImplementation(__jestSpyImplementation(originalImpl));
   reassign(ssr ? () => s : s);
   return __trackSpy(s);
 }
@@ -7339,8 +7596,8 @@ globalThis.vi = {
   runOnlyPendingTimersAsync: async () => { __checkFake(); await __loop.runOnlyPendingAsync(); return globalThis.vi; },
   advanceTimersToNextTimerAsync: async () => { __checkFake(); await __loop.toNextAsync(); return globalThis.vi; },
   // process.nextTick / queueMicrotask are not faked (vitest's default): nothing to run
-  runAllTicks: () => { __checkFake(); return globalThis.vi; },
-  getTimerCount: () => { __checkFake(); return __loop.fmacro.length; },
+  runAllTicks: () => { __checkFake(); __loop.drainFakeJobs(); return globalThis.vi; },
+  getTimerCount: () => { __checkFake(); return __fakeTimerCount(); },
   clearAllTimers: () => { __loop.dropFake(); return globalThis.vi; },
   // the real clock, also under fake timers or a mocked Date (turbo-test#179)
   getRealSystemTime: () => __loop.realNow(),
@@ -7467,12 +7724,13 @@ function __jestInstallFake(cfg) {
   const delta = typeof c.advanceTimers === 'number' ? c.advanceTimers : undefined;
   __installFake({
     now: legacy ? undefined : c.now,
-    toFake: __TO_FAKE.filter((k) => !skip.has(k)),
+    toFake: __TO_FAKE.concat(legacy ? ['nextTick'] : ['nextTick', 'queueMicrotask']).filter((k) => !skip.has(k)),
     loopLimit: c.timerLimit || 100000,
     shouldAdvanceTime: !legacy && (c.advanceTimers === true || delta !== undefined),
     advanceTimeDelta: delta,
   });
   __jestLegacy = legacy;
+  __jestFakeJobs(legacy);
 }
 // jest's _checkFakeTimers: a warning, not vitest's error
 function __jestCheckFake() {
@@ -7496,6 +7754,7 @@ function __jestWhenPick(branches, args) {
   return undefined;
 }
 function __jestWhen(fn) {
+  'use strict';
   // Jest invokes constructor implementations on the mock receiver, including arrows.
   fn[__mockConfigKey].jestConstructor = true;
   if (fn.whenCalledWith) return fn; // a spyOn of an already-spied method returns the same mock
@@ -7507,9 +7766,14 @@ function __jestWhen(fn) {
     const target = __jestWhenPick(branches, args) || fallback || (reset ? undefined : config.original);
     return target ? target.apply(this, args) : undefined;
   };
-  const { mockImplementation, getMockImplementation, mockReset } = fn;
+  const { mockImplementation, mockReset, withImplementation } = fn;
   fn.mockImplementation = (f) => { if (config.impl === dispatcher) fallback = f; else mockImplementation(f); return fn; };
-  fn.getMockImplementation = () => (config.impl === dispatcher ? fallback : getMockImplementation());
+  fn.getMockImplementation = () => (config.impl === dispatcher ? fallback : config.impl);
+  fn.withImplementation = (implementation, callback) => {
+    const result = withImplementation(implementation, callback);
+    if (result === fn) return undefined;
+    return result && typeof result.then === 'function' ? result.then(() => undefined) : result;
+  };
   fn.mockReset = () => {
     for (const b of branches.splice(0)) b.sub.mockReset();
     fallback = undefined;
@@ -7522,21 +7786,137 @@ function __jestWhen(fn) {
   };
   fn.whenCalledWith = (...matchers) => {
     if (config.impl !== dispatcher) { fallback = config.impl; config.impl = dispatcher; }
-    const sub = __jestWhen(globalThis.vi.fn());
+    const sub = __jestCreateMock();
     branches.push({ matchers, sub });
     return sub;
   };
   return fn;
 }
 
+function __jestCreateMock(impl) { return __jestWhen(__trackSpy(makeSpy(impl, { jest: true }))); }
+
 // Jest's `jest` global maps onto the same machinery as `vi` (drop-in for jest projects, e.g.
 // NestJS backends using ts-jest). Most methods are identical; the jest-only ones (sync
 // requireActual/requireMock, isolateModules, setTimeout) are bridged here. Type-only members
 // (jest.Mock, jest.Mocked, jest.SpyInstance, ...) are erased by the transform — no runtime needed.
 // Defined unconditionally: it doesn't touch vitest behavior (vitest suites never reference `jest`).
-globalThis.jest = {
-  fn: (impl) => __jestWhen(globalThis.vi.fn(impl)),
-  spyOn: (obj, key, accessType) => __jestWhen(globalThis.vi.spyOn(obj, key, accessType)),
+// Native Jest ESM mocks have their own lazy factories and namespace cache. They never
+// replace CommonJS exports; only the exports supplied by the factory are ESM bindings.
+const __ttJestEsmFactories = new Map();
+const __ttJestEsmNamespaces = new Map();
+let __ttJestEsmBaseline;
+const __ttJestEsmScopes = [];
+function __ttJestEsmRegistryKey(dir, spec) {
+  return globalThis.__ttJestEsmKey(String(dir), String(spec)) || __ttVirtualKey(dir, spec);
+}
+function __ttJestEsmRegister(spec, factory, options) {
+  if (typeof factory !== 'function') throw new TypeError('`unstable_mockModule` must be passed a mock factory');
+  const dir = __ttMockDir();
+  const resolved = globalThis.__ttJestEsmKey(String(dir), String(spec));
+  if (!resolved && !options?.virtual) throw globalThis.__ttModuleNotFound(String(spec), dir);
+  __ttJestEsmFactories.set(resolved || __ttVirtualKey(dir, spec), { factory, enabled: true });
+  return __jestApi;
+}
+function __ttJestEsmUnmock(spec) {
+  const key = __ttJestEsmRegistryKey(__ttMockDir(), spec);
+  const previous = __ttJestEsmFactories.get(key);
+  if (previous) __ttJestEsmFactories.set(key, { ...previous, enabled: false });
+  return __jestApi;
+}
+const __ttJestEsmEdges = new Map();
+function __ttJestEsmMaterialize(key) {
+  const record = __ttJestEsmFactories.get(key);
+  if (__ttJestEsmNamespaces.has(key)) return __ttJestEsmNamespaces.get(key);
+  const pending = Promise.resolve().then(() => record.factory()).then(exports => {
+    const cacheKey = __ttJestEsmNamespaces.get(key) === pending ? key : undefined;
+    return globalThis.__ttJestEsmNamespace(cacheKey, exports, Object.keys(exports));
+  });
+  __ttJestEsmNamespaces.set(key, pending);
+  pending.catch(() => { if (__ttJestEsmNamespaces.get(key) === pending) __ttJestEsmNamespaces.delete(key); });
+  return pending;
+}
+function __ttJestEsmCollect(dir, spec, seen, needed) {
+  const key = __ttJestEsmRegistryKey(dir, spec);
+  if (seen.has(key)) return;
+  seen.add(key);
+  if (__ttJestEsmFactories.get(key)?.enabled) { needed.push(key); return; }
+  if (!__ttJestEsmEdges.has(key)) __ttJestEsmEdges.set(key, globalThis.__ttJestEsmDependencies(dir, spec) || []);
+  for (const [from, child] of __ttJestEsmEdges.get(key)) __ttJestEsmCollect(from, child, seen, needed);
+}
+globalThis.__ttJestEsmRegisteredKey = (dir, spec) => {
+  const key = __ttJestEsmRegistryKey(dir, spec);
+  return __ttJestEsmFactories.get(key)?.enabled ? key : undefined;
+};
+globalThis.__ttJestEsmImport = (dir, spec) => {
+  if (!__ttJestEsmFactories.size) return undefined;
+  const key = __ttJestEsmRegistryKey(dir, spec);
+  if (__ttJestEsmFactories.get(key)?.enabled) return __ttJestEsmMaterialize(key);
+  if (![...__ttJestEsmFactories.values()].some(record => record.enabled)) return undefined;
+  const needed = [];
+  __ttJestEsmCollect(dir, spec, new Set(), needed);
+  if (!needed.length) return undefined;
+  return Promise.all(needed.map(__ttJestEsmMaterialize)).then(() => globalThis.__ttJestEsmLoad(dir, spec));
+};
+// A TypeScript import-star view differs from Vitest interop: marked modules retain
+// identity, while an unmarked module's default is the entire CommonJS export value.
+function __ttJestImportStarBinding(mod, key) {
+  const descriptor = Object.getOwnPropertyDescriptor(mod, key);
+  const live = { enumerable: true, get: () => mod[key] };
+  if (!descriptor) return live;
+  if ('get' in descriptor) return mod.__esModule ? descriptor : live;
+  return descriptor.writable || descriptor.configurable ? live : descriptor;
+}
+function __ttJestImportStar(mod) {
+  if (mod && mod.__esModule) return mod;
+  const namespace = {};
+  if (mod != null) {
+    for (const key of Object.getOwnPropertyNames(mod)) {
+      if (key !== 'default') Object.defineProperty(namespace, key, __ttJestImportStarBinding(mod, key));
+    }
+  }
+  Object.defineProperty(namespace, 'default', { enumerable: true, value: mod });
+  return namespace;
+}
+
+// TypeScript's explicit esModuleInterop:false CommonJS import resolves to raw require().
+globalThis.__ttJestCjsRawImport = (dir, spec) => Promise.resolve()
+  .then(() => globalThis.__ttImportReady(dir, spec))
+  .then(() => globalThis.__nativeRequire(dir, spec));
+globalThis.__ttJestCjsImport = (dir, spec) => Promise.resolve()
+  .then(() => globalThis.__ttImportReady(dir, spec))
+  .then(() => __ttJestImportStar(globalThis.__nativeRequire(dir, spec)));
+globalThis.__ttJestEsmSaveModuleScope = () => {
+  __ttJestEsmScopes.push(new Map(__ttJestEsmNamespaces));
+  globalThis.__ttJestEsmCache('saveScope');
+};
+globalThis.__ttJestEsmRestoreModuleScope = () => {
+  const saved = __ttJestEsmScopes.pop();
+  if (!saved) return;
+  __ttJestEsmNamespaces.clear();
+  for (const [key, namespace] of saved) __ttJestEsmNamespaces.set(key, namespace);
+  globalThis.__ttJestEsmCache('restoreScope');
+};
+globalThis.__ttJestEsmResetModules = () => {
+  __ttJestEsmNamespaces.clear(); __ttJestEsmEdges.clear();
+  globalThis.__ttJestEsmCache('reset');
+};
+globalThis.__ttCaptureJestEsmMockBaseline = () => {
+  globalThis.__ttJestEsmCache('capture');
+  __ttJestEsmBaseline = { factories: new Map(__ttJestEsmFactories), namespaces: new Map(__ttJestEsmNamespaces) };
+};
+globalThis.__ttJestEsmResetForNextFile = () => {
+  __ttJestEsmScopes.length = 0;
+  globalThis.__ttJestEsmCache('restore');
+  __ttJestEsmEdges.clear();
+  __ttJestEsmFactories.clear(); __ttJestEsmNamespaces.clear();
+  if (!__ttJestEsmBaseline) return;
+  for (const [key, record] of __ttJestEsmBaseline.factories) __ttJestEsmFactories.set(key, record);
+  for (const [key, namespace] of __ttJestEsmBaseline.namespaces) __ttJestEsmNamespaces.set(key, namespace);
+};
+
+const __jestApi = globalThis.jest = {
+  fn: __jestCreateMock,
+  spyOn: (obj, key, accessType) => __jestWhen(__viSpyOn(obj, key, accessType, true)),
   mock: (spec, factory, options) => __ttMock(spec, factory, false, false, options),
   unmock: (spec) => globalThis.vi.unmock(spec),
   doMock: (spec, factory, options) => __ttMock(spec, factory, false, true, options),
@@ -7544,33 +7924,33 @@ globalThis.jest = {
   // jest's other module-registry members, on the same machinery (turbo-test#179): setMock is a
   // doMock of the given exports, unstable_mockModule / unstable_unmockModule the ESM forms,
   // deepUnmock an unmock, createMockFromModule the automock of the real module
-  deepUnmock: (spec) => { globalThis.vi.unmock(spec); return globalThis.jest; },
-  setMock: (spec, exports) => { __ttMock(spec, () => exports, false, true); return globalThis.jest; },
-  unstable_mockModule: (spec, factory) => { __ttMock(spec, factory, false, true); return globalThis.jest; },
-  unstable_unmockModule: (spec) => { globalThis.vi.unmock(spec); return globalThis.jest; },
-  createMockFromModule: (spec) => __automock(globalThis.jest.requireActual(spec)),
+  deepUnmock: (spec) => { globalThis.vi.unmock(spec); return __jestApi; },
+  setMock: (spec, exports) => { __ttMock(spec, () => exports, false, true); return __jestApi; },
+  unstable_mockModule: __ttJestEsmRegister,
+  unstable_unmockModule: __ttJestEsmUnmock,
+  createMockFromModule: (spec) => __automock(__jestApi.requireActual(spec)),
   // jest automock (turbo-test#184): when enabled, `require('./x')` of a local module that
   // has not been explicitly mocked / unmocked returns a generated mock of its real exports.
   // Jest 30 adds the shorter aliases `autoMockOn` / `autoMockOff`. `onGenerateMock(factory)`
   // replaces the default generator (`vi.mockObject(exports)`).
-  enableAutomock: () => { __ttAutomockOn = true; return globalThis.jest; },
-  disableAutomock: () => { __ttAutomockOn = false; return globalThis.jest; },
-  autoMockOn: () => { __ttAutomockOn = true; return globalThis.jest; },
-  autoMockOff: () => { __ttAutomockOn = false; return globalThis.jest; },
+  enableAutomock: () => { __ttAutomockOn = true; return __jestApi; },
+  disableAutomock: () => { __ttAutomockOn = false; return __jestApi; },
+  autoMockOn: () => { __ttAutomockOn = true; return __jestApi; },
+  autoMockOff: () => { __ttAutomockOn = false; return __jestApi; },
   onGenerateMock: (factory) => {
     if (typeof factory === 'function') {
       const prev = __ttAutomockGenerator;
       __ttAutomockGenerator = (path, exports) => factory(path, prev(path, exports));
     }
-    return globalThis.jest;
+    return __jestApi;
   },
   // the run's seed (jest: a 32-bit integer, one per run) and whether the file's environment is gone
   getSeed: () => __jestSeed,
   isEnvironmentTornDown: () => false,
   mocked: (item) => globalThis.vi.mocked(item),
-  clearAllMocks: () => { globalThis.vi.clearAllMocks(); return globalThis.jest; },
-  resetAllMocks: () => { globalThis.vi.resetAllMocks(); return globalThis.jest; },
-  restoreAllMocks: () => { globalThis.vi.restoreAllMocks(); return globalThis.jest; },
+  clearAllMocks: () => { globalThis.vi.clearAllMocks(); return __jestApi; },
+  resetAllMocks: () => { globalThis.vi.resetAllMocks(); return __jestApi; },
+  restoreAllMocks: () => { globalThis.vi.restoreAllMocks(); return __jestApi; },
   isMockFunction: (f) => globalThis.vi.isMockFunction(f),
   // jest.requireActual / requireMock are SYNCHRONOUS (return the module, not a Promise) —
   // unlike vi.importActual. Bridge to the native sync loader directly.
@@ -7578,44 +7958,44 @@ globalThis.jest = {
   requireMock: (p) => __ttRequireMock(p),
   // jest.isolateModules(fn): run `fn` with a fresh module registry. Approximate with a
   // resetModules around the (sync) callback — enough for the common "re-require with new env".
-  isolateModules: (fn) => { globalThis.__ttSaveModules(); try { fn(); } finally { globalThis.__ttRestoreModules(); } },
-  isolateModulesAsync: async (fn) => { globalThis.__ttSaveModules(); try { await fn(); } finally { globalThis.__ttRestoreModules(); } },
-  resetModules: () => { globalThis.vi.resetModules(); return globalThis.jest; },
+  isolateModules: (fn) => { globalThis.__ttSaveModules(true); __ttVirtualEnterScope(); try { fn(); } finally { globalThis.__ttRestoreModules(); __ttVirtualLeaveScope(); } },
+  isolateModulesAsync: async (fn) => { globalThis.__ttSaveModules(true); __ttVirtualEnterScope(); try { await fn(); } finally { globalThis.__ttRestoreModules(); __ttVirtualLeaveScope(); } },
+  resetModules: __ttJestResetModules,
   // timers (turbo-test#181): jest's modern fake timers. useFakeTimers reads jest's options
   // (`now`, `doNotFake`, `timerLimit` (100000), `advanceTimers: true | ms`, `legacyFakeTimers`);
   // vitest's toFake / loopLimit mean nothing to it. Without fake timers each advance function
   // warns as jest does and does nothing; they return undefined.
-  useFakeTimers: (cfg) => { __jestInstallFake(cfg); return globalThis.jest; },
-  useRealTimers: () => { __uninstallFake(); __jestLegacy = false; return globalThis.jest; },
+  useFakeTimers: (cfg) => { __jestInstallFake(cfg); return __jestApi; },
+  useRealTimers: () => { __uninstallFake(); __jestLegacy = false; return __jestApi; },
   setSystemTime: (t) => { if (__jestCheckFake()) globalThis.vi.setSystemTime(t === undefined ? __loop.realNow() : t); },
   getRealSystemTime: () => __loop.realNow(),
   now: () => (__loop.fake ? __loop.systemTime + __loop.fnow : __loop.realNow()),
   advanceTimersByTime: (ms) => { if (__jestCheckFake()) __loop.advance(ms); },
   advanceTimersByTimeAsync: async (ms) => { if (__jestCheckFake()) await __loop.advanceAsync(ms); },
-  advanceTimersToNextTimer: (steps) => { if (__jestCheckFake()) for (let i = steps === undefined ? 1 : steps; i > 0 && __loop.fmacro.length; i--) __loop.toNext(); },
-  advanceTimersToNextTimerAsync: async (steps) => { if (__jestCheckFake()) for (let i = steps === undefined ? 1 : steps; i > 0 && __loop.fmacro.length; i--) await __loop.toNextAsync(); },
+  advanceTimersToNextTimer: (steps) => { if (__jestCheckFake()) for (let i = steps === undefined ? 1 : steps; i > 0 && __fakeTimerCount(); i--) __loop.toNext(); },
+  advanceTimersToNextTimerAsync: async (steps) => { if (__jestCheckFake()) for (let i = steps === undefined ? 1 : steps; i > 0 && __fakeTimerCount(); i--) await __loop.toNextAsync(); },
   advanceTimersToNextFrame: () => { if (__jestCheckFake()) __loop.toFrame(); },
   runAllTimers: () => { if (__jestCheckFake()) __loop.runAll(); },
   runAllTimersAsync: async () => { if (__jestCheckFake()) await __loop.runAllAsync(); },
   runOnlyPendingTimers: () => { if (__jestCheckFake()) __loop.runOnlyPending(); },
   runOnlyPendingTimersAsync: async () => { if (__jestCheckFake()) await __loop.runOnlyPendingAsync(); },
-  runAllTicks: () => { __jestCheckFake(); __loop.drainNextTicks(); },
+  runAllTicks: () => { if (__jestCheckFake()) __loop.drainFakeJobs(); },
   // legacy fake timers only (jest's TypeError under the modern ones)
   runAllImmediates: () => {
     if (!__jestLegacy) throw new TypeError('`jest.runAllImmediates()` is only available when using legacy fake timers.');
     for (const t of __loop.fmacro.filter((x) => x.immediate).sort(__byDue)) if (__loop.fmacro.includes(t)) { __clearTimer(t.id); try { t.cb(); } catch (e) { __reportUncaught(e); } }
   },
-  clearAllTimers: () => { __loop.dropFake(); },
-  getTimerCount: () => (__jestCheckFake() ? __loop.fmacro.length : 0),
+  clearAllTimers: () => { __loop.dropFake(!__loop.legacyJobs); },
+  getTimerCount: () => (__jestCheckFake() ? __fakeTimerCount() : 0),
   // `{ mode: 'manual' | 'nextAsync' | 'interval', delta }`
   setTimerTickMode: (o) => {
     if (__jestCheckFake()) __setTickMode(o && o.mode, o && o.delta);
-    return globalThis.jest;
+    return __jestApi;
   },
   // jest.setTimeout(ms) and jest.retryTimes(n): per-file overrides (turbo-test#273), cleared
   // in __ttResetForNextFile. jest 30 ignores a non-number argument.
-  setTimeout: (ms) => { if (typeof ms === 'number' && ms >= 0) globalThis.__TT_JEST_TIMEOUT = ms; return globalThis.jest; },
-  retryTimes: (n) => { if (typeof n === 'number' && n >= 0) globalThis.__TT_JEST_RETRY = n; return globalThis.jest; },
+  setTimeout: (ms) => { if (typeof ms === 'number' && ms >= 0) globalThis.__TT_JEST_TIMEOUT = ms; return __jestApi; },
+  retryTimes: (n) => { if (typeof n === 'number' && n >= 0) globalThis.__TT_JEST_RETRY = n; return __jestApi; },
   // env stubbing parity (rarely used via jest, but harmless)
   replaceProperty: (obj, key, val) => {
     const orig = obj[key];
@@ -10178,7 +10558,22 @@ function __hookCleanup(r, h, ctx) {
 function __vtOrderedHooks(hooks, name) {
   return name === 'ae' || name === 'aa' ? hooks.slice().reverse() : hooks;
 }
-async function __vtSuiteHook(chain, i, name, args) {
+// Jest runs teardown hooks in registration order and continues after each failure, including
+// enclosing suites. Keep this separate so Vitest's stack order and microtasks stay unchanged.
+async function __jestAfterHooks(chain, i, name, args, onError) {
+  for (let n = i; n >= 0; n--) {
+    for (const h of chain[n].hooks[name]) {
+      try { await __vtRunHook(h, args, name); } catch (e) { onError(e); }
+    }
+    if (name !== 'ae') break;
+  }
+  return [];
+}
+function __jestRunsAfterHooks(name) {
+  return globalThis.__ttJestProject && (name === 'ae' || name === 'aa');
+}
+async function __vtSuiteHook(chain, i, name, args, onError) {
+  if (__jestRunsAfterHooks(name)) return __jestAfterHooks(chain, i, name, args, onError);
   const callbacks = [];
   if (name === 'be' && i > 0) callbacks.push(...(await __vtSuiteHook(chain, i - 1, name, args)));
   for (const h of __vtOrderedHooks(chain[i].hooks[name], name)) callbacks.push(await __vtRunHook(h, args, name));
@@ -10271,6 +10666,9 @@ function __jestFileMessage(summary) {
   const parts = [];
   for (const t of summary.tests) {
     if (t.status === 'failed') parts.push(...__jestFailureBlocks(t));
+  }
+  for (const error of summary.jest_after_all_errors || []) {
+    parts.push(`  ● Test suite failed to run\n\n${__jestIndentMessage(__failureMessage(error))}`);
   }
   if (parts.length) summary.file_errors = [parts.join('\n')];
 }
@@ -10393,6 +10791,12 @@ const __runBody = (t, ctx, timeoutMs) => (t.failing ? __runFailingBody(t, ctx, t
 // beforeEach hooks returned (last first; a throwing beforeEach drops them all: turbo-test#101),
 // its onTestFinished handlers, and onTestFailed ones when it failed (vitest's order). A throwing
 // afterEach fails the test next to its own error and stops the hooks after it.
+function __attemptFailedHooks(t, task) {
+  return task.result.state === 'fail' && t.onFailed.length;
+}
+function __attemptHasUnhandled(run) {
+  return globalThis.__ttJestProject && __ttHasUnhandled(run.unhandledOwner);
+}
 async function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
   const task = t.task;
   let beCleanups = [];
@@ -10408,12 +10812,13 @@ async function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
   __attemptState(task, run);
   await null;
   try {
-    await __vtSuiteHook(chain, chain.length - 1, 'ae', [ctx]);
+    await __vtSuiteHook(chain, chain.length - 1, 'ae', [ctx], run.failWith);
     if (beCleanups.length) await __vtCleanups(beCleanups, true);
     await null;
   } catch (e) { run.failWith(e); }
   if (t.onFinished.length) await __callTestHooks(t, t.onFinished, run.failWith);
-  if (task.result.state === 'fail' && t.onFailed.length) await __callTestHooks(t, t.onFailed, run.failWith);
+  if (__attemptFailedHooks(t, task)) await __callTestHooks(t, t.onFailed, run.failWith);
+  if (__attemptHasUnhandled(run)) await __ttFinishUnhandledAttempt(run);
   await null;
 }
 // it.fails: invert the outcome once its hooks ran (vitest flips the final state) — an
@@ -10530,6 +10935,7 @@ function __runTestSetup(t, chain) {
   };
   // `{ repeats: n }` (turbo-test#257): 1 + n repeats, each retried up to `retry` times
   const repeats = t.repeats > 0 ? t.repeats : 0;
+  __ttEnterUnhandledTest(run, t, chain);
   return { timeoutMs, run, t0, start, logs, logTask, ctx, task, repeats };
 }
 // post-loop bookkeeping on run (sync; keeps __runTest's microtask shape identical to vitest's)
@@ -10576,6 +10982,7 @@ async function __runTest(t, chain, summary, label, suiteTask) {
   const dur = __loop.elapsed() - t0;
   const timing = { duration_ms: dur, start_ms: start, retry_count: run.retries, repeat_count: task.result.repeatCount, logs: logs.map((l) => [l[0], l[1]]) };
   __exitTestLogs(logs, suiteTask);
+  __ttExitUnhandledTest(run);
   return __recordTest(t, chain, summary, label, run, timing, dur);
 }
 // one test of a suite (not a nested suite): whether it failed, or the promise of that when it runs
@@ -10697,6 +11104,7 @@ function __baError(st, suite, summary, suiteErrors, e) {
   st.hookError = e;
 }
 function __aaError(st, suite, summary, suiteErrors, e) {
+  if (globalThis.__ttJestProject) (summary.jest_after_all_errors ||= []).push(e);
   __suiteHookError(suite, summary, suiteErrors, 'afterAll', e);
   st.failed = true;
 }
@@ -10723,7 +11131,7 @@ async function __runSuiteBody(st) {
   else for (const run of __suiteItems(suite.tasks, st)) __mark(st, await run());
   const afterSteps = __suiteAfterAllSteps(baCleanups, st);
   try {
-    await __vtSuiteHook([suite], 0, 'aa', []);
+    await __vtSuiteHook([suite], 0, 'aa', [], (e) => __aaError(st, suite, summary, suiteErrors, e));
     for (const step of afterSteps) await step();
   } catch (e) {
     __aaError(st, suite, summary, suiteErrors, e);
@@ -10877,6 +11285,7 @@ function __ttApplyConfigBaseline() {
 // spy registry, unstubbing globals, poking React internals) was what broke interaction tests
 // ~100 files into a shared isolate — vitest proves none of that is needed.
 globalThis.__ttResetForNextFile = () => {
+  __ttResetUnhandled();
   // a file stopped mid-run holds no limiter slot into the next one (turbo-test#256)
   __maxLimiter = __testLimiter = undefined;
   __ttFileLogs = [];
@@ -10905,6 +11314,7 @@ globalThis.__ttResetForNextFile = () => {
   globalThis.__pendingMocks = [];
   __ttPrepassMocks.clear();
   __ttDoMockWaits.clear();
+  __ttResetModuleMockStateForNextFile();
   globalThis.__hoistedCache = [];
   globalThis.__hoistedIdx = 0;
   // Bump the timer generation: the prior file's leaked timers (now gen < __loop.gen) get dropped,

@@ -13,7 +13,7 @@ function __httpBytes(value, encoding) {
   if (value instanceof Uint8Array) return Buffer.from(value);
   throw new TypeError('HTTP chunks must be strings, Buffers or Uint8Arrays');
 }
-function __httpLater(fn) { queueMicrotask(fn); }
+function __httpLater(fn) { __realJobs.queueMicrotask(fn); }
 function __httpCapture(fn) { return typeof __captureAsyncContext === 'function' ? __captureAsyncContext(fn) : fn; }
 class __HttpSocket extends __EventEmitter {
   constructor(connection, address) { super(); Object.assign(this, address); this._connection = connection; }

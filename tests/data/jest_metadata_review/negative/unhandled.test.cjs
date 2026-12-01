@@ -1,0 +1,1 @@
+test('ignored rejected Jest mock Promise remains an unhandled test failure',async()=>{jest.fn().mockRejectedValue(new Error('unhandled metadata sentinel'))();await new Promise(resolve=>setTimeout(resolve,25))});

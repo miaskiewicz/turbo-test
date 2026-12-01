@@ -160,6 +160,12 @@ function __generateKeyPairSync(type, options) {
   __keyGenerationEncodings(options);
   return __keyGenerated(globalThis.__ttEc('generate'), 'ec', options);
 }
+// Computation retains the bounded native sync backend; successful callbacks use real jobs.
+const __generateKeyPair = function generateKeyPair(type, options, callback) {
+  __cryptoCheckCallback(callback);
+  const pair = __generateKeyPairSync(type, options);
+  __cryptoComplete(callback, [null, pair.publicKey, pair.privateKey]);
+};
 function __keyAlgorithm(algorithm) {
   const name = typeof algorithm === 'string' ? algorithm.toLowerCase().replace(/-/g, '') : '';
   if (name !== 'sha256' && name !== 'rsasha256') __keyUnsupported('Signing digest ' + String(algorithm));
@@ -217,7 +223,7 @@ function __keyAccumulator(algorithm, verifying) {
   return accumulator;
 }
 const __nodeKeys = {
-  KeyObject: __KeyObject, generateKeyPairSync: __generateKeyPairSync,
+  KeyObject: __KeyObject, generateKeyPairSync: __generateKeyPairSync, generateKeyPair: __generateKeyPair,
   createPrivateKey: __createPrivateKey, createPublicKey: __createPublicKey,
   sign: __sign, verify: __verify,
   createSign: (algorithm) => __keyAccumulator(algorithm, false),

@@ -119,3 +119,58 @@ independently reproduced the defect and matched Vitest 5.1. The rebuilt native i
 now passes all three JSON reporter tests, including all existing TypeScript/esbuild/config
 variants and the new JavaScript controls. Full Linux coverage must be rerun on this fix;
 no coverage percentage or floor pass is inferred from these targeted tests.
+The direct V8 state regression also passes: temporary/prepass naming preserves entry state,
+actual CommonJS compilation retains its wrapper offset, and fresh/cached ESM loads reset it.
+The complete rebuilt library suite passes 754/754 after the fix.
+
+
+The full rerun on `c64215a` stopped at the separate dynamic-import virtual-mock test
+before reaching the JSON-location binary in that run's discovery order. Its log does not
+establish Linux execution of the location regressions; those remain locally verified.
+The next full command adds `--no-fail-fast` so all discovered binaries run and coverage
+is reported in one pass. The actual installed Tarpaulin 0.37.6 source confirms this retains
+nonzero status for failed tests/traces and still enforces the unchanged 99.80 floor.
+Hidden producer sources are pruned by its source walker, so no additional dependency
+exclusions are needed or introduced.
+
+## Expanded Jest compatibility acceptance
+
+The first combined native run exposed integration defects that portable source tests did
+not cover: DOM contexts lacked internal rejection-owner hooks; real callback errors lost
+ownership after frame restoration; native CommonJS setup exposed `jest` with
+`injectGlobals:false`; suite teardown diagnostics dropped `afterAll` errors; path helper
+names leaked implementation aliases; and no-esbuild Jest TypeScript entries used an ESM
+loader in DOM mode. Each defect was reproduced before its fix. Regression assertions were
+retained. A separate virtual-module fixture was corrected to restore the explicit
+CommonJS/`esModuleInterop:false` configuration used by its oracle; removing that config
+reproduces the identity mismatch, and the same binary passes all 31 cases in Node and DOM
+with the correct config.
+
+The follow-up native execution passed all 13 rerun targets; the corrected virtual-module
+fixture separately passed 31 cases in each environment. The full isolated npm run passed
+116 launcher/runtime/type tests and 51 helper tests, with two existing optional skips.
+These are intermediate results, not the final five-consumer acceptance receipt.
+
+Before consumer acceptance, all four DOM crates and both CI preparation paths were
+coherently repinned to accepted `478ea72d830317804b8da7a72006c196d833c96b`.
+Its Rust crates tree is unchanged from `402e2eb4`; generated V8 and Tiny-Skia sources were
+verified again. The matching V8 SDK is unchanged. Retained repaint #585 is not in this
+accepted graph and will not be swapped into an active acceptance run.
+
+## Final consumer graph and acceptance
+
+The next coherent pin is accepted turbo-dom
+`6d575412dc7f2789aa6d12b3d57a8617fb7630fb`, including the upstream additive retained
+raster API. The generated inputs and matching V8 SDK are unchanged; all-target checking
+and the single-V8 guard passed. Backend acceptance exposed two missing callback crypto
+APIs; their implementations, promisify result metadata, real-job delivery and lean-DOM
+first-use boundary now have independent Node/Jest/Vitest controls. The final library gate
+passed 759 tests; the crypto matrix passed all 44 guest cases and rejection controls passed.
+See [the five-repository acceptance receipt](FIVE-REPO-ACCEPTANCE-v0.8.8.md) for all complete
+suite counts and the explicitly disclosed local payroll test correction.
+
+The final source also passed all 14 selected native integration targets against the same
+accepted binary, plus all 120 npm launcher/runtime/type tests and 51 helper tests (two
+existing optional helper skips). Formatting, complete configured Rust/JS complexity
+checks, and strict all-target Clippy passed. Full consumer acceptance has zero failed tests
+and zero load errors; its six skips were already configured in consumer suites.

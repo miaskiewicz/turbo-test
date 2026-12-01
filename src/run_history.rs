@@ -321,14 +321,15 @@ fn update_record(
     let only = std::fs::read_to_string(file)
         .ok()
         .is_some_and(|source| source.contains(".only(") || source.contains(".only."));
+    let failed = result.failed_file || !result.unhandled_errors.is_empty();
     if partial || only {
         if let Some(previous) = history.get_mut(&key) {
-            merge_partial(previous, deps, result.failed_file);
+            merge_partial(previous, deps, failed);
         }
     } else {
         history.insert(
             key,
-            json!({"schema": SCHEMA, "failed": result.failed_file, "dependencies": deps}),
+            json!({"schema": SCHEMA, "failed": failed, "dependencies": deps}),
         );
     }
 }
@@ -461,5 +462,31 @@ mod tests {
         assert!(result.is_err());
         assert!(RESOLUTION_INPUTS.with(|stack| stack.borrow().is_empty()));
         finish();
+    }
+    #[test]
+    fn unhandled_run_errors_are_not_successful_history_for_full_or_partial_runs() {
+        let file = PathBuf::from("/project/unhandled.test.js");
+        let files = vec![file.clone()];
+        let mut result = crate::cli::file_result(
+            0,
+            &file,
+            Ok(crate::runner::TestReport {
+                passed: 1,
+                unhandled_errors: vec!["detached rejection".into()],
+                ..Default::default()
+            }),
+            0.0,
+        );
+        result.dependencies = Some(Fingerprints::new());
+        assert!(!result.failed_file);
+        for partial in [false, true] {
+            let mut history = History::new();
+            history.insert(
+                key(&file),
+                json!({"schema":SCHEMA,"failed":false,"dependencies":{}}),
+            );
+            update_record(&mut history, &files, &result, partial, false);
+            assert_eq!(history[&key(&file)]["failed"], true);
+        }
     }
 }

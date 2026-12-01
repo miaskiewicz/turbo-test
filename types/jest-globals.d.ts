@@ -21,6 +21,13 @@ import type {
 } from './turbo-test-api';
 
 export * from './turbo-test-api';
+export type {
+  JestMock as Mock,
+  JestMockContext as MockContext,
+  JestMockedFunction as MockedFunction,
+  JestMockedObject as MockedObject,
+  JestMocked as Mocked,
+} from './turbo-test-api';
 
 export declare const describe: SuiteAPI;
 export declare const it: TestAPI;

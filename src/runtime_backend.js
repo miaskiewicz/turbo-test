@@ -13,7 +13,14 @@ __crypto.constants = {
     defaultCoreCipherList: 'TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256',
   };
 Object.assign(__constants, __crypto.constants);
-Object.assign(__crypto, __nodeKeys, __nodeAes, __nodeX509, { pbkdf2Sync: __cryptoPbkdf2 });
+function __cryptoCheckCallback(callback) {
+  if (typeof callback !== 'function') throw Object.assign(new TypeError('The "callback" argument must be of type function'), { code: 'ERR_INVALID_ARG_TYPE' });
+}
+function __cryptoComplete(callback, values) {
+  (globalThis.__ttRealNextTick || __realJobs.nextTick)(() => callback(...values));
+}
+Object.assign(__crypto, __nodeKeys, __nodeAes, __nodeX509, { pbkdf2Sync: __cryptoPbkdf2, pbkdf2: __cryptoPbkdf2Async });
+__utilPromisifyArgs.set(__generateKeyPair, ['publicKey', 'privateKey']);
 // http/https/net/tls: enough surface that connection-agent libs (agent-base, https-proxy-agent —
 // pulled in transitively by e.g. @playwright/test) load. agent-base does `class X extends
 // http.Agent`, so http.Agent MUST be a real (extendable) class. No real networking happens in

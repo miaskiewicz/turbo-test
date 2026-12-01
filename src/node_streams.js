@@ -41,9 +41,9 @@ function __legacyPipe(source, destination, options = {}) {
   destination.emit('pipe', source);
   return destination;
 }
-const __streamDefer = (fn) => queueMicrotask(fn);
+const __streamDefer = (fn) => __realJobs.queueMicrotask(fn);
 // Node schedules the write/finish/destroy lifecycle with process.nextTick (ahead of promise jobs).
-const __streamTick = (fn) => process.nextTick(fn);
+const __streamTick = (fn) => __realJobs.nextTick(fn);
 const __streamNoop = () => {};
 function __streamError(code, message) { const error = new Error(message); error.code = code; return error; }
 function __streamInit(stream, options) {

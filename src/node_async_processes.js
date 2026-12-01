@@ -9,7 +9,7 @@ function __asyncChildNative(operation, args = {}) {
   return result.value;
 }
 function __asyncChildCapture(callback) { return typeof __captureAsyncContext === 'function' ? __captureAsyncContext(callback) : callback; }
-function __asyncChildLater(callback) { queueMicrotask(__asyncChildCapture(callback)); }
+function __asyncChildLater(callback) { __realJobs.queueMicrotask(__asyncChildCapture(callback)); }
 function __asyncChildHasRefed() {
   for (const child of __asyncChildren.values()) if (child._refed) return true;
   return false;

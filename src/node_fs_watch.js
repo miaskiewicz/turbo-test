@@ -37,7 +37,7 @@ class __FSWatcher extends __EventEmitter {
     __realTimers.clearInterval(this._timer);
     __watchNative('close', { id: this._id });
     this._id = null;
-    queueMicrotask(() => this.emit('close'));
+    __realJobs.queueMicrotask(() => this.emit('close'));
   }
   ref() { return this; }
   unref() { throw __fsArgumentError('ERR_TURBO_UNSUPPORTED_FS_WATCH', 'Unref for fs.watch is not supported', Error); }
