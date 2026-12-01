@@ -308,11 +308,28 @@ pub(super) fn native_dependencies(
 ) {
     let dir = args.get(0).to_rust_string_lossy(scope);
     let spec = args.get(1).to_rust_string_lossy(scope);
-    let dependencies = esm_key(Path::new(&dir), &spec)
-        .filter(|path| path.is_file())
-        .map(|path| dependencies_value(scope, &path));
-    if let Some(value) = dependencies {
-        rv.set(value.into());
+    let Some(path) = esm_key(Path::new(&dir), &spec) else {
+        return;
+    };
+    // Linked modules keep their dependency graph even when a later mock is registered.
+    let linked = REGISTRY.with(|registry| {
+        registry
+            .borrow()
+            .esm_by_path
+            .get(&path)
+            .is_some_and(|module| {
+                !matches!(
+                    v8::Local::new(scope, module).get_status(),
+                    v8::ModuleStatus::Uninstantiated | v8::ModuleStatus::Instantiating
+                )
+            })
+    });
+    if linked {
+        rv.set(v8::null(scope).into());
+    } else if args.get(2).is_array() {
+        rv.set(args.get(2));
+    } else if path.is_file() {
+        rv.set(dependencies_value(scope, &path).into());
     }
 }
 

@@ -38,3 +38,9 @@ supplement native integration tests. Native build and acceptance results are rec
 
 No new runtime profiling, benchmark claim, dependency exclusion or coverage-floor change
 is part of this compatibility work.
+
+Post-push adversarial controls also cover cached real ESM graph imports, pure ESM
+reset/isolation and unused throwing mock factories. Jest assertion-count checks include
+`afterEach` assertions; Vitest retains its own before-teardown check. Promisify calls
+use a captured intrinsic even when callback properties or the public Reflect method
+are replaced. These are targeted contracts, not a claim of universal Jest parity.

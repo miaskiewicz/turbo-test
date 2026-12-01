@@ -8853,6 +8853,25 @@ fn isolated_registry_path(path: &Path, registry: &Registry, virtual_scope: bool)
     is_app_path(path) && !registry.mocks.contains_key(path)
 }
 
+// Jest also isolates native ESM records that never entered the CommonJS cache.
+fn take_jest_esm_modules(registry: &mut Registry) -> HashMap<PathBuf, v8::Global<v8::Module>> {
+    let paths: Vec<_> = registry
+        .esm_by_path
+        .keys()
+        .filter(|path| isolated_registry_path(path, registry, true))
+        .cloned()
+        .collect();
+    paths
+        .into_iter()
+        .filter_map(|path| {
+            registry
+                .esm_by_path
+                .remove(&path)
+                .map(|module| (path, module))
+        })
+        .collect()
+}
+
 /// __ttResetModules(): vi.resetModules() — drop loaded APP modules so the next import re-runs
 /// them (with any vi.doMock now in effect). Keeps node_modules (react/singletons) and the mock
 /// registry, so re-imports re-apply mocks + reuse the one shared react instance.
@@ -8873,6 +8892,9 @@ fn native_reset_modules(
             .collect();
         for path in paths {
             remove_cached_mock(&mut registry, &path);
+        }
+        if virtual_scope {
+            take_jest_esm_modules(&mut registry);
         }
     });
 }
@@ -8933,6 +8955,12 @@ fn snapshot_virtual_modules(registry: &Registry, snapshot: &mut RegistrySnapshot
     }
 }
 
+fn snapshot_jest_esm_modules(registry: &mut Registry, snapshot: &mut RegistrySnapshot) {
+    if snapshot.virtual_scope {
+        snapshot.esm_by_path.extend(take_jest_esm_modules(registry));
+    }
+}
+
 /// __ttSaveModules(): snapshot and remove app-level registry entries (save before isolation).
 fn native_save_modules(
     _scope: &mut v8::PinScope,
@@ -8976,6 +9004,7 @@ fn native_save_modules(
                 snap.esm_by_path.insert(p.clone(), v);
             }
         }
+        snapshot_jest_esm_modules(&mut reg, &mut snap);
         REGISTRY_STACK.with(|s| s.borrow_mut().push(snap));
     });
 }
@@ -9000,6 +9029,9 @@ fn native_restore_modules(
             .collect();
         for path in app {
             remove_cached_mock(&mut reg, &path);
+        }
+        if snap.virtual_scope {
+            take_jest_esm_modules(&mut reg);
         }
         // Restore the saved entries.
         reg.mocks.extend(snap.virtual_mocks);

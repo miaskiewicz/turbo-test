@@ -174,3 +174,27 @@ accepted binary, plus all 120 npm launcher/runtime/type tests and 51 helper test
 existing optional helper skips). Formatting, complete configured Rust/JS complexity
 checks, and strict all-target Clippy passed. Full consumer acceptance has zero failed tests
 and zero load errors; its six skips were already configured in consumer suites.
+
+## Post-push Jest review
+
+Four fresh reviewers checked the pushed module, async, contract and runtime changes.
+Executable Jest/Node controls confirmed three defects: cached real ESM imports could
+materialize unused dependency factories; pure ESM records survived Jest reset/isolation;
+and assertion-count checks ran before Jest teardown assertions. A callback function's
+own `call` property also broke promisify. The ESM findings share one cache-lifecycle fix.
+
+The fixes keep Vitest's assertion boundary and module-reset policy unchanged. Jest now
+skips already-linked dependency graphs, clears and restores app-level pure ESM records,
+and checks assertion counts after teardown. Promisify uses a captured Reflect.apply
+intrinsic, including when a guest replaces the public method. Regression controls cover
+Node/DOM and Jest/Vitest modes; real Jest controls establish the expected ESM behavior.
+
+The first rebuilt ESM regression deliberately failed reset/isolation (three of five passed);
+the follow-up fixes those two cases, and the same five executable controls now pass.
+Full consumer refresh and strict gates are recorded separately after completion.
+
+The refreshed five complete consumers all passed, with unchanged inventories and existing
+skips. The 52-case crypto matrix, cached ESM and framework-specific teardown regressions
+passed. All 14 selected native integration suites passed against the fixed runner; npm
+passed 122 launcher/runtime/type tests and 51 helper tests (two existing optional skips).
+Strict all-target Clippy, formatting and the unchanged complete complexity limits passed.

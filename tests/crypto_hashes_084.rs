@@ -30,6 +30,10 @@ fn crypto_hashes_and_callbacks_work_in_both_frameworks_and_environments() {
                 "first-promisify.test.cjs",
                 include_str!("data/quick-crypto/first-promisify.cjs"),
             );
+            p.file(
+                "promisify-call-shadow.test.cjs",
+                include_str!("data/quick-crypto/promisify-call-shadow.cjs"),
+            );
             let jobs = include_str!("data/quick-crypto/callback-real-jobs.cjs");
             let jobs = if framework == "vitest" {
                 jobs.replace("jest.useFakeTimers({doNotFake:[]})", "vi.useFakeTimers({toFake:['nextTick','queueMicrotask','setTimeout','setInterval','setImmediate']})")
@@ -53,7 +57,7 @@ fn crypto_hashes_and_callbacks_work_in_both_frameworks_and_environments() {
             let report = json_report(&run);
             assert_eq!(
                 report["numPassedTests"],
-                11,
+                13,
                 "{framework}/{environment}: {}",
                 run.all()
             );

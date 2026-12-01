@@ -80,6 +80,11 @@ they have not been repeated for the `402e2eb4` candidate.
 
 ### Fixed
 
+- Keep cached real ESM imports from invoking later dependency mock factories; make Jest
+  reset/isolation clear and restore pure ESM records. Count teardown assertions at Jest's
+  own boundary while preserving Vitest behavior. Promisify callbacks with overridden
+  `call` properties or a replaced public `Reflect.apply` through a captured intrinsic.
+
 - Preserve original JSON task locations after mock prepasses: temporary script origins no
   longer leave a CommonJS wrapper offset on ESM modules. Real CommonJS wrapper locations
   retain their offset; JavaScript/TypeScript and esbuild/native controls match Vitest 5.1.

@@ -3881,6 +3881,7 @@ const __utilIsDate = (value) => {
 };
 const __utilPromisifyArgs = new WeakMap();
 __utilPromisifyArgs.set(__crypto.generateKeyPair, ['publicKey', 'privateKey']);
+const __utilReflectApply = Reflect.apply;
 function __utilPromisify(original) {
   'use strict';
   const names = __utilPromisifyArgs.get(original);
@@ -3889,7 +3890,7 @@ function __utilPromisify(original) {
       const callback = names
         ? (error, ...values) => error ? reject(error) : resolve(Object.fromEntries(names.map((name, index) => [name, values[index]])))
         : (error, value) => error ? reject(error) : resolve(value);
-      original.call(this, ...args, callback);
+      __utilReflectApply(original, this, [...args, callback]);
     });
   };
 }
@@ -7840,7 +7841,9 @@ function __ttJestEsmCollect(dir, spec, seen, needed) {
   if (seen.has(key)) return;
   seen.add(key);
   if (__ttJestEsmFactories.get(key)?.enabled) { needed.push(key); return; }
-  if (!__ttJestEsmEdges.has(key)) __ttJestEsmEdges.set(key, globalThis.__ttJestEsmDependencies(dir, spec) || []);
+  const edges = globalThis.__ttJestEsmDependencies(dir, spec, __ttJestEsmEdges.get(key));
+  if (edges === null) return;
+  __ttJestEsmEdges.set(key, edges || []);
   for (const [from, child] of __ttJestEsmEdges.get(key)) __ttJestEsmCollect(from, child, seen, needed);
 }
 globalThis.__ttJestEsmRegisteredKey = (dir, spec) => {
@@ -10797,6 +10800,13 @@ function __attemptFailedHooks(t, task) {
 function __attemptHasUnhandled(run) {
   return globalThis.__ttJestProject && __ttHasUnhandled(run.unhandledOwner);
 }
+function __checkBodyAssertions() {
+  if (!globalThis.__ttJestProject) __checkAssertions();
+}
+function __checkJestAssertionsAfterHooks(run) {
+  if (!globalThis.__ttJestProject) return;
+  try { __checkAssertions(); } catch (error) { run.failWith(error); }
+}
 async function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
   const task = t.task;
   let beCleanups = [];
@@ -10805,7 +10815,7 @@ async function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
     await null;
     beCleanups = await __vtSuiteHook(chain, chain.length - 1, 'be', [ctx]);
     await __runBody(t, ctx, timeoutMs);
-    __checkAssertions();
+    __checkBodyAssertions();
     await null;
     run.ok = true;
   } catch (e) { __attemptError(task, run, e); }
@@ -10816,6 +10826,7 @@ async function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
     if (beCleanups.length) await __vtCleanups(beCleanups, true);
     await null;
   } catch (e) { run.failWith(e); }
+  __checkJestAssertionsAfterHooks(run);
   if (t.onFinished.length) await __callTestHooks(t, t.onFinished, run.failWith);
   if (__attemptFailedHooks(t, task)) await __callTestHooks(t, t.onFailed, run.failWith);
   if (__attemptHasUnhandled(run)) await __ttFinishUnhandledAttempt(run);

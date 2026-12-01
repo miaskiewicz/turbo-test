@@ -179,3 +179,8 @@ Glob exclusions prune matching directories; synchronous copy filters reject actu
 before destination mutation while retaining Node's ordinary truthy/falsy return semantics.
 The restricted raster path refuses live DOM structures that HTML reparsing would repair,
 rather than silently changing the image. Regression cases accompany these fixes.
+
+The later Jest review adds cached native-ESM reset/isolation controls and keeps unused
+dependency mock factories inert when a real module is already linked. Jest assertion
+counts include teardown assertions; Vitest keeps its own counting boundary. Promisify
+now tolerates callback `call` properties and replacement of public `Reflect.apply`.
