@@ -27,25 +27,53 @@ jobs:
     # This observation lane does not replace or weaken the release binary build matrix.
     continue-on-error: true
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: Preserve checksum-pinned producer checkout bytes
+        shell: pwsh
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: 6d575412dc7f2789aa6d12b3d57a8617fb7630fb
+          path: .sdk-source
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - uses: dtolnay/rust-toolchain@stable
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Verify the reviewed SDK and prepare coherent dependencies
+        id: sdk
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1
+      - name: Verify the prepared locked dependency graph
+        shell: pwsh
+        run: |
+          cargo tree --locked -i turbo-dom-v8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --exit-code -- Cargo.lock
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: Swatinem/rust-cache@v2
         with:
-          key: windows-experimental
+          key: windows-experimental-v8158
       - name: Install test dependencies
         id: npm
         run: npm ci
       - name: Build the native runner
         id: build
-        run: cargo build --release --locked --bin turbo-test
+        run: cargo build --release --locked --bin turbo-test -j 1
       - name: Run locked Rust tests, including Windows path fixtures
         id: tests
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
-        run: cargo test --locked
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: cargo test --release --locked --no-fail-fast -j 1
         env:
           TURBO_CHAI: ${{ github.workspace }}/node_modules/chai/index.js
       - name: Record actual outcomes
@@ -53,10 +81,18 @@ jobs:
         shell: pwsh
         run: |
           "## Windows experimental (nonblocking)" >> $env:GITHUB_STEP_SUMMARY
+          "- Reviewed SDK: ${{ steps.sdk.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Dependencies: ${{ steps.npm.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Release build: ${{ steps.build.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Locked tests: ${{ steps.tests.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "This lane is informational. The existing release binary matrix is unchanged." >> $env:GITHUB_STEP_SUMMARY
+      - name: Preserve reviewed SDK evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-full-suite-sdk-receipt
+          path: legacy-addon-sdk-receipt.json
+          if-no-files-found: warn
 
   legacy-addon-transport:
     name: Portable legacy addon transport (Windows)
