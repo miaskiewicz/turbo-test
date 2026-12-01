@@ -43,7 +43,7 @@ matchers do not become image matchers.
 
 The first milestone deliberately accepts only a live browsing-context HTML
 Document with ordinary static HTML text/container elements. It rejects shadow roots (including closed
-roots), form controls, canvas, frames, SVG/MathML, style/link/script nodes and
+roots), popover elements (open or closed), form controls, canvas, frames, SVG/MathML, style/link/script nodes and
 inline styles/CSSOM overrides, adopted stylesheets and animation presentation state.
 Detached documents (including XML documents) are unsupported. Its explicit
 `css` is the entire effective fixture stylesheet. The serialized snapshot must roundtrip through the HTML parser with

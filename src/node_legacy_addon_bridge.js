@@ -42,7 +42,7 @@
       invokeCallback() { return fail('Node-owned callback references are unavailable'); },
     };
   }
-  owners = __ttCreateLegacyOwners(codec,reflection,callbackApi(),{origin:'guest',isRemote:value=>metadata.has(value)});
+  owners = __ttCreateLegacyOwners(codec,reflection,callbackApi(),{origin:'guest',isRemote:value=>metadata.has(value),isPromise:globalThis.__ttIsPromise});
   function remember(wire,value) {
     const entry = {id:wire.ref,kind:wire.kind,wire,active:true,proxy:value};
     references.set(entry.id,entry); metadata.set(value,entry); return entry;

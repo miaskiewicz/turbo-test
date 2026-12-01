@@ -64,6 +64,18 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Fixed
 
+- Track Jest global setup/teardown scripts and their static imports in affected-test selection;
+  keep failing teardown runs eligible instead of recording a successful history.
+- Reject recursive copies into source aliases before mutation and create missing copy destination
+  parents for files and symlinks, matching Node's supported `fs.cpSync` behavior.
+- Drain filesystem notifications without blocking each idle watcher for five milliseconds,
+  preventing watcher-count-dependent stalls on the test event loop.
+- Preserve caller-realm Promise intrinsic operations on Node VM values while keeping
+  the sandbox globals separate.
+- Recognize genuine foreign-realm and altered-prototype Promise values returned through addon
+  owner getters; retain ordinary thenable and spoofed-prototype behavior.
+- Reject popover elements and `:popover-open` raster CSS, whose presentation state cannot be
+  preserved by the restricted static capture contract.
 - Keep computed imports with quoted prefixes and forced custom configuration dependencies
   eligible under `--changed`, avoiding false successful skips.
 - Prune excluded glob directories and reject Promise-returning synchronous copy filters

@@ -47,6 +47,7 @@ fn validate_css(css: &str) -> Result<(), String> {
         ":visited",
         ":checked",
         ":target",
+        ":popover-open",
     ];
     if forbidden.iter().any(|token| css.contains(token)) {
         return Err("DOM raster unsupported CSS resource, dynamic state or paint effect".into());
@@ -105,6 +106,7 @@ fn supported_element(tree: &Tree, node: Handle) -> bool {
             .is_some_and(|name| TAGS.contains(&name))
         && tree.get_attribute(node, "style").is_none()
         && tree.get_attribute(node, "background").is_none()
+        && tree.get_attribute(node, "popover").is_none()
 }
 
 fn validate_node(tree: &Tree, node: Handle) -> Result<(), String> {

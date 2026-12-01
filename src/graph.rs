@@ -121,6 +121,9 @@ fn canonical(path: &Path) -> PathBuf {
 fn test_is_affected(test: &Path, changed: &HashSet<PathBuf>, aliases: &[(String, String)]) -> bool {
     crate::runner::set_custom_resolve_options(test);
     let mut pending = crate::runner::dependency_setup_files(test);
+    if let Some(scripts) = crate::runner::jest_global_scripts(test.parent().unwrap_or(test)) {
+        pending.extend(scripts.setup.into_iter().chain(scripts.teardown));
+    }
     pending.push(canonical(test));
     let mut seen = HashSet::new();
     while let Some(file) = pending.pop() {

@@ -72,8 +72,8 @@ A release where these disagree is a bug. Bump both in the same commit.
   `turbo_dom_browser_env::browser_env::{install, enabled, reset, flush_ownership}`. Fix DOM behaviour there.
 - V8 is turbo-dom's rusty_v8 fork `turbo-dom-v8` (aliased `v8`). No V8 source is vendored
   here. `bash scripts/check-single-v8.sh` must pass (one turbo-dom-v8, no v8/v8x/turbo-surf-v8).
-- The 0.8.7 candidate pins the three DOM crates by Git revision and uses
-  `turbo-dom-v8` 150.4.2 from crates.io. Once the required DOM crates are on
+- The 0.8.8 candidate pins the DOM crates by Git revision and uses
+  generated `turbo-dom-v8` 158.0.0 with its matching checksum-verified local SDK. Once the required DOM crates are on
   crates.io, remove the patches and validate the registry graph using
   [RELEASING.md](RELEASING.md). The tag's `release-guard` requires a registry-only lockfile.
 

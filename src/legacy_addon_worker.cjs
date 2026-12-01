@@ -549,7 +549,7 @@ const owners = createOwners(codecValues,reflection,{
   registerCallback() { return failure('ERR_BRIDGE_CALLBACK','Worker owner callbacks are unavailable'); },
   releaseCallback(id) { return callbacks.delete(id); },
   invokeCallback(id,request,settings) { return callGuest(id,undefined,request,settings); },
-},{origin:'worker'});
+},{origin:'worker',isPromise});
 const channel = new MessageChannel();
 const wakeBuffer = new SharedArrayBuffer(4);
 const io = {port:channel.port1,wake:new Int32Array(wakeBuffer)};

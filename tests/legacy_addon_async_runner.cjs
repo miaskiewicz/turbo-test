@@ -17,7 +17,7 @@ exports.promise=value=>Promise.resolve(value);
 exports.reject=()=>Promise.reject(Object.assign(new TypeError('worker reject'),{code:'E_WORKER'}));
 exports.later=(value,cb)=>{setTimeout(()=>cb(null,value),5);return 'started'};
 exports.callbackPromise=cb=>Promise.resolve(cb(5)).then(value=>value+2);
-exports.add=(a,b)=>a+b;
+exports.add=(a,b)=>a+b;exports.readReceiver=function(){return this.value};
 exports.never=()=>new Promise(()=>{});
 exports.delayed=value=>new Promise(resolve=>setTimeout(()=>resolve(value),8));
 exports.crash=()=>process.exit(3);
@@ -27,12 +27,23 @@ exports.pending=exports.delayed(91);
 `);
 const prelude=`import {test,expect,vi} from 'vitest';
 import {createRequire} from 'node:module';
+import vm from 'node:vm';
 const require=createRequire(import.meta.url);let addon=require('async-selected');
 `;
 fs.writeFileSync(path.join(project,'async.test.js'),prelude+`
 test('Promise result and rejection',async()=>{
  expect(await addon.promise(42)).toBe(42);
  await expect(addon.reject()).rejects.toThrow('worker reject');
+});
+test('owner getter transports foreign and altered-prototype Promises',async()=>{
+ const foreign=vm.runInNewContext('Promise.resolve(42)');
+ expect(foreign instanceof Promise).toBe(false);
+ expect(await addon.readReceiver.call({get value(){return foreign}})).toBe(42);
+ const altered=Promise.resolve(43);Object.setPrototypeOf(altered,Object.prototype);
+ expect(altered instanceof Promise).toBe(false);
+ const roundTrip=addon.readReceiver.call({get value(){return altered}});
+ expect(roundTrip).toBe(altered);
+ expect(await Promise.prototype.then.call(roundTrip,value=>value)).toBe(43);
 });
 test('Promise callback return and reentry',async()=>{
  expect(await addon.callbackPromise(async value=>addon.add(value,35))).toBe(42);
@@ -91,7 +102,8 @@ if(process.env.TT_ASYNC_REUSE) {
  state.callback=new Promise((ok,no)=>addon.later(92,(err,value)=>err?no(err):ok(value)));
  expect(true).toBe(true);
  });`);
- fs.writeFileSync(path.join(project,'b.test.js'),`import {test,expect} from 'vitest'; import {createRequire} from 'node:module'; const state=globalThis[Symbol.for('tt-async-carry')];createRequire(import.meta.url)('node:fs').appendFileSync(${JSON.stringify(path.join(project,'reuse-attempts'))},String(!!state)+'\\n');
+ fs.writeFileSync(path.join(project,'b.test.js'),`import {test,expect} from 'vitest'; import {createRequire} from 'node:module';
+const state=globalThis[Symbol.for('tt-async-carry')];createRequire(import.meta.url)('node:fs').appendFileSync(${JSON.stringify(path.join(project,'reuse-attempts'))},String(!!state)+'\\n');
  test('resume retained work without another bridge operation',async()=>{
  expect(await state.promise).toBe(91);expect(await state.callback).toBe(92);
  });`);

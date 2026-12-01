@@ -4,7 +4,9 @@
 
 `--changed [ref]` selects tests through transitive imports, configured aliases and setup
 inputs. Without a ref it includes staged, unstaged and untracked changes; refs use a merge
-base. Deleted inputs and configuration changes trigger conservative selection.
+base. Deleted inputs and configuration changes trigger conservative selection. Jest global
+setup/teardown scripts and their static imports participate; a failing teardown keeps the
+run eligible for the next incremental run.
 `--since-last-run` needs no Git: it records dependencies of tests actually executed and
 reruns new, failed or changed-input tests. Only runs using this flag update its history;
 filters, shards and bail do not mark unexecuted tests current. When both flags are present,
@@ -25,11 +27,13 @@ hooks; test execution stays native. See [CLI details](../README.md#cli).
 - P-256 EC curve aliases, special-URL empty-host validation, numeric IPv4 normalization and
   common hierarchical database URLs through legacy `url.parse`.
 - Worker-local `process.chdir`, recursive `fs.cpSync` including symlinks, `fs.globSync` and
-  OS-backed `fs.watch`. Advanced options remain limited: see
+  OS-backed `fs.watch` with nonblocking event draining. Copies reject source aliases and
+  create missing destination parents. Advanced options remain limited: see
   [compatibility boundaries](../README.md#compatibility-notes).
 - Top-level await in dynamic imports, correct test-relative imports in hoisted async mock
   factories, and mocked namespace exports retaining Vitest's object shape.
-- Node VM contexts in mixed Node/DOM suites, plus native `document.open/write/writeln/close`
+- Node VM contexts in mixed Node/DOM suites, including cross-context Promise intrinsic
+  operations with separate globals, plus native `document.open/write/writeln/close`
   for created HTML and iframe documents. Upstream stream restrictions still apply, including
   unsupported script/template/custom-element cases.
 
@@ -52,7 +56,8 @@ the dependency with `--no-default-features`. Local macOS ARM64 measurements show
 
 This first milestone freezes a restricted static light-DOM fixture synchronously, then paints
 on the same worker in a microtask. It uses explicit CSS, bundled fonts and scale 1; imported
-CSS is still stubbed. Unsupported live state/resources fail clearly. It does not provide a
+CSS is still stubbed. Popover elements (open or closed) and `:popover-open` CSS are
+rejected along with other unsupported live state/resources. It does not provide a
 browser screenshot, general CSS fidelity or automatic image-golden matching. See
 [the capture contract](DOM-RASTER.md) and [before/click/after React evidence](evidence/dom-raster/README.md).
 

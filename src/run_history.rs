@@ -137,9 +137,10 @@ pub fn capture_project_inputs(root: &Path) {
     for name in [".env", ".env.local", ".env.test", ".env.test.local"] {
         capture(&root.join(name));
     }
-    if let Some(setup) = crate::runner::jest_global_scripts(root).and_then(|scripts| scripts.setup)
-    {
-        capture_with_imports(&setup);
+    if let Some(scripts) = crate::runner::jest_global_scripts(root) {
+        for path in scripts.setup.into_iter().chain(scripts.teardown) {
+            capture_with_imports(&path);
+        }
     }
 }
 

@@ -571,3 +571,117 @@ test('builtins', () => expect(basename('/a/b')).toBe('b'));
         unchanged.all()
     );
 }
+
+fn commit_global_hook_project(p: &Project) {
+    for args in [
+        &["init", "-q"][..],
+        &["add", "."][..],
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "-qm",
+            "base",
+        ][..],
+    ] {
+        assert!(std::process::Command::new("git")
+            .args(args)
+            .current_dir(&p.dir)
+            .status()
+            .unwrap()
+            .success());
+    }
+}
+
+#[test]
+fn changed_tracks_both_jest_global_hooks_and_their_imports() {
+    for hook in ["globalSetup", "globalTeardown"] {
+        for changed in ["hook.cjs", "hook-value.cjs"] {
+            let p = Project::new(&format!("review-{hook}-{changed}"));
+            p.file(".gitignore", "node_modules/\n.tt-cache/\n.tt-tmp/\n");
+            p.file(
+                "jest.config.cjs",
+                &format!("module.exports={{testEnvironment:'node',{hook}:'./hook.cjs'}};"),
+            );
+            p.file("hook.cjs", "const value=require('./hook-value.cjs'); module.exports=()=>{if(value)throw new Error('changed hook failed')};");
+            p.file("hook-value.cjs", "module.exports=0;");
+            p.file("a.test.cjs", "test('a',()=>expect(1).toBe(1));");
+            commit_global_hook_project(&p);
+            let initial = turbo_test(&p.dir, &["--changed", "--jobs", "1"], &[]);
+            assert_eq!(initial.code, Some(0), "{}", initial.all());
+            assert!(initial.all().contains("no changed test files"));
+            p.file(
+                changed,
+                "module.exports=()=>{throw new Error('changed hook failed')};",
+            );
+            let result = turbo_test(&p.dir, &["--changed", "--jobs", "1"], &[]);
+            assert_eq!(result.code, Some(1), "{hook}/{changed}: {}", result.all());
+            assert!(
+                result.all().contains("changed hook failed"),
+                "{}",
+                result.all()
+            );
+        }
+    }
+}
+
+#[test]
+fn since_last_run_tracks_jest_global_teardown_and_its_imports() {
+    for changed in ["teardown.cjs", "teardown-value.cjs"] {
+        let p = Project::new(&format!("review-teardown-{changed}"));
+        p.file(
+            "jest.config.cjs",
+            "module.exports={testEnvironment:'node',globalTeardown:'./teardown.cjs'};",
+        );
+        p.file("teardown.cjs", "const value=require('./teardown-value.cjs'); module.exports=()=>{if(value)throw new Error('changed teardown failed')};");
+        p.file("teardown-value.cjs", "module.exports=0;");
+        p.file("a.test.cjs", "test('a',()=>expect(1).toBe(1));");
+        assert_eq!(run(&p).code, Some(0));
+        assert!(run(&p).all().contains("no changed test files"));
+        p.file(
+            changed,
+            "module.exports=()=>{throw new Error('changed teardown failed')};",
+        );
+        let result = run(&p);
+        assert_eq!(result.code, Some(1), "{changed}: {}", result.all());
+        assert!(
+            result.all().contains("changed teardown failed"),
+            "{}",
+            result.all()
+        );
+    }
+}
+
+#[test]
+fn failed_global_teardown_does_not_establish_a_successful_history() {
+    let p = Project::new("review-teardown-failure-history");
+    p.file(
+        "jest.config.cjs",
+        "module.exports={testEnvironment:'node',globalTeardown:'./teardown.cjs'};",
+    );
+    p.file(
+        "teardown.cjs",
+        "module.exports=()=>{throw new Error('teardown failed')};",
+    );
+    p.file("a.test.cjs", "test('a',()=>expect(1).toBe(1));");
+    for _ in 0..2 {
+        let result = run(&p);
+        assert_eq!(result.code, Some(1), "{}", result.all());
+        assert!(result.all().contains("teardown failed"), "{}", result.all());
+    }
+    p.file("teardown.cjs", "module.exports=()=>{};");
+    let recovered = run(&p);
+    assert_eq!(recovered.code, Some(0), "{}", recovered.all());
+    assert!(
+        recovered.all().contains("a.test.cjs"),
+        "{}",
+        recovered.all()
+    );
+    assert!(run(&p).all().contains("no changed test files"));
+}

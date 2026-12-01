@@ -35,7 +35,7 @@ function rasterOptions(options) {
   if (typeof css !== 'string') throw new TypeError('DOM raster requires explicit CSS');
   validateKeys(options, ['css', 'viewport']);
   if (css.length > 1048576) throw new RangeError('DOM raster CSS exceeds 1 MiB budget');
-  const forbidden = /@|\\|\/\*|\(|filter|mask|blend|transform|animation|transition|:(?:hover|focus|active|visited|checked|target)/i;
+  const forbidden = /@|\\|\/\*|\(|filter|mask|blend|transform|animation|transition|:(?:hover|focus|active|visited|checked|target|popover-open)/i;
   if (forbidden.test(css)) throw new Error('DOM raster unsupported CSS resource, dynamic state or paint effect');
   return { css, ...viewportSize(options.viewport) };
 }

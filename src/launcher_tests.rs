@@ -1748,6 +1748,9 @@ fn changed_forced_config_tracks_its_imports_without_treating_unrelated_files_as_
     for input in [config.clone(), dependency, nested] {
         assert!(global_inputs_changed(Some(&config), &[input]));
     }
-    assert!(!global_inputs_changed(Some(&config), &[unrelated.clone()]));
+    assert!(!global_inputs_changed(
+        Some(&config),
+        std::slice::from_ref(&unrelated)
+    ));
     assert!(!global_inputs_changed(None, &[unrelated]));
 }

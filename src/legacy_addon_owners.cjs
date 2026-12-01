@@ -6,6 +6,7 @@ function __ttCreateLegacyOwners(codec, reflection, callbacks, options = {}) {
   const origin = options.origin || 'guest';
   const owned = new WeakMap(), byId = new Map(), foreign = new Map(), proxyWires = new WeakMap();
   const limit = options.maxReferences || 4096;
+  const isPromise = options.isPromise || (value => value instanceof Promise);
   function fail(message) { throw new TypeError(`Legacy addon bridge: ${message}`); }
   function ordinaryPrototype(prototype) {
     if (prototype === null || prototype === Object.prototype) return true;
@@ -33,7 +34,7 @@ function __ttCreateLegacyOwners(codec, reflection, callbacks, options = {}) {
   }
   function returnedValue(value) {
     if (!value || typeof value !== 'object') return;
-    if (codec.isIntrinsic(value) || options.isRemote?.(value) || value instanceof Promise) return;
+    if (codec.isIntrinsic(value) || options.isRemote?.(value) || isPromise(value)) return;
     registerGraph(value);
   }
   function prepareResult(value, method) {

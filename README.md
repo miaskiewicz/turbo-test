@@ -396,7 +396,8 @@ A write is limited to 32 MiB and native reads are bounded per poll. These additi
 provide local TCP transport, rather than full Node networking or MongoDB compatibility.
 
 Fresh `vm` contexts support injected bindings, isolated globals, real values/errors
-and timeouts. They currently require the framework-only snapshot: use
+and timeouts. Caller-realm Promise intrinsics work on genuine VM Promise values
+without sharing the sandbox global bindings. They currently require the framework-only snapshot: use
 `TURBO_SNAPSHOT=0` in mixed DOM projects. Unsupported immutable-global shadows report
 `ERR_VM_UNSUPPORTED_GLOBAL` rather than silently changing the sandbox semantics.
 `vm.Script` checks syntax during construction without executing its body and preserves
@@ -522,14 +523,14 @@ value flag takes either form, `--reporter json` or `--reporter=json`.
 `--changed [ref]` uses Git changes and the static import graph to select affected tests;
 without a ref it includes staged, unstaged, and untracked files. A ref compares from its merge
 base with HEAD. It follows literal imports,
-requires, configured aliases, and setup files. Deleted files and project configuration changes
+requires, configured aliases, setup files, and Jest global setup/teardown scripts and their static imports. Deleted files and project configuration changes
 conservatively select all tests. Computed expressions (including quoted-prefix concatenation) trigger conservative selection
 when they cannot be resolved statically. Changes to a forced `--config` file or its static
 transitive imports also select all candidates.
 
 `--since-last-run` records each executed test file's dependencies, including dynamic imports,
-setup files and snapshots, without Git. It reruns files with changed or deleted inputs,
-files that failed, and files with no recorded run. Only runs with this flag update the records;
+setup files, Jest global setup/teardown scripts and snapshots, without Git. It reruns files with changed or deleted inputs,
+files that failed, and files with no recorded run. A failing global teardown keeps the run eligible. Only runs with this flag update the records;
 filters, shards and bail update only files that actually ran. History lives in
 `node_modules/.cache/turbo-test` under the project root (`--root`, or the current directory).
 When both flags are supplied, the last-run provider is used, as in Vitest.
@@ -672,9 +673,10 @@ import.meta.url))`, string concatenation (`__dirname + '/z'`, `path.resolve(__di
   [the bridge plan](docs/LEGACY-ADDON-BRIDGE.md).
 
 - `fetch` supports `data:` URLs and the native loopback HTTP transport; HTTPS and non-loopback
-  network requests remain unsupported. `fs.watch` uses OS notifications; `persistent: false`
+  network requests remain unsupported. `fs.watch` drains OS notifications without waiting on the test thread; `persistent: false`
   and `unref()` currently report an unsupported-capability error. `fs.cpSync` supports recursive
-  copies and symlinks but does not yet support `preserveTimestamps`. Its filter is synchronous;
+  copies and symlinks, creates missing destination parents, and rejects directory copies into
+  a source alias before writing. It does not yet support `preserveTimestamps`. Its filter is synchronous;
   returning a Promise is rejected. Glob exclusions prune matching directories as well as files. `fs.globSync` supports
   common glob patterns and character classes but reports extglobs as unsupported.
 

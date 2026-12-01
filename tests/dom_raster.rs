@@ -42,6 +42,14 @@ it('freezes before the promise and produces deterministic PNG', async () => {
   expect(Array.from(await captureDOM(document, options))).toEqual(Array.from(first));
   document.body.innerHTML = '<input value="not serialized">';
   expect(() => captureDOM(document, options)).toThrow(/unsupported/);
+  document.body.innerHTML = '<div popover>hidden until shown</div>';
+  const popup = document.querySelector('div');
+  expect(popup.matches(':popover-open')).toBe(false);
+  expect(() => captureDOM(document, options)).toThrow(/unsupported/);
+  popup.showPopover();
+  expect(popup.matches(':popover-open')).toBe(true);
+  expect(() => captureDOM(document, options)).toThrow(/unsupported/);
+  popup.hidePopover();
   document.body.innerHTML = '<div></div>';
   document.querySelector('div').attachShadow({mode:'closed'});
   expect(() => captureDOM(document, options)).toThrow(/shadow/);

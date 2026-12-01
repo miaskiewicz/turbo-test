@@ -52,7 +52,7 @@ test('unsupported options and CSS refuse synchronously without freezing', () => 
   try {
     const base = { css: '', viewport: { width: 20, height: 10 } };
     for (const options of [{ ...base, assets: {} }, { ...base, scale: 2 }, { ...base, viewport: {width:20,height:10,scale:2} },
-      { ...base, css: '@import "missing.css";' }, { ...base, css: 'div{background:url(x)}' }]) {
+      { ...base, css: '@import "missing.css";' }, { ...base, css: 'div{background:url(x)}' }, { ...base, css: 'div:popover-open{color:red}' }]) {
       assert.throws(() => captureDOM({}, options), /unsupported/);
     }
   } finally {

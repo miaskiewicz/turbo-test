@@ -82,3 +82,54 @@ test('invalid filter option fails before copying', () => {
 "#,
     );
 }
+
+#[test]
+fn copy_sync_rejects_source_alias_descendants_before_mutation() {
+    check(
+        "review-copy-alias-descendant",
+        r#"
+import fs from 'node:fs'; import path from 'node:path';
+test('destination through source alias cannot recursively copy itself', () => {
+ fs.mkdirSync('source'); fs.writeFileSync('source/value', 'secret');
+ fs.symlinkSync('source', 'alias');
+ let calls = 0;
+ try {
+  fs.cpSync(path.resolve('source'), path.resolve('alias/nested'), {recursive:true, filter:() => {
+   if (++calls > 12) throw Error('bounded recursion guard');
+   return true;
+  }});
+  throw Error('expected rejection');
+ } catch (error) { expect(error.code).toBe('ERR_FS_CP_EINVAL'); }
+ expect(calls).toBe(1);
+ expect(fs.existsSync('source/nested')).toBe(false);
+ fs.cpSync(path.resolve('source'), path.resolve('alias/skipped'), {recursive:true, filter:()=>false});
+ expect(fs.existsSync('source/skipped')).toBe(false);
+});
+"#,
+    );
+}
+
+#[test]
+fn copy_sync_creates_file_and_link_destination_parents() {
+    check(
+        "review-copy-create-parents",
+        r#"
+import fs from 'node:fs';
+test('file and symbolic link copies create missing parent directories', () => {
+ fs.writeFileSync('source', 'secret'); fs.symlinkSync('source', 'link');
+ fs.cpSync('source', 'file/deep/destination');
+ expect(fs.readFileSync('file/deep/destination', 'utf8')).toBe('secret');
+ fs.cpSync('link', 'links/deep/destination');
+ expect(fs.lstatSync('links/deep/destination').isSymbolicLink()).toBe(true);
+ expect(fs.readFileSync('links/deep/destination', 'utf8')).toBe('secret');
+ fs.cpSync('link', 'verbatim/deep/destination', {verbatimSymlinks:true});
+ fs.writeFileSync('verbatim/deep/source', 'relative target');
+ expect(fs.readFileSync('verbatim/deep/destination', 'utf8')).toBe('relative target');
+ fs.cpSync('source', 'filtered/deep/destination', {filter:()=>false});
+ expect(fs.existsSync('filtered')).toBe(false);
+ fs.cpSync('link', 'filtered-link/deep/destination', {filter:()=>false});
+ expect(fs.existsSync('filtered-link')).toBe(false);
+});
+"#,
+    );
+}

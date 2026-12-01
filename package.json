@@ -40,7 +40,7 @@
   ],
   "scripts": {
     "build": "bash scripts/npm-build.sh",
-    "test": "node --test 'test/*.mjs' 'test/*.test.cjs' && node --test tests/legacy_addon_worker.test.cjs tests/legacy_addon_async_worker.test.cjs tests/legacy_addon_async_values.test.cjs tests/legacy_addon_release.test.cjs tests/legacy_addon_values.test.cjs tests/legacy_addon_reflection.test.cjs",
+    "test": "node --test 'test/*.mjs' 'test/*.test.cjs' && node --test tests/legacy_addon_worker.test.cjs tests/legacy_addon_async_worker.test.cjs tests/legacy_addon_async_values.test.cjs tests/legacy_addon_release.test.cjs tests/legacy_addon_owner_promises.test.cjs tests/legacy_addon_values.test.cjs tests/legacy_addon_reflection.test.cjs",
     "prepublishOnly": "bash scripts/npm-build.sh",
     "complexity:rust": "git ls-files -z '*.rs' | xargs -0 cc-check --max 7",
     "complexity:js": "npx --yes oxlint@1.87.0 -c .oxlintrc.complexity.json cli.js index.js raster.js src/runtime.js src/node_*.js src/vite_watch.cjs src/legacy_addon_*.cjs scripts/vue-transform.cjs",

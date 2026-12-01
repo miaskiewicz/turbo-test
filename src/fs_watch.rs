@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::sync::Arc;
-use std::time::Duration;
 
 use notify::{Event, EventKind, RecursiveMode, Watcher};
 use serde_json::{json, Value};
@@ -104,17 +103,19 @@ fn poll(args: &Value) -> Result<Value, String> {
         if handle.overflow.swap(false, Ordering::Relaxed) {
             return Err("Filesystem watch event queue overflowed".into());
         }
-        let mut values = Vec::new();
-        if let Ok(event) = handle.events.recv_timeout(Duration::from_millis(5)) {
-            values.push(event);
-        }
-        values.extend(handle.events.try_iter().take(255));
+        let values = queued_events(&handle.events);
         let mut out = Vec::new();
         for event in values {
             append_event(handle, event.map_err(|error| error.to_string())?, &mut out);
         }
         Ok(json!(out))
     })
+}
+
+fn queued_events(
+    events: &Receiver<notify::Result<Event>>,
+) -> impl Iterator<Item = notify::Result<Event>> + '_ {
+    events.try_iter().take(256)
 }
 
 fn append_event(handle: &Handle, event: Event, out: &mut Vec<Value>) {
@@ -174,6 +175,21 @@ mod tests {
         publish(&sender, &overflow, Ok(Event::new(EventKind::Any)));
         assert!(overflow.load(Ordering::Relaxed));
         assert!(receiver.try_recv().is_ok());
+    }
+
+    #[test]
+    fn polling_keeps_the_batch_bounded_and_does_not_consume_later_events() {
+        let (sender, events) = mpsc::sync_channel(300);
+        for _ in 0..300 {
+            sender.send(Ok(Event::new(EventKind::Any))).unwrap();
+        }
+        assert_eq!(queued_events(&events).count(), 256);
+        assert_eq!(queued_events(&events).count(), 44);
+        assert!(queued_events(&events).next().is_none());
+        sender
+            .send(Err(notify::Error::generic("watch failed")))
+            .unwrap();
+        assert!(queued_events(&events).last().unwrap().is_err());
     }
 
     #[test]

@@ -21,6 +21,8 @@ the transport deadline and disposes that worker. Error name, message, code and
 stack are transported; guest Error objects are reconstructed in the receiving
 runtime, using the native Error brand across realms. Non-Error thrown and rejected
 values travel through the value codec instead of being wrapped in an Error.
+Genuine foreign-realm and altered-prototype Promises returned through owner getters
+retain Promise semantics; ordinary thenables are not reclassified by a prototype check.
 Constructor callbacks are not supported.
 
 `globalThis.__ttLegacyAddonBridge.cancel(promise)` rejects observation of a pending

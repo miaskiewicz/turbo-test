@@ -28,6 +28,7 @@ function __cpFile(source, destination, options) {
   }
   if (__cpSkipExisting(target, destination, options)) return;
   if (target && target.isSymbolicLink()) __fs.unlinkSync(destination);
+  __mkdir(__path.dirname(destination), { recursive: true });
   __copyFileSync(source, destination, options.mode);
 }
 function __cpDirectory(source, destination, options, ancestors) {
@@ -45,11 +46,30 @@ function __cpPrepareLink(source, destination) {
 function __cpLink(source, destination, options) {
   __cpPrepareLink(source, destination);
   const target = globalThis.__fs_readlink(__fsPath(source));
+  __mkdir(__path.dirname(destination), { recursive: true });
   __fs.symlinkSync(options.verbatimSymlinks ? target : __path.resolve(__path.dirname(__path.resolve(source)), target), destination);
+}
+function __cpResolvedDestination(destination) {
+  let parent = __path.resolve(destination);
+  const missing = [];
+  while (!__fs.existsSync(parent)) {
+    missing.unshift(__path.basename(parent));
+    const next = __path.dirname(parent);
+    if (next === parent) break;
+    parent = next;
+  }
+  return __path.join(__fs.realpathSync(parent), ...missing);
+}
+function __cpValidateDirectoryDestination(real, destination) {
+  const relative = __path.relative(real, __cpResolvedDestination(destination));
+  if (!relative || (!__path.isAbsolute(relative) && relative.split(/[\\/]/)[0] !== '..')) {
+    throw __fsArgumentError('ERR_FS_CP_EINVAL', 'Cannot copy a directory into itself', Error);
+  }
 }
 function __cpCheckedDirectory(source, destination, options, ancestors) {
   const real = globalThis.__fs_realpath(__fsPath(source));
   if (ancestors.has(real)) throw __fsArgumentError('ERR_FS_CP_EINVAL', 'Cannot copy a cyclic directory', Error);
+  __cpValidateDirectoryDestination(real, destination);
   ancestors.add(real);
   try { __cpDirectory(source, destination, options, ancestors); } finally { ancestors.delete(real); }
 }

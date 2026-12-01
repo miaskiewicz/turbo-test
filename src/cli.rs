@@ -2160,15 +2160,15 @@ pub fn run(opts: Options) -> i32 {
     let (vite_dependencies, vite_failed) =
         collect_vite_inputs(&history_root, &files, &res, vite_start);
     merge_vite_inputs(&files, &mut res, &vite_dependencies);
+    let teardown_failed = run_jest_global_script(&mut globals, "globalTeardown").is_some();
     record_run_dependencies(
         &history_root,
         &files,
         &mut res,
         global_dependencies,
         &opts,
-        vite_failed,
+        vite_failed || teardown_failed,
     );
-    let teardown_failed = run_jest_global_script(&mut globals, "globalTeardown").is_some();
     drop(globals);
     let wall_ms = wall.elapsed().as_secs_f64() * 1000.0;
 

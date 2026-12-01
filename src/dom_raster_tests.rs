@@ -9,6 +9,7 @@ fn rejects_dynamic_and_resource_css_before_paint() {
         "div{animation:spin 1s}",
         "div{color:r\\65 d}",
         "/*hidden*/div{color:red}",
+        "div:popover-open{color:red}",
     ] {
         assert!(validate_css(css).is_err(), "{css}");
     }
@@ -28,6 +29,7 @@ fn ordinary_fixture_is_frozen_and_unsupported_nodes_are_refused() {
         "<iframe></iframe>",
         "<div style='color:red'></div>",
         "<svg></svg>",
+        "<div popover>popover presentation is not serialized</div>",
     ] {
         let tree = turbo_dom::Tree::parse(html);
         assert!(freeze_tree(&tree, tree.root()).is_err(), "{html}");

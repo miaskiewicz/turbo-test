@@ -10922,6 +10922,7 @@ fn install_dom_raster(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
 }
 
 fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    bind_fn(scope, global, "__ttIsPromise", fs_is_promise);
     #[cfg(feature = "dom-raster")]
     install_dom_raster(scope, global);
     install_legacy_bridge(scope, global);
@@ -10969,7 +10970,6 @@ fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     bind_fn(scope, global, "__fs_existsSync", fs_exists_sync);
     bind_fn(scope, global, "__ttFsWatch", crate::fs_watch::native_watch);
     bind_fn(scope, global, "__ttFsGlobMatch", fs_glob_match);
-    bind_fn(scope, global, "__ttIsPromise", fs_is_promise);
     bind_fn(scope, global, "__fs_readdir", fs_readdir);
     bind_fn(scope, global, "__fs_stat", fs_stat);
     bind_fn(scope, global, "__fs_realpath", fs_realpath);
