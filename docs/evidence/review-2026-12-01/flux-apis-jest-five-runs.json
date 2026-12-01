@@ -1,0 +1,190 @@
+{
+  "order": [
+    "turbo-test",
+    "jest",
+    "jest",
+    "turbo-test",
+    "jest"
+  ],
+  "reason": "User reduced run count from16 to5 while fifth run was active",
+  "primary": "First complete ABBA block; fifth run supplemental",
+  "qualification": "Loaded host: external Node tests, Next/VM and desktop work. No isolated peak-speed or causal attribution claim.",
+  "runs": [
+    {
+      "runner": "turbo-test",
+      "label": "measured-1-turbo-test",
+      "exit": 0,
+      "wall_seconds": 91.0651798750041,
+      "user_cpu_seconds": 357.08432999999997,
+      "system_cpu_seconds": 57.154637,
+      "cpu_seconds": 414.23896699999995,
+      "counts": {
+        "numTotalTests": 39090,
+        "numPassedTests": 39090,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0
+      },
+      "files": 1659,
+      "load_before": [
+        6.45849609375,
+        10.89208984375,
+        9.75537109375
+      ],
+      "load_after": [
+        9.375,
+        10.779296875,
+        9.82568359375
+      ]
+    },
+    {
+      "runner": "jest",
+      "label": "measured-2-jest",
+      "exit": 0,
+      "wall_seconds": 232.63481212500483,
+      "user_cpu_seconds": 1250.069058,
+      "system_cpu_seconds": 180.410294,
+      "cpu_seconds": 1430.479352,
+      "counts": {
+        "numTotalTests": 39090,
+        "numPassedTests": 39090,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0
+      },
+      "files": 1659,
+      "load_before": [
+        9.375,
+        10.779296875,
+        9.82568359375
+      ],
+      "load_after": [
+        33.6923828125,
+        25.8837890625,
+        16.90185546875
+      ]
+    },
+    {
+      "runner": "jest",
+      "label": "measured-3-jest",
+      "exit": 0,
+      "wall_seconds": 194.47341733402573,
+      "user_cpu_seconds": 1136.4576449999997,
+      "system_cpu_seconds": 170.331655,
+      "cpu_seconds": 1306.7893,
+      "counts": {
+        "numTotalTests": 39090,
+        "numPassedTests": 39090,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0
+      },
+      "files": 1659,
+      "load_before": [
+        33.6923828125,
+        25.8837890625,
+        16.90185546875
+      ],
+      "load_after": [
+        18.8857421875,
+        24.83154296875,
+        18.484375
+      ]
+    },
+    {
+      "runner": "turbo-test",
+      "label": "measured-4-turbo-test",
+      "exit": 0,
+      "wall_seconds": 146.67101566697238,
+      "user_cpu_seconds": 469.55541200000016,
+      "system_cpu_seconds": 82.80771600000003,
+      "cpu_seconds": 552.3631280000004,
+      "counts": {
+        "numTotalTests": 39090,
+        "numPassedTests": 39090,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0
+      },
+      "files": 1659,
+      "load_before": [
+        18.8857421875,
+        24.83154296875,
+        18.484375
+      ],
+      "load_after": [
+        23.43359375,
+        27.03662109375,
+        20.52978515625
+      ]
+    },
+    {
+      "runner": "jest",
+      "label": "measured-5-jest",
+      "exit": 0,
+      "wall_seconds": 178.29585766600212,
+      "user_cpu_seconds": 954.8540940000003,
+      "system_cpu_seconds": 160.81813800000003,
+      "cpu_seconds": 1115.6722320000003,
+      "counts": {
+        "numTotalTests": 39090,
+        "numPassedTests": 39090,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0
+      },
+      "files": 1659,
+      "load_before": [
+        21.95703125,
+        26.67041015625,
+        20.4384765625
+      ],
+      "load_after": [
+        36.05419921875,
+        28.98291015625,
+        22.29541015625
+      ]
+    }
+  ],
+  "balanced_abba": {
+    "turbo-test": {
+      "runs": 2,
+      "wall_seconds": 118.86809777098824,
+      "cpu_seconds": 483.3010475000002
+    },
+    "jest": {
+      "runs": 2,
+      "wall_seconds": 213.55411472951528,
+      "cpu_seconds": 1368.6343259999999
+    },
+    "turbo_wall_change_percent": -44.3381842950931,
+    "turbo_cpu_change_percent": -64.68735013299671
+  },
+  "all_five_unbalanced": {
+    "turbo-test": {
+      "runs": 2,
+      "wall_seconds": 118.86809777098824,
+      "cpu_seconds": 483.3010475000002
+    },
+    "jest": {
+      "runs": 3,
+      "wall_seconds": 201.80136237501088,
+      "cpu_seconds": 1284.313628
+    },
+    "turbo_wall_change_percent": -41.09648400188021,
+    "turbo_cpu_change_percent": -62.368923216004355
+  },
+  "artifact": {
+    "binary_sha256": "00da1664a8e7aad1fcdc55c30dd9288feb46ef1f724729b357b624467993f3a3",
+    "tarball_sha256": "aeab0c779eec2cbdd19aac04fd9b4b139c7e8895675bcfe805e8a8480277785f",
+    "turbo_dom": "6d575412dc7f2789aa6d12b3d57a8617fb7630fb",
+    "source_head": "6e4d0bcb4f959b770c530552bbb914a2a7830ee4",
+    "tracked_diff_sha256": "0b455c500de62fbdfe697dc7bdff65da9c0221cdb8eae4968798098f4afc970e"
+  },
+  "release_commit": "20c3ea290ec2a9bbc17e4d40730b110d2f0ab1a8",
+  "artifact_provenance": "Built from post-push review fixes atop6e4; release20c3 includes equivalent complexity-only helper extraction. Same frozen tarball used for allfive consumer acceptance and allmeasured native runs.",
+  "workers": 4,
+  "node": "26.11.0",
+  "jest": "30.5.2",
+  "cpu_method": "RUSAGE_CHILDREN user+system deltas around waited child; host snapshot subprocesses excluded."
+}
