@@ -502,7 +502,8 @@ mod tests {
         history.insert(key(&file), json!({"schema":SCHEMA,"failed":false}));
         assert!(changed(&history, &file));
         assert_eq!(fingerprint_state(&root), None);
-        let blocked = file.join("child");
+        // ENOTDIR can be NotFound on Windows; NUL is invalid on every target.
+        let blocked = file.join("child\0");
         assert_eq!(resolution_state(&blocked), None);
         assert_eq!(candidate_state(&blocked), None);
         assert_eq!(
