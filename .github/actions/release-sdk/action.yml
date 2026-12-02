@@ -8,6 +8,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
     - name: Keep pinned producer bytes exact
       shell: bash
       run: git config --global core.autocrlf false

@@ -52,6 +52,7 @@ test('auxiliary registry native jobs restore exactly one permanent SDK',()=>{
  const action=fs.readFileSync(path.join(__dirname,'../.github/actions/release-sdk/action.yml'),'utf8');
  assert.match(action,/82d00da4e3a320aa9a18325f610c13a4fc233db2/);
  assert.match(action,/release_sdk_158\.py/);
+ assert.match(action,/python-version: '3\.13'/);
  assert.match(action,/--variant default >> "\$GITHUB_ENV"/);
  assert.doesNotMatch(action,/prepare-generated|V8_FROM_SOURCE|prepare-local-dom/);
 });
