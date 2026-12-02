@@ -44,3 +44,27 @@ old RC too; this change does not claim to resolve that pre-existing loader case.
 
 Actual consumer e2e acceptance is separate and follows the release push, as
 requested. Unit and representative integration success is not a full e2e pass.
+
+## Follow-up: global-hook dynamic imports
+
+The pushed config fix reached the selected real e2e setup. Direct dependency load
+failed on missing `crypto.getCiphers`; selecting SSH through the existing opt-in
+bridge then reached missing `node:stream/consumers`. Bridging the fixture libraries
+started a fresh Mongo process, then setup rejected dynamic import with V8's
+`Not supported`. No consumer tests ran in these attempts, so none is a speed result.
+All fresh Mongo children exited and no new Docker containers remained.
+
+A small independent globalSetup importing a TLA .mjs helper reproduced the rejection
+on `de3e2fa`, while real Node passed the same hook. The global-hook isolate lacked
+the import and import-meta callbacks already installed on normal test isolates.
+The follow-up wires those existing callbacks; it does not add a separate loader.
+
+The full hook/config target now passes 19 tests. New controls cover setup and teardown,
+relative/file-URL namespace identity, a single evaluation across both hooks, TLA,
+import.meta.url, and missing-module rejection before/after the test body. Strict
+all-target release Clippy, fmt, diff checks and Rust CC <= 7 pass. The earlier
+810 library, 5 resolver and 198 npm passes belong to the config-fix acceptance;
+the follow-up changes only global-hook isolate initialization.
+
+Follow-up binary SHA256:
+`d1196f35dcb8ba5ef8fc1948c4e7984021688ebe9def0f6e623aec0bc0b64963`.

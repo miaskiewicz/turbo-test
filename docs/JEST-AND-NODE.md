@@ -23,7 +23,8 @@ phases, aliases, runtime flags and dependency export conditions:
 
 - `setupFiles` (run before the test framework is installed, as in jest) and `setupFilesAfterEnv`;
 - `globalSetup` / `globalTeardown` (0.8.3+): run once before / after all files in one shared
-  context and require cache, called with `(globalConfig, projectConfig)`; the `process.env`
+  context and module cache, called with `(globalConfig, projectConfig)`. Hooks can
+  use dynamic `import()`, including `.mjs` top-level await and `import.meta.url`; the `process.env`
   changes globalSetup makes reach every test file, and a failing teardown fails the run.
   Callback metadata includes `rootDir`, `maxWorkers`, `onlyChanged`,
   `findRelatedTests`, and Jest-style `testPathPatterns` methods (`isSet`, `isValid`,

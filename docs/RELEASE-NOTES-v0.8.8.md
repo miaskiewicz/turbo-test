@@ -196,3 +196,7 @@ now tolerates callback `call` properties and replacement of public `Reflect.appl
 dependency export conditions together. Jest global callbacks receive worker counts
 and test-path selection methods. See [Jest and Node compatibility](JEST-AND-NODE.md)
 for the callback scope and config parsing limits.
+
+Jest global setup and teardown can also dynamically import ESM helpers, including
+top-level await and `import.meta.url`. Both hooks share the imported module cache;
+import failures fail the run.

@@ -13673,6 +13673,8 @@ impl Default for JestGlobalRealm {
     fn default() -> Self {
         let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
         let mut isolate = v8::Isolate::new(isolate_params());
+        isolate.set_host_initialize_import_meta_object_callback(import_meta_callback);
+        isolate.set_host_import_module_dynamically_callback(dynamic_import_callback);
         crate::error_stack::install(&mut isolate);
         let context = {
             let isolate = &mut isolate;

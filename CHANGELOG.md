@@ -93,6 +93,9 @@ they have not been repeated for the `402e2eb4` candidate.
 
 ### Fixed
 
+- Enable dynamic ESM imports in Jest global setup and teardown, including top-level
+  await, import metadata, shared module identity and propagated import errors.
+
 - Run collected Node-API object finalizers on a safe host turn instead of inside V8 GC,
   allowing callbacks to modify JS objects without a fatal engine check. Teardown cancels
   queued callbacks and still finalizes each record once. Already-queued finalizer errors

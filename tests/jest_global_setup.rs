@@ -723,3 +723,50 @@ fn global_setup_receives_test_path_executor_and_requested_workers() {
         );
     }
 }
+
+#[test]
+fn global_hooks_dynamically_import_esm_with_tla_metadata_and_shared_identity() {
+    let p = Project::new("jest-global-dynamic-import");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file("jest.config.cjs", "module.exports = { testEnvironment: 'node', globalSetup: './setup.cjs', globalTeardown: './teardown.cjs' };");
+    p.file("helper.mjs", "globalThis.helperLoads = (globalThis.helperLoads || 0) + 1; export const value = await Promise.resolve(42); export const url = import.meta.url; export const loads = () => globalThis.helperLoads;");
+    p.file("setup.cjs", "const {join} = require('node:path'); const {pathToFileURL} = require('node:url'); module.exports = async () => { const m = await import('./helper.mjs'); const url = pathToFileURL(join(__dirname, 'helper.mjs')).href; const same = await import(url); if (m !== same || m.url !== url || m.loads() !== 1) throw new Error('module identity or metadata'); globalThis.setupModule = m; process.env.DYNAMIC_GLOBAL_SETUP = String(m.value); };");
+    p.file("teardown.cjs", "module.exports = async () => { const m = await import('./helper.mjs'); if (m !== globalThis.setupModule || m.loads() !== 1) throw new Error('teardown lost module'); require('node:fs').writeFileSync(require('node:path').join(__dirname, 'dynamic-teardown.txt'), String(m.value)); };");
+    p.file(
+        "one.test.js",
+        "test('async global setup', () => expect(process.env.DYNAMIC_GLOBAL_SETUP).toBe('42'));",
+    );
+    let run = turbo_test(
+        &p.dir,
+        &["one.test.js", "--jobs", "1", "--reporter", "json"],
+        &[],
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(counts(&run), (1, 0), "{}", run.all());
+    assert_eq!(
+        std::fs::read_to_string(p.path("dynamic-teardown.txt")).unwrap(),
+        "42"
+    );
+}
+
+#[test]
+fn global_hook_dynamic_import_rejections_fail_setup_or_teardown() {
+    for hook in ["globalSetup", "globalTeardown"] {
+        let p = Project::new("jest-global-dynamic-rejection");
+        p.file("package.json", "{}");
+        p.file(
+            "jest.config.cjs",
+            &format!("module.exports = {{ testEnvironment: 'node', {hook}: './hook.cjs' }};"),
+        );
+        p.file(
+            "hook.cjs",
+            "module.exports = async () => { await import('./missing-global.mjs'); };",
+        );
+        p.file("one.test.js", "test('body', () => require('node:fs').writeFileSync(require('node:path').join(__dirname, 'body-ran.txt'), 'yes'));");
+        let run = turbo_test(&p.dir, &["one.test.js", "--jobs", "1"], &[]);
+        assert_eq!(run.code, Some(1), "{}", run.all());
+        assert!(run.stderr.contains("missing-global.mjs"), "{}", run.all());
+        assert_eq!(p.path("body-ran.txt").exists(), hook == "globalTeardown");
+    }
+}
