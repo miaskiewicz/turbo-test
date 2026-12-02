@@ -32,7 +32,12 @@ phases, aliases, runtime flags and dependency export conditions:
 - `moduleNameMapper` (0.8.3+): regex keys in config order, `$n` captures, a list of targets or
   `require.resolve(...)`; it is read from the config text, so mappings built in code (a spread, a
   helper's result) are reported on stderr and should be written as literal entries;
-- `roots` (0.8.7+) restricts discovery to the configured directories.
+- Discovery uses the selected Jest config's `rootDir` and `roots` (default:
+  the config directory / `rootDir`). Literal `testRegex` strings or arrays and
+  `testPathIgnorePatterns` are supported in 0.8.8, with JS string escapes decoded.
+  Regexes match full paths. `testRegex` and nonempty `testMatch` cannot be combined;
+  invalid or nonliteral patterns fail before setup. A discovered Vitest config
+  retains priority unless a Jest config is explicitly selected.
 - `testMatch`, `injectGlobals: false`, `moduleDirectories`, `customExportConditions`,
   `testTimeout`, `clearMocks` / `resetMocks` / `restoreMocks` (0.8.3+);
 - `fakeTimers` (0.8.0+): `enableGlobally: true` fakes the timers before each test file loads, and

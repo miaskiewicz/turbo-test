@@ -127,3 +127,35 @@ Final binary SHA256:
 `d19ad02744ac5686d9d1df75aeeddaeaad82c36195d1feb077cb373a6c14dd92`.
 The real native-PG consumer retry follows the release push; no e2e speed claim is
 inferred from these primitive/representative passes.
+
+## Consumer retry and Jest discovery follow-up
+
+After loading the consumer's `.env` with user approval, the unchanged countries e2e
+file passed 5/5 with native PostgreSQL authentication and migrations. MongoDB,
+PostgreSQL and Redis fixtures were created and torn down by the original hooks.
+Storage was forced to an isolated local MinIO container. No credentials were copied
+into the checkout or this receipt. Only the documented fixture packages used the
+opt-in bridge; `pg` stayed native.
+
+The first broad preflight was invalid as a full-e2e result: forced Jest configs went
+through Vitest discovery, ignoring Jest `testRegex`. It collected unit tests too.
+That run is excluded from e2e acceptance and all speed comparisons.
+
+The new forced-Jest discovery regression failed on the old implementation. The fix
+reads literal `testRegex` strings/arrays, `testMatch`, `roots`, `rootDir` and
+`testPathIgnorePatterns` from the selected config. JS string escapes are decoded by
+the parser; regexes match full paths. Invalid/nonliteral patterns fail before setup.
+Quoted JSON keys, normalized relative roots, empty roots, duplicate roots and
+implicit Vitest precedence have controls. The final library gate passed 819/819;
+launcher/addon npm gates passed 147 and 51 respectively (two existing platform skips).
+
+Actual Jest lists 478 e2e files in the frozen consumer archive. A simple suffix glob
+lists only 476: Jest's regex also matches two `e2e-spec.ts` names. The retry must
+compare the complete native manifest against Jest rather than use that suffix glob.
+
+The rebuilt native launcher matched all 478 canonical Jest paths exactly. Four
+independent real-Jest edge inventories also matched (regex/ignore, nested roots,
+custom JSON and empty roots). The local probe used the runner's argument parser
+so forwarded timeout options were not counted as file paths. Strict all-target
+Clippy passed after removing a needless Rust borrow; configured CC7, formatting
+and changed-document local links passed. The full e2e retry follows this push.

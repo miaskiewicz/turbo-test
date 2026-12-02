@@ -34,7 +34,7 @@ x64/arm64 (glibc), and Windows x64. Alpine/musl is not a prebuilt target.
 | Area | Release-branch changes |
 | --- | --- |
 | Affected tests | `--changed [ref]`, Git-free `--since-last-run`, transitive/setup/alias inputs and Vite plugin watch-file collection with conservative fallbacks. |
-| Jest compatibility | Explicit configs and async ESM global hooks, mock/virtual-module identity, ESM mocks, teardown/assertion order, fake jobs, async errors and source locations. Vitest retains its own contracts. |
+| Jest compatibility | Explicit configs, Jest regex/root file discovery and async ESM global hooks, mock/virtual-module identity, ESM mocks, teardown/assertion order, fake jobs, async errors and source locations. Vitest retains its own contracts. |
 | Node APIs | Loopback HTTP, binary responses, shell `exec`, EC keys, bounded native PBKDF2-SHA256/WebCrypto, callable stream constructors, URL validation, worker-local cwd and copy/glob/watch. |
 | Imports and VM | Dynamic-import top-level await, hoisted mock import origins, mocked namespace shape, resolver-aware last-run history and mixed Node/DOM VM controls. |
 | Native addons | Opt-in NAN bridge with callbacks, Promises, bounded reentry, object/reference operations, package subpaths, ESM selection and Windows transport. Safe Node-API GC finalizers and late-error reporting. |

@@ -149,7 +149,13 @@ turbo-test reads your project's `vitest.config.ts` for `setupFiles`, `environmen
 An explicit `--config path` selects that supported Jest/Vitest config for the entire
 run, including environments, global hooks, setup phases, aliases, runtime flags and
 dependency export conditions. It overrides nearest-config discovery; it does not
-execute arbitrary config expressions. See [Jest/Node scope](JEST-AND-NODE.md).
+execute arbitrary config expressions. Jest discovery reads literal `testRegex`
+(string or array), `testMatch`, `rootDir`, `roots` and `testPathIgnorePatterns` from
+that selected config. Regexes match full paths; roots default to `rootDir`, which
+is relative to the config file. Escaped JS strings are decoded before matching.
+Invalid patterns and nonliteral pattern values fail before setup. `testRegex` and
+nonempty `testMatch` cannot be combined. Without an explicit Jest config, a discovered
+Vitest config keeps priority. See [Jest/Node scope](JEST-AND-NODE.md).
 
 ## Plugins & aliases
 

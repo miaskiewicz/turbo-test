@@ -1791,3 +1791,121 @@ fn inline_false_since_last_run_flags_disable_previous_enablement() {
         assert_eq!(env_of(&p, "TURBO_RECORD_DEPENDENCIES"), None);
     }
 }
+
+#[test]
+fn discover_forced_jest_regex_owns_roots_and_beats_vitest() {
+    let t = Tmp::new("disc-forced-jest-regex");
+    t.file(
+        "vitest.config.ts",
+        "export default { test: { include: ['src/**/*.test.ts'] } }",
+    );
+    t.file("test/e2e.config.cjs", "module.exports = { testEnvironment: 'node', rootDir: '.', testRegex: ['[.]e2e[.]spec[.]ts$'] }");
+    t.file("test/countries.e2e.spec.ts", T);
+    t.file("test/unit.spec.ts", T);
+    t.file("src/outside.e2e.spec.ts", T);
+    t.file("src/unit.test.ts", T);
+    assert_eq!(
+        discover(&t.0, Some(&t.0.join("test/e2e.config.cjs"))),
+        vec![t.0.join("test/countries.e2e.spec.ts")]
+    );
+}
+
+#[test]
+fn discover_jest_scalar_regex_decodes_js_escapes_and_ignores_paths() {
+    let t = Tmp::new("disc-jest-escaped");
+    t.file("jest.config.cjs", r"module.exports = { testRegex: '\\.e2e\\.ts$', testPathIgnorePatterns: ['<rootDir>/skip/'] }");
+    t.file("pass.e2e.ts", T);
+    t.file("skip/no.e2e.ts", T);
+    t.file("notXe2eYts", T);
+    t.file("unit.test.ts", T);
+    assert_eq!(discover(&t.0, None), vec![t.0.join("pass.e2e.ts")]);
+}
+
+#[test]
+fn discover_forced_jest_test_match_and_roots_use_selected_config() {
+    let t = Tmp::new("disc-jest-forced-match");
+    t.file(
+        "jest.config.js",
+        "module.exports = { roots: ['<rootDir>/wrong'] }",
+    );
+    t.file("configs/custom.cjs", "module.exports = { testEnvironment: 'node', rootDir: '../test', roots: ['<rootDir>/nested', '<rootDir>/nested'], testMatch: ['<rootDir>/**/*.check.ts'] }");
+    t.file("test/nested/yes.check.ts", T);
+    t.file("test/outside.check.ts", T);
+    t.file("wrong/no.test.ts", T);
+    assert_eq!(
+        discover(&t.0, Some(&t.0.join("configs/custom.cjs"))),
+        vec![t.0.join("test/nested/yes.check.ts")]
+    );
+}
+
+#[test]
+fn discover_jest_json_and_package_json_configs() {
+    for (name, text) in [
+        ("jest.config.json", r#"{"testRegex": "[.]e2e[.]ts$"}"#),
+        (
+            "package.json",
+            r#"{"jest": {"testRegex": ["[.]e2e[.]ts$"]}}"#,
+        ),
+    ] {
+        let t = Tmp::new("disc-jest-json");
+        t.file(name, text);
+        t.file("yes.e2e.ts", T);
+        t.file("no.test.ts", T);
+        assert_eq!(discover(&t.0, None), vec![t.0.join("yes.e2e.ts")]);
+        assert_eq!(
+            discover(&t.0, Some(&t.0.join(name))),
+            vec![t.0.join("yes.e2e.ts")]
+        );
+    }
+}
+
+#[test]
+fn discover_jest_bad_patterns_fail_closed() {
+    for text in [
+        "module.exports = { testRegex: '[' }",
+        "module.exports = { testRegex: ['ok', call()] }",
+        "module.exports = { testRegex: 'ok', testMatch: ['**/*.ts'] }",
+        "module.exports = { testPathIgnorePatterns: '[' }",
+    ] {
+        let t = Tmp::new("disc-jest-invalid");
+        t.file("jest.config.js", text);
+        t.file("yes.test.ts", T);
+        assert!(discover_checked(&t.0, None).is_err(), "{text}");
+        let p = plan(vec![], &t.0);
+        assert_eq!(p.outcome, Err(1));
+        assert!(p
+            .messages
+            .iter()
+            .any(|message| message.starts_with("turbo-test:")));
+    }
+}
+
+#[test]
+fn discover_vitest_still_beats_implicit_jest_patterns() {
+    let t = Tmp::new("disc-vitest-jest");
+    t.file(
+        "vitest.config.ts",
+        "export default { test: { include: ['checks/*.ts'] } }",
+    );
+    t.file("jest.config.js", "module.exports = { testRegex: '[' }");
+    t.file("checks/pass.ts", T);
+    t.file("no.test.ts", T);
+    assert_eq!(discover(&t.0, None), vec![t.0.join("checks/pass.ts")]);
+}
+
+#[test]
+fn discover_jest_empty_roots_and_custom_json_config() {
+    let t = Tmp::new("disc-jest-empty-roots");
+    t.file(
+        "configs/custom.json",
+        r#"{"testRegex": "[.]e2e[.]ts$", "rootDir": "../test"}"#,
+    );
+    t.file("test/yes.e2e.ts", T);
+    t.file("test/no.test.ts", T);
+    assert_eq!(
+        discover(&t.0, Some(&t.0.join("configs/custom.json"))),
+        vec![t.0.join("test/yes.e2e.ts")]
+    );
+    t.file("jest.config.js", "module.exports = { roots: [] }");
+    assert!(discover(&t.0, None).is_empty());
+}

@@ -1903,7 +1903,7 @@ fn reuse_decision(entry: &Path) -> bool {
 /// (`key:`, or the quoted JSON form `"key":` / `'key':`), skipping mentions inside `//`
 /// comments or prose (e.g. a doc comment that names `setupFiles`) and longer names that merely
 /// end in `key`. Returns the byte offset of the key name.
-fn find_config_key(s: &str, key: &str) -> Option<usize> {
+pub(crate) fn find_config_key(s: &str, key: &str) -> Option<usize> {
     let mut search = 0;
     while let Some(i) = s[search..].find(key) {
         let at = search + i;
@@ -2752,7 +2752,7 @@ fn package_json_jest_block(pkg: &str) -> Option<String> {
 }
 
 /// Normalize a path lexically (resolve `..`/`.`) without touching the filesystem.
-fn normalize_path(p: &Path) -> PathBuf {
+pub(crate) fn normalize_path(p: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for comp in p.components() {
         match comp {

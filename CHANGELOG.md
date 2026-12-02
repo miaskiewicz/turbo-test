@@ -11,6 +11,11 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
 
 ### Added
 
+- Honor forced Jest config file discovery, including `testRegex` strings/arrays,
+  selected `rootDir`/`roots`, `testMatch` and `testPathIgnorePatterns`. Preserve
+  Vitest precedence when no Jest config is forced. Invalid literal patterns fail
+  before setup instead of silently selecting the wrong suite.
+
 - Add bounded native PBKDF2-SHA256 and WebCrypto raw PBKDF2 key import / `deriveBits`
   for SHA-1 and SHA-256, covering PostgreSQL SCRAM authentication (#471). Node sync
   and callback PBKDF2 share the native backend. Preserve the 1,000,000 digest

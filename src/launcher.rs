@@ -334,7 +334,7 @@ fn forced_jest_default(path: &Path, text: &str) -> Option<String> {
         "injectGlobals",
     ]
     .iter()
-    .any(|key| value_after_key(&clean, key).is_some())
+    .any(|key| crate::runner::find_config_key(&clean, key).is_some())
         || JEST_CONFIG_NAMES.contains(&name)
         || (name == "package.json" && package_json_jest_block(text).is_some());
     is_jest.then(|| "node".into())
@@ -1387,46 +1387,216 @@ fn excludes_dir(exclude: &[String], rel: &str) -> bool {
 /// default include) and not its `test.exclude` (else vitest's default exclude, which is what skips
 /// `node_modules` and `.git`: a config exclude replaces it, turbo-test#63). Globs match the path
 /// relative to the config's directory (else `cwd`). Mirrors cli.js `discover`.
+#[cfg(test)]
 fn discover(cwd: &Path, forced_config: Option<&Path>) -> Vec<PathBuf> {
-    let mut all = Vec::new();
-    let pats = vitest_patterns(cwd, forced_config);
-    let (jest_match, jest_root_dirs) = jest_discovery(cwd, pats.is_some());
+    discover_checked(cwd, forced_config).expect("valid discovery config")
+}
+
+fn discover_checked(cwd: &Path, forced_config: Option<&Path>) -> Result<Vec<PathBuf>, String> {
+    let jest_config = discovery_jest_config(cwd, forced_config);
+    let pats = jest_config
+        .is_none()
+        .then(|| vitest_patterns(cwd, forced_config))
+        .flatten();
+    let jest = jest_config.as_ref().map(JestDiscovery::new).transpose()?;
     let base = pats.as_ref().map_or(cwd, |p| p.root.as_path());
     let include = pats.as_ref().and_then(|p| p.include.as_deref());
-    let exclude: Vec<String> = pats
+    let exclude = pats
         .as_ref()
         .and_then(|p| p.exclude.clone())
         .unwrap_or_else(default_exclude_globs);
-    let rel = |f: &Path| -> String {
-        // base-relative POSIX path (vitest matches globs against this).
-        let r = f.strip_prefix(base).unwrap_or(f);
-        r.components()
-            .map(|c| c.as_os_str().to_string_lossy())
-            .collect::<Vec<_>>()
-            .join("/")
+    let rel = |f: &Path| {
+        f.strip_prefix(base)
+            .unwrap_or(f)
+            .to_string_lossy()
+            .replace('\\', "/")
     };
     let prune = |d: &Path| excludes_dir(&exclude, &rel(d));
-    let has_include = include.is_some() || jest_match.is_some();
-    for root in walk_roots(cwd, jest_root_dirs.as_deref()) {
-        if has_include {
-            walk(root, &mut all, &|_| true, &prune);
-        } else {
-            walk(root, &mut all, &is_test_file, &prune);
+    let roots = jest.as_ref().map(|j| j.roots.as_slice());
+    let mut all = Vec::new();
+    for root in walk_roots(cwd, roots) {
+        walk(
+            root,
+            &mut all,
+            &|name| discovery_candidate(name, include, jest.as_ref()),
+            &prune,
+        );
+    }
+    let mut selected = Vec::new();
+    for file in all {
+        if discovery_accepts(&file, &rel(&file), include, &exclude, jest.as_ref())? {
+            selected.push(file);
         }
     }
-    all.retain(|f| {
-        let r = rel(f);
-        let inc_ok = if let Some(inc) = include {
-            inc.iter().any(|g| glob_matches(g, &r))
-        } else if let Some(ref jm) = jest_match {
-            jm.iter().any(|g| glob_matches(g, &r))
-        } else {
-            true
-        };
-        inc_ok && !exclude.iter().any(|g| glob_matches(g, &r))
-    });
-    all.sort();
-    all
+    selected.sort();
+    selected.dedup();
+    Ok(selected)
+}
+
+fn discovery_candidate(
+    name: &str,
+    include: Option<&[String]>,
+    jest: Option<&JestDiscovery>,
+) -> bool {
+    include.is_some() || jest.is_some_and(|j| j.has_pattern()) || is_test_file(name)
+}
+
+fn discovery_accepts(
+    file: &Path,
+    rel: &str,
+    include: Option<&[String]>,
+    exclude: &[String],
+    jest: Option<&JestDiscovery>,
+) -> Result<bool, String> {
+    if exclude.iter().any(|g| glob_matches(g, rel)) {
+        return Ok(false);
+    }
+    if let Some(jest) = jest {
+        return jest.matches(file);
+    }
+    Ok(include.is_none_or(|patterns| patterns.iter().any(|g| glob_matches(g, rel))))
+}
+
+fn discovery_jest_config(cwd: &Path, forced: Option<&Path>) -> Option<Config> {
+    if let Some(path) = forced {
+        return forced_jest_discovery(cwd, path);
+    }
+    if find_config(cwd, None).is_some() {
+        return None;
+    }
+    Some(Config {
+        dir: cwd.to_path_buf(),
+        text: jest_config_text_in(cwd)?,
+    })
+}
+
+fn forced_jest_discovery(cwd: &Path, path: &Path) -> Option<Config> {
+    let mut config = find_config(cwd, Some(path))?;
+    forced_jest_default(path, &config.text)?;
+    if path.file_name().is_some_and(|name| name == "package.json") {
+        config.text = package_json_jest_block(&config.text)?;
+    }
+    Some(config)
+}
+
+struct JestDiscovery {
+    root: PathBuf,
+    roots: Vec<PathBuf>,
+    globs: Vec<String>,
+    regex: Vec<fancy_regex::Regex>,
+    ignore: Vec<fancy_regex::Regex>,
+}
+
+impl JestDiscovery {
+    fn new(config: &Config) -> Result<Self, String> {
+        let root = crate::runner::normalize_path(&resolve_jest_root_dir(&config.dir, &config.text));
+        let roots = discovery_strings(&config.text, "roots")?.map_or_else(
+            || vec![root.clone()],
+            |roots| {
+                roots
+                    .iter()
+                    .map(|r| crate::runner::normalize_path(&expand_jest_root_dir(r, &root)))
+                    .collect()
+            },
+        );
+        let globs = discovery_strings(&config.text, "testMatch")?.unwrap_or_default();
+        let regex = discovery_regexes(&config.text, "testRegex", &root)?;
+        if !globs.is_empty() && !regex.is_empty() {
+            return Err("Jest testMatch and testRegex cannot both be set".into());
+        }
+        let ignore = discovery_regexes(&config.text, "testPathIgnorePatterns", &root)?;
+        Ok(Self {
+            root,
+            roots,
+            globs,
+            regex,
+            ignore,
+        })
+    }
+
+    fn has_pattern(&self) -> bool {
+        !self.globs.is_empty() || !self.regex.is_empty()
+    }
+
+    fn matches(&self, file: &Path) -> Result<bool, String> {
+        let full = file.to_string_lossy().replace('\\', "/");
+        if discovery_regex_matches(&self.ignore, &full)? {
+            return Ok(false);
+        }
+        if !self.regex.is_empty() {
+            return discovery_regex_matches(&self.regex, &full);
+        }
+        let rel = file
+            .strip_prefix(&self.root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        Ok(self.globs.is_empty()
+            || self.globs.iter().any(|g| {
+                let glob = g.replace("<rootDir>", &self.root.to_string_lossy().replace('\\', "/"));
+                glob_matches(&glob, &rel) || glob_matches(&glob, &full)
+            }))
+    }
+}
+
+// Parse literal strings with the JS parser so escaped regexes keep their actual value.
+fn discovery_strings(text: &str, key: &str) -> Result<Option<Vec<String>>, String> {
+    use oxc_ast::ast::{ArrayExpressionElement, Expression};
+    let clean = strip_comments(text);
+    let Some(value) = discovery_value(&clean, key) else {
+        return Ok(None);
+    };
+    let alloc = oxc_allocator::Allocator::default();
+    let expression = oxc_parser::Parser::new(&alloc, value, oxc_span::SourceType::mjs())
+        .parse_expression()
+        .map_err(|_| format!("Jest {key} must contain literal strings"))?;
+    let values = match expression {
+        Expression::StringLiteral(s) => vec![s.value.to_string()],
+        Expression::ArrayExpression(array) => array
+            .elements
+            .iter()
+            .map(|item| match item {
+                ArrayExpressionElement::StringLiteral(s) => Ok(s.value.to_string()),
+                _ => Err(format!("Jest {key} must contain literal strings")),
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => return Err(format!("Jest {key} must contain literal strings")),
+    };
+    Ok(Some(values))
+}
+
+fn discovery_value<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    let at = crate::runner::find_config_key(text, key)?;
+    let (_, value) = text[at..].split_once(':')?;
+    Some(&value[..top_level_comma(value).unwrap_or(value.len())])
+}
+
+fn discovery_regexes(
+    text: &str,
+    key: &str,
+    root: &Path,
+) -> Result<Vec<fancy_regex::Regex>, String> {
+    discovery_strings(text, key)?
+        .unwrap_or_default()
+        .into_iter()
+        .map(|pattern| {
+            let pattern = pattern.replace("<rootDir>", &root.to_string_lossy().replace('\\', "/"));
+            fancy_regex::Regex::new(&pattern)
+                .map_err(|error| format!("Invalid Jest {key}: {error}"))
+        })
+        .collect()
+}
+
+fn discovery_regex_matches(patterns: &[fancy_regex::Regex], path: &str) -> Result<bool, String> {
+    for pattern in patterns {
+        if pattern
+            .is_match(path)
+            .map_err(|error| format!("Jest discovery regex failed: {error}"))?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 const JEST_CONFIG_NAMES: [&str; 5] = [
@@ -1436,22 +1606,6 @@ const JEST_CONFIG_NAMES: [&str; 5] = [
     "jest.config.ts",
     "jest.config.json",
 ];
-
-fn jest_test_match(cwd: &Path) -> Option<Vec<String>> {
-    let text = jest_config_text_in(cwd)?;
-    scan_string_array(&text, "testMatch")
-}
-
-/// jest-side discovery inputs for `discover`: `(testMatch globs, roots paths)`. When vitest
-/// patterns already drive discovery (`vitest_patterns` is Some), both return None — the vitest
-/// config takes precedence.
-fn jest_discovery(cwd: &Path, has_vitest: bool) -> (Option<Vec<String>>, Option<Vec<PathBuf>>) {
-    if has_vitest {
-        (None, None)
-    } else {
-        (jest_test_match(cwd), jest_roots(cwd))
-    }
-}
 
 /// `exclude` globs when no vitest config exclude applies — vitest's own default-exclude set.
 fn default_exclude_globs() -> Vec<String> {
@@ -1464,27 +1618,9 @@ fn default_exclude_globs() -> Vec<String> {
 /// Roots `discover` walks: jest's `roots` when set, else `cwd`.
 fn walk_roots<'a>(cwd: &'a Path, jest_root_dirs: Option<&'a [PathBuf]>) -> Vec<&'a Path> {
     match jest_root_dirs {
-        Some(roots) if !roots.is_empty() => roots.iter().map(|r| r.as_path()).collect(),
+        Some(roots) => roots.iter().map(|r| r.as_path()).collect(),
         _ => vec![cwd],
     }
-}
-
-/// jest config's `roots`, resolved against the config's `rootDir` (or the config dir when
-/// `rootDir` is not set): `<rootDir>` substitutions are expanded, each entry becomes an
-/// absolute path. `None` means the config has no `roots` key, or there is no jest config —
-/// callers fall back to walking `cwd` wholesale. (turbo-test#456 — flux-apis's jest config
-/// sets `roots: ['<rootDir>/src', '<rootDir>/packages']`; without this the walker scans the
-/// whole repo, including `.claude/worktrees/*`, and OOMs.)
-fn jest_roots(cwd: &Path) -> Option<Vec<PathBuf>> {
-    let text = jest_config_text_in(cwd)?;
-    let roots = scan_string_array(&text, "roots")?;
-    let root_dir_abs = resolve_jest_root_dir(cwd, &text);
-    Some(
-        roots
-            .into_iter()
-            .map(|r| expand_jest_root_dir(&r, &root_dir_abs))
-            .collect(),
-    )
 }
 
 /// `<rootDir>` resolved to an absolute path: the jest config's `rootDir` if set (relative to
@@ -1769,6 +1905,15 @@ pub fn prepare(raw: Vec<String>) -> Vec<String> {
     }
 }
 
+fn strip_run_subcommand(raw: &mut Vec<String>) {
+    if raw
+        .first()
+        .is_some_and(|s| matches!(s.as_str(), "run" | "watch" | "dev"))
+    {
+        raw.remove(0);
+    }
+}
+
 /// The side-effect-free body of `prepare`: `proc_cwd` is the process cwd (relative file args,
 /// `-c` and `--root` resolve against it). Env vars / stderr lines / the exit decision are returned.
 pub fn plan(mut raw: Vec<String>, proc_cwd: &Path) -> Plan {
@@ -1776,13 +1921,7 @@ pub fn plan(mut raw: Vec<String>, proc_cwd: &Path) -> Plan {
     let mut messages: Vec<String> = Vec::new();
     // Accept-and-strip a leading vitest subcommand (`run`/`watch`/`dev`) — turbo-test is always a
     // single run; letting it reach the runner would look like a phantom test-file path.
-    if raw
-        .first()
-        .map(|s| matches!(s.as_str(), "run" | "watch" | "dev"))
-        .unwrap_or(false)
-    {
-        raw.remove(0);
-    }
+    strip_run_subcommand(&mut raw);
 
     let mut opts = Opts {
         config: None,
@@ -1818,7 +1957,18 @@ pub fn plan(mut raw: Vec<String>, proc_cwd: &Path) -> Plan {
     // Resolve the test file set: the discovered files, named relative to the process cwd as
     // vitest's (root-relative) names. Positional arguments are filters, as vitest's: the
     // discovered files whose root-relative path contains one (directories and file paths alike).
-    let mut test_files: Vec<PathBuf> = discover(&cwd, forced.as_deref())
+    let discovered = match discover_checked(&cwd, forced.as_deref()) {
+        Ok(files) => files,
+        Err(error) => {
+            messages.push(format!("turbo-test: {error}"));
+            return Plan {
+                env,
+                messages,
+                outcome: Err(1),
+            };
+        }
+    };
+    let mut test_files: Vec<PathBuf> = discovered
         .into_iter()
         .filter(|t| files.is_empty() || files.iter().any(|f| filter_matches(&cwd, proc_cwd, f, t)))
         .map(|t| t.strip_prefix(proc_cwd).map(Path::to_path_buf).unwrap_or(t))

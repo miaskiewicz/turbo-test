@@ -9,6 +9,10 @@ namespaces. Teardown hooks keep Jest order and continue after failures. Fake use
 remain separate from real engine I/O. Unhandled rejections fail the run using each
 framework's reporting contract. See [the compatibility guide](JEST-PARITY-v0.8.8.md).
 
+Jest discovery also honors selected-config `testRegex`, `testMatch`, `rootDir`,
+`roots` and `testPathIgnorePatterns`. String escapes are decoded; invalid patterns
+fail before setup. This prevents a forced e2e config from collecting unit tests.
+
 An explicit `--config` governs global hooks, setup phases, aliases, runtime flags and
 dependency export conditions together. Global callbacks receive worker counts and
 Jest-style test-path selection methods. Setup and teardown can dynamically import ESM
