@@ -17,6 +17,10 @@ socket.on('error',()=>process.exit(1));
 fn tcp(source: &str) -> LegacyAddonTransport {
     tcp::create("node", source, Duration::from_secs(3)).unwrap()
 }
+fn production_tcp(source: &str) -> LegacyAddonTransport {
+    // Match the real bridge budget: production also starts a Node I/O worker thread.
+    tcp::create("node", source, Duration::from_secs(10)).unwrap()
+}
 fn pong_source() -> String {
     source(
         r#"let pending=''; socket.on('data',data=>{ pending+=data; let index; while((index=pending.indexOf('\n'))>=0) { const frame=JSON.parse(pending.slice(0,index)); pending=pending.slice(index+1); socket.write(JSON.stringify({id:frame.id,ok:true,value:'pong'})+'\n'); } });"#,
@@ -103,7 +107,7 @@ fn tcp_rejects_oversized_and_invalid_frames() {
 
 #[test]
 fn production_worker_uses_the_portable_tcp_bootstrap() {
-    let mut transport = tcp(&crate::legacy_addon_source::worker_source());
+    let mut transport = production_tcp(&crate::legacy_addon_source::worker_source());
     transport.handshake().unwrap();
     assert_eq!(
         transport.request(json!({"op":"ping"})).unwrap()["value"],
@@ -163,8 +167,8 @@ fn portable_missing_node_reports_spawn_failure() {
 
 #[test]
 fn production_workers_can_run_concurrently_without_shared_channels() {
-    let mut first = LegacyAddonTransport::start("node", Duration::from_secs(3)).unwrap();
-    let mut second = LegacyAddonTransport::start("node", Duration::from_secs(3)).unwrap();
+    let mut first = LegacyAddonTransport::start("node", Duration::from_secs(10)).unwrap();
+    let mut second = LegacyAddonTransport::start("node", Duration::from_secs(10)).unwrap();
     assert_ne!(first.pid(), second.pid());
     assert_eq!(
         first.request(json!({"op":"ping"})).unwrap()["value"],
@@ -200,4 +204,18 @@ fn tcp_channel_flush_keeps_protocol_bytes_intact() {
     let mut data = [0; 6];
     reader.read_exact(&mut data).unwrap();
     assert_eq!(&data, b"frame\n");
+}
+
+#[test]
+fn production_worker_startup_can_outlast_the_short_protocol_fixture_budget() {
+    let source = format!(
+        "Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,3200);\n{}",
+        crate::legacy_addon_source::worker_source()
+    );
+    let mut transport = production_tcp(&source);
+    transport.handshake().unwrap();
+    assert_eq!(
+        transport.request(json!({"op":"ping"})).unwrap()["value"],
+        "pong"
+    );
 }

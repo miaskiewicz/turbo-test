@@ -248,3 +248,9 @@ The setup checks archive and binding hashes, preserves coverage compiler flags, 
 uses fresh cache keys. npm fetch retries also tolerate brief registry disconnects.
 The source-build setup prepares and checks the pinned generated crate before compiling
 V8, so the final native-source check has its required archive and generated files.
+
+The HTTP transport delivers pending write acknowledgements before peer EOF removes
+the socket. This fixes a real-Node client closing after it received the response body
+while the server still finalizes its Writable. Real-socket regressions cover both that
+race and incoming-message progress during writes. Production bridge startup tests now
+use the same 10-second budget as the app; short timeout/cleanup controls stay unchanged.

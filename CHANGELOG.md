@@ -123,6 +123,11 @@ they have not been repeated for the `402e2eb4` candidate.
 
 ### Fixed
 
+- Deliver HTTP write acknowledgements before peer EOF removes the native socket,
+  preventing `HTTP socket is closed` while finalizing an already delivered response.
+- Match production bridge startup test budgets to the app's 10-second budget,
+  retaining short deadline/cleanup regressions for stalled workers.
+
 - Make Readable, Writable and Duplex callable Node constructors for legacy
   `.call`/`.apply` subclasses such as Mongoose QueryCursor. Preserve modern
   subclassing, state ownership and constructor identities in Jest and Vitest.
