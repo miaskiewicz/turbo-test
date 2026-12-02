@@ -254,3 +254,8 @@ the socket. This fixes a real-Node client closing after it received the response
 while the server still finalizes its Writable. Real-socket regressions cover both that
 race and incoming-message progress during writes. Production bridge startup tests now
 use the same 10-second budget as the app; short timeout/cleanup controls stay unchanged.
+
+Linux x64 CI keeps only the hash-verified SDK archive, binding and provenance after
+its source build, then reclaims that job's disposable source/build trees. Linux test
+binaries retain full debug information with compressed debug sections. Unused hosted
+SDKs are removed before the build; the complete tests and GLIBC 2.35 guard stay enabled.

@@ -85,3 +85,16 @@ test('source SDK prepares the pinned generated crate before the costly native bu
  assert.ok(action.includes(prepare));
  assert.ok(action.indexOf(prepare)<action.indexOf('bash .release-sdk-source/crates/turbo-dom-v8/scripts/build_158_sdk.sh'));
 });
+
+test('Linux source SDK disk is reclaimed without dropping debug maps or test gates',()=>{
+ const action=fs.readFileSync(path.join(__dirname,'../.github/actions/release-sdk/action.yml'),'utf8');
+ const compact=action.indexOf('python scripts/compact-v8-sdk.py');
+ assert.ok(compact>action.indexOf('bash .release-sdk-source/crates/turbo-dom-v8/scripts/build_158_sdk.sh'));
+ assert.ok(compact<action.indexOf('python scripts/v8-native-flags.py'));
+ assert.match(workflow,/python3 scripts\/test_compact_v8_sdk\.py/);
+ const build=workflow.split('\n  build:\n')[1].split('\n  coverage:\n')[0];
+ assert.match(build,/Free Linux x64 build disk/);
+ assert.match(build,/--compress-debug-sections=zlib/);
+ assert.match(build,/turbo-test-release-sdk\/x86_64-unknown-linux-gnu\/librusty_v8\.a/);
+ assert.match(build,/cargo test --locked --no-fail-fast/);
+});

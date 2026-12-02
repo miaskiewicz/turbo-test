@@ -72,6 +72,13 @@ runs:
           "$RUNNER_TEMP/turbo-test-v8-source" "$RUNNER_TEMP/turbo-test-v8-target" default \
           2> >(tee "$RUNNER_TEMP/turbo-test-v8-build.log" >&2) \
           | tee "$RUNNER_TEMP/turbo-test-v8-sdk.env" >> "$GITHUB_ENV"
+    - name: Keep verified SDK outputs and reclaim source build disk
+      if: inputs.build-linux-x64-from-source == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        python scripts/compact-v8-sdk.py | tee "$RUNNER_TEMP/turbo-test-v8-sdk.env" >> "$GITHUB_ENV"
+        df -h /
     - name: Keep the verified native SDK visible after cache restore
       shell: bash
       run: python scripts/v8-native-flags.py >> "$GITHUB_ENV"
