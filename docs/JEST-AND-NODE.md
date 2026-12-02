@@ -98,9 +98,9 @@ npx turbo-test            # discovers *.spec.* too; reads jest config when no vi
 > [the Jest benchmark receipt](BENCHMARK-FLUX-APIS-JEST-v0.8.8.md).
 
 
-Node-mode support includes native SHA-1/SHA-256 hashing,
+Node-mode support includes native MD5/SHA-1/SHA-256 hashing,
 P-256 ECDSA and RSA PKCS#1 v1.5 SHA-256 signing with PKCS#8/SPKI PEM/DER KeyObjects,
-and AES-256-GCM with 12-byte IVs, 12–16-byte authentication tags and AAD. Key generation
+and AES-256-GCM with 12-byte IVs, 12–16-byte authentication tags and AAD. Key generation, `randomUUID`
 and `randomBytes` use OS entropy; unsupported algorithms report errors. Encrypted
 PKCS#8 import supports PBES2/PBKDF2 and PKCS12 SHA-1/3DES, with wrong-password and
 malformed-input rejection. Imports cap DER at 1 MiB, passphrases and salts at 1,024
@@ -111,10 +111,10 @@ It also includes streaming zlib (Deflate/Inflate/Gzip/Gunzip/Unzip and raw varia
 Brotli, native V8 serialization, transferable MessagePorts,
 and AsyncLocalStorage across native await and scheduled resources.
 
-Keyed hashes support real SHA-1/SHA-256 HMAC and native PBKDF2-SHA1/SHA256, including
+Keyed hashes support real MD5/SHA-1/SHA-256 HMAC and native PBKDF2-MD5/SHA1/SHA256, including
 binary views and independent known-answer controls. Node sync/callback PBKDF2 output
 is bounded to 1–1,048,576 bytes and at most 1,000,000 digest block-rounds:
-`iterations × ceil(keyLength / digestBytes)`, where digestBytes is 20 for SHA-1 and
+`iterations × ceil(keyLength / digestBytes)`, where digestBytes is 16 for MD5, 20 for SHA-1 and
 32 for SHA-256. Over-budget requests fail before derivation. Long HMAC passwords are
 normalized once per derivation. Other derivation hashes remain unsupported.
 
@@ -132,6 +132,10 @@ WebCrypto `getRandomValues` accepts integer typed arrays, uses OS entropy, and
 enforces its 65,536-byte quota. In DOM environments, WebCrypto also supports
 `SubtleCrypto` operations including key import, signing, verification and AES-GCM.
 `Response.text()` and `Request.text()` consume `ReadableStream` bodies.
+Node Request copying preserves method, headers and body through `new Request(old)`
+and `new Request(newUrl, old)`, including SDK URL-rewrite hooks. Explicitly undefined
+fetch init fields retain inherited Request values. This does not claim complete
+WHATWG Request body locking/transfer semantics.
 `Buffer.readUInt32BE` respects view and offset bounds.
 Zlib buffer helpers and streams exchange real compressed bytes with Node. Unsupported
 dictionary/tuning options report explicit errors; see `src/node_zlib.js` for accepted

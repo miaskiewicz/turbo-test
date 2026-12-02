@@ -1796,7 +1796,7 @@ if (typeof globalThis.fetch === 'undefined') {
   }
   globalThis.Request = class Request {
     constructor(url, init) {
-      init = init || {};
+      init = __fetchOptions(url, init);
       // define url as an own, writable, configurable prop — a plain `this.url = x` would invoke
       // a getter-only `url` on a subclass prototype (e.g. Next's NextRequest) and throw.
       const u = __requestUrl(url);
@@ -1920,15 +1920,25 @@ if (typeof globalThis.fetch === 'undefined') {
     if (url.startsWith('http:') && typeof globalThis.__ttFetchHttp === 'function') return globalThis.__ttFetchHttp(url, init);
     throw new TypeError('fetch is not supported for this URL in turbo-test env');
   }
+  function __requestInitFields(input) {
+    if (!(input instanceof globalThis.Request)) return input || {};
+    return { method: input.method, headers: input.headers, body: input._body, signal: input.signal };
+  }
   function __fetchOptions(input, init) {
-    const inherited = input instanceof globalThis.Request ? { method: input.method, headers: input.headers, body: input._body, signal: input.signal } : {};
-    return { ...inherited, ...init };
+    const options = input instanceof globalThis.Request ? __requestInitFields(input) : {};
+    const explicit = __requestInitFields(init);
+    for (const key of ['method', 'headers', 'body', 'signal']) {
+      const value = explicit[key];
+      if (value !== undefined) options[key] = value;
+    }
+    return options;
   }
   globalThis.fetch = async (input, init = {}) => {
-    const signal = init.signal || (input && input.signal);
+    const options = __fetchOptions(input, init);
+    const signal = options.signal;
     if (signal && signal.aborted) throw signal.reason;
     const url = new URL(__requestUrl(input)).href;
-    if (!url.startsWith('data:')) return __fetchNonData(url, __fetchOptions(input, init));
+    if (!url.startsWith('data:')) return __fetchNonData(url, options);
     const [type, bytes] = __dataUrlDecode(url);
     return new __DataResponse(bytes, type, url);
   };
@@ -2917,10 +2927,15 @@ function __hashOutput(bytes, encoding) {
   if (enc === 'utf16le') return __hashUtf16Output(bytes);
   return globalThis.Buffer.from(bytes).toString(enc);
 }
+const __nodeHashAlgorithms = {
+  md5: (bytes) => globalThis.__ttCryptoHashes('hash-md5', new Uint8Array(), bytes, 0, 0),
+  sha1: (bytes) => globalThis.__ttSha1(bytes),
+  sha256: (bytes) => globalThis.__ttSha256(bytes),
+};
 function __createHash(algorithm) {
   if (typeof algorithm !== 'string') throw Object.assign(new TypeError('The algorithm argument must be a string'), { code: 'ERR_INVALID_ARG_TYPE' });
   const name = algorithm.toLowerCase();
-  const hash = name === 'sha1' ? globalThis.__ttSha1 : name === 'sha256' ? globalThis.__ttSha256 : null;
+  const hash = Object.hasOwn(__nodeHashAlgorithms, name) ? __nodeHashAlgorithms[name] : null;
   if (!hash) throw new Error(`Digest method not supported: ${algorithm}`);
   const chunks = [];
   let finalized = false;
@@ -3095,7 +3110,7 @@ function __getRandomValues(array) {
 }
 const __crypto = {
   randomUUID: () => {
-    const b = __pseudoRandomBytes(16);
+    const b = __secureRandomBytes(16);
     b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
     const h = Array.from(b, (x) => x.toString(16).padStart(2, '0'));
     return `${h[0]}${h[1]}${h[2]}${h[3]}-${h[4]}${h[5]}-${h[6]}${h[7]}-${h[8]}${h[9]}-${h[10]}${h[11]}${h[12]}${h[13]}${h[14]}${h[15]}`;

@@ -16,29 +16,27 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-layout` | HTML/CSS layout | turbo-html2pdf, turbo-surf |
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
-The local v0.8.8 candidate coherently pins turbo-dom revision
-`dfce660f99b15de6c327c14154d2c872c46e1eba` and V8 158.0.0 (15.8.62.31), including
-DOM Fast API paths. `scripts/check-single-v8.sh` keeps exactly one V8 in the graph.
-Generated V8 and Tiny-Skia sources plus a matching verified V8 SDK are local build
-requirements; this is not a portable published dependency claim. Binding fixes and
-browser controls live in [turbo-dom](https://github.com/miaskiewicz/turbo-dom).
+The v0.8.8 candidate resolves the published turbo-dom, layout, browser-env and raster
+0.8.8 crates, turbo-dom-tiny-skia 0.11.4 and turbo-dom-v8 158.0.0 (V8 15.8.62.31).
+No producer checkout, generated source directory or Cargo path/Git patch is required.
+The published V8 fork supplies its matching checksum-pinned SDK distribution.
 
-Use a clean producer checkout at the exact revision in `Cargo.toml` to prepare all
-local DOM overrides together:
+Use the locked graph and confirm it links one V8:
 
-```bash
-python3 scripts/agent/prepare-local-dom.py \
-  --producer /absolute/path/to/turbo-dom --prepare --download
+```sh
+cargo build --release --locked
+bash scripts/check-single-v8.sh
 ```
 
-This verifies the checkout and generated source hashes, then writes an ignored local
-`.cargo/config.toml`. It refuses to overwrite an unrelated Cargo configuration.
-Source preparation does not build or choose a V8 SDK: retain the matching verified
-`RUSTY_V8_ARCHIVE`, `RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH` and
-`RUSTY_V8_SRC_BINDING_SHA256` inputs before building. Use the prepared checkout rather
-than editing Cargo's global Git cache. See [the release procedure](../RELEASING.md)
-before tagging or publishing. Earlier performance receipts remain tied to their
-recorded `9e34ed08` graph; they are not new measurements of this candidate.
+Internal builds may reuse independently verified `RUSTY_V8_ARCHIVE`,
+`RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH` and
+`RUSTY_V8_SRC_BINDING_SHA256` inputs. Those local overrides do not prove a clean
+portable install; release CI and normalized-package checks remain required.
+The old `prepare-local-dom.py` helper is for reviewed pre-publication graphs,
+not this registry graph. Remove only its generated overrides before building;
+preserve unrelated Cargo settings. Historical benchmark receipts retain their
+recorded graph and are not new measurements of the registry candidate.
+See [the release procedure](../RELEASING.md) before tagging or publishing.
 
 ## How it works
 

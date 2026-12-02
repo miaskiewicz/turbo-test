@@ -55,7 +55,11 @@ algorithms and work limits. Successful callbacks run asynchronously through real
 including under fake timers; `util.promisify(generateKeyPair)` returns both keys.
 Computation still uses the synchronous native backend, rather than a Node worker pool.
 
-Native PBKDF2 now supports SHA-1 and SHA-256 in Node sync/callback APIs and WebCrypto
+Node hashes and HMAC also support MD5. `randomUUID()` now uses native OS entropy,
+avoiding repeated IDs during large database-backed suites. Node Request copying
+preserves POST bodies through SDK URL rewrites and undefined fetch init overrides.
+
+Native PBKDF2 supports MD5, SHA-1 and SHA-256 in Node sync/callback APIs; WebCrypto supports SHA-1/SHA-256
 raw-key import plus `deriveBits` (#471). This covers PostgreSQL SCRAM's SHA-256 path.
 Nonempty outputs retain the 1 MiB output and 1,000,000 digest block-round bounds;
 WebCrypto zero-bit output requires no native work. Key usage, extractability, byte
@@ -92,22 +96,17 @@ derivation hashes remain unsupported. See [the crypto limits](JEST-AND-NODE.md).
 
 ## V8 and DOM integration
 
-The candidate now coherently pins turbo-dom `dfce660f99b15de6c327c14154d2c872c46e1eba`, retaining
-V8 158 (15.8.62.31) and its DOM Fast API paths. Synthetic CommonJS evaluation follows the
-engine's Promise contract. Prepare a clean producer checkout at that exact revision with:
+The candidate now resolves published turbo-dom/layout/browser-env/raster 0.8.8,
+turbo-dom-tiny-skia 0.11.4 and turbo-dom-v8 158.0.0. Temporary Git/path patches
+are removed. All six locked registry checksums match the verified producer receipt,
+and the single-V8 guard passes. Synthetic CommonJS evaluation follows V8 15.8's
+Promise contract; DOM Fast API paths remain integrated.
 
-```bash
-python3 scripts/agent/prepare-local-dom.py \
-  --producer /absolute/path/to/turbo-dom --prepare --download
-```
-
-The helper verifies the producer and generated V8/Tiny-Skia sources and writes coherent
-local Cargo overrides. It preserves unrelated Cargo configuration and prepares sources
-without building or selecting a V8 SDK; the matching verified SDK inputs remain required.
-The earlier targeted review and timing receipts used `9e34ed08`. Final `402e2eb4` consumer
-rebuild gates (with the same Rust crates tree as `478ea72d`) are recorded separately in the [December review receipt](ADVERSARIAL-REVIEW-2026-12-01.md);
-old-graph results do not establish the new graph's acceptance. Publication/portable dependency
-migration is separate; no published v0.8.8 or universal Fast API speedup is claimed.
+This source migration is separate from final runner acceptance. Current local
+checks reuse the verified matching SDK; clean package/platform CI remains required.
+Older receipts on `9e34ed08`, `dfce660f` or `402e2eb4` retain their actual graph;
+they do not establish registry-graph acceptance or a universal Fast API speedup.
+See [building](BUILDING.md) and [the release checklist](RELEASE-CHECKLIST-v0.8.8.md).
 
 ## Experimental opt-in DOM painting
 

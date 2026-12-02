@@ -18,6 +18,11 @@ fn crypto_hashes_and_callbacks_work_in_both_frameworks_and_environments() {
                 "hashes.test.cjs",
                 include_str!("data/quick-crypto/hashes.cjs"),
             );
+            p.file("md5.test.cjs", include_str!("data/quick-crypto/md5.cjs"));
+            p.file(
+                "entropy.test.cjs",
+                include_str!("data/quick-crypto/random-entropy.cjs"),
+            );
             p.file(
                 "work-limit.test.cjs",
                 include_str!("data/quick-crypto/work-limit.cjs"),
@@ -57,7 +62,7 @@ fn crypto_hashes_and_callbacks_work_in_both_frameworks_and_environments() {
             let report = json_report(&run);
             assert_eq!(
                 report["numPassedTests"],
-                13,
+                17,
                 "{framework}/{environment}: {}",
                 run.all()
             );

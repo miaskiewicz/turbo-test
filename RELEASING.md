@@ -4,18 +4,18 @@ The release publishes `@miaskiewicz/turbo-test` on npm and `turbo-test` on
 crates.io. This repository has no PyPI release. The `vX.Y.Z` tag runs the four
 supported binary builds, their tests, and both registry publications.
 
-Current preparation is on `release/0.8.8`. The user authorized the merge/tag/publication
-procedure after turbo-dom's required registry packages are actually published and the
-final graph passes its gates. Until that verified handoff, hold dependency repins, merge,
-tag and publication. No PR is requested.
-Use [the v0.8.8 checklist](docs/RELEASE-CHECKLIST-v0.8.8.md) to track the pending upstream
-registry handoff and final validation. All five root version locations are already 0.8.8.
+Current preparation is on `release/0.8.8`. The required upstream crates are now
+published and checksum-verified; the candidate has migrated to their registry graph.
+The user authorized merge/tag/publication only after final gates pass. Those runner
+checks and final consumer acceptance remain pending. No PR is requested.
+Use [the v0.8.8 checklist](docs/RELEASE-CHECKLIST-v0.8.8.md). All five root version
+locations are already 0.8.8.
 
 For a release, `Cargo.toml`, the runner entry in `Cargo.lock`, `package.json`, and both
 root versions in `package-lock.json` must agree. Keep the candidate changelog entry
 undated until the actual release date is known. Preserve earlier versions and unrelated
 dependency versions. The current shipping authorization is conditional on the verified
-upstream handoff and completed final checks; it is not permission to tag the current local-patched graph.
+upstream handoff and completed final checks; it is not permission to tag before the final registry graph passes.
 
 ## Native dependency provenance
 
@@ -33,22 +33,17 @@ The fork carries the interceptor `ShouldThrowOnError` fix;
 against the resolved fork. `scripts/check-single-v8.sh` (CI build job) requires
 exactly one `turbo-dom-v8` in the graph and no `v8`, `v8x` or `turbo-surf-v8`.
 
-The historical v0.8.7 release used the published DOM 0.8.7 crates and V8 150.4.2.
-The current v0.8.8 candidate instead uses four coherent DOM Git patches and a prepared
-local V8 158 fork/SDK. Those are local acceptance inputs, not portable registry inputs.
+The historical v0.8.7 release used published DOM 0.8.7 crates and V8 150.4.2.
+The v0.8.8 candidate now resolves published DOM/layout/browser-env/raster 0.8.8,
+Tiny-Skia 0.11.4 and V8 158.0.0. All six locked checksums match the verified
+upstream handoff. The three direct DOM requirements are `=0.8.8`; layout resolves
+transitively. Temporary manifest patches are removed. Disable only generated
+local Cargo overrides before registry validation; preserve user-owned settings.
 
-After turbo-dom v0.8.8 is published, verify the actual registry versions and supported
-V8 158 SDK distribution first. Update the three direct DOM requirements currently pinned
-to `=0.8.7` to `=0.8.8`; resolve layout transitively at the published version. Confirm the
-published V8 fork satisfies `~158.0.0`. Then remove the temporary manifest patch section
-and disable the generated `.cargo/config.toml` overrides for registry validation. Preserve
-any user-owned Cargo configuration; never silently overwrite or delete it. Simply dropping
-the patches while keeping `=0.8.7` would select the old APIs.
-
-Re-lock all five affected packages, then validate the exact registry graph:
+Validate the existing locked graph without updating unrelated packages:
 
 ```sh
-cargo update -p turbo-dom -p turbo-dom-layout -p turbo-dom-browser-env -p turbo-dom-raster -p turbo-dom-v8
+cargo fetch --locked
 ! grep -n '^\[patch' Cargo.toml
 ! grep -n '^source = "git+' Cargo.lock
 bash scripts/check-single-v8.sh
@@ -56,8 +51,9 @@ cargo test --locked
 cargo package --locked -p turbo-test --allow-dirty
 ```
 
-Run these only after the upstream registry handoff. A prepared Git source or an absolute
-SDK archive path must not be used as evidence that the final registry graph is portable.
+A prepared Git source or an absolute SDK archive path is not evidence that the final
+registry graph is portable. Clean package/platform checks without local overrides
+remain required even when local tests reuse a verified SDK.
 
 The tag-only `release-guard` CI job rejects temporary `[patch]` sections, Git
 sources in `Cargo.lock`, any of the five manifest/lock versions differing from the tag,

@@ -28,6 +28,13 @@ by #471. GitHub issues/milestones were checked on 2026-12-02. See
 
 ## Current validation and pending work
 
+The latest candidate migrates to the published DOM-family 0.8.8, Tiny-Skia 0.11.4
+and V8 158.0.0 registry crates. All six checksums and the single-V8 graph pass;
+final consumer/platform/package acceptance is still pending. Native MD5/HMAC-MD5,
+PBKDF2-MD5, OS-random UUIDs and Request body-copy fixes are under fresh validation.
+The historical coverage/consumer receipts below must not be relabeled as proof
+for this newer graph.
+
 The `bdf538c` remote run passed full Linux tests and all three Windows jobs. Its completed
 Rust coverage report was **99.39% (22,171/22,307)** and failed the unchanged **99.80%** floor.
 See [the exact report receipt](evidence/review-2026-12-01/linux-coverage.json). Passing tests

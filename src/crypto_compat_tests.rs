@@ -1,7 +1,7 @@
 use super::*;
 #[test]
 fn keyed_algorithms_and_kdf_bounds_reject_unsupported_requests() {
-    assert!(keyed_digest("md5", b"message").is_err());
+    assert!(keyed_digest("sha512", b"message").is_err());
     assert!(pbkdf2_digest("sha1", b"password", b"salt", 0, 20).is_err());
     assert!(pbkdf2_digest("sha1", b"password", b"salt", 1, 0).is_err());
     assert!(pbkdf2_digest("sha1", b"password", b"salt", 1, 1_048_577).is_err());
@@ -47,7 +47,7 @@ fn pbkdf2_sha256_vectors_and_digest_specific_work_bounds() {
     assert!(validate_pbkdf2(1, 32, 0).is_err());
     assert!(pbkdf2_digest("sha256", b"p", b"s", 1, 1_048_577).is_err());
     assert!(pbkdf2_digest("sha256", b"p", b"s", 500_001, 33).is_err());
-    assert!(pbkdf2_digest("md5", b"p", b"s", 1, 32).is_err());
+    assert!(pbkdf2_digest("sha512", b"p", b"s", 1, 32).is_err());
 }
 
 #[test]
@@ -72,4 +72,20 @@ fn pbkdf2_normalizes_long_passwords_and_allows_empty_secrets() {
         let actual: String = result.iter().map(|byte| format!("{byte:02x}")).collect();
         assert_eq!(actual, expected);
     }
+}
+
+#[test]
+fn md5_digest_hmac_and_kdf_vectors() {
+    assert_eq!(
+        keyed_digest("md5", b"abc").unwrap(),
+        [
+            0x90, 0x01, 0x50, 0x98, 0x3c, 0xd2, 0x4f, 0xb0, 0xd6, 0x96, 0x3f, 0x7d, 0x28, 0xe1,
+            0x7f, 0x72
+        ]
+    );
+    let derived = pbkdf2_digest("md5", b"password", b"salt", 2, 20).unwrap();
+    let actual: String = derived.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(actual, "042407b552be345ad6eee2cf2f7ed01dd9662d8f");
+    assert!(validate_pbkdf2(500_000, 32, 16).is_ok());
+    assert!(pbkdf2_digest("md5", b"p", b"s", 500_001, 17).is_err());
 }

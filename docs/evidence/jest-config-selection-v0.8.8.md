@@ -159,3 +159,47 @@ custom JSON and empty roots). The local probe used the runner's argument parser
 so forwarded timeout options were not counted as file paths. Strict all-target
 Clippy passed after removing a needless Rust borrow; configured CC7, formatting
 and changed-document local links passed. The full e2e retry follows this push.
+
+## Full e2e retry: crypto entropy and Request body gaps
+
+The `81cad11` runner selected the exact 478-file Jest inventory. Its bail preflight
+reported 23 passing and four failing files, with 326 passing / 71 failing tests
+before stopping; unrun files are not counted as passed. This was loaded correctness,
+not a benchmark.
+
+The same four failing files were run unchanged under real Jest with the same private
+services and environment. Initially 222/223 tests passed: the one remaining failure
+was a production `.env` HMAC key selector overriding the test's own `??=` fallback.
+The private harness now excludes only those test-owned HMAC selector/secret defaults,
+in addition to its existing database/storage isolation. With unchanged tests, real
+Jest passed all four files / 223 tests. No application assertion or mock was weakened.
+
+Three native failures were independently reproduced against real Node:
+
+- MD5 hash, HMAC-MD5 and PBKDF2-MD5 vectors: Node 3/3 passed, old native 0/3.
+  The native RustCrypto digest now shares the existing HMAC/KDF machinery and
+  digest-specific work bounds. WebCrypto's MD5 rejection is unchanged.
+- `randomUUID()` repeated at draw 1,349 in a 16,384-ID batch. Node passed. The
+  deterministic PRNG is replaced with the existing OS-entropy backend for UUIDs.
+- `new Request(newUrl, oldRequest)` dropped a POST body in the ledger SDK's
+  beforeRequest URL rewrite; explicitly undefined fetch init fields also erased
+  inherited bodies. Node passed both direct controls, old native failed both.
+  Request copying now preserves supported method/header/body/signal fields.
+
+The expanded crypto target passed 68 cases over Jest/Vitest and Node/DOM, plus the
+existing 52-case PBKDF2 target; the prepared-graph library gate passed 820 tests.
+These are kept separate from the final registry-graph validation in progress.
+
+The candidate is now migrated to the six published DOM-family/V8/Tiny-Skia packages;
+[the registry receipt](dom-registry-v0.8.8.json) records exact checksums. No temporary
+manifest or active generated Cargo patches remain. Local native checks reuse the
+verified SDK; clean package/platform validation is still required before release.
+
+Final registry graph: 820 library tests, 68 crypto cases, 52 PBKDF2 cases and four
+Request-body cases passed. npm launcher 147 and bridge 51 passed, with two existing
+platform skips. Binary SHA256: `f08dca65f100ea81994b33f349a0ae3f27d6c724a19a8488ed331629c1a18219`. The four consumer
+files and full e2e suite are retried after the validated release push; no speed
+measurement is inferred from these local gates.
+
+Strict all-target registry Clippy, formatting and configured complexity checks also
+passed. Old benchmark results are not relabeled for this dependency migration.

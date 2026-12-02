@@ -52,13 +52,13 @@ Preparation receipt: [offline checks and held state](evidence/release-prep-v0.8.
 - [ ] Recheck relevant consumers on the eventual final published dependency graph.
   Historical receipts must remain tied to their actual source, not relabeled.
 
-## Awaiting turbo-dom publication
+## Published dependency handoff and final validation
 
-- [ ] Receive and verify registry turbo-dom, layout, browser-env and raster 0.8.8 plus compatible
+- [x] Receive and verify registry turbo-dom, layout, browser-env and raster 0.8.8 plus compatible
   published V8 158 fork, Tiny-Skia derivative and portable matching SDK distribution.
-- [ ] Update direct DOM requirements from `=0.8.7` to `=0.8.8`, remove temporary manifest
+- [x] Update direct DOM requirements from `=0.8.7` to `=0.8.8`, remove temporary manifest
   patches and disable only generated local Cargo overrides. Preserve unrelated user settings.
-- [ ] Re-lock all five DOM/V8 packages and inspect the registry-only locked graph; no local
+- [x] Re-lock all six DOM/V8/Tiny-Skia packages and inspect the registry-only locked graph; no local
   paths, Git patches, duplicate V8 or stale 150 fork may satisfy this check.
 - [ ] Run normalized `cargo package --locked` verification against published dependencies,
   a clean source consumer, full quality gates and final app acceptance for any changed graph.

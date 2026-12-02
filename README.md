@@ -35,7 +35,7 @@ x64/arm64 (glibc), and Windows x64. Alpine/musl is not a prebuilt target.
 | --- | --- |
 | Affected tests | `--changed [ref]`, Git-free `--since-last-run`, transitive/setup/alias inputs and Vite plugin watch-file collection with conservative fallbacks. |
 | Jest compatibility | Explicit configs, Jest regex/root file discovery and async ESM global hooks, mock/virtual-module identity, ESM mocks, teardown/assertion order, fake jobs, async errors and source locations. Vitest retains its own contracts. |
-| Node APIs | Loopback HTTP, binary responses, shell `exec`, EC keys, bounded native PBKDF2-SHA256/WebCrypto, callable stream constructors, URL validation, worker-local cwd and copy/glob/watch. |
+| Node APIs | Loopback HTTP and Request bodies, MD5/HMAC/bounded PBKDF2, EC keys, callable streams, shell `exec`, URL and filesystem APIs. |
 | Imports and VM | Dynamic-import top-level await, hoisted mock import origins, mocked namespace shape, resolver-aware last-run history and mixed Node/DOM VM controls. |
 | Native addons | Opt-in NAN bridge with callbacks, Promises, bounded reentry, object/reference operations, package subpaths, ESM selection and Windows transport. Safe Node-API GC finalizers and late-error reporting. |
 | DOM and painting | Native document streams, V8 158/Fast API integration and opt-in static DOM-to-PNG capture, included in standard builds. |
@@ -164,8 +164,8 @@ inventories and caveats. They are historical receipts, not proof for every later
 
 ## Build and contribute
 
-The release candidate pins turbo-dom `dfce660f` with V8 158. Source builds need the prepared
-source crates and matching verified SDK. See [building and quality gates](docs/BUILDING.md),
+The release candidate uses published turbo-dom 0.8.8 crates and V8 158. Source builds
+use the matching verified SDK; no producer checkout or local crate patch is required. See [building and quality gates](docs/BUILDING.md),
 [release checklist](docs/RELEASE-CHECKLIST-v0.8.8.md) and [release procedure](RELEASING.md).
 Rust coverage remains a Linux gate at **99.80%**; Rust/JS complexity stays **≤7**.
 

@@ -11,6 +11,14 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
 
 ### Added
 
+- Add native Node MD5 hashing, HMAC-MD5 and bounded sync/callback PBKDF2-MD5.
+  Preserve existing SHA-1/SHA-256 and WebCrypto behavior; WebCrypto does not gain MD5.
+- Use OS entropy for `randomUUID()` instead of a repeating deterministic generator.
+  Preserve POST bodies when copying Request objects or using a Request as RequestInit,
+  including SDK URL-rewrite hooks; undefined fetch init fields retain inherited values.
+- Consume published turbo-dom/layout/browser-env/raster 0.8.8, Tiny-Skia 0.11.4 and
+  V8 158.0.0 from the registry; remove temporary Git/local manifest patches.
+
 - Honor forced Jest config file discovery, including `testRegex` strings/arrays,
   selected `rootDir`/`roots`, `testMatch` and `testPathIgnorePatterns`. Preserve
   Vitest precedence when no Jest config is forced. Invalid literal patterns fail
@@ -19,7 +27,7 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
 - Add bounded native PBKDF2-SHA256 and WebCrypto raw PBKDF2 key import / `deriveBits`
   for SHA-1 and SHA-256, covering PostgreSQL SCRAM authentication (#471). Node sync
   and callback PBKDF2 share the native backend. Preserve the 1,000,000 digest
-  block-round budget; `deriveKey` and other derivation hashes remain unsupported.
+  block-round budget; WebCrypto `deriveKey` and other WebCrypto derivation hashes remain unsupported.
 
 - Honor explicit Jest/Vitest configs across global hooks, setup phases, aliases,
   runtime settings and dependency export conditions. Supply worker and test-path
@@ -41,10 +49,9 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
   leaves normal runs without raster capture/layout/paint work. Custom minimal builds can
   omit it with `--no-default-features`. See `docs/DOM-RASTER.md`.
 
-- Integrate the turbo-dom V8 158 and Fast API candidate using a temporary local V8 crate pin.
-  This candidate still uses the matching prepared crate and SDK. The published V8
-  prerequisite alone does not migrate the four DOM-family dependencies; registry repinning
-  and final acceptance remain separate release steps.
+- Integrate turbo-dom V8 158 and its Fast API paths. The final candidate now uses
+  published DOM-family/V8 crates and the matching verified SDK; final release
+  acceptance and publication remain separate steps.
 - Adapt synthetic CommonJS evaluation to V8 15.8 Promise semantics and validate DOM
   mutation behavior through the integrated Fast API paths.
 - Add an experimental, opt-in Node-process bridge for selected CommonJS packages with legacy

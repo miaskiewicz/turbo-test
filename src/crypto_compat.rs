@@ -1,4 +1,4 @@
-//! Native SHA-256 for the owned Node and Web Crypto compatibility APIs.
+//! Native digest and keyed hashes for the owned crypto compatibility APIs.
 use sha2::{Digest, Sha256};
 
 /// `__ttSha256(view)`: hash precisely the bytes of the supplied view, returning a fresh buffer.
@@ -44,6 +44,7 @@ pub fn native_sha1<'s>(
 
 fn keyed_digest(algorithm: &str, data: &[u8]) -> Result<Vec<u8>, String> {
     match algorithm {
+        "md5" => Ok(md5::Md5::digest(data).to_vec()),
         "sha1" => Ok(<sha1::Sha1 as sha1::Digest>::digest(data).to_vec()),
         "sha256" => Ok(Sha256::digest(data).to_vec()),
         _ => Err("Unsupported keyed hash algorithm".into()),
@@ -148,9 +149,11 @@ fn keyed_operation(
     let key = keyed_input(args, 1)?;
     let data = keyed_input(args, 2)?;
     match name.as_str() {
-        "hmac-sha1" => hmac_digest("sha1", &key, &data),
-        "hmac-sha256" => hmac_digest("sha256", &key, &data),
-        "pbkdf2-sha1" | "pbkdf2-sha256" => pbkdf2_digest(
+        "hash-md5" => keyed_digest("md5", &data),
+        "hmac-md5" | "hmac-sha1" | "hmac-sha256" => {
+            hmac_digest(name.trim_start_matches("hmac-"), &key, &data)
+        }
+        "pbkdf2-md5" | "pbkdf2-sha1" | "pbkdf2-sha256" => pbkdf2_digest(
             name.trim_start_matches("pbkdf2-"),
             &key,
             &data,
