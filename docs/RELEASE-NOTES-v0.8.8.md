@@ -246,3 +246,5 @@ remain mandatory.
 Verified SDK paths are now kept in the native linker search after Rust cache restore.
 The setup checks archive and binding hashes, preserves coverage compiler flags, and
 uses fresh cache keys. npm fetch retries also tolerate brief registry disconnects.
+The source-build setup prepares and checks the pinned generated crate before compiling
+V8, so the final native-source check has its required archive and generated files.

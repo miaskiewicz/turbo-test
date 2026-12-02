@@ -78,3 +78,10 @@ test('verified SDK link paths survive cached build outputs and keep coverage fla
  assert.match(workflow,/npm_config_fetch_retries: '5'/);
  assert.match(workflow,/npm_config_fetch_retry_maxtimeout: '10000'/);
 });
+
+test('source SDK prepares the pinned generated crate before the costly native build',()=>{
+ const action=fs.readFileSync(path.join(__dirname,'../.github/actions/release-sdk/action.yml'),'utf8');
+ const prepare='python .release-sdk-source/crates/turbo-dom-v8/scripts/generate_158.py --download --write';
+ assert.ok(action.includes(prepare));
+ assert.ok(action.indexOf(prepare)<action.indexOf('bash .release-sdk-source/crates/turbo-dom-v8/scripts/build_158_sdk.sh'));
+});
