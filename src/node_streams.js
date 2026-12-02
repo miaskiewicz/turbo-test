@@ -579,8 +579,7 @@ function __readableUnpipe(source, destination) {
   return source;
 }
 
-class __Readable extends __Stream {
-  constructor(options = {}) { super(); __streamInit(this, options); __readableInit(this, options); }
+class __ReadableMethods extends __Stream {
   static from(iterable, options = {}) { return __readableFrom(iterable, options); }
   _read() { this.destroy(__streamError('ERR_METHOD_NOT_IMPLEMENTED', '_read() is not implemented')); }
   _destroy(error, callback) { callback(error); }
@@ -609,6 +608,15 @@ class __Readable extends __Stream {
   get readableObjectMode() { return this._rs.objectMode; }
   get readableEncoding() { return this._rs.encoding; }
 }
+// Keep class method home objects for super, with Node's callable public constructor.
+function __Readable(options = {}) {
+  if (!(this instanceof __Readable)) return new __Readable(options);
+  __Stream.call(this); __streamInit(this, options); __readableInit(this, options);
+}
+Object.setPrototypeOf(__Readable, __Stream);
+__Readable.prototype = __ReadableMethods.prototype;
+Object.defineProperty(__Readable.prototype, 'constructor', { value: __Readable });
+__Readable.from = __ReadableMethods.from;
 // Node's unshift(): push to the front of the buffer so a consumer can put back what read()
 // returned. Only used from user code; forwards to the buffer tail of push semantics.
 function __readableUnshiftStore(stream, state, value) {
@@ -909,8 +917,7 @@ function __writableDefaultWrite(stream, chunk, encoding, callback) {
   if (!stream._writev) throw __streamError('ERR_METHOD_NOT_IMPLEMENTED', 'The _write() method is not implemented');
   stream._writev([{ chunk, encoding }], callback);
 }
-class __Writable extends __Stream {
-  constructor(options = {}) { super(); __streamInit(this, options); __writableInit(this, options); }
+class __WritableMethods extends __Stream {
   _write(chunk, encoding, callback) { __writableDefaultWrite(this, chunk, encoding, callback); }
   _destroy(error, callback) { callback(error); }
   write(chunk, encoding, callback) { return __writableWrite(this, chunk, encoding, callback); }
@@ -926,9 +933,15 @@ class __Writable extends __Stream {
   get writableNeedDrain() { return this._ws.needDrain; }
   get writableCorked() { return this._ws.corked; }
 }
+function __Writable(options = {}) {
+  if (!(this instanceof __Writable)) return new __Writable(options);
+  __Stream.call(this); __streamInit(this, options); __writableInit(this, options);
+}
+Object.setPrototypeOf(__Writable, __Stream);
+__Writable.prototype = __WritableMethods.prototype;
+Object.defineProperty(__Writable.prototype, 'constructor', { value: __Writable });
 __Writable.prototype._writev = null;
-class __Duplex extends __Readable {
-  constructor(options = {}) { super(options); __writableInit(this, options); }
+class __DuplexMethods extends __Readable {
   _write(chunk, encoding, callback) { __writableDefaultWrite(this, chunk, encoding, callback); }
   write(chunk, encoding, callback) { return __writableWrite(this, chunk, encoding, callback); }
   end(chunk, encoding, callback) { return __writableEnd(this, chunk, encoding, callback); }
@@ -942,6 +955,13 @@ class __Duplex extends __Readable {
   get writableNeedDrain() { return this._ws.needDrain; }
   get writableCorked() { return this._ws.corked; }
 }
+function __Duplex(options = {}) {
+  if (!(this instanceof __Duplex)) return new __Duplex(options);
+  __Readable.call(this, options); __writableInit(this, options);
+}
+Object.setPrototypeOf(__Duplex, __Readable);
+__Duplex.prototype = __DuplexMethods.prototype;
+Object.defineProperty(__Duplex.prototype, 'constructor', { value: __Duplex });
 __Duplex.prototype._writev = null;
 function __transformComplete(stream, callback, error, value) {
   if (error) return callback(error);

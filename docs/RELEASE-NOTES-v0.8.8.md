@@ -200,3 +200,7 @@ for the callback scope and config parsing limits.
 Jest global setup and teardown can also dynamically import ESM helpers, including
 top-level await and `import.meta.url`. Both hooks share the imported module cache;
 import failures fail the run.
+
+Legacy `Readable.call`, `Writable.apply` and `Duplex.call` subclasses now use the
+same stream state and method prototypes as modern constructors. This covers the
+Mongoose QueryCursor constructor shape found in the backend e2e setup.

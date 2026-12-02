@@ -68,3 +68,33 @@ the follow-up changes only global-hook isolate initialization.
 
 Follow-up binary SHA256:
 `d1196f35dcb8ba5ef8fc1948c4e7984021688ebe9def0f6e623aec0bc0b64963`.
+
+## Follow-up: callable stream constructors
+
+With the import callbacks fixed, real Mongo seeding progressed through driver
+connections and index creation, then Mongoose QueryCursor failed at
+`Readable.call(this, options)`: Readable, Writable and Duplex were ES classes.
+Stream and Transform already supported legacy calls. No country test had run yet.
+
+Five added constructor controls pass on real Node 26.11.0. Against `8778d37`, the
+shared fixture reports 6 passed / 5 failed with class-call errors. The fix retains
+the existing method prototypes and their super home objects, and makes the three
+public constructors callable without copying state onto a different receiver.
+A review control proved Node returns a new Writable for a Duplex-prototype receiver;
+the candidate was corrected to leave that receiver untouched. An in-flight compile
+of the earlier draft was discarded; no test was interrupted or accepted from it.
+
+Final native acceptance: 11 constructor cases in each of Jest Node, Vitest Node
+and Vitest DOM (33 total), 19 stream lifecycle cases, 11 HTTP cases (including real
+Node wire peers) and 16 TCP cases: 79 total, all passed. All four Rust integration
+targets passed (6 wrapper tests). Real Node constructor oracle: 11/11. Npm launcher
+checks: 147/147; addon checks: 51 passed / 2 existing platform skips. Strict
+all-target release Clippy, fmt, diff checks, Rust CC <= 7 and pinned JS CC <= 7 pass.
+
+Final stream-fix binary SHA256:
+`abaa779a3183b390982ad4154d01cd38571f5014c8920aa6a5e213097cd50034`.
+
+Consumer fixture retries use the existing opt-in Node bridge for libxmljs2, ssh2,
+testcontainers, @testcontainers/postgresql and mongodb-memory-server. This is not a
+claim that native crypto enumeration, stream/consumers or arbitrary Docker-client
+Node APIs are complete. No failed setup is reported as an e2e speed measurement.

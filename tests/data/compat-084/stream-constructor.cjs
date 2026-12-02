@@ -3,6 +3,13 @@ const assert = require('node:assert/strict');
 const Stream = require('node:stream');
 const EventEmitter = require('node:events');
 const { inherits } = require('node:util');
+function collectChunks(stream) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    stream.once('error', reject); stream.once('end', () => resolve(chunks));
+    stream.on('data', chunk => chunks.push(chunk));
+  });
+}
 
 testCase('stream module is the callable Stream constructor under both aliases', () => {
   assert.equal(typeof Stream, 'function');
@@ -85,4 +92,69 @@ testCase('default and named stream imports retain constructor and implementation
   assert.equal(plain.Stream, Stream);
   assert.equal(prefixed.Readable, Stream.Readable);
   assert.equal(prefixed.Writable, Stream.Writable);
+});
+
+testCase('stream constructors work without new and retain modern subclass identity', async () => {
+  for (const Type of [Stream.Readable, Stream.Writable, Stream.Duplex]) {
+    const stream = Type({ objectMode: true, read() {}, write(chunk, encoding, callback) { callback(); } });
+    assert.equal(stream instanceof Type, true);
+    assert.equal(stream.constructor, Type);
+    class Modern extends Type {}
+    const modern = new Modern({ read() {}, write(chunk, encoding, callback) { callback(); } });
+    assert.equal(modern instanceof Modern, true);
+    assert.equal(modern instanceof Type, true);
+    assert.equal(modern.constructor, Modern);
+    stream.destroy(); modern.destroy();
+  }
+  assert.deepEqual(await collectChunks(Stream.Readable.from([1, 2])), [1, 2]);
+});
+testCase('legacy Readable.call initializes the cursor itself and independent buffers', async () => {
+  function Cursor(value) {
+    Stream.Readable.call(this, { objectMode: true, read() { assert.equal(this, cursor); this.push(value); this.push(null); } });
+  }
+  inherits(Cursor, Stream.Readable);
+  const cursor = new Cursor(42);
+  const other = new Cursor(99);
+  assert.equal(cursor instanceof Stream.Readable, true);
+  assert.deepEqual(await collectChunks(cursor), [42]);
+  assert.equal(other.readableLength, 0);
+  other.destroy();
+});
+testCase('legacy Writable.apply preserves write and final callback owners', async () => {
+  const chunks = []; const owners = []; let finalized = false;
+  function Sink() {
+    Stream.Writable.apply(this, [{ objectMode: true,
+      write(value, encoding, callback) { owners.push(this); chunks.push(value); callback(); },
+      final(callback) { owners.push(this); finalized = true; callback(); },
+    }]);
+  }
+  inherits(Sink, Stream.Writable);
+  const sink = new Sink(); const done = require('node:stream/promises').finished(sink);
+  sink.write(7); sink.end(8); await done;
+  assert.deepEqual(chunks, [7, 8]); assert.equal(finalized, true);
+  assert.equal(owners.every(owner => owner === sink), true);
+});
+testCase('legacy Duplex.call initializes both readable and writable lifecycle', async () => {
+  const writes = [];
+  function Channel() { Stream.Duplex.call(this, { objectMode: true,
+    read() { this.push('reply'); this.push(null); },
+    write(value, encoding, callback) { writes.push(value); callback(); },
+  }); }
+  inherits(Channel, Stream.Duplex);
+  const channel = new Channel();
+  const done = require('node:stream/promises').finished(channel);
+  channel.end('request');
+  assert.deepEqual(await collectChunks(channel), ['reply']); await done;
+  assert.deepEqual(writes, ['request']);
+  assert.equal(channel instanceof Stream.Readable, true);
+  assert.equal(channel instanceof Stream.Duplex, true);
+});
+
+testCase('Writable.call returns a new writable for a Duplex-prototype receiver', () => {
+  const receiver = Object.create(Stream.Duplex.prototype);
+  const result = Stream.Writable.call(receiver, { write(chunk, encoding, callback) { callback(); } });
+  assert.notEqual(result, receiver);
+  assert.equal(result instanceof Stream.Writable, true);
+  assert.deepEqual(Reflect.ownKeys(receiver), []);
+  result.destroy();
 });

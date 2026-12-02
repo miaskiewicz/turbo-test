@@ -134,7 +134,9 @@ imports. `require('stream')` is a callable Stream constructor with matching name
 identity and legacy inheritance support. These additions do not establish complete Jest or Node compatibility. The recorded
 [five-consumer acceptance](FIVE-REPO-ACCEPTANCE-v0.8.8.md) is tied to its exact build; it
 is not proof for every project or later dependency pin.
-`Transform.call(this, options)` also supports legacy transform subclasses.
+`Readable`, `Writable`, `Duplex` and `Transform` also support legacy
+`.call(this, options)` / `.apply(...)` subclasses and calls without `new`, while
+keeping modern `class extends` and named/default constructor identity.
 
 Filesystem helpers include real private temporary directories and file copies through
 synchronous, callback and promise APIs. Exclusive copies preserve an existing target;

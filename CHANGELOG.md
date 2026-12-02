@@ -93,6 +93,10 @@ they have not been repeated for the `402e2eb4` candidate.
 
 ### Fixed
 
+- Make Readable, Writable and Duplex callable Node constructors for legacy
+  `.call`/`.apply` subclasses such as Mongoose QueryCursor. Preserve modern
+  subclassing, state ownership and constructor identities in Jest and Vitest.
+
 - Enable dynamic ESM imports in Jest global setup and teardown, including top-level
   await, import metadata, shared module identity and propagated import errors.
 
