@@ -670,6 +670,9 @@ fn compat_override() -> Option<bool> {
 /// Whether `entry` is governed by a jest config: walking up, a jest config (file or package.json
 /// block) found before any vitest config (the rule `runtime_config_for` reads configs by).
 fn jest_config_governs(entry: &Path) -> bool {
+    if let Some(config) = selected_run_config() {
+        return config.jest;
+    }
     for d in entry.ancestors().skip(1) {
         if VITEST_CONFIG_FILES.iter().any(|v| d.join(v).is_file()) {
             return false;
@@ -682,6 +685,9 @@ fn jest_config_governs(entry: &Path) -> bool {
 }
 
 fn cjs_first_project_uncached(entry: &Path) -> bool {
+    if let Some(config) = selected_run_config() {
+        return config.jest && jest_cjs_first(&config.text);
+    }
     let mut dir = entry.parent();
     while let Some(d) = dir {
         for v in VITEST_CONFIG_FILES {
@@ -707,15 +713,18 @@ fn cjs_first_project_uncached(entry: &Path) -> bool {
             .or(pkg_jest)
         {
             // node test env (jest's default) unless it explicitly asks for a DOM env.
-            let env = config_string_value(&text, "testEnvironment");
-            return !matches!(
-                env.as_deref(),
-                Some("jsdom") | Some("happy-dom") | Some("jest-environment-jsdom")
-            );
+            return jest_cjs_first(&text);
         }
         dir = d.parent();
     }
     false
+}
+
+fn jest_cjs_first(text: &str) -> bool {
+    !matches!(
+        config_string_value(text, "testEnvironment").as_deref(),
+        Some("jsdom") | Some("happy-dom") | Some("jest-environment-jsdom")
+    )
 }
 
 /// Nearest package.json `"type"` for a file (Node's module-determination rule).
@@ -1681,6 +1690,16 @@ fn forced_env(s: &str) -> Option<String> {
 }
 
 fn configured_environment(entry: &Path) -> Option<String> {
+    if let Some(config) = selected_run_config() {
+        return if config.jest {
+            Some(
+                crate::launcher::jest_environment_value(&config.text)
+                    .unwrap_or_else(|| "node".into()),
+            )
+        } else {
+            config_string_value(&config.text, "environment")
+        };
+    }
     for directory in entry.ancestors().skip(1) {
         for filename in VITEST_CONFIG_FILES {
             if let Ok(text) = std::fs::read_to_string(directory.join(filename)) {
@@ -1936,6 +1955,13 @@ fn vitest_setup_files(entry: &Path) -> Vec<PathBuf> {
 
 pub(crate) fn dependency_setup_files(entry: &Path) -> Vec<PathBuf> {
     let mut files = vitest_setup_files(entry);
+    if let Some(config) = selected_run_config() {
+        if config.jest {
+            let _ = jest_setup_files_from(&config.dir, &config.text);
+            files.extend(JEST_EARLY_SETUP.with(|early| early.borrow().clone()));
+        }
+        return files;
+    }
     let mut dir = entry.parent();
     while let Some(current) = dir {
         if vitest_setup_files_in_dir(current).is_some() {
@@ -1954,6 +1980,13 @@ pub(crate) fn dependency_setup_files(entry: &Path) -> Vec<PathBuf> {
 use crate::launcher::VITEST_CONFIG_FILES;
 
 fn vitest_setup_files_uncached(entry: &Path) -> Vec<PathBuf> {
+    if let Some(config) = selected_run_config() {
+        return if config.jest {
+            jest_setup_files_from(&config.dir, &config.text).unwrap_or_default()
+        } else {
+            parse_setup_files_array(&config.text, &config.dir)
+        };
+    }
     let mut dir = entry.parent();
     while let Some(d) = dir {
         if let Some(out) = vitest_setup_files_in_dir(d) {
@@ -2072,6 +2105,17 @@ fn vitest_runtime_config_uncached(start: &Path) -> Option<String> {
 /// The runtime literal for files under `start`: the nearest config's settings, and the
 /// zeroDelayTimers env switch (what the CLI flag sets) with or without a config file.
 fn runtime_config_for(start: &Path, env: Option<&str>) -> Option<String> {
+    if let Some(config) = selected_run_config() {
+        return if config.jest {
+            jest_runtime_config_literal(&config.text, env)
+        } else {
+            runtime_config_literal_with(&config.text, env)
+        };
+    }
+    discovered_runtime_config(start, env)
+}
+
+fn discovered_runtime_config(start: &Path, env: Option<&str>) -> Option<String> {
     // A jest config is read only when no vitest config governs the project (README): the
     // nearest jest config is kept while the walk goes on, and any vitest config above wins.
     let mut jest: Option<String> = None;
@@ -2570,6 +2614,84 @@ pub(crate) fn config_string_value(s: &str, key: &str) -> Option<String> {
     read_quoted(after_colon)
 }
 
+#[derive(Debug)]
+struct RunConfig {
+    dir: PathBuf,
+    text: String,
+    jest: bool,
+}
+
+static GLOBAL_SELECTION: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+static GLOBAL_WORKERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+
+static SELECTED_RUN_CONFIG: std::sync::OnceLock<Arc<RunConfig>> = std::sync::OnceLock::new();
+
+// Only this invocation's plan selects a config; inherited internal env cannot select a child run.
+pub(crate) fn configure_run_config(env: &[(&str, String)]) -> Result<(), String> {
+    if let Some((_, value)) = env.iter().find(|(key, _)| *key == "TURBO_GLOBAL_SELECTION") {
+        let metadata = parse_global_selection(value)?;
+        let _ = GLOBAL_SELECTION.set(metadata);
+    }
+    let Some((_, path)) = env.iter().find(|(key, _)| *key == "TURBO_RUN_CONFIG") else {
+        return Ok(());
+    };
+    let jest = env
+        .iter()
+        .any(|(key, value)| *key == "TURBO_RUN_CONFIG_KIND" && value == "jest");
+    let config = load_run_config(Path::new(path), jest)?;
+    let _ = SELECTED_RUN_CONFIG.set(Arc::new(config));
+    Ok(())
+}
+
+fn parse_global_selection(value: &str) -> Result<serde_json::Value, String> {
+    let metadata: serde_json::Value = serde_json::from_str(value)
+        .map_err(|error| format!("invalid global setup selection: {error}"))?;
+    if !metadata.is_object() {
+        return Err("global setup selection must be an object".into());
+    }
+    Ok(metadata)
+}
+
+fn load_run_config(path: &Path, jest: bool) -> Result<RunConfig, String> {
+    let mut text = std::fs::read_to_string(path)
+        .map_err(|error| format!("cannot read selected config {}: {error}", path.display()))?;
+    if jest && path.file_name().is_some_and(|name| name == "package.json") {
+        text = package_json_jest_block(&text)
+            .ok_or_else(|| "selected package.json has no Jest config object".to_string())?;
+    }
+    Ok(RunConfig {
+        dir: path.parent().unwrap_or(Path::new(".")).to_path_buf(),
+        text,
+        jest,
+    })
+}
+
+fn selected_run_config() -> Option<Arc<RunConfig>> {
+    SELECTED_RUN_CONFIG.get().map(Arc::clone)
+}
+
+fn nearest_jest_config(start: &Path) -> Option<Arc<RunConfig>> {
+    if let Some(config) = selected_run_config() {
+        return config.jest.then_some(config);
+    }
+    for dir in start.ancestors() {
+        if VITEST_CONFIG_FILES
+            .iter()
+            .any(|name| dir.join(name).is_file())
+        {
+            return None;
+        }
+        if let Some(text) = jest_config_text(dir) {
+            return Some(Arc::new(RunConfig {
+                dir: dir.to_path_buf(),
+                text,
+                jest: true,
+            }));
+        }
+    }
+    None
+}
+
 /// A jest project's `globalSetup` / `globalTeardown` scripts and its `rootDir` (#335).
 pub struct JestGlobalScripts {
     pub setup: Option<PathBuf>,
@@ -2580,14 +2702,14 @@ pub struct JestGlobalScripts {
 /// The nearest jest config at or above `cwd`'s global scripts, resolved as jest does: `<rootDir>`
 /// substituted, a relative path against rootDir, else a module name (a package's script).
 pub fn jest_global_scripts(cwd: &Path) -> Option<JestGlobalScripts> {
-    let (dir, text) = cwd
-        .ancestors()
-        .find_map(|d| Some((d, jest_config_text(d)?)))?;
-    let root_dir = config_string_value(&text, "rootDir")
+    let config = nearest_jest_config(cwd)?;
+    let dir = &config.dir;
+    let text = &config.text;
+    let root_dir = config_string_value(text, "rootDir")
         .map(|r| normalize_path(&dir.join(r)))
         .unwrap_or_else(|| dir.to_path_buf());
     let resolve = |key: &str| {
-        let val = config_string_value(&text, key)?;
+        let val = config_string_value(text, key)?;
         jest_config_path(&val, &root_dir)
     };
     Some(JestGlobalScripts {
@@ -12790,27 +12912,25 @@ fn prepare_entry_thread_locals(entry_abs: &Path) {
 /// Read jest `moduleDirectories` and `customExportConditions` from the nearest jest config and
 /// store them in thread-locals so `base_resolve_options()` picks them up (turbo-test#345).
 pub(crate) fn set_custom_resolve_options(entry: &Path) {
-    let mut dir = entry.parent();
-    while let Some(d) = dir {
-        if let Some(text) = jest_config_text(d) {
-            let dirs = config_string_list(&text, "moduleDirectories");
-            CUSTOM_MODULE_DIRS.with(|m| *m.borrow_mut() = dirs);
-            let conds = config_string_list(&text, "customExportConditions");
-            CUSTOM_EXPORT_CONDITIONS.with(|c| *c.borrow_mut() = conds);
-            let root_dir = config_string_value(&text, "rootDir")
-                .map(|r| normalize_path(&d.join(&r)))
-                .unwrap_or_else(|| d.to_path_buf());
-            let mapper = parse_module_name_mapper(&text, &root_dir, d);
-            RESOLVE_CONFIG_ID.with(|c| c.set(resolve_config_id(d, &text)));
-            MODULE_NAME_MAPPER.with(|m| *m.borrow_mut() = mapper);
-            return;
-        }
-        dir = d.parent();
+    if let Some(config) = nearest_jest_config(entry.parent().unwrap_or(entry)) {
+        apply_resolve_config(&config.dir, &config.text);
+        return;
     }
     CUSTOM_MODULE_DIRS.with(|m| m.borrow_mut().clear());
     CUSTOM_EXPORT_CONDITIONS.with(|c| c.borrow_mut().clear());
     MODULE_NAME_MAPPER.with(|m| m.borrow_mut().clear());
     RESOLVE_CONFIG_ID.with(|c| c.set(0));
+}
+
+fn apply_resolve_config(dir: &Path, text: &str) {
+    CUSTOM_MODULE_DIRS.with(|m| *m.borrow_mut() = config_string_list(text, "moduleDirectories"));
+    CUSTOM_EXPORT_CONDITIONS
+        .with(|c| *c.borrow_mut() = config_string_list(text, "customExportConditions"));
+    let root = config_string_value(text, "rootDir")
+        .map(|value| normalize_path(&dir.join(value)))
+        .unwrap_or_else(|| dir.to_path_buf());
+    MODULE_NAME_MAPPER.with(|m| *m.borrow_mut() = parse_module_name_mapper(text, &root, dir));
+    RESOLVE_CONFIG_ID.with(|id| id.set(resolve_config_id(dir, text)));
 }
 
 /// A fingerprint of the jest config the resolver options (`moduleNameMapper`,
@@ -12942,10 +13062,8 @@ fn apply_runtime_config(scope: &mut v8::PinScope, entry_abs: &Path) {
 }
 
 fn jest_inject_globals_false(entry: &Path) -> bool {
-    let dir = entry.parent().unwrap_or(entry);
-    let text = jest_config_text(dir);
-    text.as_ref()
-        .is_some_and(|s| config_is_false(s, "injectGlobals"))
+    nearest_jest_config(entry.parent().unwrap_or(entry))
+        .is_some_and(|config| config_is_false(&config.text, "injectGlobals"))
 }
 
 fn remove_framework_globals(scope: &mut v8::PinScope) {
@@ -13668,9 +13786,17 @@ fn jest_global_config_args<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     root_dir: &Path,
 ) -> Vec<v8::Local<'s, v8::Value>> {
+    let mut metadata = GLOBAL_SELECTION
+        .get()
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!({}));
+    metadata["maxWorkers"] = GLOBAL_WORKERS
+        .load(std::sync::atomic::Ordering::Relaxed)
+        .into();
+    let root = serde_json::to_string(&root_dir.to_string_lossy()).expect("path serializes");
     let js = format!(
-        "[{{ rootDir: {0:?} }}, {{ rootDir: {0:?} }}]",
-        root_dir.to_string_lossy()
+        "({})({root}, {metadata})",
+        include_str!("node_jest_global_config.js")
     );
     v8::String::new(scope, &js)
         .and_then(|code| v8::Script::compile(scope, code, None))
@@ -14482,6 +14608,7 @@ fn background_jit_policy(jobs: usize, cores: usize, override_value: Option<&str>
 /// Reserve background compilation for runs that leave CPU headroom. Full-core worker pools
 /// keep compilation on the owning worker to avoid competing for already occupied cores.
 pub fn plan_worker_parallelism(jobs: usize) {
+    GLOBAL_WORKERS.store(jobs, std::sync::atomic::Ordering::Relaxed);
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
     let override_value = std::env::var("TURBO_BACKGROUND_JIT").ok();
     BACKGROUND_JIT_WANTED.store(

@@ -479,3 +479,247 @@ fn global_setup_and_teardown_share_module_instances() {
     assert_eq!(r.code, Some(0), "{}", r.all());
     assert!(!r.stderr.contains("no server started"), "{}", r.all());
 }
+
+#[test]
+fn explicit_e2e_config_selects_its_global_hooks_and_root() {
+    let p = Project::new("jest-explicit-e2e-globals");
+    p.with_esbuild();
+    p.file("package.json", "{\"name\":\"explicit-e2e\"}");
+    p.file(
+        "jest.config.js",
+        "module.exports = { globalSetup: './wrong.cjs' };",
+    );
+    p.file(
+        "wrong.cjs",
+        "module.exports = () => { throw new Error('wrong default config'); };",
+    );
+    p.file("test/jest-e2e.cjs", "module.exports = { rootDir: '.', testEnvironment: 'node', globalSetup: './setup.cjs', globalTeardown: './teardown.cjs' };");
+    p.file("test/setup.cjs", "module.exports = (g, p) => { if (g.rootDir !== p.rootDir) throw new Error('root mismatch'); process.env.FORCED_ROOT = g.rootDir; globalThis.chosen = 42; };");
+    p.file("test/teardown.cjs", "module.exports = (g) => require('fs').writeFileSync(require('path').join(g.rootDir, 'done.txt'), String(globalThis.chosen));");
+    p.file(
+        "test/selected.test.js",
+        "test('selected setup ran', () => expect(process.env.FORCED_ROOT).toBe(__dirname));",
+    );
+    let run = turbo_test(
+        &p.dir,
+        &[
+            "--config",
+            "test/jest-e2e.cjs",
+            "test/selected.test.js",
+            "--reporter",
+            "json",
+            "--jobs",
+            "1",
+        ],
+        &[],
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(counts(&run), (1, 0), "{}", run.all());
+    assert_eq!(
+        std::fs::read_to_string(p.path("test/done.txt")).unwrap(),
+        "42"
+    );
+}
+
+#[test]
+fn explicit_config_owns_setup_phases_aliases_and_mock_reset() {
+    let p = Project::new("jest-explicit-runtime");
+    p.with_esbuild();
+    p.file("package.json", "{\"name\":\"explicit-runtime\"}");
+    p.file(
+        "jest.config.js",
+        "module.exports = { testEnvironment: 'node' };",
+    );
+    p.file("test/selected.cjs", "module.exports = { value: 41 };");
+    p.file("test/early.cjs", "process.env.EARLY_CONFIG = 'selected';");
+    p.file("test/after.cjs", "globalThis.selectedSpy = jest.fn(); beforeEach(() => { expect(process.env.EARLY_CONFIG).toBe('selected'); });");
+    p.file("test/jest-e2e.cjs", "module.exports = { testMatch: ['**/*.test.js'], setupFiles: ['./early.cjs'], setupFilesAfterEnv: ['./after.cjs'], clearMocks: true, moduleNameMapper: { '^chosen$': '<rootDir>/selected.cjs' } };");
+    p.file("test/nested/selected.test.js", "const chosen = require('chosen'); test('first', () => { expect(chosen.value).toBe(41); expect(selectedSpy).toHaveBeenCalledTimes(0); selectedSpy(); }); test('second', () => expect(selectedSpy).toHaveBeenCalledTimes(0));");
+    let run = turbo_test(
+        &p.dir,
+        &[
+            "--config",
+            "test/jest-e2e.cjs",
+            "test/nested/selected.test.js",
+            "--reporter",
+            "json",
+            "--jobs",
+            "1",
+        ],
+        &[],
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(counts(&run), (2, 0), "{}", run.all());
+}
+
+#[test]
+fn selected_and_ancestor_jest_config_disable_injected_globals_in_nested_files() {
+    for explicit in [false, true] {
+        let p = Project::new("jest-nested-inject-globals");
+        p.with_esbuild();
+        p.file("package.json", "{\"name\":\"nested-inject-globals\"}");
+        let config = if explicit {
+            "test/jest-e2e.cjs"
+        } else {
+            "jest.config.js"
+        };
+        p.file(
+            config,
+            "module.exports = { testEnvironment: 'node', injectGlobals: false };",
+        );
+        p.file("test/nested/selected.test.js", "const {test,expect} = require('@jest/globals'); test('only imports expose APIs', () => { expect(globalThis.test).toBeUndefined(); expect(globalThis.expect).toBeUndefined(); expect(globalThis.jest).toBeUndefined(); });");
+        let mut args = vec![
+            "test/nested/selected.test.js",
+            "--reporter",
+            "json",
+            "--jobs",
+            "1",
+        ];
+        if explicit {
+            args.extend(["--config", config]);
+        }
+        let run = turbo_test(&p.dir, &args, &[]);
+        assert_eq!(run.code, Some(0), "{}", run.all());
+        assert_eq!(counts(&run), (1, 0), "{}", run.all());
+    }
+}
+
+#[test]
+fn explicit_vitest_config_keeps_its_setup_and_runtime_without_jest_hooks() {
+    let p = Project::new("vitest-explicit-over-jest");
+    p.with_esbuild();
+    p.file("package.json", "{\"name\":\"explicit-vitest\"}");
+    p.file(
+        "jest.config.js",
+        "module.exports = { globalSetup: './wrong.cjs' };",
+    );
+    p.file(
+        "wrong.cjs",
+        "module.exports = () => { throw new Error('wrong Jest hook'); };",
+    );
+    p.file(
+        "vitest.config.js",
+        "export default { test: { setupFiles: ['./wrong-vitest.js'] } };",
+    );
+    p.file("wrong-vitest.js", "throw new Error('wrong Vitest setup');");
+    p.file("test/vitest.e2e.mjs", "export default { test: { environment: 'node', setupFiles: ['./selected.js'], clearMocks: true } };");
+    p.file("test/selected.js", "globalThis.selectedSpy = vi.fn();");
+    p.file("test/nested/selected.test.js", "test('first', () => { expect(typeof document).toBe('undefined'); selectedSpy(); }); test('second', () => expect(selectedSpy).toHaveBeenCalledTimes(0));");
+    let run = turbo_test(
+        &p.dir,
+        &[
+            "--config",
+            "test/vitest.e2e.mjs",
+            "test/nested/selected.test.js",
+            "--reporter",
+            "json",
+            "--jobs",
+            "1",
+        ],
+        &[],
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(counts(&run), (2, 0), "{}", run.all());
+}
+
+#[test]
+fn explicit_framework_config_controls_dependency_export_conditions() {
+    for (framework, expected, config) in [
+        (
+            "jest",
+            "require",
+            "module.exports = { testEnvironment: 'node' };",
+        ),
+        (
+            "vitest",
+            "import",
+            "export default { test: { environment: 'node' } };",
+        ),
+        (
+            "jest-dom",
+            "import",
+            "module.exports = { testEnvironment: 'jsdom' };",
+        ),
+    ] {
+        let p = Project::new("explicit-framework-conditions");
+        p.with_esbuild();
+        p.file("package.json", "{\"name\":\"explicit-conditions\"}");
+        p.file(
+            "jest.config.js",
+            "module.exports = { testEnvironment: 'node' };",
+        );
+        p.file(
+            "vitest.config.js",
+            "export default { test: { environment: 'node' } };",
+        );
+        p.file("node_modules/conditioned/package.json", r#"{"name":"conditioned","exports":{"import":"./import.mjs","require":"./require.cjs"}}"#);
+        p.file(
+            "node_modules/conditioned/import.mjs",
+            "export const kind = 'import';",
+        );
+        p.file(
+            "node_modules/conditioned/require.cjs",
+            "exports.kind = 'require';",
+        );
+        let config_path = format!("test/{framework}.custom.cjs");
+        p.file(&config_path, config);
+        p.file("test/nested/selected.test.ts", &format!("import {{kind}} from 'conditioned'; test('condition',()=>expect(kind).toBe('{expected}'));"));
+        let run = turbo_test(
+            &p.dir,
+            &[
+                "--config",
+                &config_path,
+                "test/nested/selected.test.ts",
+                "--reporter",
+                "json",
+                "--jobs",
+                "1",
+            ],
+            &[],
+        );
+        assert_eq!(run.code, Some(0), "{}", run.all());
+        assert_eq!(counts(&run), (1, 0), "{}", run.all());
+    }
+}
+
+#[test]
+fn global_setup_receives_test_path_executor_and_requested_workers() {
+    for filtered in [false, true] {
+        let p = Project::new("jest-global-selection");
+        p.with_esbuild();
+        p.file("package.json", "{\"name\":\"global-selection\"}");
+        p.file(
+            "jest.config.js",
+            "module.exports = { testEnvironment: 'node', globalSetup: './setup.cjs' };",
+        );
+        p.file("setup.cjs", r#"module.exports = (g, p) => {
+            if (g.maxWorkers !== 2 || g.onlyChanged !== false || g.findRelatedTests !== false) throw new Error('run flags missing');
+            if (g.rootDir !== p.rootDir) throw new Error('roots differ');
+            const executor = g.testPathPatterns.toExecutor({ rootDir: p.rootDir });
+            const path = require('path');
+            if (!executor.isMatch(path.join(p.rootDir, 'one.test.js'))) throw new Error('selected file missed');
+            if (executor.isMatch(path.join(p.rootDir, 'two.test.js')) === g.testPathPatterns.isSet()) throw new Error('filter state differs');
+            process.env.PATTERN_CONFIG_RAN = 'yes';
+        };"#);
+        p.file(
+            "one.test.js",
+            "test('one',()=>expect(process.env.PATTERN_CONFIG_RAN).toBe('yes'));",
+        );
+        p.file(
+            "two.test.js",
+            "test('two',()=>expect(process.env.PATTERN_CONFIG_RAN).toBe('yes'));",
+        );
+        let mut args = vec!["--reporter", "json", "--jobs", "2"];
+        if filtered {
+            args.push("one");
+        }
+        let run = turbo_test(&p.dir, &args, &[]);
+        assert_eq!(run.code, Some(0), "{}", run.all());
+        assert_eq!(
+            counts(&run),
+            (if filtered { 1 } else { 2 }, 0),
+            "{}",
+            run.all()
+        );
+    }
+}

@@ -189,3 +189,10 @@ The later Jest review adds cached native-ESM reset/isolation controls and keeps 
 dependency mock factories inert when a real module is already linked. Jest assertion
 counts include teardown assertions; Vitest keeps its own counting boundary. Promisify
 now tolerates callback `call` properties and replacement of public `Reflect.apply`.
+
+### Explicit framework configuration
+
+`--config` now governs global hooks, setup phases, aliases, runtime settings and
+dependency export conditions together. Jest global callbacks receive worker counts
+and test-path selection methods. See [Jest and Node compatibility](JEST-AND-NODE.md)
+for the callback scope and config parsing limits.

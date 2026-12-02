@@ -324,7 +324,18 @@ fn directory_environment(directory: &Path) -> Option<Option<String>> {
 }
 fn forced_jest_default(path: &Path, text: &str) -> Option<String> {
     let name = path.file_name()?.to_str()?;
-    let is_jest = JEST_CONFIG_NAMES.contains(&name)
+    let clean = strip_comments(text);
+    let is_jest = [
+        "testEnvironment",
+        "testRegex",
+        "testMatch",
+        "setupFilesAfterEnv",
+        "moduleNameMapper",
+        "injectGlobals",
+    ]
+    .iter()
+    .any(|key| value_after_key(&clean, key).is_some())
+        || JEST_CONFIG_NAMES.contains(&name)
         || (name == "package.json" && package_json_jest_block(text).is_some());
     is_jest.then(|| "node".into())
 }
@@ -1742,6 +1753,10 @@ pub struct Plan {
 pub fn prepare(raw: Vec<String>) -> Vec<String> {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let plan = plan(raw, &cwd);
+    if let Err(error) = crate::runner::configure_run_config(&plan.env) {
+        eprintln!("turbo-test: {error}");
+        std::process::exit(1);
+    }
     for (k, v) in &plan.env {
         std::env::set_var(k, v);
     }
@@ -1850,6 +1865,8 @@ pub fn plan(mut raw: Vec<String>, proc_cwd: &Path) -> Plan {
             outcome: Err(code),
         };
     }
+
+    push_global_selection(&cwd, forced.as_deref(), &files, &opts, &mut env);
 
     // Effective argv for the runner loop: forwarded flags, then resolved files.
     let mut out = forward;
@@ -2128,6 +2145,7 @@ fn push_config_env(
     forced: Option<&Path>,
     env: &mut Vec<(&'static str, String)>,
 ) {
+    push_selected_config(cwd, forced, env);
     push_environment(opts, cwd, forced, env);
 
     // `server.deps.inline` → TURBO_DEPS_INLINE: the packages whose own imports see vi.mock
@@ -2156,6 +2174,43 @@ fn push_config_env(
     if find_config(cwd, forced).is_some_and(|c| config_true(&c.text, "includeTaskLocation")) {
         env.push(("TURBO_TASK_LOCATION", "1".to_string()));
     }
+}
+
+fn push_global_selection(
+    cwd: &Path,
+    forced: Option<&Path>,
+    filters: &[String],
+    opts: &Opts,
+    env: &mut Vec<(&'static str, String)>,
+) {
+    let text = find_config(cwd, forced)
+        .map(|config| config.text)
+        .or_else(|| cwd.ancestors().find_map(jest_config_text_in));
+    let Some(text) = text else { return };
+    if crate::runner::config_string_value(&text, "globalSetup").is_none()
+        && crate::runner::config_string_value(&text, "globalTeardown").is_none()
+    {
+        return;
+    }
+    let value = serde_json::json!({"patterns": filters, "onlyChanged": opts.changed.is_some(), "findRelatedTests": false});
+    env.push(("TURBO_GLOBAL_SELECTION", value.to_string()));
+}
+
+fn push_selected_config(cwd: &Path, forced: Option<&Path>, env: &mut Vec<(&'static str, String)>) {
+    let Some(path) = forced else { return };
+    let Some(config) = find_config(cwd, forced) else {
+        return;
+    };
+    let kind = if forced_jest_default(path, &config.text).is_some() {
+        "jest"
+    } else {
+        "vitest"
+    };
+    env.push((
+        "TURBO_RUN_CONFIG",
+        absolute_in(cwd, path).to_string_lossy().into_owned(),
+    ));
+    env.push(("TURBO_RUN_CONFIG_KIND", kind.into()));
 }
 
 // Keep the exported environment for launcher compatibility, but distinguish an implicit

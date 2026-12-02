@@ -2392,3 +2392,31 @@ fn tsconfig_lookup_stops_at_a_dependency_package_boundary() {
     assert_eq!(nearest_tsconfig_uncached(&boundary), None);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn selected_run_config_loads_nested_jest_and_reports_invalid_inputs() {
+    let dir = tmp("selected-run-config");
+    let package = put(
+        &dir,
+        "package.json",
+        r#"{"jest":{"testEnvironment":"node","rootDir":"test"}}"#,
+    );
+    let config = load_run_config(&package, true).unwrap();
+    assert_eq!(config.dir, dir);
+    assert!(config.jest);
+    assert_eq!(
+        config_string_value(&config.text, "rootDir").as_deref(),
+        Some("test")
+    );
+    std::fs::write(&package, "{}").unwrap();
+    assert!(load_run_config(&package, true).is_err());
+    assert!(load_run_config(&dir.join("missing.js"), true)
+        .unwrap_err()
+        .contains("cannot read selected config"));
+    assert!(parse_global_selection("bad json").is_err());
+    assert!(parse_global_selection("[]").is_err());
+    assert_eq!(
+        parse_global_selection(r#"{"patterns":["country"]}"#).unwrap()["patterns"][0],
+        "country"
+    );
+}

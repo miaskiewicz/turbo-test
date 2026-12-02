@@ -11,6 +11,10 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
 
 ### Added
 
+- Honor explicit Jest/Vitest configs across global hooks, setup phases, aliases,
+  runtime settings and dependency export conditions. Supply worker and test-path
+  selection metadata to Jest global setup/teardown callbacks.
+
 - Expose callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` so libraries such as
   `jose` can initialize. Preserve named keypair results through `util.promisify` and
   real callback delivery under fake timers. Computation retains the existing bounded

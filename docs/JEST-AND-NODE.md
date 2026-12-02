@@ -17,12 +17,17 @@ machinery as `vi` (`jest.fn`, `jest.mock`/`doMock`, `jest.spyOn`, `jest.mocked`,
 `jest.requireMock`, `jest.isolateModules` / `isolateModulesAsync`, `jest.replaceProperty`, …); the
 type-only members (`jest.Mock`, `jest.Mocked`, `jest.SpyInstance`) are erased by the transform.
 When there's **no vitest config**, the nearest **jest config** (`jest.config.{js,cjs,mjs,ts,json}`
-or a `package.json` `"jest"` block) is read, `<rootDir>` resolved:
+or a `package.json` `"jest"` block) is read, `<rootDir>` resolved. An explicit
+`--config path` selects that config for the whole run, including global hooks, setup
+phases, aliases, runtime flags and dependency export conditions:
 
 - `setupFiles` (run before the test framework is installed, as in jest) and `setupFilesAfterEnv`;
 - `globalSetup` / `globalTeardown` (0.8.3+): run once before / after all files in one shared
   context and require cache, called with `(globalConfig, projectConfig)`; the `process.env`
-  changes globalSetup makes reach every test file, and a failing teardown fails the run;
+  changes globalSetup makes reach every test file, and a failing teardown fails the run.
+  Callback metadata includes `rootDir`, `maxWorkers`, `onlyChanged`,
+  `findRelatedTests`, and Jest-style `testPathPatterns` methods (`isSet`, `isValid`,
+  `toExecutor`). This is not the full normalized Jest configuration object;
 - `moduleNameMapper` (0.8.3+): regex keys in config order, `$n` captures, a list of targets or
   `require.resolve(...)`; it is read from the config text, so mappings built in code (a spread, a
   helper's result) are reported on stderr and should be written as literal entries;
