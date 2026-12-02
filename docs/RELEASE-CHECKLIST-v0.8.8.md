@@ -19,18 +19,21 @@ until explicitly authorized. This checklist is not a publication receipt.
 
 ## In progress
 
-- [ ] Clear the unchanged 99.80% Linux coverage floor. On `bdf538c`, all full Rust
-  tests and all three Windows jobs passed, but coverage completed at 99.39%
-  (22,171/22,307). The follow-up adds 47 behavior tests targeting more than 100 missed
-  lines; fresh Linux coverage is required before marking this done.
+- [x] Clear the unchanged 99.80% Linux coverage floor. `bd8c49d` passed at **99.87%**
+  (22,280/22,309), with **107** exact previously missed source lines now covered.
+  All 1,621 Rust tests passed in the coverage run. The old 99.39% failure remains recorded;
+  [the new receipt](evidence/review-2026-12-01/linux-coverage-green.json) proves the gain.
 - [x] Coherently repin the DOM graph and CI preparation to `dfce660f`; verify generated
   source identity and single V8. Local 809/809 unit tests, 76/76 targeted integration
   tests, strict Clippy, format and complexity checks passed on that graph.
 - [x] Audit all 45 release commits through `bdf538c`, recent closed GitHub issues and
   milestones; shorten README and move details to linked guides without presenting
   already-published features as new. See [release scope](RELEASE-SCOPE-v0.8.8.md).
-- [ ] Recheck Windows and relevant consumers on the final runtime fixes. Historical receipts
-  must remain tied to their actual source and must not be relabeled as final acceptance.
+- [x] Recheck actual Windows full tests, native NAN consumer and portable transport.
+  The test-only invalid-path correction `868a70d` passed all three jobs; full Rust tests
+  passed 351/351. No production logic changed after the measured `bd8c49d` coverage graph.
+- [ ] Recheck relevant consumers on the eventual final published dependency graph.
+  Historical receipts must remain tied to their actual source, not relabeled.
 
 ## Awaiting turbo-dom publication
 

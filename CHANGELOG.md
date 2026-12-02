@@ -161,7 +161,8 @@ they have not been repeated for the `402e2eb4` candidate.
 - Add 47 behavior-asserting native unit tests for bridge protocol/error handling,
   dependency history, filesystem watches, module loading, worker cleanup and finalizer
   guards. Keep the 99.80% Rust coverage floor and existing exclusions unchanged;
-  the fresh Linux report, not a local test pass, establishes coverage acceptance.
+  fresh Linux coverage passed at 99.87% (22,280/22,309), recovering 107 previously
+  missed lines. Windows full tests passed after a test-only invalid-path correction.
 - Shorten the README and move CLI, configuration, Node/Jest and source-build details to
   linked guides. Cross-check recent closed issues against release commits so features
   already published in 0.8.6/0.8.7 are not presented as new 0.8.8 work.

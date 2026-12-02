@@ -1,0 +1,658 @@
+{
+  "source": "bd8c49d84233c2afe376e084afe67f3b3b5b96d5",
+  "producer": "dfce660f99b15de6c327c14154d2c872c46e1eba",
+  "run": "https://github.com/miaskiewicz/turbo-test/actions/runs/46799514250",
+  "coverage_job": 143182043607,
+  "artifact": 15568959191,
+  "artifact_sha256": "ad96a69cb9d2d111611d185703b2f8d3f515ff3d5257b3f1984747b208f2b10b",
+  "coverage": {
+    "covered": 22280,
+    "coverable": 22309,
+    "reported_percent": 99.87,
+    "required_percent": 99.8,
+    "conclusion": "success"
+  },
+  "baseline": {
+    "source": "bdf538cbd514c54c94d2ae944a6f03ae867cb4e4",
+    "covered": 22171,
+    "coverable": 22307,
+    "uncovered": 136,
+    "reported_percent": 99.39
+  },
+  "recovered_previously_uncovered_lines": 107,
+  "matching_method": "Exact unchanged source-line blocks, difflib.SequenceMatcher(autojunk=False); removed or changed lines are not credited.",
+  "recovered": {
+    "src/cli.rs": [
+      {
+        "old_line": 2260,
+        "new_line": 2260
+      },
+      {
+        "old_line": 2289,
+        "new_line": 2289
+      }
+    ],
+    "src/fs_watch.rs": [
+      {
+        "old_line": 104,
+        "new_line": 104
+      },
+      {
+        "old_line": 126,
+        "new_line": 126
+      },
+      {
+        "old_line": 158,
+        "new_line": 158
+      }
+    ],
+    "src/graph.rs": [
+      {
+        "old_line": 154,
+        "new_line": 154
+      },
+      {
+        "old_line": 182,
+        "new_line": 182
+      },
+      {
+        "old_line": 191,
+        "new_line": 191
+      },
+      {
+        "old_line": 221,
+        "new_line": 221
+      },
+      {
+        "old_line": 227,
+        "new_line": 227
+      }
+    ],
+    "src/jest_esm_mocks.rs": [
+      {
+        "old_line": 177,
+        "new_line": 177
+      },
+      {
+        "old_line": 272,
+        "new_line": 272
+      },
+      {
+        "old_line": 294,
+        "new_line": 294
+      },
+      {
+        "old_line": 295,
+        "new_line": 295
+      },
+      {
+        "old_line": 297,
+        "new_line": 297
+      },
+      {
+        "old_line": 312,
+        "new_line": 312
+      },
+      {
+        "old_line": 330,
+        "new_line": 330
+      },
+      {
+        "old_line": 368,
+        "new_line": 368
+      }
+    ],
+    "src/launcher.rs": [
+      {
+        "old_line": 320,
+        "new_line": 320
+      },
+      {
+        "old_line": 1486,
+        "new_line": 1486
+      },
+      {
+        "old_line": 1491,
+        "new_line": 1491
+      },
+      {
+        "old_line": 1503,
+        "new_line": 1503
+      },
+      {
+        "old_line": 1945,
+        "new_line": 1945
+      },
+      {
+        "old_line": 1946,
+        "new_line": 1946
+      },
+      {
+        "old_line": 2417,
+        "new_line": 2417
+      }
+    ],
+    "src/legacy_addon_bridge.rs": [
+      {
+        "old_line": 22,
+        "new_line": 22
+      },
+      {
+        "old_line": 75,
+        "new_line": 75
+      },
+      {
+        "old_line": 79,
+        "new_line": 79
+      },
+      {
+        "old_line": 101,
+        "new_line": 101
+      },
+      {
+        "old_line": 109,
+        "new_line": 109
+      },
+      {
+        "old_line": 110,
+        "new_line": 110
+      },
+      {
+        "old_line": 123,
+        "new_line": 123
+      },
+      {
+        "old_line": 182,
+        "new_line": 182
+      },
+      {
+        "old_line": 191,
+        "new_line": 191
+      },
+      {
+        "old_line": 198,
+        "new_line": 198
+      },
+      {
+        "old_line": 201,
+        "new_line": 201
+      },
+      {
+        "old_line": 210,
+        "new_line": 210
+      },
+      {
+        "old_line": 250,
+        "new_line": 250
+      },
+      {
+        "old_line": 255,
+        "new_line": 255
+      }
+    ],
+    "src/legacy_addon_channel.rs": [
+      {
+        "old_line": 53,
+        "new_line": 53
+      },
+      {
+        "old_line": 54,
+        "new_line": 54
+      },
+      {
+        "old_line": 56,
+        "new_line": 56
+      },
+      {
+        "old_line": 58,
+        "new_line": 58
+      }
+    ],
+    "src/legacy_addon_source_file.rs": [
+      {
+        "old_line": 16,
+        "new_line": 16
+      },
+      {
+        "old_line": 46,
+        "new_line": 46
+      },
+      {
+        "old_line": 47,
+        "new_line": 47
+      }
+    ],
+    "src/legacy_addon_transport.rs": [
+      {
+        "old_line": 53,
+        "new_line": 53
+      },
+      {
+        "old_line": 255,
+        "new_line": 255
+      },
+      {
+        "old_line": 263,
+        "new_line": 263
+      },
+      {
+        "old_line": 278,
+        "new_line": 278
+      },
+      {
+        "old_line": 366,
+        "new_line": 366
+      }
+    ],
+    "src/napi_host.rs": [
+      {
+        "old_line": 2793,
+        "new_line": 2793
+      }
+    ],
+    "src/run_history.rs": [
+      {
+        "old_line": 59,
+        "new_line": 59
+      },
+      {
+        "old_line": 86,
+        "new_line": 86
+      },
+      {
+        "old_line": 109,
+        "new_line": 109
+      },
+      {
+        "old_line": 110,
+        "new_line": 110
+      },
+      {
+        "old_line": 118,
+        "new_line": 118
+      },
+      {
+        "old_line": 120,
+        "new_line": 120
+      },
+      {
+        "old_line": 175,
+        "new_line": 175
+      },
+      {
+        "old_line": 274,
+        "new_line": 274
+      },
+      {
+        "old_line": 311,
+        "new_line": 311
+      },
+      {
+        "old_line": 343,
+        "new_line": 343
+      },
+      {
+        "old_line": 355,
+        "new_line": 355
+      }
+    ],
+    "src/runner.rs": [
+      {
+        "old_line": 2795,
+        "new_line": 2795
+      },
+      {
+        "old_line": 2796,
+        "new_line": 2796
+      },
+      {
+        "old_line": 3624,
+        "new_line": 3624
+      },
+      {
+        "old_line": 3625,
+        "new_line": 3625
+      },
+      {
+        "old_line": 3626,
+        "new_line": 3626
+      },
+      {
+        "old_line": 3628,
+        "new_line": 3628
+      },
+      {
+        "old_line": 7929,
+        "new_line": 7929
+      },
+      {
+        "old_line": 7930,
+        "new_line": 7930
+      },
+      {
+        "old_line": 8026,
+        "new_line": 8026
+      },
+      {
+        "old_line": 8027,
+        "new_line": 8027
+      },
+      {
+        "old_line": 8164,
+        "new_line": 8164
+      },
+      {
+        "old_line": 8165,
+        "new_line": 8165
+      },
+      {
+        "old_line": 8931,
+        "new_line": 8931
+      },
+      {
+        "old_line": 8940,
+        "new_line": 8940
+      },
+      {
+        "old_line": 9841,
+        "new_line": 9841
+      },
+      {
+        "old_line": 9928,
+        "new_line": 9928
+      },
+      {
+        "old_line": 9999,
+        "new_line": 9999
+      },
+      {
+        "old_line": 10492,
+        "new_line": 10492
+      },
+      {
+        "old_line": 10528,
+        "new_line": 10528
+      },
+      {
+        "old_line": 10531,
+        "new_line": 10531
+      },
+      {
+        "old_line": 11418,
+        "new_line": 11418
+      },
+      {
+        "old_line": 12052,
+        "new_line": 12052
+      }
+    ],
+    "src/tsc_worker.rs": [
+      {
+        "old_line": 55,
+        "new_line": 55
+      },
+      {
+        "old_line": 56,
+        "new_line": 56
+      },
+      {
+        "old_line": 182,
+        "new_line": 182
+      },
+      {
+        "old_line": 183,
+        "new_line": 183
+      },
+      {
+        "old_line": 184,
+        "new_line": 184
+      },
+      {
+        "old_line": 198,
+        "new_line": 198
+      },
+      {
+        "old_line": 199,
+        "new_line": 199
+      },
+      {
+        "old_line": 200,
+        "new_line": 200
+      }
+    ],
+    "src/unhandled.rs": [
+      {
+        "old_line": 41,
+        "new_line": 41
+      },
+      {
+        "old_line": 59,
+        "new_line": 59
+      },
+      {
+        "old_line": 68,
+        "new_line": 68
+      }
+    ],
+    "src/vite_watch.rs": [
+      {
+        "old_line": 79,
+        "new_line": 88
+      },
+      {
+        "old_line": 80,
+        "new_line": 89
+      },
+      {
+        "old_line": 81,
+        "new_line": 90
+      },
+      {
+        "old_line": 106,
+        "new_line": 115
+      },
+      {
+        "old_line": 107,
+        "new_line": 116
+      },
+      {
+        "old_line": 108,
+        "new_line": 117
+      },
+      {
+        "old_line": 109,
+        "new_line": 118
+      }
+    ],
+    "src/vm_compat.rs": [
+      {
+        "old_line": 185,
+        "new_line": 185
+      },
+      {
+        "old_line": 354,
+        "new_line": 354
+      },
+      {
+        "old_line": 355,
+        "new_line": 355
+      },
+      {
+        "old_line": 356,
+        "new_line": 356
+      }
+    ]
+  },
+  "remaining_baseline_misses": {
+    "src/cli.rs": [
+      {
+        "old_line": 1772,
+        "new_line": 1772
+      }
+    ],
+    "src/jest_esm_mocks.rs": [
+      {
+        "old_line": 365,
+        "new_line": 365
+      }
+    ],
+    "src/key_compat.rs": [
+      {
+        "old_line": 44,
+        "new_line": 44
+      }
+    ],
+    "src/legacy_addon_transport.rs": [
+      {
+        "old_line": 169,
+        "new_line": 169
+      },
+      {
+        "old_line": 304,
+        "new_line": 304
+      },
+      {
+        "old_line": 381,
+        "new_line": 381
+      },
+      {
+        "old_line": 382,
+        "new_line": 382
+      },
+      {
+        "old_line": 384,
+        "new_line": 384
+      }
+    ],
+    "src/legacy_addon_transport_tcp.rs": [
+      {
+        "old_line": 125,
+        "new_line": 125
+      }
+    ],
+    "src/node_compat.rs": [
+      {
+        "old_line": 196,
+        "new_line": 196
+      },
+      {
+        "old_line": 197,
+        "new_line": 197
+      }
+    ],
+    "src/process_compat.rs": [
+      {
+        "old_line": 75,
+        "new_line": 75
+      },
+      {
+        "old_line": 76,
+        "new_line": 76
+      },
+      {
+        "old_line": 78,
+        "new_line": 78
+      }
+    ],
+    "src/runner.rs": [
+      {
+        "old_line": 856,
+        "new_line": 856
+      },
+      {
+        "old_line": 3683,
+        "new_line": 3683
+      },
+      {
+        "old_line": 6361,
+        "new_line": 6361
+      },
+      {
+        "old_line": 6367,
+        "new_line": 6367
+      },
+      {
+        "old_line": 7136,
+        "new_line": 7136
+      },
+      {
+        "old_line": 7966,
+        "new_line": 7966
+      },
+      {
+        "old_line": 8071,
+        "new_line": 8071
+      },
+      {
+        "old_line": 9931,
+        "new_line": 9931
+      },
+      {
+        "old_line": 13249,
+        "new_line": 13249
+      },
+      {
+        "old_line": 13883,
+        "new_line": 13883
+      }
+    ],
+    "src/runtime_profile.rs": [
+      {
+        "old_line": 49,
+        "new_line": 49
+      }
+    ],
+    "src/unhandled.rs": [
+      {
+        "old_line": 37,
+        "new_line": 37
+      }
+    ],
+    "src/vm_compat.rs": [
+      {
+        "old_line": 361,
+        "new_line": 361
+      },
+      {
+        "old_line": 362,
+        "new_line": 362
+      },
+      {
+        "old_line": 363,
+        "new_line": 363
+      }
+    ]
+  },
+  "unmapped_baseline_misses": {},
+  "remaining_total_uncovered": 29,
+  "new_unit_tests": 47,
+  "local": {
+    "unit_passed": 809,
+    "targeted_integration_passed": 76,
+    "strict_clippy": "success",
+    "fmt": "success",
+    "complexity_max": 7,
+    "single_v8": "success"
+  },
+  "windows_correction": {
+    "source": "868a70d8289085b2000d39dd82c4a883b0d1cad8",
+    "run": "https://github.com/miaskiewicz/turbo-test/actions/runs/46801239845",
+    "full_rust_job": 143187911201,
+    "native_addon_job": 143187911636,
+    "portable_transport_job": 143187911567,
+    "conclusion": "success",
+    "change": "Only a test path changes from Unix ENOTDIR to an embedded-NUL invalid input; no production logic changed. Later b97c764 is documentation/comments only.",
+    "full_rust_results": {
+      "passed": 351,
+      "failed": 0,
+      "ignored": 0,
+      "rust_result_groups": 208
+    }
+  },
+  "linux_test_results": {
+    "passed": 1621,
+    "failed": 0,
+    "ignored": 0,
+    "rust_result_groups": 207
+  }
+}

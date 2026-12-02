@@ -32,9 +32,17 @@ and closed issues do not override that failure.
 The follow-up coherently pins all DOM crates and CI source preparation to producer
 `dfce660f99b15de6c327c14154d2c872c46e1eba`. It adds 47 behavior tests targeting more than
 100 previously missed lines, including bridge protocol failures, changed-test history,
-watcher/worker cleanup, module loading and finalizer guards. Local validation passed **809/809** native unit tests, **76/76** targeted integration
-tests, strict Clippy, format, complexity and single-V8 checks. A fresh Linux coverage report is still required to prove the line gain
-and the floor. The V8 SDK/generated source is unchanged.
+watcher/worker cleanup, module loading and finalizer guards. Local validation passed
+**809/809** native unit tests, **76/76** targeted integration tests, strict Clippy, format,
+complexity and single-V8 checks. Fresh Linux coverage on `bd8c49d` passed at **99.87%**
+(**22,280/22,309**); exact source-line matching proves **107** old misses now have hits.
+All **1,621** Rust tests passed in that run. See [the verified report receipt](evidence/review-2026-12-01/linux-coverage-green.json).
+The V8 SDK/generated source is unchanged.
+
+Windows initially exposed one new test’s Unix-specific ENOTDIR assumption. The test-only
+`868a70d` correction uses an invalid NUL path on both platforms. All three Windows jobs
+passed, including **351** Rust tests, the actual native NAN consumer and portable
+transport. No production logic changed; later `b97c764` updates documentation/comments.
 
 [Five-consumer acceptance](FIVE-REPO-ACCEPTANCE-v0.8.8.md) and
 [the five-run Jest comparison](BENCHMARK-FLUX-APIS-JEST-v0.8.8.md) retain their actual older

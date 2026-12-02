@@ -219,5 +219,44 @@ See [the exact CI receipt](evidence/review-2026-12-01/windows-ci.json).
 The separate Linux coverage attempt exhausted runner disk space, as confirmed by
 GitHub's runner annotation. Its rerun adds lossless DWARF compression only. An offline
 Linux differential control preserved exact LLVM file maps and uncovered-line counts;
-the 99.80% floor and full test command remain unchanged. The full Linux rerun is still
-pending here; this is not a Linux coverage success claim.
+the 99.80% floor and full test command remain unchanged. The full Linux rerun was still pending at that checkpoint; the completed result and
+follow-up below supersede that pending status.
+
+
+## Completed Linux coverage and cross-platform follow-up (2026-12-02)
+
+The first complete `bdf538c` report passed its tests but measured 99.39% (22,171/22,307),
+missing the unchanged 99.80% floor. Four source-review lanes added 47 behavior tests for
+actual missing guard/error paths. They did not lower the floor, add exclusions, or remove
+consumer assertions. The coherent producer pin is `dfce660f`; its V8 SDK is unchanged.
+
+Fresh local validation passed 809 native unit tests and 76 targeted integration tests,
+including addon GC behavior, DOM/Fast API semantics, static raster, issue-466 APIs and
+affected-test selection. Strict all-target Clippy, format, complexity<=7 and single-V8
+checks passed. New tests were corrected after executing their RED failures: a Vite child
+fixture now retains stdin across `wait`, worker reuse checks project-specific PID identity
+instead of a racing global spawn bound, and module/native-readlink tests exercise the
+actual existing contracts. Public `fs.readlinkSync` is not claimed implemented.
+
+Remote Linux run [46799514250](https://github.com/miaskiewicz/turbo-test/actions/runs/46799514250)
+at `bd8c49d` passed the full normal test job and completed coverage with **1,621 passing
+Rust tests**, zero failed/ignored, across 207 result groups. Coverage is **99.87%**
+(**22,280/22,309**). Exact unchanged-source matching against the failed report proves
+**107 of its 136 missed lines now have hits**; no removed/changed line is credited.
+There are 29 remaining missed lines. The artifact checksum and every recovered line are
+recorded in [the receipt](evidence/review-2026-12-01/linux-coverage-green.json).
+
+The first Windows follow-up found a test-only OS distinction: `file/child` produces
+ENOTDIR on Unix but NotFound on Windows. The `868a70d` test path uses NUL to exercise the
+invalid-input branch on both. Its focused local history tests passed 12/12. Actual
+[Windows rerun 46801239845](https://github.com/miaskiewicz/turbo-test/actions/runs/46801239845)
+passed all three jobs: **351** full Rust tests across 208 result groups, the actual release
+NAN oracle/consumer and async controls, and portable transport. Existing Unix-only target
+files have zero cases on Windows. The native consumer’s executed steps were checked;
+skipped jobs are not counted as passed. Production logic is unchanged after `bd8c49d`;
+`b97c764` only changes docs/comments.
+
+README is reduced from 850 to 174 lines, with CLI/configuration/Node/build guides and a
+commit/issue scope map. Recent closed issues already published in 0.8.6/0.8.7 are separated
+from new 0.8.8 work. No PR, main merge, tag or publication was performed. Registry migration
+and final packed/platform release validation remain separate authorized release steps.
