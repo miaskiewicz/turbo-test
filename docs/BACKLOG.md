@@ -1,4 +1,8 @@
-# turbo-test backlog
+# Historical runtime-fallback proposal
+
+This is a design note, not an implemented flag or a current list of failing consumers.
+For actual shipped features and remaining release gates, see [release scope](RELEASE-SCOPE-v0.8.8.md)
+and [the checklist](RELEASE-CHECKLIST-v0.8.8.md).
 
 ## Node-runtime fallback for Node-only test files
 **Idea:** Some test files genuinely cannot run in the V8 embedding because they pull in
@@ -18,5 +22,7 @@ result back into the same `TestReport` channel. Keeps the fast V8 path as defaul
 files get correctness via a slower fallback. Flag could also be `--node-fallback` CLI + a
 `turbo-test.config` `nodeRuntime` glob list.
 
-Known current case: `payroll-app/e2e/src/helpers/data-seed-client.test.ts` (the 1 remaining
-load-error after the flux-ui/recharts chain + global-shim work).
+The original motivation included a payroll helper load error. That historical observation
+is not a current suite failure claim; the later [five-consumer acceptance](FIVE-REPO-ACCEPTANCE-v0.8.8.md)
+records its own tested inventory and exact build. The implemented legacy-addon bridge is
+package-level and does not implement this whole-file fallback proposal.

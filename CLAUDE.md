@@ -38,8 +38,9 @@ A release where these disagree is a bug. Bump both in the same commit.
   binary). Integration tests and the path/V8-sensitive unit modules are `cfg(unix)`.
 - `cargo tarpaulin` (reads `tarpaulin.toml`: Llvm engine, `target/cov`, `fail-under = 99.80`)
   is the CI `coverage` gate. New code needs behaviour-asserting tests (happy path + edge
-  cases) that keep every line covered; never add coverage-only no-op tests. The two
-  remaining uncovered lines (each with its reason or open issue) are explained in tarpaulin.toml.
+  cases) that keep every line covered; never add coverage-only no-op tests. Use the latest
+  Linux artifact to identify missed lines; older counts in historical comments are not
+  the current coverage result.
 - Dependency-only DOM/V8 repins do not require another full coverage run when runner
   code is unchanged. Validate the fresh build, single-V8 graph, relevant runtime
   regressions and app correctness instead. Keep earlier coverage/timing evidence tied

@@ -2,8 +2,8 @@
 # build-release.sh — cargo build --release, then place the binary where cli.js looks for it.
 #
 # Uses a per-session CARGO_TARGET_DIR under the scratchpad (or $TMPDIR) so parallel
-# sibling sessions don't thrash the shared target/ dir, and reuses the cached V8 archive
-# via RUSTY_V8_ARCHIVE so builds don't re-download turbo-dom-v8.
+# sibling sessions don't thrash the shared target/ dir. Honors explicit matching
+# RUSTY_V8_* SDK inputs; it does not select or guess a cached archive.
 #
 # Usage: scripts/agent/build-release.sh [--help]
 set -euo pipefail

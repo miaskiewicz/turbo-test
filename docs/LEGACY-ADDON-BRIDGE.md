@@ -1,24 +1,25 @@
-# Legacy native addon bridge: project checklist
+# Legacy native addon bridge
 
-Tracking: [#391](https://github.com/miaskiewicz/turbo-test/issues/391). This is a plan,
-not a claim that legacy addons are supported. The initial target is synchronous libxmljs2
-XML parsing and XSD validation, plus common addons that fit the same supported surface.
-Add capabilities only when a real consumer and a test justify them.
+Experimental opt-in support for selected packages with NAN/V8 addons, implemented on
+`release/0.8.8`. The bridge runs the package and its wrapper code in a compatible Node
+process; it is not an in-process C++ ABI shim. Most backend tests do not need it, and
+cross-process calls add overhead. Current [object](LEGACY-ADDON-OBJECTS.md) and
+[async/lifetime](LEGACY-ADDON-ASYNC.md) contracts define the bounded supported surface.
+The development milestones below are historical acceptance steps, not outstanding work.
 
 ## Boundary and decisions
 
 - Keep the existing in-process Node-API host. Do not export guessed V8 or Node C++ symbols
   or pass V8 handles between runtimes. A Node child process loads the legacy addon with its
   own compatible Node/V8 ABI; an addon still needs a binary built for that Node version.
-- Prefer an explicit opt-in while developing. A fallback must never turn a broken Node-API
+- Keep the bridge explicitly opt-in. Selection must never turn a broken Node-API
   addon, a missing library, or arbitrary native load error into a silent different execution
-  path. Specify how a legacy addon is selected before enabling any automatic fallback.
+  path. Only explicitly selected packages use the bridge; selected load errors never silently fall back.
 - Preserve the existing addon error until an end-to-end path is proven. A child process is
   crash isolation, not a security sandbox: it runs addon code with the user's permissions.
-- Run the actual package and its JavaScript wrappers, not an XML mock. Investigate both
-  package-level and `.node`-level interception against libxmljs2 before committing to either;
-  package-level execution changes where wrapper JavaScript runs, whereas `.node`-level
-  interception must preserve constructors, prototypes, and callback behavior.
+- Run the actual package and its JavaScript wrappers, not an XML mock. Package-level selection keeps
+  the package’s wrapper JavaScript with its addon in Node, instead of intercepting raw
+  `.node` loads or passing V8 handles between runtimes.
 - Define the supported value and invocation subset in tests and documentation. Unsupported
   cross-process values and operations must produce actionable errors, never fake results.
 
@@ -56,7 +57,10 @@ modules. Per-file timer resets resume bridge polling rather than destroying thos
 Users must clean up long-lived listeners and remote state; ordinary fresh isolates own separate
 workers whose teardown invalidates their references.
 
-## Milestones
+## Completed development milestones (historical)
+
+These descriptions record the contract at each step. The current async/object guides
+supersede early-stage limitations below.
 
 - [x] **1. Worker protocol foundation.** Implement and test a small Node-side request loop
   independently of turbo-test integration. Define framing, request IDs, serialization,
@@ -67,7 +71,7 @@ workers whose teardown invalidates their references.
     messages; protocol and unsupported inputs are explicit; no public behavior changes.
   - Prototype: `src/legacy_addon_worker.cjs` uses newline-delimited JSON over separate file
     descriptors, bounded frames and references, and explicit reference release. Run
-    `node --test tests/legacy_addon_worker.test.cjs`. It is not yet embedded or integrated.
+    `node --test tests/legacy_addon_worker.test.cjs`. That first stage was worker-only; the current runner embeds and integrates it.
 - [x] **2. Transport and lifecycle.** Integrate an opt-in per-isolate worker with the native
   runner, packaging its source with the standalone binary. Bound messages and waits, detect
   EOF, child crash and startup failure, and reap children on normal completion, errors and
