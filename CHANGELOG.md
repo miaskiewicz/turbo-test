@@ -11,6 +11,9 @@ See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 
 ### Added
 
+- Pace timers against real OS time while filesystem watchers are open, including DOM
+  mode. Prevent accelerated test deadlines from racing asynchronous macOS file events.
+
 - Support `for await` and `.iterator({ destroyOnReturn: false })` on Node readable
   streams, including HTTP bodies. Preserve object-mode `undefined` values, propagate
   failures and retain normal cancellation behavior. Complete HTTP messages emit

@@ -13958,6 +13958,7 @@ fn step_macrotask(
 }
 
 fn pace_backend_io(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) -> (bool, bool) {
+    pace_fs_watch_io(scope, global);
     if !crate::runtime_profile::is_node() {
         return (false, false);
     }
@@ -13983,6 +13984,21 @@ fn finish_io_turn(
         }
     }
     call_global_bool(scope, global, "__stepMacro") || progressed
+}
+
+// OS watch events arrive asynchronously, including in DOM tests. Only live watchers
+// pace timers; ordinary tests retain accelerated timer turns without a host sleep.
+fn pace_fs_watch_io(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    if !crate::fs_watch::has_pending_io() {
+        return;
+    }
+    let delay = call_global_number(scope, global, "__ttNextMacroDelay");
+    let millis = if delay.is_finite() && delay > 0.0 {
+        delay.min(10.0)
+    } else {
+        0.0
+    };
+    std::thread::sleep(std::time::Duration::from_secs_f64(millis / 1000.0));
 }
 
 /// Pace real HTTP handles against kernel readiness before the virtual timer step. This

@@ -225,3 +225,12 @@ Four previously failing e2e files also passed all 223 tests. Full e2e acceptance
 deferred by the user; a parallel transaction-context failure is tracked in
 [#472](https://github.com/miaskiewicz/turbo-test/issues/472). Both isolated transaction
 controls passed 3/3, so its root cause remains unconfirmed.
+
+## Release CI follow-ups
+
+Filesystem watchers now pace timer turns against OS time in Node and DOM modes.
+A host-filesystem timestamp regression failed on the old binary (a 150 ms deadline
+advanced in about 1 ms), passed in real Node, and passes after the fix in Jest/Vitest
+and Node/DOM combinations. Closed watchers leave ordinary accelerated timers unchanged.
+The CPU-usage test retains its 20,000-microsecond assertion but performs a bounded CPU
+workload instead of assuming wall-clock spinning consumes CPU on a busy CI host.

@@ -23,6 +23,10 @@ struct Table {
 }
 thread_local! { static TABLE: RefCell<Table> = RefCell::new(Table::default()); }
 
+pub fn has_pending_io() -> bool {
+    TABLE.with(|table| !table.borrow().handles.is_empty())
+}
+
 pub fn reset() {
     TABLE.with(|table| table.borrow_mut().handles.clear());
 }
@@ -229,6 +233,7 @@ mod tests {
         TABLE.with(|table| {
             table.borrow_mut().handles.insert(u64::MAX - 1, handle);
         });
+        assert!(has_pending_io());
         let args = json!({"id":u64::MAX - 1});
         assert_eq!(
             poll(&args).unwrap_err(),
@@ -240,6 +245,7 @@ mod tests {
         );
         assert_eq!(poll(&args).unwrap(), json!([]));
         operation("close", &args).unwrap();
+        assert!(!has_pending_io());
     }
 
     #[test]
