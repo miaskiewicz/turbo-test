@@ -56,3 +56,16 @@ test('auxiliary registry native jobs restore exactly one permanent SDK',()=>{
  assert.match(action,/--variant default >> "\$GITHUB_ENV"/);
  assert.doesNotMatch(action,/prepare-generated|V8_FROM_SOURCE|prepare-local-dom/);
 });
+
+test('Linux x64 release builds its SDK from pinned sources on the 2.35 baseline',()=>{
+ const action=fs.readFileSync(path.join(__dirname,'../.github/actions/release-sdk/action.yml'),'utf8');
+ const build=workflow.split('\n  build:\n')[1].split('\n  coverage:\n')[0];
+ assert.match(build,/build-linux-x64-from-source: \$\{\{ matrix\.target == 'x86_64-unknown-linux-gnu' \}\}/);
+ assert.match(action,/046cc17982980d90725e3c844f2c0c26af2b5022/);
+ assert.match(action,/verify-v8-source-identity\.py/);
+ assert.match(action,/install_linux_x64_bindgen_158\.sh/);
+ assert.match(action,/GN_ARGS: use_sysroot=false/);
+ assert.match(action,/build_158_sdk\.sh/);
+ assert.match(workflow,/SDK build diagnostics/);
+ assert.match(build,/GLIBC_2\.35/);
+});

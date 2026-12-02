@@ -235,3 +235,10 @@ advanced in about 1 ms), passed in real Node, and passes after the fix in Jest/V
 and Node/DOM combinations. Closed watchers leave ordinary accelerated timers unchanged.
 The CPU-usage test retains its 20,000-microsecond assertion but performs a bounded CPU
 workload instead of assuming wall-clock spinning consumes CPU on a busy CI host.
+
+Linux x64 release builds compile the same pinned V8 158 source against Ubuntu 22.04
+headers with explicit Clang/libclang setup. The original published x64 SDK's newer
+C23 libc references are avoided without aliases or a higher GLIBC floor. Existing
+DOM crates and release assets stay unchanged; no additional turbo-dom publication
+is required. Source identity, actual build/test execution and the final ELF guard
+remain mandatory.

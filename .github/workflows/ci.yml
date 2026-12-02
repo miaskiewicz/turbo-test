@@ -56,6 +56,7 @@ jobs:
       - uses: ./.github/actions/release-sdk
         with:
           target: ${{ matrix.target }}
+          build-linux-x64-from-source: ${{ matrix.target == 'x86_64-unknown-linux-gnu' }}
 
       - name: Build
         run: cargo build --release --locked --bin turbo-test --target ${{ matrix.target }}
@@ -156,6 +157,20 @@ jobs:
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: cargo package --locked -p turbo-test --allow-dirty
 
+      - name: SDK build diagnostics
+        if: always() && matrix.target == 'x86_64-unknown-linux-gnu'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-linux-x64-source-evidence
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/turbo-test-v8-build.log
+            ${{ runner.temp }}/turbo-test-v8-sdk.env
+            ${{ runner.temp }}/turbo-test-v8-target/native-toolchain-158.json
+            ${{ runner.temp }}/turbo-test-v8-target/release/gn_out/args.gn
+            ${{ runner.temp }}/turbo-test-v8-target/release/gn_out/obj/librusty_v8.a
+            ${{ runner.temp }}/turbo-test-v8-target/release/gn_out/src_binding.rs
+
       - uses: actions/upload-artifact@v4
         with:
           name: bin-${{ matrix.target }}
@@ -229,7 +244,9 @@ jobs:
         with:
           key: lint
       - name: Dependency preparation helper controls
-        run: python3 scripts/agent/test_prepare_local_dom.py
+        run: |
+          python3 scripts/agent/test_prepare_local_dom.py
+          python3 scripts/test_verify_v8_source_identity.py
       - name: cargo fmt --check
         run: cargo fmt --check
       - uses: ./.github/actions/release-sdk

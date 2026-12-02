@@ -33,9 +33,44 @@ set -a
 set +a
 ```
 
-The helper verifies the permanent bundle and both file hashes before printing the four
+For Ubuntu 22.04 x64, use the baseline source build below. The helper verifies the permanent bundle and both file hashes before printing the four
 SDK environment values. This checkout supplies only release metadata/tools, not Cargo
 dependencies. CI uses `.github/actions/release-sdk` for the same restore.
+
+### Linux x64 on Ubuntu 22.04
+
+The original published x64 SDK references newer-glibc C23 functions. Our Linux x64
+release job therefore builds the **same pinned V8 158 sources** on Ubuntu 22.04,
+instead of using that archive. The other platform SDKs remain unchanged. No
+published turbo-dom crate, tag or asset is modified, and no new turbo-dom release
+is required. The final ELF must still pass the GLIBC 2.35 ceiling.
+
+To reproduce that SDK build on Ubuntu 22.04 x64 (requires sudo for build tools),
+skip the prebuilt SDK restore above and use:
+
+```sh
+git -C /tmp/turbo-dom-sdk-source checkout 046cc17982980d90725e3c844f2c0c26af2b5022
+python3 scripts/verify-v8-source-identity.py /tmp/turbo-dom-sdk-source
+export RUNNER_TEMP="$(mktemp -d)"
+export GITHUB_ENV="$RUNNER_TEMP/toolchain.env"
+bash /tmp/turbo-dom-sdk-source/crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
+bash /tmp/turbo-dom-sdk-source/crates/turbo-dom-v8/scripts/install_linux_x64_bindgen_158.sh
+set -a
+. "$GITHUB_ENV"
+set +a
+GN_ARGS=use_sysroot=false NUM_JOBS=2 CARGO_BUILD_JOBS=2 \
+  bash /tmp/turbo-dom-sdk-source/crates/turbo-dom-v8/scripts/build_158_sdk.sh \
+  "$RUNNER_TEMP/v8-source" "$RUNNER_TEMP/v8-target" default > "$RUNNER_TEMP/sdk.env"
+set -a
+. "$RUNNER_TEMP/sdk.env"
+set +a
+```
+
+The immutable tools revision includes the explicit Clang/libclang 21 setup and a
+real header parser preflight before GN. The turbo-test source-identity guard
+requires the exact source/patch/generated identity from published V8 158.0.0.
+CI records the built archive/binding hashes and retains SDK diagnostics on failure.
+The SDK build can take roughly 45–100 minutes on a hosted two-job builder.
 
 Use the locked graph and confirm it links one V8:
 

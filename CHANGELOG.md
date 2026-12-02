@@ -11,6 +11,9 @@ See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 
 ### Added
 
+- Build the Linux x64 SDK from the unchanged V8 158 sources on Ubuntu 22.04,
+  preserving the GLIBC 2.35 binary baseline without changing released turbo-dom assets.
+
 - Pace timers against real OS time while filesystem watchers are open, including DOM
   mode. Prevent accelerated test deadlines from racing asynchronous macOS file events.
 

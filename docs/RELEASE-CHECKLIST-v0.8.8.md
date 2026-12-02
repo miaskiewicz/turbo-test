@@ -85,7 +85,8 @@ Evidence: [five consumers](FIVE-REPO-ACCEPTANCE-v0.8.8.md),
 - [x] Four targeted backend e2e files: 223/223 pass on the same runtime.
 - [x] Full e2e deferred by user; transaction follow-up [#472](https://github.com/miaskiewicz/turbo-test/issues/472).
 
-Final CI remains held on the published x64 V8 SDK ABI repair. Do not tag until a
-new immutable SDK delivery passes Ubuntu 22.04 and the unchanged GLIBC 2.35 guard,
-and the final runner graph passes all gates. The watch/CPU macOS failures from
-run 46932725223 have focused local fixes at `0144653`; that is not a full CI pass.
+Final CI now builds the Linux x64 SDK from unchanged published V8 158 sources on
+Ubuntu 22.04, using pinned build tools and Clang 21. It does not depend on a new
+turbo-dom release or replacement of any existing asset. The unchanged GLIBC 2.35
+ceiling and all final gates must pass before merge/tag. The earlier macOS watch/CPU
+failures have focused local fixes at `0144653`; that is not a full CI pass.

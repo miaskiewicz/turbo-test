@@ -99,7 +99,11 @@ launcher/types/raster files. Publishers do not stamp versions over a mismatch.
 The reviewed-SDK auxiliary workflow now detects `reviewed` versus `registry` mode without
 changing the manifest. In registry mode it restores the permanent checksum-pinned SDK through the immutable
 producer release helper, without installing local crate/source overrides. It refuses stale
-project-local DOM overrides. Main CI and crate publication use the same verified SDK action.
+project-local DOM overrides. Main CI and crate publication use the same SDK action. The Ubuntu 22.04 x64
+shipping build uses its source mode: unchanged pinned V8 158 sources, a frozen build-tool
+revision, explicit libclang 21 and host headers. It keeps the GLIBC 2.35 guard and does
+not require changes or a new release in turbo-dom. See the Linux baseline SDK section
+in [building](docs/BUILDING.md).
 
 After the upstream handoff, verify published versions and their source/SDK identity,
 perform the dependency migration above, and date the current changelog entry. Replace the
