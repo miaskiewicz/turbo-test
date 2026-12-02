@@ -254,3 +254,7 @@ pub(crate) fn native_is_error(
 ) {
     rv.set_bool(args.get(0).is_native_error());
 }
+
+#[cfg(all(test, unix))]
+#[path = "legacy_addon_bridge_tests.rs"]
+mod tests;

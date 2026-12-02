@@ -1,0 +1,242 @@
+# Jest and Node compatibility
+
+[Back to README](../README.md). Details for the 0.8.8 release candidate; see the
+[release notes](RELEASE-NOTES-v0.8.8.md) for changes and validation scope.
+
+## Jest compatibility (experimental)
+
+The v0.8.8 compatibility changes cover mock state and factory identity, lazy virtual
+module loading and isolation, native ESM mock registration, teardown order, fake jobs,
+and asynchronous error reporting. Jest and Vitest keep their own contracts where they
+differ. See [the compatibility guide](JEST-PARITY-v0.8.8.md) for scope and regression
+fixtures. These additions do not claim complete Jest compatibility.
+
+turbo-test also runs **jest** suites — no rewrite to `vi`. A `jest` global maps onto the same
+machinery as `vi` (`jest.fn`, `jest.mock`/`doMock`, `jest.spyOn`, `jest.mocked`,
+`clearAllMocks`/`resetAllMocks`/`restoreAllMocks`, fake timers, `jest.requireActual` /
+`jest.requireMock`, `jest.isolateModules` / `isolateModulesAsync`, `jest.replaceProperty`, …); the
+type-only members (`jest.Mock`, `jest.Mocked`, `jest.SpyInstance`) are erased by the transform.
+When there's **no vitest config**, the nearest **jest config** (`jest.config.{js,cjs,mjs,ts,json}`
+or a `package.json` `"jest"` block) is read, `<rootDir>` resolved:
+
+- `setupFiles` (run before the test framework is installed, as in jest) and `setupFilesAfterEnv`;
+- `globalSetup` / `globalTeardown` (0.8.3+): run once before / after all files in one shared
+  context and require cache, called with `(globalConfig, projectConfig)`; the `process.env`
+  changes globalSetup makes reach every test file, and a failing teardown fails the run;
+- `moduleNameMapper` (0.8.3+): regex keys in config order, `$n` captures, a list of targets or
+  `require.resolve(...)`; it is read from the config text, so mappings built in code (a spread, a
+  helper's result) are reported on stderr and should be written as literal entries;
+- `roots` (0.8.7+) restricts discovery to the configured directories.
+- `testMatch`, `injectGlobals: false`, `moduleDirectories`, `customExportConditions`,
+  `testTimeout`, `clearMocks` / `resetMocks` / `restoreMocks` (0.8.3+);
+- `fakeTimers` (0.8.0+): `enableGlobally: true` fakes the timers before each test file loads, and
+  `now` / `doNotFake` / `timerLimit` / `advanceTimers` become the defaults of `jest.useFakeTimers()`
+  (the call's own argument wins);
+- `automock: true` (0.8.2+; also `jest.enableAutomock()`), with colocated `__mocks__/` manual mocks
+  and chained `jest.onGenerateMock` callbacks.
+
+Mocks from `jest.fn()` / `jest.spyOn()` have jest-mock's `whenCalledWith(...matchers)` (0.8.0+;
+`vi.fn()` has none, as in vitest). Under a jest project, `mockReset` / `jest.resetAllMocks` /
+`mockRestore` drop a mock's implementation so it returns `undefined` (jest 30 semantics, 0.8.0+);
+`vi.fn()` / `vi.spyOn()` keep vitest's behaviour (the impl stays and a spy keeps calling through).
+Assigning a namespace import's member (`import * as api from './api'; api.fetch = jest.fn()`) takes
+effect for the namespace and its other importers, as under babel-jest / ts-jest (0.8.3+); vitest's
+namespaces stay read-only. Test files get `process.env.JEST_WORKER_ID`. When a vitest config
+applies, the jest config's `fakeTimers` is ignored. `test.each` / `describe.each` (and their
+`.only` / `.skip` / `.concurrent` / `.failing` forms) follow jest-each 30 (0.8.5+): `%p`
+pretty-format, `%s` / `%d` / `%i` / `%f` / `%o` / `%O` via `util.format`, `%j`, `%#`, `%$`, `%%`,
+`$key.path` interpolation for object rows and tagged templates, a row passed as one argument
+unless every row is an array, and jest-each's table errors. A vitest project keeps vitest's titles.
+
+**Jest or vitest behaviour.** Where jest and vitest differ (`.each` titles, `toThrow(errorInstance)`,
+`JEST_WORKER_ID`, namespace assignment, …) a file follows jest when the nearest config
+walking up is a jest config, else vitest. Force one for the whole run:
+
+| source | jest | vitest | detect (default) |
+|---|---|---|---|
+| CLI flag (wins) | `--compat jest` | `--compat vitest` | `--compat auto` |
+| env var | `TURBO_TEST_COMPAT=jest` | `TURBO_TEST_COMPAT=vitest` | unset / `auto` |
+
+Config discovery (`setupFiles`, `moduleNameMapper`, the test environment, …) is unchanged by it.
+
+Both the injected globals **and** the explicit-import form work — a suite with `injectGlobals: false`
+that does `import { describe, it, expect, jest } from '@jest/globals'` resolves that specifier from
+turbo-test's own runtime (never the real `@jest/globals` package), the same builtin that backs
+`import … from 'vitest'`.
+
+**`emitDecoratorMetadata`.** esbuild can't emit decorator metadata, which NestJS / Mongoose /
+Sequelize need at runtime (`@Injectable` constructor injection, `@Prop`/`@Column` reading
+`design:type`). turbo-test handles it with **retry-on-load**: files transform on fast esbuild by
+default, and only a decorator file that actually *throws* at load (a missing-metadata error) is
+re-transformed through the project's own TypeScript (`ts.transpileModule`, exact ts-jest parity —
+local type aliases like `type Percentage = number` resolve to `Number`, not `Object`), falling back
+to oxc's metadata transform when the project ships no `typescript`. The common path never pays the
+cost and never regresses. A plain `import { SomeInterface }` used as a decorated member's type
+needs no `import type`: imports used only as types are read through a namespace import (TypeScript's
+own fix for TS1272), so their `design:type` is `Object` and ES-module linking never looks for the
+missing export. (The oxc fallback has no type information and still needs `import type` there.)
+
+```bash
+npx turbo-test            # discovers *.spec.* too; reads jest config when no vitest config exists
+```
+
+> **Status — experimental.** The jest shim, jest-config reading, decorator metadata and
+> CommonJS-first resolution work. The native compatibility surface below is bounded;
+> complete MongoDB driver execution and full ICU `Intl` time-zone support remain unavailable. CommonJS-first resolution is scoped to jest projects
+> with a node test environment, so React/vitest suites are unaffected. The bounded 0.8.8 backend comparison is recorded in
+> [the Jest benchmark receipt](BENCHMARK-FLUX-APIS-JEST-v0.8.8.md).
+
+
+Node-mode support includes native SHA-1/SHA-256 hashing,
+P-256 ECDSA and RSA PKCS#1 v1.5 SHA-256 signing with PKCS#8/SPKI PEM/DER KeyObjects,
+and AES-256-GCM with 12-byte IVs, 12–16-byte authentication tags and AAD. Key generation
+and `randomBytes` use OS entropy; unsupported algorithms report errors. Encrypted
+PKCS#8 import supports PBES2/PBKDF2 and PKCS12 SHA-1/3DES, with wrong-password and
+malformed-input rejection. Imports cap DER at 1 MiB, passphrases and salts at 1,024
+bytes, and KDF iterations at 1,000,000. PKCS12 passwords require valid UTF-8 BMP text;
+scrypt-based imports remain unsupported. Encrypted PKCS#8 export uses PBES2 with
+PBKDF2-HMAC-SHA256 and AES-128/192/256-CBC or DES-EDE3-CBC, as Node/OpenSSL 3 do.
+It also includes streaming zlib (Deflate/Inflate/Gzip/Gunzip/Unzip and raw variants) and
+Brotli, native V8 serialization, transferable MessagePorts,
+and AsyncLocalStorage across native await and scheduled resources.
+
+Keyed hashes support real SHA-1/SHA-256 HMAC and synchronous PBKDF2-SHA1, including
+binary inputs and independent known-answer controls. PBKDF2 output is bounded to
+1–1,048,576 bytes and at most 1,000,000 SHA-1 block-rounds
+(`iterations × ceil(keyLength / 20)`). Larger requests throw a work-limit error
+before derivation; this runner limit bounds synchronous native work. Other
+derivation digests report an unsupported-algorithm error.
+Callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` expose the same supported
+algorithms and work limits. Successful callbacks run asynchronously through real jobs,
+including under fake timers; `util.promisify(generateKeyPair)` returns both keys.
+Computation still uses the synchronous native backend, rather than a Node worker pool.
+WebCrypto `getRandomValues` accepts integer typed arrays, uses OS entropy, and
+enforces its 65,536-byte quota. In DOM environments, WebCrypto also supports
+`SubtleCrypto` operations including key import, signing, verification and AES-GCM.
+`Response.text()` and `Request.text()` consume `ReadableStream` bodies.
+`Buffer.readUInt32BE` respects view and offset bounds.
+Zlib buffer helpers and streams exchange real compressed bytes with Node. Unsupported
+dictionary/tuning options report explicit errors; see `src/node_zlib.js` for accepted
+options and `tests/data/buffer-085/brotli-streams.cjs` for stream controls.
+
+`crypto.X509Certificate` parses DER/PEM certificates and exposes raw bytes, serial,
+validity, subject/issuer and real RSA/P-256 public keys. It does not verify certificate
+signatures or trust chains; `verify()` reports `ERR_X509_UNSUPPORTED_OPERATION`.
+
+CommonJS-first decorator metadata preserves partial exports in cyclic TypeScript
+imports. `require('stream')` is a callable Stream constructor with matching named/default
+identity and legacy inheritance support. These additions do not establish complete Jest or Node compatibility. The recorded
+[five-consumer acceptance](FIVE-REPO-ACCEPTANCE-v0.8.8.md) is tied to its exact build; it
+is not proof for every project or later dependency pin.
+`Transform.call(this, options)` also supports legacy transform subclasses.
+
+Filesystem helpers include real private temporary directories and file copies through
+synchronous, callback and promise APIs. Exclusive copies preserve an existing target;
+same-file copies do not truncate the source. Forced clone copies report `ENOSYS`.
+Warnings deliver asynchronous `process` events and visible stderr output.
+EventEmitter methods support constructor-free receivers and enumerable prototype
+mixins used by Mongoose. This covers offline schema/document validation, not a
+complete database execution environment.
+`net.BlockList` supports IPv4/IPv6 address, range and subnet membership, including
+IPv4-mapped addresses; this does not itself provide socket transport.
+
+The host I/O surface supports synchronous `spawnSync`/`execFileSync`/`execSync` and
+loopback HTTP/1.0–1.1 with content-length or chunked bodies. HTTP uses one request per
+connection, shared message/socket identity, socket close events and native TCP_NODELAY.
+HTTP socket state reflects the real connection. `tls.Server` supports type discrimination, while construction and
+`tls.createServer` throw `ERR_TLS_UNSUPPORTED_SERVER`. TLS transport, custom agents,
+persistent connections and callback `execFile` remain unsupported.
+
+On Unix, shell `exec` supports callbacks and `util.promisify`, `spawn` uses real asynchronous
+child pipes, and `fork` exchanges JSON messages
+with an actual Node child over `NODE_CHANNEL_FD`. Standard pipe/ignore/inherit modes,
+stdin writes, output backpressure, exit/close/error events, SIGINT/SIGTERM/SIGKILL and timeouts are
+supported. Each context owns at most 32 children; input/IPC queues and JSON messages
+are bounded to 1 MiB. Context reset terminates and reaps its owned process groups.
+Unix `ref()` / `unref()` and detached `spawn` / `fork` are supported, including
+cleanup rules for children that intentionally outlive the parent. Windows asynchronous
+pipes/IPC, advanced serialization, handle transfer and AbortSignal remain unsupported. This remains a
+bounded process surface, not a complete MongoDB driver execution environment.
+
+Raw `net.Socket` / `net.Server` transport supports literal IPv4/IPv6 loopback addresses
+and `localhost`, real ephemeral ports, binary Duplex reads/writes, half-close,
+backpressure, connection errors, idle timeouts and referenced/unreferenced handles.
+Raw TCP uses a separate native handle table from HTTP. Unix uses nonblocking connects
+and kernel readiness polling; other targets use a bounded 250 ms connect fallback.
+`setNoDelay` changes the native option; Unix `setKeepAlive` also changes native
+keepalive options. Hostname resolution, Unix-domain socket paths, imported file
+descriptors and custom lookup/local-bind options report explicit capability errors.
+A write is limited to 32 MiB and native reads are bounded per poll. These additions
+provide local TCP transport, rather than full Node networking or MongoDB compatibility.
+
+Fresh `vm` contexts support injected bindings, isolated globals, real values/errors
+and timeouts. Caller-realm Promise intrinsics work on genuine VM Promise values
+without sharing the sandbox global bindings. They currently require the framework-only snapshot: use
+`TURBO_SNAPSHOT=0` in mixed DOM projects. Unsupported immutable-global shadows report
+`ERR_VM_UNSUPPORTED_GLOBAL` rather than silently changing the sandbox semantics.
+`vm.Script` checks syntax during construction without executing its body and preserves
+the compile filename in syntax errors and contextual execution.
+
+## Compatibility notes
+
+The public filesystem surface remains a subset: `fs.readlinkSync` is not currently
+exposed. A native readlink helper used internally by copies does not establish support
+for every corresponding public Node API.
+
+- Native HTML document streams support created documents and iframe documents. The current
+  turbo-dom implementation rejects scripts in browsing-context streams and rejects template
+  and custom-element markup; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/da4890c2f25bb54d3ac00aa3351f4f79fcd4e847/docs/DOCUMENT-STREAMS.md).
+
+- The experimental legacy native-addon bridge runs selected NAN addons in a separate Node
+  process for compatibility. It is off by default and is not needed for most backend tests
+  or for Node-API addons. Calls across the process boundary add overhead and may slow suites
+  that use the bridge heavily. Enable it for selected package names, for example
+  `TURBO_LEGACY_ADDON_BRIDGE=1 TURBO_LEGACY_ADDON_PACKAGES=libxmljs2`. The selected package and
+  its dependencies run in Node; compatible Node and addon binaries must be installed. This is
+  experimental and does not support every JavaScript object or addon API. A root selector also
+  selects its exported subpaths; CommonJS `require` and static/dynamic ESM imports retain their
+  respective package export conditions, and ESM named exports receive live updates. Mocks take
+  priority, private package exports stay private, and selected load errors never silently fall
+  back. Unix uses dedicated descriptors; Windows uses an authenticated loopback channel.
+  Native Windows acceptance passed a one-V8 release build, the genuine NAN oracle
+  (7/7) and actual bridge tests (4/4); see the revision-specific acceptance receipt. The implemented callback surface includes synchronous returns and
+  thrown values, later Node callbacks, Promise results and bounded calls back into Node from
+  a callback. Child timers remain real under fake timers. Cancellation stops observation of
+  one Promise; the native operation can continue. Worker failure invalidates its references,
+  while `--no-isolate` intentionally retains the worker and resumes pending delivery between
+  files. See
+  [async and lifetime rules](LEGACY-ADDON-ASYNC.md),
+  [object compatibility](LEGACY-ADDON-OBJECTS.md), and
+  [the bridge plan](LEGACY-ADDON-BRIDGE.md).
+
+- `fetch` supports `data:` URLs and the native loopback HTTP transport; HTTPS and non-loopback
+  network requests remain unsupported. `fs.watch` drains OS notifications without waiting on the test thread; `persistent: false`
+  and `unref()` currently report an unsupported-capability error. `fs.cpSync` supports recursive
+  copies and symlinks, creates missing destination parents, and rejects directory copies into
+  a source alias before writing. It does not yet support `preserveTimestamps`. Its filter is synchronous;
+  returning a Promise is rejected. Glob exclusions prune matching directories as well as files. `fs.globSync` supports
+  common glob patterns and character classes but reports extglobs as unsupported. Hidden
+  subtrees are pruned unless explicitly matched by a dot pattern; watcher options are
+  validated before opening and abort listeners are detached on close.
+
+- A handful of vitest features that depend on a full Node runtime are stubbed/approximated; e2e
+  helper files that import heavy Node-only packages (e.g. `@playwright/test`) get those deps
+  stubbed so the file still runs.
+- `Date.now()` reflects a real base + the virtual event-loop clock, so `setTimeout`-driven elapsed
+  assertions pass deterministically.
+- Node built-in modules (`node:buffer`, `fs/promises`, `assert/strict`, `timers/promises`,
+  `querystring`, `string_decoder`, `vm`, `worker_threads`, …) are runtime shims; what each one
+  provides is listed in [vitest.compat.md](../vitest.compat.md#node-built-in-modules).
+- The legacy `node:url.parse` shim supports common hierarchical connection URLs and relative
+  paths; it does not cover every historical opaque-scheme or malformed-input case.
+- Under a DOM environment the window is a 1024 x 768 viewport at `devicePixelRatio` 1, the size
+  vitest's jsdom and happy-dom report; assigning `window.innerWidth` (a simulated resize) replaces
+  it, as in Chrome.
+- pnpm's isolated layout resolves as Node does: a package's bare imports from its real path in
+  `node_modules/.pnpm/<name>@<version>/node_modules/<name>`. On Windows, canonical paths are
+  spelled as Node spells them (`C:\...`, `\\server\share\...`), never with the `\\?\` prefix.
+  `TURBO_PNPM_ANCESTOR=1` additionally permits an unresolved bare import to use the
+  nearest ancestor's explicit `node_modules/.pnpm/node_modules` hoist link. It is off
+  by default, never scans arbitrary version directories, and does not override a
+  normal installed package or bypass its exports. Install real `tslib` and
+  `hey-listen` dependencies when needed; turbo-test provides no shadow substitutes.

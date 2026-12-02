@@ -41,7 +41,7 @@ $binding = Join-Path $raw 'src_binding.rs'
 if ((Get-FileHash $library -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedLibrary) { throw 'SDK library checksum mismatch' }
 if ((Get-FileHash $binding -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedBinding) { throw 'SDK binding checksum mismatch' }
 $producer = Join-Path $env:GITHUB_WORKSPACE '.sdk-source'
-$producerRef = '6d575412dc7f2789aa6d12b3d57a8617fb7630fb'
+$producerRef = 'dfce660f99b15de6c327c14154d2c872c46e1eba'
 if ((git -C $producer rev-parse HEAD).Trim() -ne $producerRef) { throw 'SDK generator revision differs' }
 python "$producer/scripts/prepare-generated.py" --download
 if ($LASTEXITCODE -ne 0) { throw 'Generated fork preparation failed' }

@@ -82,3 +82,7 @@ fn source_file(path: &Path) -> io::Result<File> {
     }
     options.open(path)
 }
+
+#[cfg(test)]
+#[path = "legacy_addon_source_file_tests.rs"]
+mod tests;

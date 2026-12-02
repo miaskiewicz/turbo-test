@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
@@ -67,7 +67,7 @@ pub fn collect_with_loaded(
         })
         .collect();
     let input = json!({ "root": root, "config": config, "tests": entries }).to_string();
-    let mut child = Command::new("node")
+    let child = Command::new("node")
         .args(["-e", SCRIPT])
         .current_dir(root)
         .stdin(Stdio::piped())
@@ -75,6 +75,15 @@ pub fn collect_with_loaded(
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| format!("cannot start Vite helper: {e}"))?;
+    collect_child(child, &input, tests, Duration::from_secs(60))
+}
+
+fn collect_child(
+    mut child: Child,
+    input: &str,
+    tests: &[PathBuf],
+    timeout: Duration,
+) -> Result<Dependencies, String> {
     if let Err(e) = child.stdin.take().unwrap().write_all(input.as_bytes()) {
         let _ = child.kill();
         let _ = child.wait();
@@ -99,7 +108,7 @@ pub fn collect_with_loaded(
                 }
                 return validate_graph(parse(&output)?, tests);
             }
-            Ok(None) if started.elapsed() < Duration::from_secs(60) => {
+            Ok(None) if started.elapsed() < timeout => {
                 std::thread::sleep(Duration::from_millis(20))
             }
             _ => {
@@ -168,5 +177,40 @@ mod tests {
         let missing = root.join("missing.js");
         assert_eq!(config(&root, Some(&missing)), Some(missing));
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn helper_timeout_reaps_the_child_and_rejects_an_unknown_graph() {
+        let child = Command::new("node")
+            .args(["-e", "process.stdin.resume(); setInterval(() => {}, 1000)"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        #[cfg(unix)]
+        let pid = child.id();
+        let error = collect_child(child, "{}", &[], Duration::ZERO).unwrap_err();
+        assert_eq!(error, "Vite plugin graph collection timed out or failed");
+        #[cfg(unix)]
+        assert_eq!(unsafe { libc::kill(pid as i32, 0) }, -1);
+    }
+
+    #[test]
+    fn closed_helper_input_is_reaped_without_returning_an_empty_graph() {
+        let mut child = Command::new("node")
+            .args(["-e", "process.exit(0)"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // Child::wait closes its stdin unless the test retains the pipe itself.
+        let input = child.stdin.take().unwrap();
+        assert!(child.wait().unwrap().success());
+        child.stdin = Some(input);
+        let error = collect_child(child, "{}", &[], Duration::from_secs(1)).unwrap_err();
+        assert!(
+            error.starts_with("cannot send inputs to Vite helper:"),
+            "{error}"
+        );
     }
 }

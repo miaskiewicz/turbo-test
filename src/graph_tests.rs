@@ -176,3 +176,28 @@ fn computed_import_detection_checks_the_whole_first_argument() {
         assert!(!has_computed_import(source), "{source}");
     }
 }
+
+#[test]
+fn exact_aliases_and_missing_files_keep_selection_conservative() {
+    assert_eq!(
+        map_alias("@entry", "@entry", "/project/main.js"),
+        Some("/project/main.js".into())
+    );
+    assert_eq!(
+        map_alias("@entry-extra", "@entry", "/project/main.js"),
+        None
+    );
+    let mut pending = Vec::new();
+    let mut seen = HashSet::new();
+    assert!(!visit_test_file(
+        Path::new("/missing-test-graph.js"),
+        &HashSet::new(),
+        &[],
+        &mut pending,
+        &mut seen
+    ));
+    assert!(!snapshot_changed(Path::new("/"), &HashSet::new()));
+    assert!(!sole_literal_argument(""));
+    assert!(!sole_literal_argument("'unterminated"));
+    assert!(!sole_literal_argument("name)"));
+}

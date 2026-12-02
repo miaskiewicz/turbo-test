@@ -1,0 +1,202 @@
+{
+  "source": "bdf538cbd514c54c94d2ae944a6f03ae867cb4e4",
+  "producer": "6d575412dc7f2789aa6d12b3d57a8617fb7630fb",
+  "run": "https://github.com/miaskiewicz/turbo-test/actions/runs/46782472929",
+  "coverage_job": 143123939865,
+  "artifact": 15562344257,
+  "artifact_sha256": "56722818f53ddc96eb7713e85153519dac25b08970d1fecbd20afc409261e4f7",
+  "coverage": {
+    "covered": 22171,
+    "coverable": 22307,
+    "reported_percent": 99.39,
+    "required_percent": 99.8,
+    "conclusion": "failure"
+  },
+  "other_jobs": {
+    "linux_full_rust": "success",
+    "windows_full_rust": "success",
+    "windows_native_consumer": "success",
+    "windows_portable_transport": "success"
+  },
+  "uncovered_lines": {
+    "src/cli.rs": [
+      1772,
+      2260,
+      2289
+    ],
+    "src/fs_watch.rs": [
+      104,
+      126,
+      158
+    ],
+    "src/graph.rs": [
+      154,
+      182,
+      191,
+      221,
+      227
+    ],
+    "src/jest_esm_mocks.rs": [
+      177,
+      272,
+      294,
+      295,
+      297,
+      312,
+      330,
+      365,
+      368
+    ],
+    "src/key_compat.rs": [
+      44
+    ],
+    "src/launcher.rs": [
+      320,
+      1486,
+      1491,
+      1503,
+      1945,
+      1946,
+      2417
+    ],
+    "src/legacy_addon_bridge.rs": [
+      22,
+      75,
+      79,
+      101,
+      109,
+      110,
+      123,
+      182,
+      191,
+      198,
+      201,
+      210,
+      250,
+      255
+    ],
+    "src/legacy_addon_channel.rs": [
+      53,
+      54,
+      56,
+      58
+    ],
+    "src/legacy_addon_source_file.rs": [
+      16,
+      46,
+      47
+    ],
+    "src/legacy_addon_transport.rs": [
+      53,
+      169,
+      255,
+      263,
+      278,
+      304,
+      366,
+      381,
+      382,
+      384
+    ],
+    "src/legacy_addon_transport_tcp.rs": [
+      125
+    ],
+    "src/napi_host.rs": [
+      2793
+    ],
+    "src/node_compat.rs": [
+      196,
+      197
+    ],
+    "src/process_compat.rs": [
+      75,
+      76,
+      78
+    ],
+    "src/run_history.rs": [
+      59,
+      86,
+      109,
+      110,
+      118,
+      120,
+      175,
+      274,
+      311,
+      343,
+      355
+    ],
+    "src/runner.rs": [
+      856,
+      2795,
+      2796,
+      3624,
+      3625,
+      3626,
+      3628,
+      3683,
+      6361,
+      6367,
+      7136,
+      7929,
+      7930,
+      7966,
+      8026,
+      8027,
+      8071,
+      8164,
+      8165,
+      8931,
+      8940,
+      9841,
+      9928,
+      9931,
+      9999,
+      10492,
+      10528,
+      10531,
+      11418,
+      12052,
+      13249,
+      13883
+    ],
+    "src/runtime_profile.rs": [
+      49
+    ],
+    "src/tsc_worker.rs": [
+      55,
+      56,
+      182,
+      183,
+      184,
+      198,
+      199,
+      200
+    ],
+    "src/unhandled.rs": [
+      37,
+      41,
+      59,
+      68
+    ],
+    "src/vite_watch.rs": [
+      79,
+      80,
+      81,
+      106,
+      107,
+      108,
+      109
+    ],
+    "src/vm_compat.rs": [
+      185,
+      354,
+      355,
+      356,
+      361,
+      362,
+      363
+    ]
+  },
+  "followup": "Add behavior-asserting regressions and coherently repin to dfce660f; no floor or exclusion changes. Final coverage remains unproven until a fresh report."
+}

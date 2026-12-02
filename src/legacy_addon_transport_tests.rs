@@ -154,3 +154,42 @@ fn oversized_worker_response_is_rejected() {
         .unwrap();
     assert!(error.contains("response exceeds frame limit"), "{error}");
 }
+
+#[test]
+fn invalid_request_envelopes_fail_closed_before_sending() {
+    assert!(LegacyAddonTransport::start("node", Duration::ZERO)
+        .err()
+        .unwrap()
+        .contains("must be nonzero"));
+    let mut worker = start();
+    let error = worker.request(json!({"id":99,"op":"ping"})).unwrap_err();
+    assert!(error.contains("must not contain id"), "{error}");
+    assert!(worker
+        .request(json!({"op":"ping"}))
+        .unwrap_err()
+        .contains("closed"));
+    assert!(super::encode_frame(&json!([]))
+        .unwrap_err()
+        .contains("must be an object"));
+    assert!(super::validate_response(&json!({"id":7,"ok":null}), 7)
+        .unwrap_err()
+        .contains("invalid response"));
+}
+
+#[test]
+fn duplicating_an_invalid_protocol_descriptor_reports_the_os_error() {
+    let error = super::duplicate_fd(-1).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(libc::EBADF));
+}
+
+#[test]
+fn unix_channel_flush_keeps_protocol_bytes_intact() {
+    use std::io::{Read, Write};
+    let (writer, mut reader) = std::os::unix::net::UnixStream::pair().unwrap();
+    let mut channel = super::Channel::Unix(writer);
+    channel.write_all(b"frame\n").unwrap();
+    channel.flush().unwrap();
+    let mut data = [0; 6];
+    reader.read_exact(&mut data).unwrap();
+    assert_eq!(&data, b"frame\n");
+}

@@ -115,9 +115,12 @@ fn encode_request_builds_json_frame_shape_the_worker_decodes() {
 
 #[test]
 fn many_files_reuse_a_single_worker_subprocess() {
-    let root = repo_root();
+    let root = std::env::temp_dir().join(format!("turbo-tsc-worker-reuse-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
     let ts_dir = ts_dir();
+    let key = (root.clone(), ts_dir.clone());
     let before = spawn_count();
+    let mut processes = std::collections::HashSet::new();
     for i in 0..8 {
         let src = format!(
             "function Tag<T extends Function>(ctor: T): T {{ return ctor; }} @Tag export class K{i} {{ v = {i}; }}\n"
@@ -127,10 +130,56 @@ fn many_files_reuse_a_single_worker_subprocess() {
             .unwrap_or_else(|| panic!("worker transform returned None for k{i}"));
         assert!(code.contains(&format!("exports.K{i}")));
         assert!(code.contains("__decorate"));
+        processes.insert(super::workers().lock().unwrap()[&key].child.id());
     }
-    let spawned = spawn_count() - before;
     assert!(
-        spawned <= 1,
-        "the persistent worker should serve many files from one node subprocess; spawned {spawned} times"
+        spawn_count() > before,
+        "this project must spawn its own worker"
     );
+    assert_eq!(
+        processes.len(),
+        1,
+        "all transforms must use the same project worker"
+    );
+    super::workers().lock().unwrap().remove(&key);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn dead_worker_is_evicted_and_a_later_transform_recovers() {
+    let root = std::env::temp_dir().join(format!("turbo-tsc-worker-eof-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let compiler = root.join("compiler.js");
+    let real = serde_json::to_string(&ts_dir().to_string_lossy()).unwrap();
+    std::fs::write(
+        &compiler,
+        format!(
+            "module.exports = {{...require({real}), transpileModule() {{ process.exit(0); }} }};"
+        ),
+    )
+    .unwrap();
+    let request = super::encode_request(&root.join("service.ts"), "commonjs", DECORATED);
+    assert!(super::try_once(&root, &compiler, &request).is_none());
+    let key = (root.clone(), compiler.clone());
+    assert!(!super::workers().lock().unwrap().contains_key(&key));
+    std::fs::write(&compiler, format!("module.exports = require({real});")).unwrap();
+    let output = super::try_once(&root, &compiler, &request).unwrap();
+    assert!(output.contains("exports.Service"));
+    super::workers().lock().unwrap().remove(&key);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn closed_worker_stdout_reports_eof_instead_of_an_empty_transform() {
+    use std::process::{Command, Stdio};
+    let mut child = Command::new("node")
+        .args(["-e", "process.exit(0)"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut output = std::io::BufReader::new(child.stdout.take().unwrap());
+    let error = super::read_frame(&mut output).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::UnexpectedEof);
+    assert_eq!(error.to_string(), "worker closed stdout");
+    assert!(child.wait().unwrap().success());
 }

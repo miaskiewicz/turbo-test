@@ -435,3 +435,18 @@ fn native_finalizer_cleanup_honors_the_injected_turn_budget() {
         drop(env);
     });
 }
+
+#[test]
+fn stale_collected_finalizer_identity_does_not_run_another_callback() {
+    with_scope(|s| {
+        let calls = AtomicUsize::new(0);
+        let mut env = queued_finalizer_env(s, &calls);
+        let count = env.finalizers.len();
+        unsafe { finish_collected_finalizer(s, &mut *env, u64::MAX) };
+        assert_eq!(env.finalizers.len(), count);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert!(run_native_task(s));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert!(env.finalizers.is_empty());
+    });
+}

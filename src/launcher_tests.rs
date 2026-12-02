@@ -1754,3 +1754,40 @@ fn changed_forced_config_tracks_its_imports_without_treating_unrelated_files_as_
     ));
     assert!(!global_inputs_changed(None, &[unrelated]));
 }
+
+#[test]
+fn jest_root_resolution_keeps_absolute_default_and_bare_marker_paths() {
+    let root = Path::new("/project");
+    assert_eq!(resolve_jest_root_dir(root, "module.exports = {}"), root);
+    assert_eq!(
+        resolve_jest_root_dir(root, "module.exports = { rootDir: '/elsewhere' }"),
+        Path::new("/elsewhere")
+    );
+    assert_eq!(expand_jest_root_dir("<rootDir>", root), root);
+    assert_eq!(expand_jest_root_dir("<rootDir>///", root), root);
+    assert!(is_global_change(Path::new("/")));
+}
+
+#[test]
+fn unreadable_local_config_stops_ancestor_environment_inheritance() {
+    let t = Tmp::new("invalid-config-environment");
+    t.file(
+        "vitest.config.js",
+        "export default { test: { environment: 'jsdom' } }",
+    );
+    let child = t.0.join("child");
+    std::fs::create_dir(&child).unwrap();
+    std::fs::write(child.join("vitest.config.js"), [0xff, 0xfe]).unwrap();
+    assert_eq!(project_environment(&child, None), None);
+}
+
+#[test]
+fn inline_false_since_last_run_flags_disable_previous_enablement() {
+    let t = Tmp::new("since-inline-false");
+    t.file("a.test.js", T);
+    for flag in ["--since-last-run=false", "--sinceLastRun=false"] {
+        let p = run_plan(&t, &["--since-last-run", flag]);
+        assert_eq!(argv(&p), vec!["a.test.js"]);
+        assert_eq!(env_of(&p, "TURBO_RECORD_DEPENDENCIES"), None);
+    }
+}

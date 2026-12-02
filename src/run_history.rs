@@ -489,4 +489,84 @@ mod tests {
             assert_eq!(history[&key(&file)]["failed"], true);
         }
     }
+
+    #[test]
+    fn absent_or_unusable_dependencies_always_select_the_test() {
+        let root =
+            std::env::temp_dir().join(format!("turbo-history-unusable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("a.test.js");
+        std::fs::write(&file, "test").unwrap();
+        let mut history = History::new();
+        history.insert(key(&file), json!({"schema":SCHEMA,"failed":false}));
+        assert!(changed(&history, &file));
+        assert_eq!(fingerprint_state(&root), None);
+        let blocked = file.join("child");
+        assert_eq!(resolution_state(&blocked), None);
+        assert_eq!(candidate_state(&blocked), None);
+        assert_eq!(
+            resolution_state(&root.join("missing")).as_deref(),
+            Some(MISSING)
+        );
+        let resolution = format!("{RESOLUTION}{}", root.join("missing").display());
+        assert_eq!(
+            fingerprint_state(Path::new(&resolution)).as_deref(),
+            Some(MISSING)
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn resolution_candidate_kind_tracks_non_file_inputs() {
+        let root =
+            std::env::temp_dir().join(format!("turbo-history-socket-{}", std::process::id()));
+        let _ = std::fs::remove_file(&root);
+        let socket = std::os::unix::net::UnixListener::bind(&root).unwrap();
+        assert_eq!(candidate_state(&root).as_deref(), Some("other"));
+        drop(socket);
+        std::fs::remove_file(root).unwrap();
+    }
+
+    #[test]
+    fn disabled_recording_does_not_collect_project_or_resolver_inputs() {
+        finish();
+        capture_resolution_candidate(Path::new("missing-candidate"));
+        capture_project_inputs(Path::new("/project"));
+        capture_with_imports(Path::new("missing.test.js"));
+        assert!(finish().is_none());
+    }
+
+    #[test]
+    fn partial_history_keeps_old_hashes_and_adds_new_dependencies() {
+        let mut record = json!({"schema":SCHEMA,"failed":false,"dependencies":{"old":"first"}});
+        let deps = Fingerprints::from([
+            ("old".into(), "later".into()),
+            ("new".into(), "value".into()),
+        ]);
+        merge_partial(&mut record, &deps, false);
+        assert_eq!(record["dependencies"], json!({"old":"first","new":"value"}));
+        assert_eq!(record["failed"], false);
+    }
+
+    #[test]
+    fn invalid_result_index_cannot_replace_existing_history() {
+        let path = PathBuf::from("/project/invalid.test.js");
+        let mut result = crate::cli::file_result(1, &path, Ok(Default::default()), 0.0);
+        result.dependencies = Some(Fingerprints::new());
+        let mut history = History::new();
+        update_record(&mut history, &[path], &result, false, false);
+        assert!(history.is_empty());
+    }
+
+    #[test]
+    fn history_write_failure_preserves_a_non_directory_root() {
+        let root =
+            std::env::temp_dir().join(format!("turbo-history-blocked-{}", std::process::id()));
+        std::fs::write(&root, "do not replace").unwrap();
+        write_history(&root, &History::new());
+        assert_eq!(std::fs::read_to_string(&root).unwrap(), "do not replace");
+        std::fs::remove_file(root).unwrap();
+    }
 }

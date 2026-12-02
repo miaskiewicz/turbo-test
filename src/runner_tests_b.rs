@@ -1411,3 +1411,272 @@ fn prepass_and_esm_origins_preserve_the_real_entry_location_offset() {
     });
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn async_setup_syntax_errors_keep_the_actual_error() {
+    with_context(|scope, _| {
+        let error =
+            evaluate_async_setup(scope, Path::new("/setup/broken.cjs"), "const = ;").unwrap_err();
+        assert!(error.contains("SyntaxError"), "{error}");
+    });
+}
+
+#[test]
+fn native_esm_dependency_hints_keep_the_supplied_graph() {
+    let dir = scratch("native-dependency-hints");
+    std::fs::write(dir.join("entry.mjs"), "export const value = 1;").unwrap();
+    with_context(|scope, _| {
+        let directory = serde_json::to_string(dir.to_str().unwrap()).unwrap();
+        assert_eq!(eval(scope, &format!("(() => {{ const hints = [['/captured','./old.mjs']]; return __ttJestEsmDependencies({directory}, './entry.mjs', hints) === hints; }})()")), "true");
+        assert_eq!(
+            eval(
+                scope,
+                &format!(
+                    "__ttJestEsmDependencies({directory}, './does-not-exist.mjs') === undefined"
+                )
+            ),
+            "true"
+        );
+        assert_eq!(
+            eval(
+                scope,
+                &format!("__ttJestEsmLoad({directory}, 42) === undefined")
+            ),
+            "true"
+        );
+    });
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn pending_mock_queue_rejects_bad_entries_and_preserves_getter_errors() {
+    with_context(|scope, _| {
+        eval(scope, "globalThis.__pendingMocks = [null, 42];");
+        drain_pending_mocks(scope, Path::new("/"), false);
+        assert_eq!(eval(scope, "__pendingMocks.length"), "0");
+        eval(
+            scope,
+            "globalThis.__pendingMocks = [{get spec(){throw new Error('mock spec getter');}}];",
+        );
+        let tc = std::pin::pin!(v8::TryCatch::new(scope));
+        let tc = &mut tc.init();
+        drain_pending_mocks(tc, Path::new("/"), false);
+        assert!(tc.has_caught());
+        assert!(tc
+            .exception()
+            .unwrap()
+            .to_rust_string_lossy(tc)
+            .contains("mock spec getter"));
+    });
+}
+
+#[test]
+fn unavailable_legacy_loader_throws_instead_of_falling_back() {
+    with_context(|scope, _| {
+        eval(scope, "globalThis.__ttLegacyAddonBridge = undefined;");
+        let tc = std::pin::pin!(v8::TryCatch::new(scope));
+        let tc = &mut tc.init();
+        assert!(legacy_load_value(tc, Path::new("/missing.node"), "load").is_none());
+        assert!(tc.has_caught());
+        assert_eq!(
+            tc.exception().unwrap().to_rust_string_lossy(tc),
+            "Error: legacy addon bridge is unavailable"
+        );
+    });
+}
+
+#[test]
+fn virtual_module_snapshots_retain_real_exports_and_esm_identity() {
+    with_context(|scope, _| {
+        let path = PathBuf::from("<virtual:/entry:virtual-pkg>");
+        let value: v8::Local<v8::Value> = v8::Integer::new(scope, 42).into();
+        let code = v8::String::new(scope, "export const answer = 42;").unwrap();
+        let name = v8::String::new(scope, path.to_str().unwrap()).unwrap();
+        let origin = module_origin(scope, name);
+        let mut source = v8::script_compiler::Source::new(code, Some(&origin));
+        let module = compile_graph_module(scope, &path, &mut source).unwrap();
+        let hash = module.get_identity_hash();
+        let mut registry = Registry::default();
+        registry
+            .real_exports
+            .insert(path.clone(), v8::Global::new(scope, value));
+        registry
+            .esm_by_path
+            .insert(path.clone(), v8::Global::new(scope, module));
+        let mut saved = RegistrySnapshot {
+            virtual_scope: true,
+            virtual_mocks: HashMap::new(),
+            cjs_exports: HashMap::new(),
+            real_exports: HashMap::new(),
+            cjs_synth_by_path: HashMap::new(),
+            cjs_export_names: HashMap::new(),
+            esm_by_path: HashMap::new(),
+        };
+        copy_virtual_module_snapshot(&registry, &mut saved, &path);
+        assert_eq!(
+            v8::Local::new(scope, &saved.real_exports[&path]).integer_value(scope),
+            Some(42)
+        );
+        assert_eq!(
+            v8::Local::new(scope, &saved.esm_by_path[&path]).get_identity_hash(),
+            hash
+        );
+    });
+}
+
+#[test]
+fn synchronous_module_evaluation_keeps_namespace_identity() {
+    with_context(|scope, _| {
+        let namespace: v8::Local<v8::Value> = v8::Object::new(scope).into();
+        let done: v8::Local<v8::Value> = v8::undefined(scope).into();
+        let result = chain_evaluation(scope, done, namespace).unwrap();
+        assert!(result.strict_equals(namespace));
+    });
+}
+
+#[test]
+fn repeated_backend_activation_does_not_replace_runtime_objects() {
+    let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
+    with_context(|scope, _| {
+        let global = scope.get_current_context().global(scope);
+        bind_fn(scope, global, "__testActivateBackend", activate_backend);
+        assert_eq!(eval(scope, "(() => { const before = process; __testActivateBackend(); return process === before; })()"), "true");
+    });
+}
+
+#[test]
+fn native_readlink_errors_keep_the_node_syscall_and_path() {
+    with_context(|scope, _| {
+        assert_eq!(eval(scope, "(() => { try { __fs_readlink('/no-such-turbo-link'); return false; } catch (e) { return e.code === 'ENOENT' && e.syscall === 'readlink' && e.path === '/no-such-turbo-link'; } })()"), "true");
+    });
+}
+
+#[test]
+fn transpiler_output_boundary_rejects_empty_and_non_utf8_results() {
+    let dir = scratch("transpiler-output-boundary");
+    let file = dir.join("input.ts");
+    assert_eq!(
+        run_tsc_transpile(
+            &dir,
+            &dir,
+            &file,
+            "process.stdout.write('exports.answer = 42;')",
+            "",
+            "CommonJS"
+        ),
+        Some("exports.answer = 42;".into())
+    );
+    assert!(run_tsc_transpile(
+        &dir,
+        &dir,
+        &file,
+        "process.stdout.write('  ')",
+        "",
+        "CommonJS"
+    )
+    .is_none());
+    assert!(run_tsc_transpile(
+        &dir,
+        &dir,
+        &file,
+        "process.stdout.write(Buffer.from([255]))",
+        "",
+        "CommonJS"
+    )
+    .is_none());
+    assert!(run_tsc_transpile(&dir, &dir, &file, "process.exitCode = 1", "", "CommonJS").is_none());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn dynamic_import_resolves_virtual_modules_without_touching_disk() {
+    with_context(|scope, _| {
+        let dir = Path::new("/virtual-import");
+        let key = virtual_mock_key(dir.to_str().unwrap(), "no-installed-package");
+        let exports = eval_value(scope, "({answer: 42})");
+        register_mock_value(scope, &key, exports).unwrap();
+        assert_eq!(
+            dynamic_import_target(scope, "no-installed-package", Some(dir)),
+            (Some(key), false)
+        );
+    });
+}
+
+fn require_failed_mock(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    require_load_or_selected(
+        scope,
+        &mut rv,
+        &args,
+        Path::new("/failed-mock.cjs"),
+        "./failed-mock.cjs",
+        false,
+    );
+}
+
+#[test]
+fn direct_dependency_load_rethrows_the_original_mock_factory_error() {
+    with_context(|scope, global| {
+        eval(
+            scope,
+            "globalThis.__factorySentinel = new Error('original factory error');",
+        );
+        let value = eval_value(scope, "__ttFactoryErrorMock(__factorySentinel, false)");
+        REGISTRY.with(|registry| {
+            let mut registry = registry.borrow_mut();
+            registry
+                .mocks
+                .insert(PathBuf::from("/failed-mock.cjs"), "factory marker".into());
+            registry.cjs_exports.insert(
+                PathBuf::from("/failed-mock.cjs"),
+                v8::Global::new(scope, value),
+            );
+        });
+        bind_fn(
+            scope,
+            global,
+            "__testRequireFailedMock",
+            require_failed_mock,
+        );
+        assert_eq!(eval(scope, "(() => { try { __testRequireFailedMock(); return false; } catch (e) { return e === __factorySentinel; } })()"), "true");
+    });
+}
+
+#[test]
+fn evaluated_legacy_module_rejects_bad_binding_updates_without_losing_exports() {
+    with_context(|scope, global| {
+        let path = Path::new("/legacy-update.mjs");
+        let exports = eval_value(scope, "({answer: 42})");
+        register_legacy_esm(scope, path, exports).unwrap();
+        let module = loaded_module(scope, path).unwrap();
+        assert_eq!(
+            module.instantiate_module(scope, resolve_callback),
+            Some(true)
+        );
+        assert!(module.evaluate(scope).is_some());
+        scope.perform_microtask_checkpoint();
+        assert!(load_dep(scope, path).is_some());
+        let cached = load_resolved_dependency(scope, path, "./legacy-update.mjs").unwrap();
+        assert_eq!(cached.get_identity_hash(), module.get_identity_hash());
+        bind_fn(
+            scope,
+            global,
+            "__testLegacyBindingsChanged",
+            legacy_bindings_changed,
+        );
+        assert_eq!(eval(scope, "(() => { try { __testLegacyBindingsChanged('/legacy-update.mjs', 42); return false; } catch (e) { return e.message === 'invalid legacy addon module binding update'; } })()"), "true");
+        let namespace = module.get_module_namespace().to_object(scope).unwrap();
+        let key = v8::String::new(scope, "answer").unwrap();
+        assert_eq!(
+            namespace
+                .get(scope, key.into())
+                .unwrap()
+                .integer_value(scope),
+            Some(42)
+        );
+        REGISTRY.with(|registry| registry.borrow_mut().legacy_esm.clear());
+    });
+}

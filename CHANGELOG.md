@@ -53,6 +53,11 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
 
 ### Changed
 
+- Repin the four DOM crates and reviewed CI source preparation together to `dfce660f`.
+  This includes the accepted default interceptor optimization; the existing V8 158 SDK
+  and generated Tiny-Skia source remain unchanged. Runner acceptance is recorded on the
+  actual rebuilt graph rather than relabeling historical benchmark results.
+
 - Coherently repin the local 0.8.8 candidate's four DOM crates to reviewed producer revision
   `402e2eb4`, retaining V8 158 and its matching SDK. Add revision/hash-checked local source
   preparation through `scripts/agent/prepare-local-dom.py`; generated V8/Tiny-Skia sources
@@ -150,6 +155,16 @@ they have not been repeated for the `402e2eb4` candidate.
   Node VM contexts in mixed Node/DOM projects.
 - Add per-worker `process.chdir`, recursive `fs.cpSync`, `fs.globSync`, and OS-backed `fs.watch`
   for common Node test workloads. Some advanced options remain explicitly unsupported; see README.
+
+### Tests and documentation
+
+- Add 47 behavior-asserting native unit tests for bridge protocol/error handling,
+  dependency history, filesystem watches, module loading, worker cleanup and finalizer
+  guards. Keep the 99.80% Rust coverage floor and existing exclusions unchanged;
+  the fresh Linux report, not a local test pass, establishes coverage acceptance.
+- Shorten the README and move CLI, configuration, Node/Jest and source-build details to
+  linked guides. Cross-check recent closed issues against release commits so features
+  already published in 0.8.6/0.8.7 are not presented as new 0.8.8 work.
 
 ## [0.8.7] — 2026-11-27
 

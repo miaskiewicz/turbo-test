@@ -187,3 +187,17 @@ fn portable_handshake_rejects_an_unsupported_worker_protocol() {
     drop(transport);
     assert!(!path.exists());
 }
+
+#[test]
+fn tcp_channel_flush_keeps_protocol_bytes_intact() {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let writer = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let (mut reader, _) = listener.accept().unwrap();
+    let mut channel = Channel::Tcp(writer);
+    channel.write_all(b"frame\n").unwrap();
+    channel.flush().unwrap();
+    let mut data = [0; 6];
+    reader.read_exact(&mut data).unwrap();
+    assert_eq!(&data, b"frame\n");
+}

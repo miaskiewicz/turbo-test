@@ -19,15 +19,16 @@ until explicitly authorized. This checklist is not a publication receipt.
 
 ## In progress
 
-- [ ] Fix and validate all Linux coverage failures. Nine obsolete expectations have real
-  Node/Jest/Vitest controls; the real Node-API GC finalizer crash has a failing baseline and
-  passing focused Node/DOM, Jest/Vitest controls, including late-error failure controls.
-  Local validation passed: 818 native tests, strict Clippy, format and complexity checks,
-  plus 131 npm tests and 51 bridge helper tests (two existing optional skips). Real Linux
-  CI remains pending.
-- [ ] Complete the full Linux coverage report above the unchanged 99.80% floor. The earlier
-  disk failure is fixed by lossless debug compression; the later run reached 190/208 result
-  groups before its job timeout. The job budget is now 120 minutes; no test or floor is removed.
+- [ ] Clear the unchanged 99.80% Linux coverage floor. On `bdf538c`, all full Rust
+  tests and all three Windows jobs passed, but coverage completed at 99.39%
+  (22,171/22,307). The follow-up adds 47 behavior tests targeting more than 100 missed
+  lines; fresh Linux coverage is required before marking this done.
+- [x] Coherently repin the DOM graph and CI preparation to `dfce660f`; verify generated
+  source identity and single V8. Local 809/809 unit tests, 76/76 targeted integration
+  tests, strict Clippy, format and complexity checks passed on that graph.
+- [x] Audit all 45 release commits through `bdf538c`, recent closed GitHub issues and
+  milestones; shorten README and move details to linked guides without presenting
+  already-published features as new. See [release scope](RELEASE-SCOPE-v0.8.8.md).
 - [ ] Recheck Windows and relevant consumers on the final runtime fixes. Historical receipts
   must remain tied to their actual source and must not be relabeled as final acceptance.
 

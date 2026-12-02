@@ -71,7 +71,7 @@ Computation still uses the synchronous native backend, rather than a Node worker
 
 ## V8 and DOM integration
 
-The candidate now coherently pins turbo-dom `6d575412dc7f2789aa6d12b3d57a8617fb7630fb`, retaining
+The candidate now coherently pins turbo-dom `dfce660f99b15de6c327c14154d2c872c46e1eba`, retaining
 V8 158 (15.8.62.31) and its DOM Fast API paths. Synthetic CommonJS evaluation follows the
 engine's Promise contract. Prepare a clean producer checkout at that exact revision with:
 

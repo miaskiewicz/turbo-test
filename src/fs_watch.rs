@@ -212,4 +212,53 @@ mod tests {
         assert!(operation("close", &json!({"id": u64::MAX})).is_ok());
         reset();
     }
+
+    #[test]
+    fn poll_reports_overflow_once_then_preserves_queued_events() {
+        let (sender, events) = mpsc::sync_channel(2);
+        let watcher = notify::recommended_watcher(|_| {}).unwrap();
+        let overflow = Arc::new(AtomicBool::new(true));
+        let handle = Handle {
+            _watcher: watcher,
+            events,
+            path: PathBuf::from("/watched"),
+            directory: true,
+            overflow,
+        };
+        sender.send(Ok(Event::new(EventKind::Any))).unwrap();
+        TABLE.with(|table| {
+            table.borrow_mut().handles.insert(u64::MAX - 1, handle);
+        });
+        let args = json!({"id":u64::MAX - 1});
+        assert_eq!(
+            poll(&args).unwrap_err(),
+            "Filesystem watch event queue overflowed"
+        );
+        assert_eq!(
+            poll(&args).unwrap(),
+            json!([{"event":"change","filename":null}])
+        );
+        assert_eq!(poll(&args).unwrap(), json!([]));
+        operation("close", &args).unwrap();
+    }
+
+    #[test]
+    fn native_watch_returns_structured_errors_for_bad_input() {
+        crate::runner::init_v8();
+        let isolate = &mut v8::Isolate::new(crate::runner::framework_snapshot().create_params());
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let callback = v8::Function::new(scope, native_watch).unwrap();
+        let receiver = v8::undefined(scope);
+        let operation = v8::String::new(scope, "poll").unwrap();
+        let input = v8::String::new(scope, "{}").unwrap();
+        let result = callback
+            .call(scope, receiver.into(), &[operation.into(), input.into()])
+            .unwrap();
+        let value: Value = serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+        assert_eq!(value["error"]["code"], "EIO");
+        assert_eq!(value["error"]["message"], "Missing watch id");
+        assert!(value.get("value").is_none());
+    }
 }

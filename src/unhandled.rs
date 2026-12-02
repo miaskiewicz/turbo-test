@@ -71,3 +71,7 @@ pub(crate) fn finish(scope: &mut v8::PinScope, summary: v8::Local<v8::Object>) {
     let receiver = v8::undefined(scope).into();
     let _ = callback.call(scope, receiver, &[summary.into()]);
 }
+
+#[cfg(test)]
+#[path = "unhandled_tests.rs"]
+mod tests;
