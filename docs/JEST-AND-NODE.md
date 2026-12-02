@@ -136,6 +136,13 @@ Node Request copying preserves method, headers and body through `new Request(old
 and `new Request(newUrl, old)`, including SDK URL-rewrite hooks. Explicitly undefined
 fetch init fields retain inherited Request values. This does not claim complete
 WHATWG Request body locking/transfer semantics.
+Node readable streams, including HTTP IncomingMessage, support `for await...of` and
+`.iterator({ destroyOnReturn: false })`. Default early exit destroys the stream;
+errors and premature closes reject iteration. Object-mode `undefined` remains a
+value. Complete HTTP messages close after readable `end`, so delayed consumers can
+drain buffered bytes. Readable controls cover Jest/Vitest in Node and DOM profiles;
+loopback HTTP controls run in the Node profile.
+
 `Buffer.readUInt32BE` respects view and offset bounds.
 Zlib buffer helpers and streams exchange real compressed bytes with Node. Unsupported
 dictionary/tuning options report explicit errors; see `src/node_zlib.js` for accepted

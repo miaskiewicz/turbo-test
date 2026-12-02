@@ -266,7 +266,7 @@ function __readablePushSkipEmpty(stream, state) {
   return __readableCanPush(state);
 }
 function __readableIsEmptyValue(state, value) {
-  return value === undefined || (!state.objectMode && value.length === 0);
+  return !state.objectMode && (value === undefined || value.length === 0);
 }
 function __readableDecodePush(state, value) {
   return state.decoder && Buffer.isBuffer(value) ? state.decoder.decode(value, { stream: true }) : value;
@@ -579,7 +579,62 @@ function __readableUnpipe(source, destination) {
   return source;
 }
 
+function __readableIteratorOptions(options) {
+  if (options === undefined) return {};
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw Object.assign(new TypeError('options must be an object'), { code: 'ERR_INVALID_ARG_TYPE' });
+  }
+  return options;
+}
+function __readableIteratorState(stream) {
+  const state = { error: undefined, wake: __streamNoop };
+  state.readable = () => { const wake = state.wake; state.wake = __streamNoop; wake(); };
+  stream.on('readable', state.readable);
+  state.cleanup = __finished(stream, { writable: false }, (error) => {
+    state.error = error || null;
+    state.readable();
+  });
+  return state;
+}
+function __readableIteratorAbort(stream) {
+  if (stream.errored) return stream.errored;
+  if (stream.readableEnded) return null;
+  const error = __streamError('ABORT_ERR', 'The operation was aborted');
+  error.name = 'AbortError';
+  return error;
+}
+function __readableIteratorFinish(stream, state, options) {
+  if ((state.error || options.destroyOnReturn !== false) && (state.error === undefined || stream._autoDestroy)) {
+    // Retain the finished observer to consume destroy's later error/close, as Node does.
+    stream.destroy(__readableIteratorAbort(stream));
+  } else {
+    stream.off('readable', state.readable);
+    state.cleanup();
+  }
+}
+async function* __readableIteratorValues(stream, options) {
+  const state = __readableIteratorState(stream);
+  try {
+    while (true) {
+      const chunk = stream.destroyed ? null : stream.read();
+      if (chunk !== null) { yield chunk; continue; }
+      if (state.error) throw state.error;
+      if (state.error === null) return;
+      await new Promise((resolve) => { state.wake = resolve; });
+    }
+  } catch (error) {
+    state.error = error;
+    throw error;
+  } finally { __readableIteratorFinish(stream, state, options); }
+}
+function __readableIterator(stream, options) {
+  const iterator = __readableIteratorValues(stream, __readableIteratorOptions(options));
+  iterator.stream = stream;
+  return iterator;
+}
 class __ReadableMethods extends __Stream {
+  [Symbol.asyncIterator]() { return __readableIterator(this); }
+  iterator(options) { return __readableIterator(this, options); }
   static from(iterable, options = {}) { return __readableFrom(iterable, options); }
   _read() { this.destroy(__streamError('ERR_METHOD_NOT_IMPLEMENTED', '_read() is not implemented')); }
   _destroy(error, callback) { callback(error); }
@@ -636,7 +691,7 @@ function __readableUnshift(stream, chunk, encoding) {
     return false;
   }
   const value = __readableCoerceChunk(stream, state, chunk, encoding);
-  if (value === undefined || (!state.objectMode && value.length === 0)) return __readableCanPush(state);
+  if (__readableIsEmptyValue(state, value)) return __readableCanPush(state);
   __readableUnshiftStore(stream, state, value);
   return __readableCanPush(state);
 }

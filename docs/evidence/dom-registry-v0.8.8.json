@@ -53,6 +53,11 @@
     "sdkMode": "reused verified local archive and bindings",
     "strictAllTargetsClippy": "passed",
     "format": "passed",
-    "changedSourceComplexityMax": 7
+    "changedSourceComplexityMax": 7,
+    "streamHttpRustFunctions": 10,
+    "readableIterationCases": 20,
+    "httpSlowIterationCases": 2,
+    "realMinioRoundtrip": "passed",
+    "streamBinarySha256": "af466a613181e184cd5259043908a86db7a0d2bc295be05e1f9d70be6270e78b"
   }
 }

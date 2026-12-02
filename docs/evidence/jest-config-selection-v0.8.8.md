@@ -203,3 +203,30 @@ measurement is inferred from these local gates.
 
 Strict all-target registry Clippy, formatting and configured complexity checks also
 passed. Old benchmark results are not relabeled for this dependency migration.
+
+## Storage download follow-up
+
+On the registry build, the previous base-controller, bonuses and chat-feedback
+files passed all 180 tests. CFDI's 43 cases shared one failing setup. A direct
+MinIO put/stat/get probe passed on Node and failed natively at `getObject` because
+the HTTP readable lacked async iteration; upload/stat succeeded.
+
+Five shared Node controls cover values/queued reads, delayed chunks, early exit and
+non-destructive iteration, source errors/premature close, and unstarted iterators.
+All five passed on Node and failed on the pre-fix native runner. A separate direct
+object-mode control proved that native `push(undefined)`/`unshift(undefined)`
+dropped a valid value. A slow 160,123-byte binary HTTP request/response passed on
+Node but caught premature `close` in the first native iterator draft. The source
+correction defers complete-message close until readable end. All ten Rust functions
+in the six selected stream/HTTP integration targets passed, including 20 new readable
+cases across Jest/Vitest and Node/DOM plus two slow binary HTTP cases. Existing
+lifecycle, constructor, wire, socket, timeout and framing controls also passed.
+The real MinIO probe and unchanged storage/CFDI consumer retry remain pending.
+
+The real MinIO put/stat/async-get probe now passed natively, matching Node. Strict
+all-target Clippy and npm147+51 passed again (two existing platform skips). During
+the retry, the shared original node_modules directory became empty; the private
+consumer was restored with its unchanged lockfile via npm ci --ignore-scripts and
+only its required libxmljs2 addon rebuilt with cached Node headers. The original
+repository was untouched. Tests and app source were unchanged. Final stream-build
+SHA256: `af466a613181e184cd5259043908a86db7a0d2bc295be05e1f9d70be6270e78b`. Consumer e2e retry follows the push.

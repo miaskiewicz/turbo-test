@@ -175,7 +175,14 @@ function __httpOutgoingClosed(connection, error) {
 function __httpIncomingClosed(incoming, error) {
   if (!incoming) return;
   if (!incoming.complete) { incoming.aborted = true; incoming.emit('aborted'); incoming.destroy(error || __streamError('ECONNRESET', 'Socket closed')); }
-  else __httpLater(() => { incoming.closed = true; incoming.emit('close'); });
+  else __httpIncomingCompleteClose(incoming);
+}
+function __httpIncomingCompleteClose(incoming) {
+  if (incoming.destroyed) return;
+  const close = () => __httpLater(() => { incoming.closed = true; incoming.emit('close'); });
+  // A complete message can still hold unread bytes after its socket has closed.
+  if (incoming.readableEnded) close();
+  else incoming.once('end', close);
 }
 function __httpRequestClosed(request, error) {
   request._clearTimeout();

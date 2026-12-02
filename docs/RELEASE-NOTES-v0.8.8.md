@@ -55,6 +55,11 @@ algorithms and work limits. Successful callbacks run asynchronously through real
 including under fake timers; `util.promisify(generateKeyPair)` returns both keys.
 Computation still uses the synchronous native backend, rather than a Node worker pool.
 
+Node readable/HTTP streams support async iteration, queued reads, cancellation and
+error propagation. Object-mode `undefined` values are preserved. Complete HTTP
+messages wait for readable `end` before `close`, avoiding false premature-close
+errors for slow consumers.
+
 Node hashes and HMAC also support MD5. `randomUUID()` now uses native OS entropy,
 avoiding repeated IDs during large database-backed suites. Node Request copying
 preserves POST bodies through SDK URL rewrites and undefined fetch init overrides.

@@ -11,6 +11,11 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
 
 ### Added
 
+- Support `for await` and `.iterator({ destroyOnReturn: false })` on Node readable
+  streams, including HTTP bodies. Preserve object-mode `undefined` values, propagate
+  failures and retain normal cancellation behavior. Complete HTTP messages emit
+  `close` after their buffered readable side reaches `end`, so slow readers can drain.
+
 - Add native Node MD5 hashing, HMAC-MD5 and bounded sync/callback PBKDF2-MD5.
   Preserve existing SHA-1/SHA-256 and WebCrypto behavior; WebCrypto does not gain MD5.
 - Use OS entropy for `randomUUID()` instead of a repeating deterministic generator.
