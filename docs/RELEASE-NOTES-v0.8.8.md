@@ -259,3 +259,8 @@ Linux x64 CI keeps only the hash-verified SDK archive, binding and provenance af
 its source build, then reclaims that job's disposable source/build trees. Linux test
 binaries retain full debug information with compressed debug sections. Unused hosted
 SDKs are removed before the build; the complete tests and GLIBC 2.35 guard stay enabled.
+
+Async-addon test teardown now closes its owned protocol streams and waits for child
+closure, so a late callback reply cannot write into a worker the test already killed.
+Live protocol errors still fail tests. Platform build jobs have an explicit 120-minute
+limit; coverage remains at 120 minutes and its existing floor stays unchanged.

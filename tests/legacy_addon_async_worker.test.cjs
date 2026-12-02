@@ -12,10 +12,15 @@ function callbackArgs(frame) { return Array.isArray(frame.args) ? frame.args : v
 function client(t) {
   const child = spawn(process.execPath, [path.join(__dirname, '../src/legacy_addon_worker.cjs')], {stdio:['ignore','pipe','pipe','pipe','pipe']});
   const exited = new Promise(resolve=>child.once('exit',resolve));
+  const closed = new Promise(resolve=>child.once('close',resolve));
+  let closing = false;
+  for (const stream of child.stdio.filter(Boolean)) {
+    stream.on('error', error => { if (!closing) throw error; });
+  }
   const pending = new Map(), callbacks = new Map(), settled = new Map(), waiting = new Map();
   let serial = 0;
-  const send = frame => child.stdio[4].write(JSON.stringify(frame)+'\n');
-  readline.createInterface({input:child.stdio[3]}).on('line', line => {
+  const send = frame => { if (!closing) child.stdio[4].write(JSON.stringify(frame)+'\n'); };
+  const lines = readline.createInterface({input:child.stdio[3]}).on('line', line => {
     const frame = JSON.parse(line);
     if (frame.event === 'callback') {
       Promise.resolve().then(()=>callbacks.get(frame.callback)(frame)).then(
@@ -25,9 +30,18 @@ function client(t) {
       settled.set(frame.ref,frame); waiting.get(frame.ref)?.(frame);
     } else { const resolve = pending.get(frame.id); pending.delete(frame.id); resolve?.(frame); }
   });
-  t.after(() => child.kill());
+  const close = async () => {
+    if (!closing) {
+      closing = true;
+      lines.close();
+      for (const stream of child.stdio.filter(Boolean)) stream.destroy();
+      child.kill();
+    }
+    await closed;
+  };
+  t.after(close);
   return {
-    callbacks,exited,
+    callbacks,exited,close,protocol:child.stdio[4],
     request(message) { const id=++serial; return new Promise(resolve=>{pending.set(id,resolve);send({id,...message});}); },
     settlement(ref) { return settled.has(ref) ? Promise.resolve(settled.get(ref)) : new Promise(resolve=>waiting.set(ref,resolve)); },
   };
@@ -111,4 +125,20 @@ test('Node worker can exit while the Unix protocol peer stays open', {timeout:30
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('worker exit blocked by protocol reader')),750)});
  try { assert.equal(await Promise.race([c.exited,deadline]),3); }
  finally {clearTimeout(timer)}
+});
+
+test('client teardown owns late callback replies until protocol pipes close', {timeout:3000}, async t=>{
+  const {c,ref}=await loaded(t); let started, finish;
+  const reset=Object.assign(new Error('read ECONNRESET'),{code:'ECONNRESET'});
+  assert.throws(()=>c.protocol.emit('error',reset), error=>error===reset);
+  const invoked=new Promise(resolve=>{started=resolve});
+  const pending=new Promise(resolve=>{finish=resolve});
+  c.callbacks.set(1,()=>{started();return pending});
+  assert.equal((await c.request({op:'call',ref,key:'later',args:[{type:'callback',id:1}]})).value,'started');
+  await invoked;
+  await c.close();
+  await c.exited;
+  assert.doesNotThrow(()=>c.protocol.emit('error',reset));
+  finish(null);
+  await new Promise(resolve=>setImmediate(resolve));
 });

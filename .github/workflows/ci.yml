@@ -24,6 +24,7 @@ jobs:
   # ---- Build the native CLI binary across platforms (parity with turbo-dom's matrix) ----
   build:
     name: build ${{ matrix.target }}
+    timeout-minutes: 120
     runs-on: ${{ matrix.os }}
     env:
       # Keep full debug information and assertions while shrinking Linux test binaries.

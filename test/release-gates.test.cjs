@@ -98,3 +98,8 @@ test('Linux source SDK disk is reclaimed without dropping debug maps or test gat
  assert.match(build,/turbo-test-release-sdk\/x86_64-unknown-linux-gnu\/librusty_v8\.a/);
  assert.match(build,/cargo test --locked --no-fail-fast/);
 });
+
+test('each platform build has the requested two-hour job limit',()=>{
+ const build=workflow.split('\n  build:\n')[1].split('\n  coverage:\n')[0];
+ assert.match(build,/timeout-minutes: 120/);
+});
