@@ -69,3 +69,12 @@ test('Linux x64 release builds its SDK from pinned sources on the 2.35 baseline'
  assert.match(workflow,/SDK build diagnostics/);
  assert.match(build,/GLIBC_2\.35/);
 });
+
+test('verified SDK link paths survive cached build outputs and keep coverage flags',()=>{
+ const action=fs.readFileSync(path.join(__dirname,'../.github/actions/release-sdk/action.yml'),'utf8');
+ assert.match(action,/python scripts\/v8-native-flags\.py >> "\$GITHUB_ENV"/);
+ assert.match(workflow,/python3 scripts\/test_v8_native_flags\.py/);
+ assert.match(workflow,/coverage-compressed-debug-verified-sdk-link-v2/);
+ assert.match(workflow,/npm_config_fetch_retries: '5'/);
+ assert.match(workflow,/npm_config_fetch_retry_maxtimeout: '10000'/);
+});

@@ -15,6 +15,11 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  npm_config_fetch_retries: '5'
+  npm_config_fetch_retry_mintimeout: '1000'
+  npm_config_fetch_retry_maxtimeout: '10000'
+
 jobs:
   # ---- Build the native CLI binary across platforms (parity with turbo-dom's matrix) ----
   build:
@@ -51,7 +56,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
+          key: ${{ matrix.target }}-verified-sdk-link-v2
 
       - uses: ./.github/actions/release-sdk
         with:
@@ -211,7 +216,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.99.1
       - uses: Swatinem/rust-cache@v2
         with:
-          key: coverage-compressed-debug
+          key: coverage-compressed-debug-verified-sdk-link-v2
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-tarpaulin
@@ -242,11 +247,12 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
-          key: lint
+          key: lint-verified-sdk-link-v2
       - name: Dependency preparation helper controls
         run: |
           python3 scripts/agent/test_prepare_local_dom.py
           python3 scripts/test_verify_v8_source_identity.py
+          python3 scripts/test_v8_native_flags.py
       - name: cargo fmt --check
         run: cargo fmt --check
       - uses: ./.github/actions/release-sdk

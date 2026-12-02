@@ -71,3 +71,6 @@ runs:
           "$RUNNER_TEMP/turbo-test-v8-source" "$RUNNER_TEMP/turbo-test-v8-target" default \
           2> >(tee "$RUNNER_TEMP/turbo-test-v8-build.log" >&2) \
           | tee "$RUNNER_TEMP/turbo-test-v8-sdk.env" >> "$GITHUB_ENV"
+    - name: Keep the verified native SDK visible after cache restore
+      shell: bash
+      run: python scripts/v8-native-flags.py >> "$GITHUB_ENV"

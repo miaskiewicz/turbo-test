@@ -242,3 +242,7 @@ C23 libc references are avoided without aliases or a higher GLIBC floor. Existin
 DOM crates and release assets stay unchanged; no additional turbo-dom publication
 is required. Source identity, actual build/test execution and the final ELF guard
 remain mandatory.
+
+Verified SDK paths are now kept in the native linker search after Rust cache restore.
+The setup checks archive and binding hashes, preserves coverage compiler flags, and
+uses fresh cache keys. npm fetch retries also tolerate brief registry disconnects.
