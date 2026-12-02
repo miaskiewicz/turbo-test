@@ -151,7 +151,7 @@ all upstream runtime APIs are not supported. CSS imports do not supply raster fi
 Unsupported static captures fail explicitly.
 
 Read [Node/DOM limits](docs/JEST-AND-NODE.md#compatibility-notes), the
-[API matrix](vitest.compat.md), and the [draft release notes](docs/RELEASE-NOTES-v0.8.8.md)
+[API matrix](vitest.compat.md), and the [release notes](docs/RELEASE-NOTES-v0.8.8.md)
 before moving a suite that depends on specialized runtime behavior.
 
 ## Validation and performance

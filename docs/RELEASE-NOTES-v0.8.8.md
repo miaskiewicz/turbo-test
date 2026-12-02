@@ -1,4 +1,4 @@
-# v0.8.8 release notes — draft
+# v0.8.8 release notes
 
 ## Jest compatibility
 
@@ -217,10 +217,11 @@ now tolerates callback `call` properties and replacement of public `Reflect.appl
 
 ## Final backend unit check
 
-The published dependency graph at runner `f7e0a6f1e6ccd94c3f23162322742546925fc363`
+The published dependency graph at runner `0144653` (after the watch pacing fix)
 passed all **39,090** flux-apis unit tests in **1,659** files, with no failures or skips.
 The file set exactly matches Jest selection. This was a local four-worker correctness
-run, not a benchmark. App `.env` was not loaded; MongoDB used the existing 8.2.6 test binary.
+run, not a benchmark. App `.env` was not loaded; MongoDB used the cached 8.2.6 test binary.
+The earlier `f7e0a6f` run also passed. See the [latest receipt](evidence/flux-unit-registry-v0.8.8.json).
 Four previously failing e2e files also passed all 223 tests. Full e2e acceptance was
 deferred by the user; a parallel transaction-context failure is tracked in
 [#472](https://github.com/miaskiewicz/turbo-test/issues/472). Both isolated transaction

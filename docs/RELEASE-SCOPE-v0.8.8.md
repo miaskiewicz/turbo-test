@@ -80,10 +80,20 @@ gate. The committed `tarpaulin.toml` remains authoritative.
 The earlier issue audit found the legacy-addon and DOM/Fast API tracking reports
 closed with bounded acceptance. The later real e2e investigation filed
 [#471](https://github.com/miaskiewicz/turbo-test/issues/471) for native PBKDF2/SCRAM;
-its live state and fix evidence are tracked there. Consult
+it is closed by the native fix in `3e957d4`. The intermittent parallel transaction
+case is deferred in [#472](https://github.com/miaskiewicz/turbo-test/issues/472). Consult
 [the current issue list](https://github.com/miaskiewicz/turbo-test/issues) rather than
 treating an old empty-issue snapshot as release proof.
 
 The 2026-12-02 milestone query found no `v0.8.8` milestone. Some older milestones
 remain open with zero open issues. This documentation pass does not change milestones;
 release readiness depends on source and required gates.
+
+## Final backend follow-ups
+
+`81cad11` fixes forced Jest selection; `67d4c2b` migrates to the published DOM graph
+and adds native MD5/HMAC/PBKDF2-MD5, OS UUID entropy and Request body copying.
+`f7e0a6f` adds async readable iteration and HTTP close ordering. `0144653` paces live
+filesystem watchers against OS time in Node/DOM and fixes the CI CPU workload.
+The latest full backend unit run passed 39,090 tests in 1,659 exact Jest-selected
+files, with no failures or skips. Full e2e remains explicitly deferred.

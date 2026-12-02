@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-02",
+  "runtimeCommit": "0144653",
+  "executableSha256": "bc3e88a6ec5834102a3ac1bad1da7bdf7b21a2adfedbfd56aa0083a099b21055",
+  "consumer": "flux-apis",
+  "consumerCommit": "3c061ad684b4485a5cc0d173bbb662161264f72f",
+  "consumerLockSha256": "432035413ad3102fe8af56965961ec91e7e56d5eb03b283af139f28e6b062251",
+  "config": "jest.config.js",
+  "environment": "node",
+  "workers": 4,
+  "files": 1659,
+  "exactJestFileInventory": true,
+  "passed": 39090,
+  "failed": 0,
+  "skipped": 0,
+  "exitCode": 0,
+  "appDotenvLoaded": false,
+  "cachedMongoDBVersion": "8.2.6",
+  "legacyAddonPackages": [
+    "libxmljs2"
+  ],
+  "wallSeconds": 75.15161112498026,
+  "childCpuSeconds": 300.815316,
+  "benchmark": false,
+  "dependencyReceipt": "dom-registry-v0.8.8.json",
+  "scope": "Complete selected unit suite; not full e2e or platform/package publication acceptance.",
+  "deferredTransactionIssue": "https://github.com/miaskiewicz/turbo-test/issues/472"
+}

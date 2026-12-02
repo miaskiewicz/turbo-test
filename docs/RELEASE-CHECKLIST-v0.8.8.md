@@ -7,7 +7,7 @@ pass before merge/tag. This checklist is not a publication receipt.
 ## Prepared
 
 - [x] Cargo manifest, runner lock entry, npm manifest, and both npm lock root versions agree at 0.8.8.
-- [x] Candidate changelog and draft release notes cover changed-test selection, compatibility,
+- [x] Changelog and release notes cover changed-test selection, compatibility,
   native addon bridge, raster opt-in, performance tradeoffs and explicit limits.
 - [x] Full five-consumer acceptance and the bounded five-run backend Jest comparison are recorded
   with their actual frozen artifact and consumer-only payroll test correction.
@@ -80,6 +80,12 @@ Evidence: [five consumers](FIVE-REPO-ACCEPTANCE-v0.8.8.md),
 ## Latest consumer evidence
 
 - [x] Flux-apis unit suite on the published dependency graph: 39,090/39,090 tests,
-  1,659/1,659 files, zero skips; exact Jest file inventory. Runner `f7e0a6f`.
+  1,659/1,659 files, zero skips; exact Jest file inventory. Runners `f7e0a6f` and
+  `0144653` both passed; [latest receipt](evidence/flux-unit-registry-v0.8.8.json).
 - [x] Four targeted backend e2e files: 223/223 pass on the same runtime.
 - [x] Full e2e deferred by user; transaction follow-up [#472](https://github.com/miaskiewicz/turbo-test/issues/472).
+
+Final CI remains held on the published x64 V8 SDK ABI repair. Do not tag until a
+new immutable SDK delivery passes Ubuntu 22.04 and the unchanged GLIBC 2.35 guard,
+and the final runner graph passes all gates. The watch/CPU macOS failures from
+run 46932725223 have focused local fixes at `0144653`; that is not a full CI pass.
