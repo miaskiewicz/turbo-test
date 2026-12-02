@@ -101,7 +101,7 @@ derivation hashes remain unsupported. See [the crypto limits](JEST-AND-NODE.md).
 
 ## V8 and DOM integration
 
-The candidate now resolves published turbo-dom/layout/browser-env/raster 0.8.8,
+The release resolves published turbo-dom/layout/browser-env/raster 0.8.8,
 turbo-dom-tiny-skia 0.11.4 and turbo-dom-v8 158.0.0. Temporary Git/path patches
 are removed. All six locked registry checksums match the verified producer receipt,
 and the single-V8 guard passes. Synthetic CommonJS evaluation follows V8 15.8's
@@ -132,12 +132,12 @@ entry enforces the same static markup/resource and node/depth limits when called
 
 ## Experimental legacy native-addon compatibility
 
-The release branch is developing an optional bridge for legacy NAN addons. A separate Node
+The release includes an optional bridge for legacy NAN addons. A separate Node
 process supplies the Node/V8 addon environment, avoiding unsafe V8 C++ symbol shims. Calls
 across that process boundary add overhead and can slow tests that use the bridge heavily.
 The bridge is off by default, and most backend tests and Node-API addons do not need it.
 
-This is a draft, not a release announcement. Opt in with
+Opt in with
 `TURBO_LEGACY_ADDON_BRIDGE=1 TURBO_LEGACY_ADDON_PACKAGES=libxmljs2` (or a comma-separated list
 of package selectors). A root selector includes exported subpaths. CommonJS `require` and static
 or dynamic ESM imports use their respective export conditions; live named ESM values update
@@ -214,3 +214,14 @@ The later Jest review adds cached native-ESM reset/isolation controls and keeps 
 dependency mock factories inert when a real module is already linked. Jest assertion
 counts include teardown assertions; Vitest keeps its own counting boundary. Promisify
 now tolerates callback `call` properties and replacement of public `Reflect.apply`.
+
+## Final backend unit check
+
+The published dependency graph at runner `f7e0a6f1e6ccd94c3f23162322742546925fc363`
+passed all **39,090** flux-apis unit tests in **1,659** files, with no failures or skips.
+The file set exactly matches Jest selection. This was a local four-worker correctness
+run, not a benchmark. App `.env` was not loaded; MongoDB used the existing 8.2.6 test binary.
+Four previously failing e2e files also passed all 223 tests. Full e2e acceptance was
+deferred by the user; a parallel transaction-context failure is tracked in
+[#472](https://github.com/miaskiewicz/turbo-test/issues/472). Both isolated transaction
+controls passed 3/3, so its root cause remains unconfirmed.

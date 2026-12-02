@@ -1,9 +1,8 @@
 # v0.8.8 release preparation
 
-Status: preparation while turbo-dom publishes. The user authorized merge/tag/publication
-after the required upstream registry packages are verified and the final graph passes all
-gates. Until that handoff, no repin, merge, tag or publish. No PR is requested. This is not
-a publication receipt.
+Status: upstream crates are published and checksum-verified. The user authorized
+PR creation, main merge, tag and publication on 2026-12-02. Final registry CI must
+pass before merge/tag. This checklist is not a publication receipt.
 
 ## Prepared
 
@@ -67,9 +66,9 @@ Preparation receipt: [offline checks and held state](evidence/release-prep-v0.8.
 
 ## After verified upstream handoff and final gates
 
-- [ ] Date the 0.8.8 changelog entry; confirm all five version values match the intended tag.
+- [x] Date the 0.8.8 changelog entry; confirm all five version values match the intended tag.
 - [ ] Carry out the conditionally authorized main merge only after the final registry graph
-  and all gates pass. No PR is requested.
+  and all gates pass. A release PR is authorized.
 - [ ] Tag the final approved main commit after those conditions: a pushed `v*` tag publishes both
   registries. Verify the actual tagged workflow and registry packages afterward.
 
@@ -77,3 +76,10 @@ Evidence: [five consumers](FIVE-REPO-ACCEPTANCE-v0.8.8.md),
 [backend comparison](BENCHMARK-FLUX-APIS-JEST-v0.8.8.md),
 [Windows](evidence/review-2026-12-01/windows-ci.json),
 [release notes](RELEASE-NOTES-v0.8.8.md). No claimed success may exceed its recorded graph.
+
+## Latest consumer evidence
+
+- [x] Flux-apis unit suite on the published dependency graph: 39,090/39,090 tests,
+  1,659/1,659 files, zero skips; exact Jest file inventory. Runner `f7e0a6f`.
+- [x] Four targeted backend e2e files: 223/223 pass on the same runtime.
+- [x] Full e2e deferred by user; transaction follow-up [#472](https://github.com/miaskiewicz/turbo-test/issues/472).

@@ -6,8 +6,8 @@ supported binary builds, their tests, and both registry publications.
 
 Current preparation is on `release/0.8.8`. The required upstream crates are now
 published and checksum-verified; the candidate has migrated to their registry graph.
-The user authorized merge/tag/publication only after final gates pass. Those runner
-checks and final consumer acceptance remain pending. No PR is requested.
+The user authorized merge/tag/publication only after final gates pass. The user has now explicitly authorized the PR, main merge, tag and publication.
+Final registry-graph CI gates must pass before merge/tag.
 Use [the v0.8.8 checklist](docs/RELEASE-CHECKLIST-v0.8.8.md). All five root version
 locations are already 0.8.8.
 

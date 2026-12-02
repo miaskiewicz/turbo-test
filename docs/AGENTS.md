@@ -6,7 +6,8 @@ Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run
 
-The candidate needs a coherent prepared DOM checkout and its matching verified V8 SDK.
+The release uses published DOM 0.8.8 crates and the published V8 158 fork.
+A prepared local DOM checkout is only needed for explicit dependency development.
 Follow [source preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).
 The build script preserves explicit `RUSTY_V8_*` inputs; it does not guess an SDK archive.
 

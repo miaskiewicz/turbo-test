@@ -4,9 +4,9 @@ A native Rust + V8 test runner for Vitest suites, with experimental Jest support
 Run existing JavaScript, TypeScript, JSX and TSX tests using your project’s config.
 DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a browser.
 
-**0.8.8 is a release candidate, not a published release.** Installing from npm gets the
-latest published version. See the [changelog](CHANGELOG.md) and
-[0.8.8 release notes](docs/RELEASE-NOTES-v0.8.8.md) for branch changes and limits.
+**Version 0.8.8** adds affected-test selection, broader Jest/Node support, an opt-in
+legacy addon bridge, and opt-in DOM capture. See the [changelog](CHANGELOG.md) and
+[release notes](docs/RELEASE-NOTES-v0.8.8.md) for features and limits.
 
 ## Install and run
 

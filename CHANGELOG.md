@@ -5,9 +5,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
-## [0.8.8] — Release candidate
+## [0.8.8] — 2026-12-02
 
-Prepared for release; not yet published. See [draft release notes](docs/RELEASE-NOTES-v0.8.8.md).
+See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 
 ### Added
 
