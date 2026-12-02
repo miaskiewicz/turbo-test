@@ -155,10 +155,9 @@ jobs:
       - name: Build the actual Windows consumer with one V8
         shell: pwsh
         run: |
-          $patch = "patch.crates-io.turbo-dom-v8.path='$env:TURBO_REVIEW_V8_FORK'"
-          cargo tree --locked --target x86_64-pc-windows-msvc --config $patch -i turbo-dom-v8
+          cargo tree --locked --target x86_64-pc-windows-msvc -i turbo-dom-v8
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --release --locked --target x86_64-pc-windows-msvc --bin turbo-test -j 1 --config $patch
+          cargo build --release --locked --target x86_64-pc-windows-msvc --bin turbo-test -j 1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile and oracle-test the real NAN fixture under Node
         working-directory: tests/data/legacy_native_fixture

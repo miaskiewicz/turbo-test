@@ -54,7 +54,7 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build
-        run: cargo build --release --bin turbo-test --target ${{ matrix.target }}
+        run: cargo build --release --locked --bin turbo-test --target ${{ matrix.target }}
 
       # Exactly one V8 in the graph: turbo-dom's fork (turbo-dom-v8), shared with
       # turbo-dom-browser-env; never upstream v8 / v8x / the retired turbo-surf-v8.
@@ -219,6 +219,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: lint
+      - name: Dependency preparation helper controls
+        run: python3 scripts/agent/test_prepare_local_dom.py
       - name: cargo fmt --check
         run: cargo fmt --check
       - name: cargo clippy --all-targets -- -D warnings
@@ -324,11 +326,7 @@ jobs:
           if grep -n '^source = "git+' Cargo.lock; then
             echo "::error::Cargo.lock still resolves crates from git (re-lock from crates.io: RELEASING.md)"; fail=1
           fi
-          cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
-          npm_version=$(node -p "require('./package.json').version")
-          if [ "$cargo_version" != "$tag" ] || [ "$npm_version" != "$tag" ]; then
-            echo "::error::Cargo.toml $cargo_version / package.json $npm_version != tag $tag"; fail=1
-          fi
+          node scripts/release-preflight.cjs tag . "$tag" || fail=1
           exit "$fail"
 
   # ---- Publish to npm on a version tag ----
@@ -351,18 +349,15 @@ jobs:
         with:
           pattern: bin-*
           path: artifacts
-      - name: Assemble bin/
+      - name: Validate and assemble all four native artifacts
+        run: node scripts/release-preflight.cjs artifacts artifacts bin
+      - name: Verify the exact npm payload before publication
         run: |
-          mkdir -p bin
-          find artifacts -type f -name 'turbo-test-*' -exec cp {} bin/ \;
-          chmod +x bin/* || true
-          ls -la bin/
+          node scripts/release-preflight.cjs versions . "${GITHUB_REF_NAME#v}"
+          npm pack --dry-run --ignore-scripts --json > pack-preview.json
+          node scripts/release-preflight.cjs pack pack-preview.json "${GITHUB_REF_NAME#v}"
       - name: Publish (skips prepublishOnly — binaries already built)
-        # Stamp the npm version from the tag so it can't drift from the crates.io
-        # release (a stale version re-publish 403s "cannot publish over X.Y.Z").
-        run: |
-          npm pkg set version="${GITHUB_REF_NAME#v}"
-          npm publish --access public --ignore-scripts
+        run: npm publish --access public --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -385,6 +380,6 @@ jobs:
         # --allow-dirty: a build step touches a tracked file during package/verify,
         # which otherwise aborts `cargo publish` ("files not yet committed"). The
         # tree still matches the tagged commit (fresh checkout), so this is safe.
-        run: cargo publish -p turbo-test --allow-dirty
+        run: cargo publish --locked -p turbo-test --allow-dirty
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

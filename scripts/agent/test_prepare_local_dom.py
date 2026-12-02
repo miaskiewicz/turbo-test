@@ -63,6 +63,38 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'full reviewed'):
             DOM.expected_revision(self.root)
 
+    def test_registry_mode_is_read_only_without_local_overrides(self):
+        manifest = self.root / 'Cargo.toml'
+        manifest.write_text('[package]\nname="consumer"\nversion="0.8.8"\n')
+        before = manifest.read_bytes()
+        self.assertEqual(DOM.dependency_mode(self.root), 'registry')
+        self.assertEqual(manifest.read_bytes(), before)
+        self.assertFalse((self.root / '.cargo').exists())
+
+    def test_registry_mode_preserves_user_settings_but_rejects_stale_dom_overrides(self):
+        (self.root / 'Cargo.toml').write_text('[package]\nname="consumer"\n')
+        directory = self.root / '.cargo'
+        directory.mkdir()
+        for name in ('config', 'config.toml'):
+            config = directory / name
+            config.write_text('[build]\njobs=1\n')
+            self.assertEqual(DOM.dependency_mode(self.root), 'registry')
+            self.assertEqual(config.read_text(), '[build]\njobs=1\n')
+            config.write_text('[patch.crates-io]\nturbo-dom = { path = "old" }\n')
+            with self.assertRaisesRegex(ValueError, 'local DOM'):
+                DOM.dependency_mode(self.root)
+            self.assertIn('path = "old"', config.read_text())
+            config.unlink()
+
+    def test_reviewed_mode_requires_all_coherent_pins(self):
+        manifest = self.root / 'Cargo.toml'
+        manifest.write_text('[patch.crates-io]\n' + '\n'.join(
+            f'{name} = {{ rev = "' + 'a' * 40 + '" }' for name in DOM.CRATES))
+        self.assertEqual(DOM.dependency_mode(self.root), 'reviewed')
+        manifest.write_text('[patch.crates-io]\nturbo-dom = { rev = "' + 'a'*40 + '" }\n')
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            DOM.dependency_mode(self.root)
+
     def test_wrong_checkout_revision_fails_before_preparation(self):
         with self.assertRaisesRegex(ValueError, 'differs from'):
             DOM.verify_checkout(DOM.ROOT, '0' * 40)

@@ -158,6 +158,11 @@ they have not been repeated for the `402e2eb4` candidate.
 
 ### Tests and documentation
 
+- Prepare release checks for all five version fields, a dated tag changelog, exact
+  four-platform binary sets and headers, and packed launcher/types/raster contents.
+  Keep release builds and crate publication locked. The auxiliary reviewed-SDK workflow
+  can later use registry mode without installing a local fork or fabricating SDK proof.
+  Current dependency pins and publication state remain unchanged during preparation.
 - Add 47 behavior-asserting native unit tests for bridge protocol/error handling,
   dependency history, filesystem watches, module loading, worker cleanup and finalizer
   guards. Keep the 99.80% Rust coverage floor and existing exclusions unchanged;

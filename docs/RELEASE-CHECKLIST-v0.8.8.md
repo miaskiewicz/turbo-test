@@ -1,7 +1,9 @@
 # v0.8.8 release preparation
 
-Status: local release-branch preparation only. Do not merge, open a PR, tag, or publish
-until explicitly authorized. This checklist is not a publication receipt.
+Status: preparation while turbo-dom publishes. The user authorized merge/tag/publication
+after the required upstream registry packages are verified and the final graph passes all
+gates. Until that handoff, no repin, merge, tag or publish. No PR is requested. This is not
+a publication receipt.
 
 ## Prepared
 
@@ -16,6 +18,21 @@ until explicitly authorized. This checklist is not a publication receipt.
   binary only. This local preview contains only the host binary, not a final multi-platform package.
 - [x] Both publishers now depend on all release quality gates, not just build and version guard;
   executable RED/GREEN tests cover the dependency rule. No publisher was executed.
+
+- [x] Prepare tested release guards for all five versions, a dated tag changelog,
+  exact four-platform artifact sets/architectures, packed payload contents and locked
+  crate publication. 22 focused Node checks and nine Python preparation tests passed;
+  both workflows parse, and the actual last-validated Mac header passes. Full registry-mode
+  platform execution remains pending. No publisher was executed.
+- [x] Prepare the auxiliary SDK workflow's registry mode without changing current pins;
+  it preserves user config and rejects stale local DOM overrides. Actual registry-mode
+  builds remain pending until upstream publication.
+- [x] Refresh remote main: `82c9c0f` is an ancestor of the release branch; no merge conflict
+  is implied by current ancestry. `v0.8.8` was unused at this check. Recheck before tagging.
+- [x] Required repository secret names `NPM_TOKEN` and `CARGO_REGISTRY_TOKEN` exist;
+  only metadata was read. Token validity/publication is not inferred from their presence.
+
+Preparation receipt: [offline checks and held state](evidence/release-prep-v0.8.8.json).
 
 ## In progress
 
@@ -48,11 +65,12 @@ until explicitly authorized. This checklist is not a publication receipt.
 - [ ] Build all four actual supported platform binaries through CI; inspect the assembled
   npm tarball's exact binary filenames and exports, then test the packed install.
 
-## Only after explicit shipping authorization
+## After verified upstream handoff and final gates
 
 - [ ] Date the 0.8.8 changelog entry; confirm all five version values match the intended tag.
-- [ ] Review and merge the final approved change only when asked. No PR is authorized now.
-- [ ] Tag the final approved main commit only when asked: a pushed `v*` tag publishes both
+- [ ] Carry out the conditionally authorized main merge only after the final registry graph
+  and all gates pass. No PR is requested.
+- [ ] Tag the final approved main commit after those conditions: a pushed `v*` tag publishes both
   registries. Verify the actual tagged workflow and registry packages afterward.
 
 Evidence: [five consumers](FIVE-REPO-ACCEPTANCE-v0.8.8.md),

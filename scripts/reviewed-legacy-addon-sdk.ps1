@@ -3,6 +3,17 @@ param(
   [string]$Target = 'x86_64-pc-windows-msvc'
 )
 $ErrorActionPreference = 'Stop'
+$mode = python "$env:GITHUB_WORKSPACE/scripts/agent/prepare-local-dom.py" --dependency-mode
+if ($LASTEXITCODE -ne 0) { throw 'Dependency mode verification failed' }
+if ($mode -eq 'registry') {
+  [ordered]@{
+    consumer = $env:GITHUB_SHA
+    dependencyMode = 'registry'
+    note = 'Uses the published fork SDK resolver; no reviewed local SDK or source override was installed.'
+  } | ConvertTo-Json | Set-Content -Encoding utf8 "$env:GITHUB_WORKSPACE/legacy-addon-sdk-receipt.json"
+  return
+}
+if ($mode -ne 'reviewed') { throw 'Unknown dependency mode' }
 $platforms = @{
   'x86_64-pc-windows-msvc' = @{
     artifact = '15368089622'

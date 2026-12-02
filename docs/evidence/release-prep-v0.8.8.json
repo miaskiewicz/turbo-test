@@ -1,0 +1,48 @@
+{
+  "prepared_on": "2026-12-02",
+  "validated_parent": "b2df6f6708a4d43341903050d4642f32f77ccbd8",
+  "root_version": "0.8.8",
+  "versions_checked": [
+    "Cargo.toml",
+    "Cargo.lock runner package",
+    "package.json",
+    "package-lock.json version",
+    "package-lock.json packages root version"
+  ],
+  "checks": {
+    "focused_node_passed": 22,
+    "python_preparation_passed": 9,
+    "js_complexity_max": 7,
+    "yaml_workflows": "parsed; all job dependencies exist",
+    "actual_binary_header": "last-validated macOS arm64 Mach-O",
+    "other_header_controls": "ELF x64/arm64 and PE x64 fixtures; actual final artifacts await published graph",
+    "current_tag_preflight": "rejects undated draft as intended",
+    "implicit_v8_tree": "byte-identical to prior explicit V8 patch argument"
+  },
+  "remote_main": "82c9c0ff9ac0d79f01a0ade715455016582f8977",
+  "main_is_release_ancestor": true,
+  "remote_v0_8_8_tag": "absent at preparation; recheck before tagging",
+  "registry_version_availability": {
+    "npm": {
+      "url": "https://registry.npmjs.org/@miaskiewicz%2Fturbo-test/0.8.8",
+      "status": 404
+    },
+    "crates": {
+      "url": "https://crates.io/api/v1/crates/turbo-test/0.8.8",
+      "status": 404
+    }
+  },
+  "required_secret_names_present": [
+    "NPM_TOKEN",
+    "CARGO_REGISTRY_TOKEN"
+  ],
+  "secret_values_read": false,
+  "secret_authentication": "not inferred from metadata",
+  "pins_changed": false,
+  "rust_runner_source_changed": false,
+  "cargo_lock_changed": false,
+  "registry_mode_end_to_end": "pending upstream publication; only offline mode controls executed",
+  "local_powershell_execution": "not run; pwsh unavailable locally, final Windows CI remains required",
+  "shipping_authorization": "conditional on actual upstream registry handoff and passing final graph gates; no PR requested",
+  "merge_tag_publish_executed": false
+}

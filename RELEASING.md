@@ -4,14 +4,18 @@ The release publishes `@miaskiewicz/turbo-test` on npm and `turbo-test` on
 crates.io. This repository has no PyPI release. The `vX.Y.Z` tag runs the four
 supported binary builds, their tests, and both registry publications.
 
-Current preparation is on `release/0.8.8`; no merge, PR, tag or publication is authorized.
+Current preparation is on `release/0.8.8`. The user authorized the merge/tag/publication
+procedure after turbo-dom's required registry packages are actually published and the
+final graph passes its gates. Until that verified handoff, hold dependency repins, merge,
+tag and publication. No PR is requested.
 Use [the v0.8.8 checklist](docs/RELEASE-CHECKLIST-v0.8.8.md) to track the pending upstream
 registry handoff and final validation. All five root version locations are already 0.8.8.
 
 For a release, `Cargo.toml`, the runner entry in `Cargo.lock`, `package.json`, and both
 root versions in `package-lock.json` must agree. Keep the candidate changelog entry
 undated until the actual release date is known. Preserve earlier versions and unrelated
-dependency versions. Merge and tag only after the user explicitly authorizes them.
+dependency versions. The current shipping authorization is conditional on the verified
+upstream handoff and completed final checks; it is not permission to tag the current local-patched graph.
 
 ## Native dependency provenance
 
@@ -56,7 +60,8 @@ Run these only after the upstream registry handoff. A prepared Git source or an 
 SDK archive path must not be used as evidence that the final registry graph is portable.
 
 The tag-only `release-guard` CI job rejects temporary `[patch]` sections, Git
-sources in `Cargo.lock`, or Cargo/npm versions that differ from the tag. Both
+sources in `Cargo.lock`, any of the five manifest/lock versions differing from the tag,
+or a missing/undated current changelog entry. Both
 publish jobs depend on it and on build, coverage, lint, both complexity checks and the
 npm lockfile matrix. Verify the normalized runner crate against registry
 dependencies before publication; Cargo publication verification remains enabled.
@@ -78,10 +83,41 @@ warnings`; CI job `lint`). The complexity jobs (`complexity / rust (cc <= 7)`,
 `complexity / js (cc <= 7)`) are blocking since 0.8.0: a release needs them green
 too (README "Gates and CI"). The binding's
 Chrome-parity tests (including the explicit unknown-pseudo CSSOM admission ignore
-and its Chrome-expected failure) now run in turbo-dom-browser-env, not here. Check the actual normalized runner package from a
-clean consumer and inspect the npm allowlist and staged platform binaries.
+and its Chrome-expected failure) now run in turbo-dom-browser-env, not here. Check the actual normalized runner package from a clean consumer, using no local Cargo
+or SDK overrides. Inspect the npm allowlist and staged platform binaries.
 
-After explicit authorization, merge only the intended reviewed changes. Require the
+The shared release preflight is prepared and unit-tested before the upstream repin:
+
+```sh
+node scripts/release-preflight.cjs versions . 0.8.8
+node scripts/release-preflight.cjs artifacts artifacts bin
+npm pack --dry-run --ignore-scripts --json > pack-preview.json
+node scripts/release-preflight.cjs pack pack-preview.json 0.8.8
+```
+
+The artifact and pack commands require the actual four CI-built binaries, not placeholder
+files. Assembly rejects duplicate/missing targets and checks Mach-O arm64, ELF x64/arm64
+and PE x64 headers before copying. The pack check verifies exact binary names and required
+launcher/types/raster files. Publishers do not stamp versions over a mismatch.
+
+The reviewed-SDK auxiliary workflow now detects `reviewed` versus `registry` mode without
+changing the manifest. In registry mode it does not install a local fork/SDK or manufacture
+an SDK-verification receipt. It refuses stale project-local DOM overrides. The published
+fork's normal resolver and final CI must prove actual registry/SDK portability.
+
+After the upstream handoff, verify published versions and their source/SDK identity,
+perform the dependency migration above, and date the current changelog entry. Replace the
+README/release notes' candidate wording with the intended release version before packaging;
+do not relabel old acceptance or benchmark receipts. Confirm final main/branch ancestry and
+that `v0.8.8` is still unused. Run the full nonpublishing workflow on the registry graph first:
+
+```sh
+gh workflow run ci.yml --repo miaskiewicz/turbo-test --ref release/0.8.8
+```
+
+Branch dispatch cannot publish; both publication jobs require a pushed version tag. Inspect
+all four native builds, smoke/tests, coverage, lint, both complexity checks and npm10/11
+lock checks. Only then carry out the authorized merge of intended reviewed changes. Require the
 integrated final graph's four platform checks and every quality gate to pass. Tag the
 **final main merge commit**, once, only after all intended changes have landed:
 
