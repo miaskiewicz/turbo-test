@@ -53,6 +53,7 @@ jobs:
           python-version: '3.13'
       - uses: dtolnay/rust-toolchain@stable
       - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ./.github/actions/release-sdk
       - name: Verify the reviewed SDK and prepare coherent dependencies
         id: sdk
         shell: pwsh
@@ -145,6 +146,7 @@ jobs:
           python-version: '3.13'
       - uses: dtolnay/rust-toolchain@stable
       - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ./.github/actions/release-sdk
       - name: Verify the existing Windows SDK and prepare its matching fork
         shell: pwsh
         env:
@@ -244,6 +246,7 @@ jobs:
         with:
           python-version: '3.13'
       - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: ./.github/actions/release-sdk
       - name: Verify the reviewed SDK and prepare coherent dependencies
         shell: pwsh
         env:
@@ -292,6 +295,7 @@ jobs:
         with:
           python-version: '3.13'
       - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: ./.github/actions/release-sdk
       - name: Test reviewed dependency preparation guards
         run: python scripts/agent/test_prepare_local_dom.py
       - name: Verify the reviewed Linux SDK without rebuilding it

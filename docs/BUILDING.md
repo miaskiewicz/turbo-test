@@ -18,8 +18,24 @@ Since 0.6.0 the browser engine lives in one place,
 
 The v0.8.8 candidate resolves the published turbo-dom, layout, browser-env and raster
 0.8.8 crates, turbo-dom-tiny-skia 0.11.4 and turbo-dom-v8 158.0.0 (V8 15.8.62.31).
-No producer checkout, generated source directory or Cargo path/Git patch is required.
-The published V8 fork supplies its matching checksum-pinned SDK distribution.
+No generated source directory or Cargo path/Git patch is required. The published V8
+fork requires its matching checksum-pinned SDK inputs explicitly. Restore the permanent
+SDK using the helper from immutable turbo-dom release source `82d00da4e3a320aa9a18325f610c13a4fc233db2`:
+
+```sh
+git clone https://github.com/miaskiewicz/turbo-dom /tmp/turbo-dom-sdk-source
+git -C /tmp/turbo-dom-sdk-source checkout 82d00da4e3a320aa9a18325f610c13a4fc233db2
+python3 /tmp/turbo-dom-sdk-source/crates/turbo-dom-v8/scripts/release_sdk_158.py \
+  --out /tmp/turbo-test-sdk --target "$(rustc -vV | sed -n 's/^host: //p')" \
+  --variant default > /tmp/turbo-test-sdk.env
+set -a
+. /tmp/turbo-test-sdk.env
+set +a
+```
+
+The helper verifies the permanent bundle and both file hashes before printing the four
+SDK environment values. This checkout supplies only release metadata/tools, not Cargo
+dependencies. CI uses `.github/actions/release-sdk` for the same restore.
 
 Use the locked graph and confirm it links one V8:
 

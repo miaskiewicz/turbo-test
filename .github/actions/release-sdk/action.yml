@@ -1,0 +1,32 @@
+name: Restore published V8 SDK
+description: Restore the permanent checksum-pinned SDK without local crate overrides
+inputs:
+  target:
+    description: Rust target triple; defaults to the installed host
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Keep pinned producer bytes exact
+      shell: bash
+      run: git config --global core.autocrlf false
+    - uses: actions/checkout@v4
+      with:
+        repository: miaskiewicz/turbo-dom
+        ref: 82d00da4e3a320aa9a18325f610c13a4fc233db2
+        path: .release-sdk-source
+        persist-credentials: false
+    - name: Restore and verify the permanent release SDK
+      shell: bash
+      env:
+        SDK_TARGET: ${{ inputs.target }}
+      run: |
+        set -euo pipefail
+        target="$SDK_TARGET"
+        if [ -z "$target" ]; then
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+        fi
+        python .release-sdk-source/crates/turbo-dom-v8/scripts/release_sdk_158.py \
+          --out "$RUNNER_TEMP/turbo-test-release-sdk/$target" \
+          --target "$target" --variant default >> "$GITHUB_ENV"

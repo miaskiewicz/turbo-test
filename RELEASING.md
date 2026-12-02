@@ -97,9 +97,9 @@ and PE x64 headers before copying. The pack check verifies exact binary names an
 launcher/types/raster files. Publishers do not stamp versions over a mismatch.
 
 The reviewed-SDK auxiliary workflow now detects `reviewed` versus `registry` mode without
-changing the manifest. In registry mode it does not install a local fork/SDK or manufacture
-an SDK-verification receipt. It refuses stale project-local DOM overrides. The published
-fork's normal resolver and final CI must prove actual registry/SDK portability.
+changing the manifest. In registry mode it restores the permanent checksum-pinned SDK through the immutable
+producer release helper, without installing local crate/source overrides. It refuses stale
+project-local DOM overrides. Main CI and crate publication use the same verified SDK action.
 
 After the upstream handoff, verify published versions and their source/SDK identity,
 perform the dependency migration above, and date the current changelog entry. Replace the

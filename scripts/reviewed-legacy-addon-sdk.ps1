@@ -6,10 +6,15 @@ $ErrorActionPreference = 'Stop'
 $mode = python "$env:GITHUB_WORKSPACE/scripts/agent/prepare-local-dom.py" --dependency-mode
 if ($LASTEXITCODE -ne 0) { throw 'Dependency mode verification failed' }
 if ($mode -eq 'registry') {
+  foreach ($key in @('RUSTY_V8_ARCHIVE', 'RUSTY_V8_ARCHIVE_SHA256', 'RUSTY_V8_SRC_BINDING_PATH', 'RUSTY_V8_SRC_BINDING_SHA256')) {
+    if (-not [Environment]::GetEnvironmentVariable($key)) { throw "Missing verified release SDK input: $key" }
+  }
   [ordered]@{
+    archiveSha256 = $env:RUSTY_V8_ARCHIVE_SHA256
+    bindingSha256 = $env:RUSTY_V8_SRC_BINDING_SHA256
     consumer = $env:GITHUB_SHA
     dependencyMode = 'registry'
-    note = 'Uses the published fork SDK resolver; no reviewed local SDK or source override was installed.'
+    note = 'Uses the permanent checksum-verified release SDK; no local crate/source override was installed.'
   } | ConvertTo-Json | Set-Content -Encoding utf8 "$env:GITHUB_WORKSPACE/legacy-addon-sdk-receipt.json"
   return
 }

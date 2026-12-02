@@ -53,6 +53,10 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
+      - uses: ./.github/actions/release-sdk
+        with:
+          target: ${{ matrix.target }}
+
       - name: Build
         run: cargo build --release --locked --bin turbo-test --target ${{ matrix.target }}
 
@@ -148,6 +152,10 @@ jobs:
           fixtures/compat/reflected-attributes.test.ts
           fixtures/compat/ui-event-contracts.test.ts
 
+      - name: Verify the normalized registry package
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: cargo package --locked -p turbo-test --allow-dirty
+
       - uses: actions/upload-artifact@v4
         with:
           name: bin-${{ matrix.target }}
@@ -194,6 +202,7 @@ jobs:
           tool: cargo-tarpaulin
       - name: Install test dependencies
         run: npm ci
+      - uses: ./.github/actions/release-sdk
       - name: cargo tarpaulin (fails below tarpaulin.toml fail-under)
         run: cargo tarpaulin --locked --no-fail-fast
       - uses: actions/upload-artifact@v4
@@ -223,6 +232,7 @@ jobs:
         run: python3 scripts/agent/test_prepare_local_dom.py
       - name: cargo fmt --check
         run: cargo fmt --check
+      - uses: ./.github/actions/release-sdk
       - name: cargo clippy --all-targets -- -D warnings
         run: cargo clippy --locked --all-targets -- -D warnings
 
@@ -374,6 +384,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/release-sdk
       - name: Verify the normalized runner package against published registry dependencies
         run: cargo package --locked -p turbo-test --allow-dirty
       - name: Publish turbo-test crate

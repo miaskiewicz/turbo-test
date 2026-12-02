@@ -33,3 +33,25 @@ test('crate publication keeps lock enforcement enabled',()=>{
 test('release binary build keeps the committed Cargo lock',()=>{
  assert.match(workflow,/cargo build --release --locked --bin turbo-test --target/);
 });
+
+test('all registry Cargo jobs restore the permanent patched SDK',()=>{
+ for(const job of ['build','coverage','lint','publish-crate']) {
+  const section=workflow.split(`\n  ${job}:\n`)[1].split(/\n  [a-z][a-z-]*:\n/)[0];
+  assert.match(section,/uses: \.\/\.github\/actions\/release-sdk/,`${job} lacks verified SDK restore`);
+ }
+ const build=workflow.split('\n  build:\n')[1].split('\n  coverage:\n')[0];
+ assert.match(build,/cargo package --locked -p turbo-test --allow-dirty/);
+});
+
+test('auxiliary registry native jobs restore exactly one permanent SDK',()=>{
+ const auxiliary=fs.readFileSync(path.join(__dirname,'../.github/workflows/windows-experimental.yml'),'utf8').replaceAll('\r\n','\n');
+ for(const job of ['windows-test','legacy-addon-consumer','review-linux-tests','review-linux-coverage']) {
+  const section=auxiliary.split(`\n  ${job}:\n`)[1].split(/\n  [a-z][a-z-]*:\n/)[0];
+  assert.equal((section.match(/uses: \.\/\.github\/actions\/release-sdk/g)||[]).length,1,job);
+ }
+ const action=fs.readFileSync(path.join(__dirname,'../.github/actions/release-sdk/action.yml'),'utf8');
+ assert.match(action,/82d00da4e3a320aa9a18325f610c13a4fc233db2/);
+ assert.match(action,/release_sdk_158\.py/);
+ assert.match(action,/--variant default >> "\$GITHUB_ENV"/);
+ assert.doesNotMatch(action,/prepare-generated|V8_FROM_SOURCE|prepare-local-dom/);
+});
