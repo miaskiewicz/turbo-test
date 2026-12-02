@@ -11,6 +11,11 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
 
 ### Added
 
+- Add bounded native PBKDF2-SHA256 and WebCrypto raw PBKDF2 key import / `deriveBits`
+  for SHA-1 and SHA-256, covering PostgreSQL SCRAM authentication (#471). Node sync
+  and callback PBKDF2 share the native backend. Preserve the 1,000,000 digest
+  block-round budget; `deriveKey` and other derivation hashes remain unsupported.
+
 - Honor explicit Jest/Vitest configs across global hooks, setup phases, aliases,
   runtime settings and dependency export conditions. Supply worker and test-path
   selection metadata to Jest global setup/teardown callbacks.
@@ -32,7 +37,9 @@ Prepared for release; not yet published. See [draft release notes](docs/RELEASE-
   omit it with `--no-default-features`. See `docs/DOM-RASTER.md`.
 
 - Integrate the turbo-dom V8 158 and Fast API candidate using a temporary local V8 crate pin.
-  Builds require the matching local crate and SDK until a portable dependency is available.
+  This candidate still uses the matching prepared crate and SDK. The published V8
+  prerequisite alone does not migrate the four DOM-family dependencies; registry repinning
+  and final acceptance remain separate release steps.
 - Adapt synthetic CommonJS evaluation to V8 15.8 Promise semantics and validate DOM
   mutation behavior through the integrated Fast API paths.
 - Add an experimental, opt-in Node-process bridge for selected CommonJS packages with legacy

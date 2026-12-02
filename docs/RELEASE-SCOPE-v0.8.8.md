@@ -1,10 +1,12 @@
 # v0.8.8 release scope
 
-This is a release-branch inventory, not a publication receipt. The source review covers all
-45 commits from `v0.8.7` through `bdf538c`, plus the pending coherent DOM repin and coverage
-tests described below. It was cross-checked against GitHub issues and milestones on
-2026-12-02. See [release notes](RELEASE-NOTES-v0.8.8.md) for user-facing behavior and
-[the checklist](RELEASE-CHECKLIST-v0.8.8.md) for gates still needed before publication.
+This is a release-branch inventory, not a publication receipt. The original source
+review covered 45 commits from `v0.8.7` through `bdf538c`; subsequent dependency,
+coverage, release-preparation and e2e compatibility fixes are recorded below. Recent
+source follow-ups include `de3e2fa`, `8778d37`, `b438716` and the PBKDF2 change tracked
+by #471. GitHub issues/milestones were checked on 2026-12-02. See
+[release notes](RELEASE-NOTES-v0.8.8.md) for user-facing behavior and
+[the checklist](RELEASE-CHECKLIST-v0.8.8.md) for publication gates.
 
 ## Features and fixes in the branch
 
@@ -14,6 +16,8 @@ tests described below. It was cross-checked against GitHub issues and milestones
 | Node compatibility | `1638814`, `8d21fbf`, `733b5c1` | Local HTTP/fetch, binary/large responses, process execution, EC keys, URL validation, copies/globs/watchers and worker-local cwd. Follow-up dynamic `.mjs` await, exact 8 MiB/12 MB HTTP controls and promisified shell `exec` are recorded in [the #466 closing comment](https://github.com/miaskiewicz/turbo-test/issues/466#issuecomment-7289756010). The representative rendering controls do not replace the reporter’s unavailable original tests. |
 | Imports and source locations | `cf2c9ec`, `794eaf4`, `c64215a` | Hoisted async mock import origins, Vitest mock object shape and original task locations. [Jest/Node details](JEST-AND-NODE.md). |
 | Jest compatibility and review fixes | `c1b0e65`, `35b102f`, `6e4d0bc`, `20c3ea2` | Mock/virtual-module identity, native ESM registries, cache/reset/isolation, teardown and assertion boundaries, fake jobs, async errors and captured promisify intrinsics. [Contract matrix](JEST-PARITY-v0.8.8.md). Vitest-specific behavior remains separately tested. |
+| E2E configuration and streams | `de3e2fa`, `8778d37`, `b438716` | Explicit config authority, global-hook callback selection metadata, dynamic ESM/TLA/import metadata in hooks, and callable Readable/Writable/Duplex constructors. Jest and Vitest Node/DOM controls are recorded in [the e2e compatibility receipt](evidence/jest-config-selection-v0.8.8.md). |
+| Native key derivation | [#471](https://github.com/miaskiewicz/turbo-test/issues/471) | PBKDF2-SHA1/SHA256, Node sync/callback APIs and WebCrypto raw import/deriveBits for SCRAM. Keep output/work bounds; no generic Node bridge fallback or full WebCrypto claim. |
 | Legacy native addons | `c86ab6e`, `6b59312`, `4a939dd`, `f518ac1` | Opt-in Node bridge, object/reference compatibility, callbacks/Promises/reentry, package subpaths and ESM selection, Unix/Windows transport and observer cleanup. [#391](https://github.com/miaskiewicz/turbo-test/issues/391), [#468](https://github.com/miaskiewicz/turbo-test/issues/468), [#469](https://github.com/miaskiewicz/turbo-test/issues/469), [#470](https://github.com/miaskiewicz/turbo-test/issues/470) are closed. This remains a bounded bridge, not an in-process Node/V8 ABI shim. |
 | Native document streams | `a0fecf0`, `35b102f` and coherent producer pins | Created HTML/iframe `open`, `write`, `writeln`, `close`; [#467](https://github.com/miaskiewicz/turbo-test/issues/467) closed. Upstream static/document-stream limits still apply. |
 | DOM/V8 integration | `be24974`, `8bccbd9`, `636059c`, `35b102f` | V8 158, synthetic-module Promise adapter and DOM Fast API paths; [#236](https://github.com/miaskiewicz/turbo-test/issues/236) closed. Generated source and matching SDK requirements remain until the registry handoff. |
@@ -66,13 +70,13 @@ gate. The committed `tarpaulin.toml` remains authoritative.
 
 ## GitHub tracking check
 
-GitHub exposed no open turbo-test issues in the retrieved issue list. The legacy bridge
-and DOM/Fast API tracking issues above are closed, with bounded acceptance rather than
-universal compatibility claims. Issue #466’s metadata endpoint was unavailable during
-this check; its accessible closing comment and committed differential fixtures provide
-the scope quoted above. No issue state was inferred from the unavailable endpoint.
+The earlier issue audit found the legacy-addon and DOM/Fast API tracking reports
+closed with bounded acceptance. The later real e2e investigation filed
+[#471](https://github.com/miaskiewicz/turbo-test/issues/471) for native PBKDF2/SCRAM;
+its live state and fix evidence are tracked there. Consult
+[the current issue list](https://github.com/miaskiewicz/turbo-test/issues) rather than
+treating an old empty-issue snapshot as release proof.
 
-No `v0.8.8` milestone exists in the retrieved milestone list. Several older milestones
-remain open despite having zero open issues. This documentation check did not edit issue
-or milestone state. Release readiness comes from the source and required gates, not an
-empty milestone counter.
+The 2026-12-02 milestone query found no `v0.8.8` milestone. Some older milestones
+remain open with zero open issues. This documentation pass does not change milestones;
+release readiness depends on source and required gates.

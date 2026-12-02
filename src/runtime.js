@@ -3024,6 +3024,7 @@ function __subtleAesCrypt(decrypt, key, params, data) {
   try { return globalThis.__ttAesGcm(decrypt, key.bytes, iv, __subtleBytes(data), aad, tagLength); }
   catch (e) { throw new DOMException(e && e.message || String(e), 'OperationError'); }
 }
+/* __TT_NODE_WEBCRYPTO_PBKDF2__ */
 const __subtleCrypto = {
   async digest(algorithm, data) {
     const name = __subtleAlgoName(algorithm);
@@ -3038,6 +3039,7 @@ const __subtleCrypto = {
     const name = __subtleAlgoName(algorithm);
     if (name === 'HMAC') return __subtleHmacKey(bytes, __subtleHmacHash(algorithm), extractable, usages);
     if (name === 'AES-GCM') return __subtleAesKey(bytes, extractable, usages);
+    if (name === 'PBKDF2') return __subtlePbkdf2Key(bytes, extractable, usages);
     throw new DOMException(`Unsupported import algorithm: ${name}`, 'NotSupportedError');
   },
   async generateKey(algorithm, extractable, usages) {
@@ -3046,6 +3048,7 @@ const __subtleCrypto = {
     if (name === 'AES-GCM') return __subtleGenerateAes(algorithm, extractable, usages);
     throw new DOMException(`Unsupported key generation algorithm: ${name}`, 'NotSupportedError');
   },
+  deriveBits: __subtlePbkdf2Bits,
   async sign(algorithm, key, data) {
     const material = __subtleKeyMaterial.get(key);
     if (__subtleAlgoName(algorithm) !== 'HMAC' || !material?.hash) throw new DOMException('Unsupported sign algorithm', 'NotSupportedError');
@@ -3072,7 +3075,7 @@ const __subtleCrypto = {
     return __subtleCryptoBufferOf(__subtleAesCrypt(true, __subtleKeyMaterial.get(key), algorithm, data));
   },
 };
-for (const name of ['exportKey', 'deriveKey', 'deriveBits', 'wrapKey', 'unwrapKey']) {
+for (const name of ['exportKey', 'deriveKey', 'wrapKey', 'unwrapKey']) {
   __subtleCrypto[name] = async () => { throw new DOMException(`${name} is not supported`, 'NotSupportedError'); };
 }
 

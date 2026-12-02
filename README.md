@@ -34,8 +34,8 @@ x64/arm64 (glibc), and Windows x64. Alpine/musl is not a prebuilt target.
 | Area | Release-branch changes |
 | --- | --- |
 | Affected tests | `--changed [ref]`, Git-free `--since-last-run`, transitive/setup/alias inputs and Vite plugin watch-file collection with conservative fallbacks. |
-| Jest compatibility | Mock and virtual-module lifetime, native ESM mocking, teardown/assertion order, fake jobs, async errors and source locations. Vitest keeps its own behavior where the frameworks differ. |
-| Node APIs | Loopback HTTP fetch and large bodies, binary responses, shell `exec`, EC keys, URL validation, worker-local `process.chdir`, recursive copies, globbing and filesystem watching. |
+| Jest compatibility | Explicit configs and async ESM global hooks, mock/virtual-module identity, ESM mocks, teardown/assertion order, fake jobs, async errors and source locations. Vitest retains its own contracts. |
+| Node APIs | Loopback HTTP, binary responses, shell `exec`, EC keys, bounded native PBKDF2-SHA256/WebCrypto, callable stream constructors, URL validation, worker-local cwd and copy/glob/watch. |
 | Imports and VM | Dynamic-import top-level await, hoisted mock import origins, mocked namespace shape, resolver-aware last-run history and mixed Node/DOM VM controls. |
 | Native addons | Opt-in NAN bridge with callbacks, Promises, bounded reentry, object/reference operations, package subpaths, ESM selection and Windows transport. Safe Node-API GC finalizers and late-error reporting. |
 | DOM and painting | Native document streams, V8 158/Fast API integration and opt-in static DOM-to-PNG capture, included in standard builds. |
@@ -81,6 +81,8 @@ release gate.
 Existing Jest tests can use `jest`, `@jest/globals`, supported Jest config, mocks and
 lifecycle hooks. Jest and Vitest retain separate contracts for teardown, fake jobs,
 module mocking and error reports. Native ESM mocks use `jest.unstable_mockModule()`.
+An explicit `--config` selects hooks, setup, aliases and runtime settings together; global
+hooks support dynamic ESM imports and top-level await.
 
 See [tested Jest contracts](docs/JEST-PARITY-v0.8.8.md) and
 [Node/Jest support and limits](docs/JEST-AND-NODE.md). Neither guide claims complete Jest,

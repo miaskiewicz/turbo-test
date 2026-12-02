@@ -106,12 +106,19 @@ It also includes streaming zlib (Deflate/Inflate/Gzip/Gunzip/Unzip and raw varia
 Brotli, native V8 serialization, transferable MessagePorts,
 and AsyncLocalStorage across native await and scheduled resources.
 
-Keyed hashes support real SHA-1/SHA-256 HMAC and synchronous PBKDF2-SHA1, including
-binary inputs and independent known-answer controls. PBKDF2 output is bounded to
-1–1,048,576 bytes and at most 1,000,000 SHA-1 block-rounds
-(`iterations × ceil(keyLength / 20)`). Larger requests throw a work-limit error
-before derivation; this runner limit bounds synchronous native work. Other
-derivation digests report an unsupported-algorithm error.
+Keyed hashes support real SHA-1/SHA-256 HMAC and native PBKDF2-SHA1/SHA256, including
+binary views and independent known-answer controls. Node sync/callback PBKDF2 output
+is bounded to 1–1,048,576 bytes and at most 1,000,000 digest block-rounds:
+`iterations × ceil(keyLength / digestBytes)`, where digestBytes is 20 for SHA-1 and
+32 for SHA-256. Over-budget requests fail before derivation. Long HMAC passwords are
+normalized once per derivation. Other derivation hashes remain unsupported.
+
+WebCrypto supports raw, non-extractable PBKDF2 keys with `deriveBits` for SHA-1 and
+SHA-256 in Node and DOM profiles. This covers the node-postgres SCRAM call shape.
+It checks key usages, input copies/views, iterations and byte-aligned bit lengths;
+WebCrypto zero-bit derivations return an empty buffer without native work. Nonempty
+outputs share the bounds above. `subtle.deriveKey`, wrap/unwrap and key export remain
+unsupported; this is not complete WebCrypto compatibility.
 Callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` expose the same supported
 algorithms and work limits. Successful callbacks run asynchronously through real jobs,
 including under fake timers; `util.promisify(generateKeyPair)` returns both keys.

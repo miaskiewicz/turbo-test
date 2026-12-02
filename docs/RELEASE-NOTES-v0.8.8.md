@@ -9,6 +9,13 @@ namespaces. Teardown hooks keep Jest order and continue after failures. Fake use
 remain separate from real engine I/O. Unhandled rejections fail the run using each
 framework's reporting contract. See [the compatibility guide](JEST-PARITY-v0.8.8.md).
 
+An explicit `--config` governs global hooks, setup phases, aliases, runtime flags and
+dependency export conditions together. Global callbacks receive worker counts and
+Jest-style test-path selection methods. Setup and teardown can dynamically import ESM
+helpers with top-level await and `import.meta.url`, sharing one module cache. Import
+errors fail the run. See [the configuration/e2e receipt](evidence/jest-config-selection-v0.8.8.md)
+and [callback scope](JEST-AND-NODE.md).
+
 Collected Node-API object finalizers now run on a safe host turn instead of inside GC.
 Queued finalizer errors are handled before the file report closes, including after a
 synchronous last test. Teardown still finalizes each record once and cancels queued
@@ -44,6 +51,13 @@ algorithms and work limits. Successful callbacks run asynchronously through real
 including under fake timers; `util.promisify(generateKeyPair)` returns both keys.
 Computation still uses the synchronous native backend, rather than a Node worker pool.
 
+Native PBKDF2 now supports SHA-1 and SHA-256 in Node sync/callback APIs and WebCrypto
+raw-key import plus `deriveBits` (#471). This covers PostgreSQL SCRAM's SHA-256 path.
+Nonempty outputs retain the 1 MiB output and 1,000,000 digest block-round bounds;
+WebCrypto zero-bit output requires no native work. Key usage, extractability, byte
+views and numeric/error controls follow the tested Node cases. `deriveKey` and other
+derivation hashes remain unsupported. See [the crypto limits](JEST-AND-NODE.md).
+
 - JSON task locations remain in the original source after mock prepasses, for JavaScript
   and TypeScript with either native transforms or esbuild. Temporary script names no longer
   change the actual entry module’s wrapper offset.
@@ -52,6 +66,9 @@ Computation still uses the synchronous native backend, rather than a Node worker
   preserving explicit content type. General remote HTTP/HTTPS remains outside this transport.
 - `spawnSync`/`execFileSync`/`execSync`, ignored stdio, asynchronous shell `exec` and its
   promisified form; the native backend environment is required for backend capabilities.
+- Callable `Readable`, `Writable` and `Duplex` constructors support legacy `.call` /
+  `.apply` subclasses (including Mongoose QueryCursor), calls without `new`, and modern
+  `class extends` while retaining prototype and constructor identity.
 - P-256 EC curve aliases, special-URL empty-host validation, numeric IPv4 normalization and
   common hierarchical database URLs through legacy `url.parse`.
 - Worker-local `process.chdir`, recursive `fs.cpSync` including symlinks, `fs.globSync` and
@@ -189,18 +206,3 @@ The later Jest review adds cached native-ESM reset/isolation controls and keeps 
 dependency mock factories inert when a real module is already linked. Jest assertion
 counts include teardown assertions; Vitest keeps its own counting boundary. Promisify
 now tolerates callback `call` properties and replacement of public `Reflect.apply`.
-
-### Explicit framework configuration
-
-`--config` now governs global hooks, setup phases, aliases, runtime settings and
-dependency export conditions together. Jest global callbacks receive worker counts
-and test-path selection methods. See [Jest and Node compatibility](JEST-AND-NODE.md)
-for the callback scope and config parsing limits.
-
-Jest global setup and teardown can also dynamically import ESM helpers, including
-top-level await and `import.meta.url`. Both hooks share the imported module cache;
-import failures fail the run.
-
-Legacy `Readable.call`, `Writable.apply` and `Duplex.call` subclasses now use the
-same stream state and method prototypes as modern constructors. This covers the
-Mongoose QueryCursor constructor shape found in the backend e2e setup.

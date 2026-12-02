@@ -98,3 +98,32 @@ Consumer fixture retries use the existing opt-in Node bridge for libxmljs2, ssh2
 testcontainers, @testcontainers/postgresql and mongodb-memory-server. This is not a
 claim that native crypto enumeration, stream/consumers or arbitrary Docker-client
 Node APIs are complete. No failed setup is reported as an e2e speed measurement.
+
+## Follow-up: native PBKDF2 (#471)
+
+The native PostgreSQL driver next failed SCRAM authentication at WebCrypto PBKDF2
+import. Bridging `pg` was actually tried: authentication passed but migrations exhausted
+the intentional 4,096 live-reference cap. No cap or database authentication was weakened.
+
+Native SHA-256 derivation now reuses the SHA-1/HMAC engine with digest-specific block
+sizes. Raw WebCrypto PBKDF2 import and deriveBits share the bounded backend in Node and
+DOM contexts. Node sync/callback PBKDF2 accepts SHA256 as well as SHA1. Nonempty output
+remains at most 1 MiB and 1,000,000 digest block-rounds. Long passwords are normalized
+once. No dependency or V8/DOM pin changed; deriveKey/other hashes remain unsupported.
+
+TDD: real Node passed 12 public cases; the pre-fix RC failed all 13 native cases.
+The Rust implementation passed 812 full library tests, including independent known
+vectors, long/empty passwords, multi-block output and digest-specific work bounds.
+All 52 PBKDF2 cases (Jest/Vitest, Node/DOM), existing hash/callback target and eight
+HMAC/AES cases passed. Review then reproduced boxed-BigInt coercion on the first
+candidate (Node passes two rejection controls, candidate failed); unary numeric
+conversion fixed it. The final rebuilt binary passed the current 52-case fixture,
+including those controls, in fresh projects. Final npm:147/147 launcher checks and
+51 addon checks passed, with two existing platform skips. Strict Clippy/fmt/CC7 and
+local documentation links passed. The Rust implementation was unchanged by the final
+JavaScript-only coercion correction.
+
+Final binary SHA256:
+`d19ad02744ac5686d9d1df75aeeddaeaad82c36195d1feb077cb373a6c14dd92`.
+The real native-PG consumer retry follows the release push; no e2e speed claim is
+inferred from these primitive/representative passes.

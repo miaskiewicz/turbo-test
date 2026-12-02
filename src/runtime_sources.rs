@@ -75,6 +75,10 @@ pub(crate) fn shared_runtime_source() -> String {
             ),
             ("/* __TT_NODE_STREAMS__ */", include_str!("node_streams.js")),
             (
+                "/* __TT_NODE_WEBCRYPTO_PBKDF2__ */",
+                include_str!("node_webcrypto_pbkdf2.js"),
+            ),
+            (
                 "/* __TT_NODE_DIAGNOSTICS_CHANNEL__ */",
                 include_str!("node_diagnostics_channel.js"),
             ),

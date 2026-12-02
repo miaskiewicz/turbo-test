@@ -146,6 +146,11 @@ semi-space size is 128 MiB.
 turbo-test reads your project's `vitest.config.ts` for `setupFiles`, `environment`, `isolate`, and
 `test.include` / `test.exclude`. No separate config needed for most suites.
 
+An explicit `--config path` selects that supported Jest/Vitest config for the entire
+run, including environments, global hooks, setup phases, aliases, runtime flags and
+dependency export conditions. It overrides nearest-config discovery; it does not
+execute arbitrary config expressions. See [Jest/Node scope](JEST-AND-NODE.md).
+
 ## Plugins & aliases
 
 turbo-test is a native runner — it does not use arbitrary Vite plugins to execute tests. For affected-test selection,
