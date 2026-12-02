@@ -5,6 +5,10 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+## [0.8.8] — Release candidate
+
+Prepared for release; not yet published. See [draft release notes](docs/RELEASE-NOTES-v0.8.8.md).
+
 ### Added
 
 - Expose callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` so libraries such as
@@ -79,6 +83,11 @@ they have not been repeated for the `402e2eb4` candidate.
   custom `TURBO_V8_FLAGS` remain authoritative.
 
 ### Fixed
+
+- Run collected Node-API object finalizers on a safe host turn instead of inside V8 GC,
+  allowing callbacks to modify JS objects without a fatal engine check. Teardown cancels
+  queued callbacks and still finalizes each record once. Already-queued finalizer errors
+  are drained before closing the file report, so a late callback cannot silently pass.
 
 - Keep cached real ESM imports from invoking later dependency mock factories; make Jest
   reset/isolation clear and restore pure ESM records. Count teardown assertions at Jest's

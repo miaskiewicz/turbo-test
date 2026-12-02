@@ -38,8 +38,17 @@ fn throwing_subscribers_and_transforms_surface_as_uncaught_without_breaking_publ
     );
     let run = turbo_test(&p.dir, &["--reporter", "json"], &[]);
     let report = json_report(&run);
-    assert_eq!(report["numPassedTests"], 2, "{}", run.all());
-    assert_eq!(report["numFailedTests"], 0, "{}", run.all());
+    // Publisher results stay intact, but Jest must fail the owning tests on uncaught errors.
+    assert_eq!(run.code, Some(1), "{}", run.all());
+    assert_eq!(report["numPassedTests"], 0, "{}", run.all());
+    assert_eq!(report["numFailedTests"], 2, "{}", run.all());
+    let assertions = &report["testResults"][0]["assertionResults"];
+    for (index, sentinel) in ["subscriber-boom", "transform-boom"].iter().enumerate() {
+        assert_eq!(assertions[index]["status"], "failed", "{}", run.all());
+        let errors = assertions[index]["failureMessages"].to_string();
+        assert!(errors.contains(sentinel), "{}", run.all());
+        assert!(!errors.contains("AssertionError"), "{}", run.all());
+    }
     let all = run.all();
     assert!(all.contains("uncaught subscriber-boom"), "{all}");
     assert!(all.contains("uncaught transform-boom"), "{all}");

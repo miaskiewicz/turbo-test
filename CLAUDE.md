@@ -18,7 +18,8 @@ A release where these disagree is a bug. Bump both in the same commit.
 - Native binary: `cargo build --release` → produces `target/release/turbo-test`.
 - `cli.js` prefers the prebuilt `bin/turbo-test-<platform>-<arch>` over `target/release`.
   After rebuilding, refresh it: `cp target/release/turbo-test bin/turbo-test-darwin-arm64`
-  (or run `scripts/npm-build.sh`). Otherwise you'll test a stale binary.
+  (or run `npm run build`). The staging helper follows Cargo's reported executable,
+  including custom target directories and Windows `.exe` names. Otherwise you'll test a stale binary.
 - The runtime is built on chai (vitest's expect is a chai 6.3.0 Assertion, turbo-test#160): the
   binary loads the `chai` npm dependency into its snapshot from `TURBO_CHAI` (chai's `index.js`),
   which `cli.js` sets. Running `target/release/turbo-test` directly needs

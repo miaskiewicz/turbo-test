@@ -161,6 +161,10 @@ jobs:
   coverage:
     name: coverage (tarpaulin, fail-under)
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # Keep full LLVM maps while reducing instrumented executable disk usage.
+      RUSTFLAGS: -Clink-arg=-Wl,--compress-debug-sections=zlib
     steps:
       # The instrumented build of every test binary outgrew the hosted runner's free disk
       # ("No space left on device" in 0.8.5). Drop preinstalled SDKs this job never uses.
@@ -184,14 +188,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.99.1
       - uses: Swatinem/rust-cache@v2
         with:
-          key: coverage
+          key: coverage-compressed-debug
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-tarpaulin
       - name: Install test dependencies
         run: npm ci
       - name: cargo tarpaulin (fails below tarpaulin.toml fail-under)
-        run: cargo tarpaulin --locked
+        run: cargo tarpaulin --locked --no-fail-fast
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -333,7 +337,7 @@ jobs:
   # Automation token allowed to publish the package).
   publish:
     name: publish
-    needs: [build, release-guard]
+    needs: [build, release-guard, coverage, lint, complexity-rust, complexity-js, npm-lockfile]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -369,7 +373,7 @@ jobs:
   # cargo reads it from the environment natively.
   publish-crate:
     name: publish-crate
-    needs: [build, release-guard]
+    needs: [build, release-guard, coverage, lint, complexity-rust, complexity-js, npm-lockfile]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:

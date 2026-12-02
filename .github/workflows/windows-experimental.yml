@@ -220,11 +220,62 @@ jobs:
             windows-addon-async.log
           if-no-files-found: warn
 
+  review-linux-tests:
+    name: Linux full locked Rust tests (reviewed SDK)
+    if: github.event_name == 'workflow_dispatch' && inputs.review_coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: 6d575412dc7f2789aa6d12b3d57a8617fb7630fb
+          path: .sdk-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - name: Verify the reviewed SDK and prepare coherent dependencies
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1 -Target x86_64-unknown-linux-gnu
+      - name: Verify the locked single-V8 dependency graph
+        run: |
+          bash scripts/check-single-v8.sh
+          git diff --exit-code -- Cargo.lock
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: review-linux-v8158-normal-tests
+      - name: Install test dependencies
+        run: npm ci
+      - name: Run every locked Rust test without coverage mapping overhead
+        run: cargo test --locked --no-fail-fast -j 1
+        env:
+          TURBO_CHAI: ${{ github.workspace }}/node_modules/chai/index.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-normal-test-sdk-receipt
+          path: legacy-addon-sdk-receipt.json
+          if-no-files-found: warn
+
   review-linux-coverage:
     name: Linux release review coverage (unchanged 99.80 floor)
     if: github.event_name == 'workflow_dispatch' && inputs.review_coverage
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # The complete gate reached 190/208 result groups before the old 90-minute job limit.
+    timeout-minutes: 120
     permissions:
       contents: read
       actions: read

@@ -5,7 +5,7 @@
 //! The end-to-end surface is covered by tests/napi_host.rs.
 
 use super::*;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// Run `f` inside a fresh isolate + context. The isolate boots from the runner's framework
 /// snapshot like every production isolate: V8's read-only heap is shared process-wide, so an
@@ -327,6 +327,10 @@ fn native_tasks_keep_the_loop_alive_until_they_run() {
             assert_eq!(async_host::napi_queue_async_work(e, work), napi_ok);
             assert!(keeps_loop_alive(s));
             assert!(wait_native_task(s, None));
+            assert!(!has_pending_finalizers(s));
+            let global = s.get_current_context().global(s);
+            assert!(crate::runner::finish_native_finalizers(s, global, 0).is_ok());
+            assert!(keeps_loop_alive(s));
             assert!(run_native_task(s));
             assert!(!keeps_loop_alive(s));
             assert_eq!(async_host::napi_delete_async_work(e, work), napi_ok);
@@ -359,5 +363,75 @@ fn null_deferred_and_duplicate_cleanup_hook_are_invalid_arg() {
             assert_eq!(napi_remove_env_cleanup_hook(e, Some(hook), null), napi_ok);
             assert!(teardown_of(e).borrow().is_empty());
         }
+    });
+}
+
+unsafe extern "C" fn count_deferred_finalizer(
+    _env: napi_env,
+    data: *mut c_void,
+    _hint: *mut c_void,
+) {
+    (*(data as *const AtomicUsize)).fetch_add(1, Ordering::SeqCst);
+}
+
+fn queued_finalizer_env(s: &mut v8::PinScope, calls: &AtomicUsize) -> Box<Env> {
+    let mut env = env_for(s);
+    let e: napi_env = &mut *env;
+    unsafe {
+        let fin = new_finalizer(
+            e,
+            calls as *const AtomicUsize as *mut c_void,
+            Some(count_deferred_finalizer),
+            std::ptr::null_mut(),
+        );
+        async_host::defer_finalizer(e, (*fin).id);
+    }
+    env
+}
+
+#[test]
+fn collected_finalizers_wait_for_a_safe_host_turn() {
+    with_scope(|s| {
+        let calls = AtomicUsize::new(0);
+        let env = queued_finalizer_env(s, &calls);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert_eq!(env.finalizers.len(), 1);
+        assert!(has_pending_finalizers(s));
+        assert!(run_native_task(s));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert!(env.finalizers.is_empty());
+        assert!(!has_pending_finalizers(s));
+        assert!(!run_native_task(s));
+        drop(env);
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+    });
+}
+
+#[test]
+fn teardown_cancels_queued_gc_tasks_before_the_environment_is_freed() {
+    with_scope(|s| {
+        let calls = AtomicUsize::new(0);
+        let env = queued_finalizer_env(s, &calls);
+        drop(env);
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert!(!run_native_task(s));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+    });
+}
+
+#[test]
+fn native_finalizer_cleanup_honors_the_injected_turn_budget() {
+    with_scope(|s| {
+        let calls = AtomicUsize::new(0);
+        let env = queued_finalizer_env(s, &calls);
+        let global = s.get_current_context().global(s);
+        assert_eq!(
+            crate::runner::finish_native_finalizers(s, global, 0),
+            Err("native finalizer callbacks did not settle".into())
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert!(run_native_task(s));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        drop(env);
     });
 }

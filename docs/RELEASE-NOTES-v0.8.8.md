@@ -9,6 +9,11 @@ namespaces. Teardown hooks keep Jest order and continue after failures. Fake use
 remain separate from real engine I/O. Unhandled rejections fail the run using each
 framework's reporting contract. See [the compatibility guide](JEST-PARITY-v0.8.8.md).
 
+Collected Node-API object finalizers now run on a safe host turn instead of inside GC.
+Queued finalizer errors are handled before the file report closes, including after a
+synchronous last test. Teardown still finalizes each record once and cancels queued
+callbacks before its environment is freed.
+
 ## Affected-test selection
 
 `--changed [ref]` selects tests through transitive imports, configured aliases and setup

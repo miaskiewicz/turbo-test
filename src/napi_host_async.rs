@@ -27,6 +27,8 @@ enum NativeTask {
     Dispatch(SendPtr<Tsfn>),
     /// A threadsafe function's handles are closed: drop what is queued, run its finalizer.
     Finalize(SendPtr<Tsfn>),
+    /// An object collected by V8: run its addon finalizer outside GC.
+    FinalizeObject(napi_env, u64),
     /// An exception a finalizer left: reported as uncaught.
     Uncaught(napi_env, SendPtr<v8::Global<v8::Value>>),
 }
@@ -64,6 +66,25 @@ fn shared_of(scope: &mut v8::PinScope) -> Option<std::rc::Rc<Shared>> {
     scope.get_slot::<AddonEnvs>().map(|envs| envs.0.clone())
 }
 
+/// Object finalizers must reach a safe host turn before the file report closes.
+pub fn has_pending_finalizers(scope: &mut v8::PinScope) -> bool {
+    shared_of(scope).is_some_and(|shared| {
+        shared
+            .native
+            .state
+            .lock()
+            .unwrap()
+            .ready
+            .iter()
+            .any(|task| {
+                matches!(
+                    task,
+                    NativeTask::FinalizeObject(..) | NativeTask::Uncaught(..)
+                )
+            })
+    })
+}
+
 /// Run one native callback queued for this isolate's addons (an async work's complete, one
 /// threadsafe-function call or finalization): false when none is queued.
 pub fn run_native_task(scope: &mut v8::PinScope) -> bool {
@@ -74,25 +95,46 @@ pub fn run_native_task(scope: &mut v8::PinScope) -> bool {
     let Some(task) = task else {
         return false;
     };
-    unsafe {
-        match task {
-            NativeTask::Complete(work, status) => complete_work(scope, work.0, status),
-            NativeTask::Dispatch(tsfn) => dispatch_one(scope, tsfn.0),
-            NativeTask::Uncaught(env, exc) => {
-                let exc = Box::from_raw(exc.0);
-                in_env_scope(scope, env, || {
-                    let s = super::scope(env);
-                    let exc = v8::Local::new(s, &*exc);
-                    report_uncaught(s, exc);
-                });
-            }
-            NativeTask::Finalize(tsfn) => {
-                let env = (*tsfn.0).env;
-                in_env_scope(scope, env, || finalize_tsfn(tsfn.0));
-            }
+    unsafe { run_ready_task(scope, task) };
+    true
+}
+
+unsafe fn run_ready_task(scope: &mut v8::PinScope, task: NativeTask) {
+    match task {
+        NativeTask::FinalizeObject(env, id) => finish_collected_finalizer(scope, env, id),
+        NativeTask::Complete(work, status) => complete_work(scope, work.0, status),
+        NativeTask::Dispatch(tsfn) => dispatch_one(scope, tsfn.0),
+        NativeTask::Uncaught(env, exc) => {
+            let exc = Box::from_raw(exc.0);
+            in_env_scope(scope, env, || {
+                let s = super::scope(env);
+                let exc = v8::Local::new(s, &*exc);
+                report_uncaught(s, exc);
+            });
+        }
+        NativeTask::Finalize(tsfn) => {
+            let env = (*tsfn.0).env;
+            in_env_scope(scope, env, || finalize_tsfn(tsfn.0));
         }
     }
-    true
+}
+
+/// Queue only the identity; the environment still owns the finalizer record.
+pub(super) unsafe fn defer_finalizer(env: napi_env, id: u64) {
+    shared_env(env)
+        .native
+        .post(NativeTask::FinalizeObject(env, id));
+}
+
+/// Teardown runs these records itself; remove their queued environment pointers.
+pub(super) unsafe fn cancel_collected_finalizers(env: napi_env) {
+    shared_env(env)
+        .native
+        .state
+        .lock()
+        .unwrap()
+        .ready
+        .retain(|task| !matches!(task, NativeTask::FinalizeObject(queued, _) if *queued == env));
 }
 
 /// Report `exc`, which a finalizer left, as an uncaught exception once the JS thread runs its

@@ -14006,6 +14006,24 @@ fn test_case_of<'s>(scope: &mut v8::PinScope<'s, '_>, o: v8::Local<'s, v8::Objec
     }
 }
 
+/// Drain already-ready finalizer work, without keeping unreferenced addon work alive on its own.
+pub(crate) fn finish_native_finalizers(
+    scope: &mut v8::PinScope,
+    global: v8::Local<v8::Object>,
+    max_turns: u32,
+) -> Result<(), String> {
+    if !crate::napi_host::has_pending_finalizers(scope) {
+        return Ok(());
+    }
+    for _ in 0..max_turns {
+        if !crate::napi_host::run_native_task(scope) {
+            return Ok(());
+        }
+        drain_microtasks(scope, global);
+    }
+    Err("native finalizer callbacks did not settle".into())
+}
+
 /// `drive_tests` with the event-loop turn budget injected (unit tests use a tiny one).
 fn drive_tests_bounded(
     scope: &mut v8::PinScope,
@@ -14029,6 +14047,7 @@ fn drive_tests_bounded(
             .and_then(|v| v.number_value(scope))
             .unwrap_or(0.0) as u32
     };
+    finish_native_finalizers(scope, global, max_turns)?;
     crate::unhandled::finish(scope, summary);
     let passed = get_num(scope, "passed");
     let failed = get_num(scope, "failed");

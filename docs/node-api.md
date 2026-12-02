@@ -36,7 +36,11 @@ four threads; its completions and threadsafe-function calls run on the JS thread
 macrotasks, and while async work is in flight or a referenced threadsafe function is open the
 event loop waits for them (up to the next timer's delay). At teardown (the isolate's
 disposal) the env cleanup hooks, threadsafe functions and finalizers run in Node's order at
-exit.
+exit. GC-triggered object finalizers are queued until a safe host turn, so their
+callbacks can create and modify JavaScript objects. Teardown cancels queued callbacks
+before freeing their environment. Errors from finalizers queued by the last test are
+processed before the file result closes; unrelated unreferenced work does not keep
+the run alive.
 
 The expected values of the tests are Node 26.11's: each fixture under `tests/napi_support/`
 (`*.c`, compiled at test time) is run by its spec both under turbo-test

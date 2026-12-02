@@ -16,12 +16,8 @@ fi
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-V8_ARCHIVE="${RUSTY_V8_ARCHIVE:-/Users/grzegorz/.cache/turbo-consolidation/v8cache/librusty_v8_simdutf_release_aarch64-apple-darwin.a.gz}"
-if [[ -f "$V8_ARCHIVE" ]]; then
-  export RUSTY_V8_ARCHIVE="$V8_ARCHIVE"
-else
-  echo "warn: RUSTY_V8_ARCHIVE not found at $V8_ARCHIVE — a full V8 download will happen" >&2
-fi
+# Honor explicit RUSTY_V8_* inputs; never guess an archive from an older engine.
+# Published fork builds use their own verified SDK resolution.
 
 if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then
   BASE="${TMPDIR:-/tmp}"
@@ -30,12 +26,4 @@ if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then
 fi
 echo "CARGO_TARGET_DIR=$CARGO_TARGET_DIR"
 
-cargo build --release --bin turbo-test
-
-PLATFORM="$(node -p 'process.platform')"
-ARCH="$(node -p 'process.arch')"
-DST="bin/turbo-test-${PLATFORM}-${ARCH}"
-mkdir -p bin
-cp "$CARGO_TARGET_DIR/release/turbo-test" "$DST"
-chmod +x "$DST"
-echo "placed $DST"
+node scripts/npm-build.cjs

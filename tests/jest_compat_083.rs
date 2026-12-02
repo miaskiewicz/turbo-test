@@ -270,18 +270,18 @@ test('isolateModules keeps the outer ES module', () => {
     assert_eq!(counts(&r), (1, 0), "{}", r.all());
 }
 
-/// A virtual jest.mock whose factory returns nothing registers no module: requiring it fails as an
-/// unresolvable module would.
+/// Jest registers a virtual factory even when its exports are undefined.
 #[test]
-fn a_virtual_mock_without_exports_is_not_registered() {
+fn a_virtual_mock_without_exports_is_registered() {
     let p = Project::new("jest-virtual-undefined");
     base_jest(&p);
     p.file(
         "a.test.js",
         r#"
 jest.mock('not-a-package', () => undefined, { virtual: true });
-test('nothing registered', () => {
-    expect(() => require('not-a-package')).toThrow("Cannot find module 'not-a-package'");
+test('undefined exports registered', () => {
+    expect(require('not-a-package')).toBeUndefined();
+    expect(require('not-a-package')).toBeUndefined();
 });
 "#,
     );

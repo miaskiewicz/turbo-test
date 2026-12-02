@@ -1,0 +1,57 @@
+# v0.8.8 release preparation
+
+Status: local release-branch preparation only. Do not merge, open a PR, tag, or publish
+until explicitly authorized. This checklist is not a publication receipt.
+
+## Prepared
+
+- [x] Cargo manifest, runner lock entry, npm manifest, and both npm lock root versions agree at 0.8.8.
+- [x] Candidate changelog and draft release notes cover changed-test selection, compatibility,
+  native addon bridge, raster opt-in, performance tradeoffs and explicit limits.
+- [x] Full five-consumer acceptance and the bounded five-run backend Jest comparison are recorded
+  with their actual frozen artifact and consumer-only payroll test correction.
+- [x] Windows SDK setup, full Rust tests 337/337, native release consumer and portable transport
+  passed on `de5f8f2`; see the Windows CI receipt. This predates the GC fix below.
+- [x] npm dry-pack allowlist inspected: launcher, API/types, raster helper, docs and staged native
+  binary only. This local preview contains only the host binary, not a final multi-platform package.
+- [x] Both publishers now depend on all release quality gates, not just build and version guard;
+  executable RED/GREEN tests cover the dependency rule. No publisher was executed.
+
+## In progress
+
+- [ ] Fix and validate all Linux coverage failures. Nine obsolete expectations have real
+  Node/Jest/Vitest controls; the real Node-API GC finalizer crash has a failing baseline and
+  passing focused Node/DOM, Jest/Vitest controls, including late-error failure controls.
+  Local validation passed: 818 native tests, strict Clippy, format and complexity checks,
+  plus 131 npm tests and 51 bridge helper tests (two existing optional skips). Real Linux
+  CI remains pending.
+- [ ] Complete the full Linux coverage report above the unchanged 99.80% floor. The earlier
+  disk failure is fixed by lossless debug compression; the later run reached 190/208 result
+  groups before its job timeout. The job budget is now 120 minutes; no test or floor is removed.
+- [ ] Recheck Windows and relevant consumers on the final runtime fixes. Historical receipts
+  must remain tied to their actual source and must not be relabeled as final acceptance.
+
+## Awaiting turbo-dom publication
+
+- [ ] Receive and verify registry turbo-dom, layout, browser-env and raster 0.8.8 plus compatible
+  published V8 158 fork, Tiny-Skia derivative and portable matching SDK distribution.
+- [ ] Update direct DOM requirements from `=0.8.7` to `=0.8.8`, remove temporary manifest
+  patches and disable only generated local Cargo overrides. Preserve unrelated user settings.
+- [ ] Re-lock all five DOM/V8 packages and inspect the registry-only locked graph; no local
+  paths, Git patches, duplicate V8 or stale 150 fork may satisfy this check.
+- [ ] Run normalized `cargo package --locked` verification against published dependencies,
+  a clean source consumer, full quality gates and final app acceptance for any changed graph.
+- [ ] Build all four actual supported platform binaries through CI; inspect the assembled
+  npm tarball's exact binary filenames and exports, then test the packed install.
+
+## Only after explicit shipping authorization
+
+- [ ] Date the 0.8.8 changelog entry; confirm all five version values match the intended tag.
+- [ ] Review and merge the final approved change only when asked. No PR is authorized now.
+- [ ] Tag the final approved main commit only when asked: a pushed `v*` tag publishes both
+  registries. Verify the actual tagged workflow and registry packages afterward.
+
+Evidence: [five consumers](FIVE-REPO-ACCEPTANCE-v0.8.8.md),
+[backend comparison](BENCHMARK-FLUX-APIS-JEST-v0.8.8.md),
+[Windows](evidence/review-2026-12-01/windows-ci.json),
+[release notes](RELEASE-NOTES-v0.8.8.md). No claimed success may exceed its recorded graph.
