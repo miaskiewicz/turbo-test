@@ -1,0 +1,29 @@
+{
+  "wall_seconds": {
+    "control": 27.368392333533848,
+    "candidate": 25.17665306251729,
+    "change_percent": -8.008286509146068
+  },
+  "child_cpu_seconds": {
+    "control": 136.51262299999993,
+    "candidate": 125.3832799999999,
+    "change_percent": -8.152610912765212
+  },
+  "native_max_rss_bytes": {
+    "control": 1307893760,
+    "candidate": 1331314688,
+    "change_percent": 1.7907362750931632
+  },
+  "pairs": [
+    {
+      "wall_seconds": -4.6408799290030505,
+      "child_cpu_seconds": -5.082958189819243,
+      "native_max_rss_bytes": 4.3882927579708575
+    },
+    {
+      "wall_seconds": -11.194483924844112,
+      "child_cpu_seconds": -11.0782889146821,
+      "native_max_rss_bytes": -0.6907362954979623
+    }
+  ]
+}

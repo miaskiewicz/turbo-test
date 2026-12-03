@@ -9,7 +9,7 @@ function __asyncChildNative(operation, args = {}) {
   return result.value;
 }
 function __asyncChildCapture(callback) { return typeof __captureAsyncContext === 'function' ? __captureAsyncContext(callback) : callback; }
-function __asyncChildLater(callback) { queueMicrotask(__asyncChildCapture(callback)); }
+function __asyncChildLater(callback) { __realJobs.queueMicrotask(__asyncChildCapture(callback)); }
 function __asyncChildHasRefed() {
   for (const child of __asyncChildren.values()) if (child._refed) return true;
   return false;
@@ -252,3 +252,48 @@ function __forkAsync(module, args, options) {
 }
 __childProcess.spawn = __spawnAsync;
 __childProcess.fork = __forkAsync;
+function __execAsync(command, options, callback) {
+  __processString(command, 'command');
+  if (typeof options === 'function') { callback = options; options = {}; }
+  options = __processOptions(options || {});
+  const encoding = __processEncoding(options.encoding === undefined ? 'utf8' : options.encoding);
+  const maximum = options.maxBuffer === Infinity ? Number.MAX_SAFE_INTEGER : __processLimit(options.maxBuffer, 1048576, 'maxBuffer');
+  const child = __spawnAsync(command, [], { ...options, shell: options.shell || true, stdio: 'pipe' });
+  const state = { stdout: [], stderr: [], stdoutLength: 0, stderrLength: 0, error: null };
+  for (const name of ['stdout', 'stderr']) child[name].on('data', (chunk) => __execCollect(child, state, name, chunk, maximum));
+  child.on('error', (error) => { state.error = error; });
+  child.on('close', (code, signal) => {
+    const stdout = __execOutput(state.stdout, encoding);
+    const stderr = __execOutput(state.stderr, encoding);
+    const error = __execError(state.error, command, code, signal, child, stdout, stderr);
+    if (typeof callback === 'function') callback(error, stdout, stderr);
+  });
+  return child;
+}
+function __execCollect(child, state, name, chunk, maximum) {
+  const key = name + 'Length';
+  const remaining = Math.max(0, maximum - state[key]);
+  state[name].push(chunk.subarray(0, remaining)); state[key] += chunk.length;
+  if (state[key] > maximum && !state.error) {
+    state.error = Object.assign(new RangeError(name + ' maxBuffer length exceeded'), { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' });
+    child.kill();
+  }
+}
+function __execOutput(chunks, encoding) {
+  const buffer = Buffer.concat(chunks);
+  return encoding ? __hashOutput(buffer, encoding) : buffer;
+}
+function __execError(error, command, code, signal, child, stdout, stderr) {
+  if (!error && code === 0 && !signal) return null;
+  error ||= Object.assign(new Error('Command failed: ' + command + (stderr ? '\n' + stderr : '')), { code, killed: child.killed, signal });
+  return Object.assign(error, { cmd: command, stdout, stderr });
+}
+__execAsync[Symbol.for('nodejs.util.promisify.custom')] = (command, options) => {
+  let child;
+  const promise = new Promise((resolve, reject) => {
+    child = __execAsync(command, options, (error, stdout, stderr) => error ? reject(error) : resolve({ stdout, stderr }));
+  });
+  promise.child = child;
+  return promise;
+};
+__childProcess.exec = __execAsync;

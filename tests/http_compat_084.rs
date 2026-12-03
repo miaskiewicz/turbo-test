@@ -147,3 +147,30 @@ test('real Node client exchanges bytes with native server',async()=>{{
     );
     one_pass(&run);
 }
+
+#[test]
+fn loopback_http_async_iteration_retains_slow_binary_payloads() {
+    for framework in ["jest", "vitest"] {
+        let p = Project::new(&format!("http-iteration-{framework}"));
+        p.with_esbuild();
+        p.file("package.json", "{}");
+        let config = if framework == "jest" {
+            "jest.config.cjs"
+        } else {
+            "vitest.config.cjs"
+        };
+        p.file(config, "module.exports = {};");
+        p.file(
+            "iteration.test.cjs",
+            include_str!("data/compat-084/http-async-iterator.cjs"),
+        );
+        let run = turbo_test(
+            &p.dir,
+            &["--jobs", "1", "--reporter", "json", "--environment", "node"],
+            &[],
+        );
+        let report = json_report(&run);
+        assert_eq!(report["numPassedTests"], 1, "{framework}: {}", run.all());
+        assert_eq!(report["numFailedTests"], 0, "{framework}: {}", run.all());
+    }
+}

@@ -12,7 +12,7 @@ function __tcpNative(operation, args = {}) {
   if (result.error) throw __tcpFailure(result.error);
   return result.value;
 }
-function __tcpLater(fn) { queueMicrotask(fn); }
+function __tcpLater(fn) { __realJobs.queueMicrotask(fn); }
 function __tcpOtherWork() {
   if (__loop.nextTicks.length) return true;
   if (__loop.internal.some(timer => timer.gen === __loop.gen)) return true;

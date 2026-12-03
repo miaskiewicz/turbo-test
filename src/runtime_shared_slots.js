@@ -4,7 +4,7 @@ let __runtimeTaskResource = () => ({ runInAsyncScope: (callback, receiver, ...ar
 const __runtimeBackendResets = [];
 let __runtimeBackendInstalled = false;
 Object.defineProperty(globalThis, '__ttRuntimeBackendInstalled', { get: () => __runtimeBackendInstalled });
-function __captureAsyncContext(callback) { return __runtimeTaskCapture(callback); }
+function __captureAsyncContext(callback) { return __ttCaptureUnhandledContext(__runtimeTaskCapture(callback)); }
 function __runtimeResetBackend() { for (const reset of __runtimeBackendResets) reset(); }
 // A DOM context activates the backend payload on first use of a backend capability, as vitest's
 // jsdom environment has all of Node (a regression since #390: @playwright/test requires tty).

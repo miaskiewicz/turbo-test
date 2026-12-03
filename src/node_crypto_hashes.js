@@ -6,7 +6,7 @@ function __cryptoHashBytes(value, encoding) {
 function __cryptoHashAlgorithm(algorithm) {
   if (typeof algorithm !== 'string') throw new TypeError('algorithm must be a string');
   const name = algorithm.toLowerCase();
-  if (name !== 'sha1' && name !== 'sha256') throw new Error('Unsupported keyed hash: ' + algorithm);
+  if (!['md5', 'sha1', 'sha256'].includes(name)) throw new Error('Unsupported keyed hash: ' + algorithm);
   return name;
 }
 function __cryptoCreateHmac(algorithm, key, options) {

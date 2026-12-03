@@ -142,3 +142,62 @@ fn affected_tests_selects_importers_and_changed_tests() {
 
     assert!(affected_tests(&[], &tests).is_empty());
 }
+
+#[test]
+fn computed_imports_are_conservative() {
+    assert!(has_computed_import("import (name)"));
+    assert!(has_computed_import("require( prefix + name )"));
+    assert!(has_computed_import("import(`./${name}.js`)"));
+    assert!(has_computed_import("import.meta.glob('./*.js')"));
+    assert!(!has_computed_import(
+        "import('./known.js'); require (\"./known.js\")"
+    ));
+}
+
+#[test]
+fn computed_import_detection_checks_the_whole_first_argument() {
+    for source in [
+        "import('./' + name)",
+        "import /* webpackIgnore: true */ ('./' + name)",
+        "require // prefix
+ ('./' + name)",
+        "require(\"./\".concat(name))",
+        "import(`./` + name)",
+        "import(`./${name}`)",
+        "import('./escaped\\u002ejs')",
+    ] {
+        assert!(has_computed_import(source), "{source}");
+    }
+    for source in [
+        "import('./dep.js')",
+        "require(\"./dep.js\")",
+        "import(`./dep.js`)",
+    ] {
+        assert!(!has_computed_import(source), "{source}");
+    }
+}
+
+#[test]
+fn exact_aliases_and_missing_files_keep_selection_conservative() {
+    assert_eq!(
+        map_alias("@entry", "@entry", "/project/main.js"),
+        Some("/project/main.js".into())
+    );
+    assert_eq!(
+        map_alias("@entry-extra", "@entry", "/project/main.js"),
+        None
+    );
+    let mut pending = Vec::new();
+    let mut seen = HashSet::new();
+    assert!(!visit_test_file(
+        Path::new("/missing-test-graph.js"),
+        &HashSet::new(),
+        &[],
+        &mut pending,
+        &mut seen
+    ));
+    assert!(!snapshot_changed(Path::new("/"), &HashSet::new()));
+    assert!(!sole_literal_argument(""));
+    assert!(!sole_literal_argument("'unterminated"));
+    assert!(!sole_literal_argument("name)"));
+}

@@ -1,0 +1,51 @@
+[2m2026-11-30T18:13:04.221827Z[0m [32m INFO[0m [2mcargo_tarpaulin::config[0m[2m:[0m Creating config
+[2m2026-11-30T18:13:04.238480Z[0m [32m INFO[0m [2mcargo_tarpaulin[0m[2m:[0m Running Tarpaulin
+[2m2026-11-30T18:13:04.238492Z[0m [32m INFO[0m [2mcargo_tarpaulin[0m[2m:[0m Building project
+   Compiling turbo-test v0.8.8 (/private/tmp/tt-dom-raster)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.70s
+   Compiling turbo-test v0.8.8 (/private/tmp/tt-dom-raster)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.88s
+[2m2026-11-30T18:13:15.115345Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running /private/tmp/tt-dom-raster-coverage-target/debug/deps/turbo_test-a7932ce8e1329c98
+[2m2026-11-30T18:13:15.115384Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 13 tests
+test dom_raster::tests::blocked_authored_style_different_from_applied_cssom_refuses_capture ... ok
+test dom_raster::tests::canceled_bookkeeping_is_static_but_active_pending_and_filling_are_not ... ok
+test dom_raster::tests::deterministic_png_changes_with_frozen_css ... ok
+test dom_raster::tests::frozen_input_and_tree_budgets_refuse_oversized_inputs ... ok
+test dom_raster::tests::ordinary_fixture_is_frozen_and_unsupported_nodes_are_refused ... ok
+test dom_raster::tests::presentation_unknown_properties_names_and_context_refuse_capture ... ok
+test dom_raster::tests::private_capture_fields_cannot_be_missing_or_inherited ... ok
+test dom_raster::tests::rejects_dynamic_and_resource_css_before_paint ... ok
+test dom_raster::tests::removing_doctype_without_changing_live_mode_is_refused ... ok
+test dom_raster::tests::serialization_that_foster_parents_a_live_table_child_is_refused ... ok
+test dom_raster::tests::serialization_that_repairs_live_paragraph_parentage_is_refused ... ok
+test dom_raster::tests::valid_live_created_container_text_and_attributes_roundtrip ... ok
+test dom_raster::tests::viewport_limits_are_checked_before_renderer ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 718 filtered out; finished in 0.65s
+
+[2m2026-11-30T18:13:17.265762Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: ../tt-dom-raster-coverage-target/debug/deps/turbo_test-a7932ce8e1329c98
+[2m2026-11-30T18:13:17.265780Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: ../tt-dom-raster-coverage-target/tarpaulin/profraws/turbo_test-a7932ce8e1329c98_4814489378208832983_0-11931.profraw
+[2m2026-11-30T18:13:17.265785Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-11-30T18:13:17.342693Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-11-30T18:13:18.440412Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running /private/tmp/tt-dom-raster-coverage-target/debug/deps/dom_raster-92a7c15979ea0e76
+[2m2026-11-30T18:13:18.440510Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 2 tests
+test default_runner_does_not_expose_raster_callbacks ... ok
+test opted_in_document_capture_works_and_refuses_state_it_cannot_freeze ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+
+[2m2026-11-30T18:13:21.578918Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: ../tt-dom-raster-coverage-target/debug/deps/dom_raster-92a7c15979ea0e76
+[2m2026-11-30T18:13:21.578930Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: ../tt-dom-raster-coverage-target/tarpaulin/profraws/dom_raster-92a7c15979ea0e76_15641323831665524814_0-11961.profraw
+[2m2026-11-30T18:13:21.578934Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: ../tt-dom-raster-coverage-target/tarpaulin/profraws/dom_raster-92a7c15979ea0e76_4166418603571398901_0-11932.profraw
+[2m2026-11-30T18:13:21.578941Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: ../tt-dom-raster-coverage-target/tarpaulin/profraws/dom_raster-92a7c15979ea0e76_15641323831665524814_0-11933.profraw
+[2m2026-11-30T18:13:21.578944Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-11-30T18:13:21.817608Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-11-30T18:13:22.935062Z[0m [32m INFO[0m [2mcargo_tarpaulin::report[0m[2m:[0m Coverage Results:
+|| Tested/Total Lines:
+|| src/dom_raster.rs: 201/201 +1.99%
+||
+100.00% coverage, 201/201 lines covered, +1.99% change in coverage

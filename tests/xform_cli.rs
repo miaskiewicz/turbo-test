@@ -101,11 +101,10 @@ fn cached(p: &Project, prefix: &str) -> Vec<String> {
 }
 
 /// Run `files` of the project under the native emitter in strict mode with a fresh cache, then
-/// under the esbuild baseline; both must pass `passed` tests. Under native, every app file must load from
-/// the native emitter's output: the only esbuild app transform (`mr-*.cjs`) may be the runner's
-/// probe of the test entry, so a second one means a module's native output failed to compile and
-/// was silently re-transformed by esbuild.
-fn native_and_esbuild_agree(p: &Project, files: &[&str], passed: u64) {
+/// under the esbuild baseline; both must pass `passed` tests. `app_probes` counts the entry
+/// admission probe plus native import() target admission probes. Those cached esbuild outputs
+/// are probes, not retries; strict mode still forbids fallback after native emission fails.
+fn native_and_esbuild_agree(p: &Project, files: &[&str], passed: u64, app_probes: usize) {
     for env in [
         &[("TURBO_NATIVE_CJS_STRICT", "1")][..],
         &[("TURBO_NATIVE_CJS", "0"), ("TURBO_NATIVE_DEPS", "0")][..],
@@ -120,8 +119,8 @@ fn native_and_esbuild_agree(p: &Project, files: &[&str], passed: u64) {
             assert!(!cached(p, "ntv-").is_empty(), "native emitter used");
             assert_eq!(
                 cached(p, "mr-").len(),
-                1,
-                "only the entry probe, no esbuild retry"
+                app_probes,
+                "only entry/import admission probes, no esbuild retry"
             );
         }
     }
@@ -137,7 +136,7 @@ fn dynamic_import_in_a_module_without_static_imports() {
         "a.test.js",
         "test('dyn', async () => { const m = await import('./m.js'); expect(m.v).toBe(7); });\n",
     );
-    native_and_esbuild_agree(&p, &[], 1);
+    native_and_esbuild_agree(&p, &[], 1, 2);
 }
 
 #[test]
@@ -174,7 +173,7 @@ test('doMock before import() is seen', async () => {
 });
 "#,
     );
-    native_and_esbuild_agree(&p, &["a.test.js"], 3);
+    native_and_esbuild_agree(&p, &["a.test.js"], 3, 3);
     // Node / vitest evaluate the specifier at the `import()` call; only the load is deferred.
     // (esbuild's lowering, the TURBO_NATIVE_CJS=0 baseline, evaluates it lazily inside `.then`.)
     p.file(
@@ -214,7 +213,7 @@ fn specifiers_with_quotes_and_backslashes_compile_natively() {
          expect(got).toEqual(['Q', 'B', 'N']); expect(reN).toBe('N'); expect(q).toBe('Q');\n\
          expect(all.n).toBe('N'); expect(globalThis.__sideEffect).toBe('S');\n});\n",
     );
-    native_and_esbuild_agree(&p, &[], 1);
+    native_and_esbuild_agree(&p, &[], 1, 1);
 }
 
 /// App file + dep package the native path can't lower (JSX namespace names) but esbuild can.

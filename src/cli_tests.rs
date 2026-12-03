@@ -612,6 +612,7 @@ fn clone_outcome(r: &FileOutcome) -> FileOutcome {
             logs: rep.logs.clone(),
             waited_ms: rep.waited_ms,
             file_errors: rep.file_errors.clone(),
+            unhandled_errors: rep.unhandled_errors.clone(),
         }),
         Err(e) => Err(e.clone()),
     }
@@ -1878,4 +1879,81 @@ fn compat_flag_sets_the_jest_vitest_switch() {
         parse(&["--compat"]).warnings,
         vec!["turbo-test: ignoring --compat '' (expected jest, vitest or auto)".to_string()]
     );
+}
+
+#[test]
+fn unhandled_run_errors_preserve_vitest_json_states_and_render_separately() {
+    let files = vec![PathBuf::from("/project/a.test.js")];
+    let result = file_result(
+        0,
+        &files[0],
+        Ok(TestReport {
+            tests: vec![case("body", "passed", 0.0, "")],
+            suites: vec!["pass".into()],
+            unhandled_errors: vec![
+                "Error: detached rejection".into(),
+                "primitive rejection".into(),
+            ],
+            ..report(1, 0)
+        }),
+        1.0,
+    );
+    assert!(!result.failed_file);
+    let results = vec![result];
+    let totals = tally(&results);
+    assert_eq!((totals.failed, totals.failed_files), (0, 0));
+    let json: serde_json::Value =
+        serde_json::from_str(&render_json(&files, &results, 0.0, false)).unwrap();
+    assert_eq!(json["success"], true);
+    assert_eq!(json["numFailedTests"], 0);
+    assert_eq!(json["testResults"][0]["status"], "passed");
+    let error = render_unhandled_errors(&results, &files);
+    assert!(error.contains("/project/a.test.js"));
+    assert!(error.contains("detached rejection"));
+    assert!(error.contains("primitive rejection"));
+    assert!(render_unhandled_errors(&[], &files).is_empty());
+}
+
+#[test]
+fn json_checkpoint_writes_a_partial_report_without_claiming_unfinished_files() {
+    let tmp = Tmp::new("checkpoint-state");
+    let path = tmp.0.join("result.json");
+    let opts = parse(&["--reporter=json", "--outputFile", path.to_str().unwrap()]);
+    let files = vec![tmp.0.join("first.test.js"), tmp.0.join("second.test.js")];
+    let mut checkpoint = JsonCheckpoint::new(&opts, &files, 0.0).unwrap();
+    assert_eq!(checkpoint.written, 0);
+    checkpoint.record(&[]);
+    assert!(!path.exists());
+    let mut completed = report(1, 0);
+    completed.tests.push(case("body", "passed", 1.0, ""));
+    let results = vec![file_result(0, &files[0], Ok(completed), 1.0)];
+    checkpoint.record(&results);
+    assert_eq!(checkpoint.written, 1);
+    let saved = std::fs::read_to_string(&path).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&saved).unwrap();
+    assert_eq!(value["numPassedTests"], 1);
+    assert_eq!(value["testResults"].as_array().unwrap().len(), 1);
+    checkpoint.record(&results);
+    assert_eq!(std::fs::read_to_string(path).unwrap(), saved);
+}
+
+#[test]
+fn vite_entries_and_merges_ignore_results_without_a_file_or_dependency_record() {
+    let files = vec![PathBuf::from("/project/a.test.js")];
+    let mut missing = file_result(0, &files[0], Ok(report(1, 0)), 0.0);
+    let mut invalid = missing.clone();
+    invalid.idx = 9;
+    invalid.dependencies = Some(HashMap::new());
+    missing.dependencies = None;
+    let mut results = vec![missing, invalid];
+    let (tests, loaded) = loaded_vite_entries(&files, &results);
+    assert!(tests.is_empty());
+    assert!(loaded.is_empty());
+    let graph = HashMap::from([(
+        files[0].to_string_lossy().into_owned(),
+        HashMap::from([("/project/theme.json".into(), "hash".into())]),
+    )]);
+    merge_vite_inputs(&files, &mut results, &graph);
+    assert!(results[0].dependencies.is_none());
+    assert!(results[1].dependencies.as_ref().unwrap().is_empty());
 }

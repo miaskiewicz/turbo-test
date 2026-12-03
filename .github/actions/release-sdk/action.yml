@@ -1,0 +1,84 @@
+name: Restore published V8 SDK
+description: Restore a verified SDK or build the Linux baseline SDK without crate overrides
+inputs:
+  target:
+    description: Rust target triple; defaults to the installed host
+    required: false
+    default: ''
+  build-linux-x64-from-source:
+    description: Build the unchanged V8 sources against Ubuntu 22.04 headers
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+    - name: Keep pinned producer bytes exact
+      shell: bash
+      run: git config --global core.autocrlf false
+    - uses: actions/checkout@v4
+      if: inputs.build-linux-x64-from-source != 'true'
+      with:
+        repository: miaskiewicz/turbo-dom
+        ref: 82d00da4e3a320aa9a18325f610c13a4fc233db2
+        path: .release-sdk-source
+        persist-credentials: false
+    - name: Restore and verify the permanent release SDK
+      if: inputs.build-linux-x64-from-source != 'true'
+      shell: bash
+      env:
+        SDK_TARGET: ${{ inputs.target }}
+      run: |
+        set -euo pipefail
+        target="$SDK_TARGET"
+        if [ -z "$target" ]; then
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+        fi
+        python .release-sdk-source/crates/turbo-dom-v8/scripts/release_sdk_158.py \
+          --out "$RUNNER_TEMP/turbo-test-release-sdk/$target" \
+          --target "$target" --variant default >> "$GITHUB_ENV"
+    - name: Fetch immutable SDK build tools
+      if: inputs.build-linux-x64-from-source == 'true'
+      uses: actions/checkout@v4
+      with:
+        repository: miaskiewicz/turbo-dom
+        ref: 046cc17982980d90725e3c844f2c0c26af2b5022
+        path: .release-sdk-source
+        persist-credentials: false
+    - name: Check published V8 source identity and install bindgen prerequisites
+      if: inputs.build-linux-x64-from-source == 'true'
+      shell: bash
+      env:
+        SDK_TARGET: ${{ inputs.target }}
+      run: |
+        set -euo pipefail
+        test "$SDK_TARGET" = x86_64-unknown-linux-gnu
+        python scripts/verify-v8-source-identity.py .release-sdk-source
+        python .release-sdk-source/crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        bash .release-sdk-source/crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
+        bash .release-sdk-source/crates/turbo-dom-v8/scripts/install_linux_x64_bindgen_158.sh
+    - name: Build the Linux 2.35 SDK from unchanged pinned sources
+      if: inputs.build-linux-x64-from-source == 'true'
+      shell: bash
+      env:
+        GN_ARGS: use_sysroot=false
+        NUM_JOBS: '2'
+        CARGO_BUILD_JOBS: '2'
+      run: |
+        set -euo pipefail
+        bash .release-sdk-source/crates/turbo-dom-v8/scripts/build_158_sdk.sh \
+          "$RUNNER_TEMP/turbo-test-v8-source" "$RUNNER_TEMP/turbo-test-v8-target" default \
+          2> >(tee "$RUNNER_TEMP/turbo-test-v8-build.log" >&2) \
+          | tee "$RUNNER_TEMP/turbo-test-v8-sdk.env" >> "$GITHUB_ENV"
+    - name: Keep verified SDK outputs and reclaim source build disk
+      if: inputs.build-linux-x64-from-source == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        python scripts/compact-v8-sdk.py | tee "$RUNNER_TEMP/turbo-test-v8-sdk.env" >> "$GITHUB_ENV"
+        df -h /
+    - name: Keep the verified native SDK visible after cache restore
+      shell: bash
+      run: python scripts/v8-native-flags.py >> "$GITHUB_ENV"

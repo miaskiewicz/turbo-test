@@ -12,7 +12,8 @@ function __asyncSetFrame(frame) {
 }
 function __asyncCopyFrame() {
   const previous = __asyncFrame();
-  return { generation: __asyncContextGeneration, stores: new Map(previous && previous.stores) };
+  const owner = globalThis.__ttJestProject ? globalThis.__ttUnhandledFrameGet()?.__ttUnhandledOwner : undefined;
+  return { generation: __asyncContextGeneration, stores: new Map(previous && previous.stores), ...owner && { __ttUnhandledOwner: owner } };
 }
 function __asyncCallback(fn) {
   if (typeof fn !== 'function') throw Object.assign(new TypeError('callback must be a function'), { code: 'ERR_INVALID_ARG_TYPE' });

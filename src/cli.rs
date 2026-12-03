@@ -66,6 +66,9 @@ pub struct FileResult {
     /// ms its tests waited on timers (the drive loop's clock jumps, turbo-test#95): vitest's
     /// file duration counts them.
     pub waited_ms: f64,
+    /// Run-level errors: fail the process/history without rewriting Vitest test or suite states.
+    pub unhandled_errors: Vec<String>,
+    pub(crate) dependencies: Option<crate::run_history::Fingerprints>,
 }
 
 /// Which reporter to emit. Anything turbo-test does not implement is accepted-and-ignored and
@@ -665,6 +668,8 @@ pub fn file_result(idx: usize, file: &Path, r: FileOutcome, dur_ms: f64) -> File
                 load_error_info: None,
                 logs: rep.logs,
                 waited_ms: rep.waited_ms,
+                unhandled_errors: rep.unhandled_errors,
+                dependencies: None,
             }
         }
         Err(e) => FileResult {
@@ -686,6 +691,8 @@ pub fn file_result(idx: usize, file: &Path, r: FileOutcome, dur_ms: f64) -> File
             load_error_info: runner::take_load_error(),
             logs: Vec::new(),
             waited_ms: 0.0,
+            unhandled_errors: Vec::new(),
+            dependencies: None,
         },
     }
 }
@@ -741,9 +748,12 @@ fn run_files_reporting(
                         let file = &files[idx];
                         runner::set_worker_slot(pool, i);
                         let t = Instant::now();
+                        crate::run_history::begin(file);
                         let r = execute_file(engine, file);
-                        let fr =
+                        let dependencies = crate::run_history::finish();
+                        let mut fr =
                             file_result(idx, &names[idx], r, t.elapsed().as_secs_f64() * 1000.0);
+                        fr.dependencies = dependencies;
                         if bail > 0 {
                             failed_total.fetch_add(fr.failed as usize, Ordering::Relaxed);
                         }
@@ -2108,9 +2118,14 @@ pub fn run(opts: Options) -> i32 {
     let human = human_kind(opts.reporter, opts.reporter_explicit);
     let colors = reporter_env(opts.reporter, human.is_some());
 
+    runner::plan_worker_parallelism(opts.jobs);
     runner::plan_window_snapshot(&files);
     runner::init_v8(); // builds the framework snapshot once, before workers spawn
 
+    let history_root = std::env::var_os("TURBO_RUN_HISTORY_ROOT")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_default();
     let hist_path = durations_path();
     let hist = load_durations(&hist_path);
     let order = schedule_order(&files, &hist);
@@ -2126,11 +2141,18 @@ pub fn run(opts: Options) -> i32 {
     );
     // one context for globalSetup and globalTeardown, made only when the project has either
     let mut globals = None;
+    crate::run_history::begin(Path::new(""));
+    crate::run_history::capture_project_inputs(&history_root);
+    if let Some(path) = std::env::var_os("TURBO_TRACK_FORCED_CONFIG") {
+        crate::run_history::capture_with_imports(Path::new(&path));
+    }
     if let Some(code) = run_jest_global_script(&mut globals, "globalSetup") {
         return code;
     }
+    let mut global_dependencies = crate::run_history::finish();
+    let vite_start = std::time::SystemTime::now();
     let checkpoint = JsonCheckpoint::new(&opts, &files, start_ms);
-    let res = run_files_reporting(
+    let mut res = run_files_reporting(
         &Engine::v8(),
         &files,
         &names,
@@ -2139,7 +2161,20 @@ pub fn run(opts: Options) -> i32 {
         opts.bail,
         checkpoint,
     );
+    let (vite_dependencies, vite_failed) =
+        collect_vite_inputs(&history_root, &files, &res, vite_start);
+    merge_vite_inputs(&files, &mut res, &vite_dependencies);
+    crate::run_history::begin(Path::new(""));
     let teardown_failed = run_jest_global_script(&mut globals, "globalTeardown").is_some();
+    merge_run_inputs(&mut global_dependencies, crate::run_history::finish());
+    record_run_dependencies(
+        &history_root,
+        &files,
+        &mut res,
+        global_dependencies,
+        &opts,
+        vite_failed || teardown_failed,
+    );
     drop(globals);
     let wall_ms = wall.elapsed().as_secs_f64() * 1000.0;
 
@@ -2152,8 +2187,150 @@ pub fn run(opts: Options) -> i32 {
             &opts, &files, &names, &res, &t, start_ms, wall_ms, jobs, &hist_path, hist,
         ),
     };
-    // a failing globalTeardown fails the run, as with jest
+    // Vitest keeps test/suite states intact for unhandled errors, but the run still fails.
+    let unhandled = render_unhandled_errors(&res, &names);
+    eprint!("{unhandled}");
     code.max(i32::from(teardown_failed))
+        .max(i32::from(!unhandled.is_empty()))
+}
+
+fn render_unhandled_errors(results: &[FileResult], names: &[PathBuf]) -> String {
+    let mut output = String::new();
+    for result in results {
+        let name = names
+            .get(result.idx)
+            .map_or_else(String::new, |path| path.display().to_string());
+        for error in &result.unhandled_errors {
+            output.push_str(&format!("\nUnhandled error in {name}:\n{error}\n"));
+        }
+    }
+    output
+}
+
+fn collect_vite_inputs(
+    root: &Path,
+    files: &[PathBuf],
+    results: &[FileResult],
+    started: std::time::SystemTime,
+) -> (HashMap<String, crate::run_history::Fingerprints>, bool) {
+    let Some(config) = std::env::var_os("TURBO_VITE_WATCH_CONFIG") else {
+        return (HashMap::new(), false);
+    };
+    let (tests, loaded) = loaded_vite_entries(files, results);
+    match crate::vite_watch::collect_with_loaded(root, Path::new(&config), &tests, &loaded) {
+        Ok(graph) => {
+            let changed_during_run = graph.values().flatten().any(|path| {
+                std::fs::metadata(path)
+                    .and_then(|m| m.modified())
+                    .is_ok_and(|time| time > started)
+            });
+            (
+                graph
+                    .into_iter()
+                    .map(|(test, paths)| {
+                        let deps = paths
+                            .into_iter()
+                            .map(|path| {
+                                let hash =
+                                    crate::run_history::fingerprint(&path).unwrap_or_default();
+                                (path.to_string_lossy().into_owned(), hash)
+                            })
+                            .collect();
+                        (test, deps)
+                    })
+                    .collect(),
+                changed_during_run,
+            )
+        }
+        Err(error) => {
+            eprintln!("turbo-test: --since-last-run: {error}; affected tests will rerun until the graph is available.");
+            (HashMap::new(), true)
+        }
+    }
+}
+
+fn loaded_vite_entries(
+    files: &[PathBuf],
+    results: &[FileResult],
+) -> (Vec<PathBuf>, HashMap<String, Vec<PathBuf>>) {
+    let mut tests = Vec::new();
+    let mut loaded = HashMap::new();
+    for result in results {
+        let (Some(file), Some(deps)) = (files.get(result.idx), &result.dependencies) else {
+            continue;
+        };
+        let file = crate::vite_watch::absolute(file);
+        let entries = deps
+            .keys()
+            .map(PathBuf::from)
+            .filter(|path| is_vite_source(path))
+            .collect();
+        loaded.insert(file.to_string_lossy().into_owned(), entries);
+        tests.push(file);
+    }
+    (tests, loaded)
+}
+
+fn is_vite_source(path: &Path) -> bool {
+    // Resolution markers are history metadata, not files to probe or hand to Vite.
+    path.is_absolute() && path.extension().is_none_or(|ext| ext != "snap") && path.is_file()
+}
+
+fn merge_vite_inputs(
+    files: &[PathBuf],
+    results: &mut [FileResult],
+    graph: &HashMap<String, crate::run_history::Fingerprints>,
+) {
+    for result in results {
+        let Some(deps) = result.dependencies.as_mut() else {
+            continue;
+        };
+        let Some(file) = files.get(result.idx) else {
+            continue;
+        };
+        let key = crate::vite_watch::absolute(file)
+            .to_string_lossy()
+            .into_owned();
+        if let Some(vite) = graph.get(&key) {
+            deps.extend(vite.clone());
+        }
+    }
+}
+
+// Keep the first observed fingerprint when setup and teardown read the same input.
+fn merge_run_inputs(
+    global: &mut Option<crate::run_history::Fingerprints>,
+    more: Option<crate::run_history::Fingerprints>,
+) {
+    let Some(more) = more else { return };
+    let global = global.get_or_insert_with(HashMap::new);
+    for (path, hash) in more {
+        global.entry(path).or_insert(hash);
+    }
+}
+
+fn record_run_dependencies(
+    root: &Path,
+    files: &[PathBuf],
+    results: &mut [FileResult],
+    global: Option<crate::run_history::Fingerprints>,
+    opts: &Options,
+    graph_failed: bool,
+) {
+    if let Some(global) = global {
+        for result in results.iter_mut() {
+            if let Some(deps) = &mut result.dependencies {
+                for (path, hash) in &global {
+                    deps.entry(path.clone()).or_insert_with(|| hash.clone());
+                }
+            }
+        }
+    }
+    let partial = opts
+        .env
+        .iter()
+        .any(|(key, _)| *key == "TURBO_TEST_NAME_PATTERN");
+    crate::run_history::record(root, files, results, partial, graph_failed);
 }
 
 /// Run a jest `globalSetup` or `globalTeardown` script if configured.

@@ -3,12 +3,22 @@ name: Windows experimental
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      legacy_addon_acceptance:
+        description: Run verified V8 158 and genuine NAN addon acceptance
+        type: boolean
+        default: false
+      review_coverage:
+        description: Run the unchanged Linux tarpaulin gate using the reviewed V8 SDK
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-experimental-${{ github.event.pull_request.number || github.ref }}
+  # Windows-only reruns must not wait behind the long Linux coverage gate.
+  group: windows-experimental-${{ github.event.pull_request.number || github.ref }}-${{ inputs.review_coverage && 'coverage' || 'windows' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -18,25 +28,59 @@ jobs:
     # This observation lane does not replace or weaken the release binary build matrix.
     continue-on-error: true
     timeout-minutes: 60
+    env:
+      # Full test builds keep debug assertions; reduced DWARF avoids duplicate disk cost.
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: Preserve checksum-pinned producer checkout bytes
+        shell: pwsh
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: dfce660f99b15de6c327c14154d2c872c46e1eba
+          path: .sdk-source
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - uses: dtolnay/rust-toolchain@stable
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ./.github/actions/release-sdk
+      - name: Verify the reviewed SDK and prepare coherent dependencies
+        id: sdk
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1
+      - name: Verify the prepared locked dependency graph
+        shell: pwsh
+        run: |
+          cargo tree --locked -i turbo-dom-v8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --exit-code -- Cargo.lock
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: Swatinem/rust-cache@v2
         with:
-          key: windows-experimental
+          key: windows-experimental-v8158-normal-tests
       - name: Install test dependencies
         id: npm
         run: npm ci
       - name: Build the native runner
         id: build
-        run: cargo build --release --locked --bin turbo-test
+        # The separate native consumer job validates the optimized release binary.
+        run: cargo build --locked --bin turbo-test -j 1
       - name: Run locked Rust tests, including Windows path fixtures
         id: tests
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
-        run: cargo test --locked
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: cargo test --locked --no-fail-fast -j 1
         env:
           TURBO_CHAI: ${{ github.workspace }}/node_modules/chai/index.js
       - name: Record actual outcomes
@@ -44,7 +88,250 @@ jobs:
         shell: pwsh
         run: |
           "## Windows experimental (nonblocking)" >> $env:GITHUB_STEP_SUMMARY
+          "- Reviewed SDK: ${{ steps.sdk.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Dependencies: ${{ steps.npm.outcome }}" >> $env:GITHUB_STEP_SUMMARY
-          "- Release build: ${{ steps.build.outcome }}" >> $env:GITHUB_STEP_SUMMARY
+          "- Test-profile runner build: ${{ steps.build.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "- Locked tests: ${{ steps.tests.outcome }}" >> $env:GITHUB_STEP_SUMMARY
           "This lane is informational. The existing release binary matrix is unchanged." >> $env:GITHUB_STEP_SUMMARY
+      - name: Preserve reviewed SDK evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-full-suite-sdk-receipt
+          path: legacy-addon-sdk-receipt.json
+          if-no-files-found: warn
+
+  legacy-addon-transport:
+    name: Portable legacy addon transport (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run shared production transport tests without a V8 build
+        run: cargo test --locked --manifest-path tests/legacy-addon-platform/Cargo.toml -j 1 -- --test-threads=1
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/legacy-addon-platform-target
+
+  legacy-addon-consumer:
+    name: Windows V8 158 legacy addon consumer acceptance
+    if: github.event_name == 'workflow_dispatch' && (inputs.legacy_addon_acceptance || github.ref == 'refs/heads/release/0.8.8')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 60
+    steps:
+      - name: Preserve checksum-pinned producer checkout bytes
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - name: Set isolated consumer target
+        shell: pwsh
+        run: |
+          "CARGO_TARGET_DIR=$(Join-Path $env:RUNNER_TEMP 'turbo-test-windows-addon-target')" >> $env:GITHUB_ENV
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: dfce660f99b15de6c327c14154d2c872c46e1eba
+          path: .sdk-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ./.github/actions/release-sdk
+      - name: Verify the existing Windows SDK and prepare its matching fork
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1
+      - name: Install consumer test dependencies
+        run: npm ci
+      - name: Build the actual Windows consumer with one V8
+        shell: pwsh
+        run: |
+          cargo tree --locked --target x86_64-pc-windows-msvc -i turbo-dom-v8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --locked --target x86_64-pc-windows-msvc --bin turbo-test -j 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile and oracle-test the real NAN fixture under Node
+        working-directory: tests/data/legacy_native_fixture
+        shell: pwsh
+        run: |
+          Start-Transcript -Path "$env:GITHUB_WORKSPACE/windows-native-fixture.log"
+          try {
+            npm ci --ignore-scripts
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm run build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm test
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Stop-Transcript
+          }
+      - name: Execute the actual Windows turbo-test bridge against the NAN addon
+        shell: pwsh
+        run: |
+          $binary = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc/release/turbo-test.exe'
+          $chai = Join-Path $env:GITHUB_WORKSPACE 'node_modules/chai/index.js'
+          Start-Transcript -Path "$env:GITHUB_WORKSPACE/windows-addon-consumer.log"
+          try {
+            node tests/data/legacy_native_fixture/run-bridge.cjs $binary $chai
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Stop-Transcript
+          }
+      - name: Exercise asynchronous Node and DOM bridge lifecycles
+        shell: pwsh
+        run: |
+          $binary = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc/release/turbo-test.exe'
+          $chai = Join-Path $env:GITHUB_WORKSPACE 'node_modules/chai/index.js'
+          Start-Transcript -Path "$env:GITHUB_WORKSPACE/windows-addon-async.log"
+          try {
+            Remove-Item Env:TT_ASYNC_LIBXML -ErrorAction SilentlyContinue
+            foreach ($environment in @('node', 'jsdom')) {
+              $env:TT_ASYNC_ENV = $environment
+              node tests/legacy_addon_async_runner.cjs $binary $chai
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+            $env:TT_ASYNC_ENV = 'node'
+            $env:TT_ASYNC_REUSE = '1'
+            node tests/legacy_addon_async_runner.cjs $binary $chai
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item Env:TT_ASYNC_ENV, Env:TT_ASYNC_REUSE -ErrorAction SilentlyContinue
+            Stop-Transcript
+          }
+      - name: Preserve consumer evidence (no SDK binaries)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-legacy-addon-consumer-receipt
+          path: |
+            legacy-addon-sdk-receipt.json
+            windows-native-fixture.log
+            windows-addon-consumer.log
+            windows-addon-async.log
+          if-no-files-found: warn
+
+  review-linux-tests:
+    name: Linux full locked Rust tests (reviewed SDK)
+    if: github.event_name == 'workflow_dispatch' && inputs.review_coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: dfce660f99b15de6c327c14154d2c872c46e1eba
+          path: .sdk-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: ./.github/actions/release-sdk
+      - name: Verify the reviewed SDK and prepare coherent dependencies
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1 -Target x86_64-unknown-linux-gnu
+      - name: Verify the locked single-V8 dependency graph
+        run: |
+          bash scripts/check-single-v8.sh
+          git diff --exit-code -- Cargo.lock
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: review-linux-v8158-normal-tests
+      - name: Install test dependencies
+        run: npm ci
+      - name: Run every locked Rust test without coverage mapping overhead
+        run: cargo test --locked --no-fail-fast -j 1
+        env:
+          TURBO_CHAI: ${{ github.workspace }}/node_modules/chai/index.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-normal-test-sdk-receipt
+          path: legacy-addon-sdk-receipt.json
+          if-no-files-found: warn
+
+  review-linux-coverage:
+    name: Linux release review coverage (unchanged 99.80 floor)
+    if: github.event_name == 'workflow_dispatch' && inputs.review_coverage
+    runs-on: ubuntu-latest
+    # The complete gate reached 190/208 result groups before the old 90-minute job limit.
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: miaskiewicz/turbo-dom
+          ref: dfce660f99b15de6c327c14154d2c872c46e1eba
+          path: .sdk-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: ./.github/actions/release-sdk
+      - name: Test reviewed dependency preparation guards
+        run: python scripts/agent/test_prepare_local_dom.py
+      - name: Verify the reviewed Linux SDK without rebuilding it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/reviewed-legacy-addon-sdk.ps1 -Target x86_64-unknown-linux-gnu
+      - name: Verify the coherent prepared dependency graph
+        run: |
+          cargo tree --locked -i turbo-dom-v8
+          git diff --exit-code -- Cargo.lock
+      - name: Free unused SDK disk space after PowerShell setup
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/share/swift
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: review-linux-v8158-coverage-compressed-debug
+          workspaces: '. -> target/cov'
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-tarpaulin
+      - name: Install test dependencies
+        run: npm ci
+      - name: Run the existing full coverage gate without changing its floor
+        # Lossless DWARF compression preserves LLVM coverage maps and avoids runner disk exhaustion.
+        env:
+          RUSTFLAGS: -Clink-arg=-Wl,--compress-debug-sections=zlib
+        run: cargo tarpaulin --locked --no-fail-fast
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-review-linux-coverage
+          path: |
+            target/cov/report/
+            legacy-addon-sdk-receipt.json
+          if-no-files-found: warn

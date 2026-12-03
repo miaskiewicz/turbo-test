@@ -147,3 +147,51 @@ fn external_watchdog_interrupts_vm_javascript_without_claiming_vm_timeout() {
         assert_eq!(run(scope, "42").unwrap().integer_value(scope), Some(42));
     });
 }
+
+#[test]
+fn dropping_an_expired_watchdog_releases_only_its_timeout_request() {
+    with_scope(|scope| {
+        let cancellation = crate::native_cancellation::for_isolate(scope);
+        let watchdog = Watchdog::start(scope, 0);
+        let started = std::time::Instant::now();
+        while !cancellation.cancelled() {
+            assert!(started.elapsed() < Duration::from_secs(5));
+            std::thread::yield_now();
+        }
+        drop(watchdog);
+        assert!(!cancellation.cancelled());
+        scope.cancel_terminate_execution();
+        assert_eq!(run(scope, "40 + 2").unwrap().integer_value(scope), Some(42));
+    });
+}
+
+#[test]
+fn inner_vm_timeout_keeps_an_outer_owner_cancelled() {
+    with_scope(|scope| {
+        bind(scope, "execute", native_run_context);
+        bind(
+            scope,
+            "outerTimeout",
+            |scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue| {
+                crate::native_cancellation::for_isolate(scope).request_vm_timeout();
+            },
+        );
+        let cancellation = crate::native_cancellation::for_isolate(scope);
+        let tc = std::pin::pin!(v8::TryCatch::new(scope));
+        let scope = &mut tc.init();
+        assert!(run(
+            scope,
+            "execute('outerTimeout(); for (;;) {}', function(){}, {}, 'nested.js', 10)"
+        )
+        .is_none());
+        assert!(
+            cancellation.cancelled(),
+            "inner timeout must not clear the outer owner"
+        );
+        cancellation.finish_vm_timeout();
+        assert!(!cancellation.cancelled());
+        scope.cancel_terminate_execution();
+        scope.reset();
+        assert_eq!(run(scope, "42").unwrap().integer_value(scope), Some(42));
+    });
+}

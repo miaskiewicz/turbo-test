@@ -1,0 +1,5 @@
+const keys=['resolve','normalize','basename','extname','format'];
+const names=['resolve','normalize','basename','extname','bound _format'];
+test('Node path functions expose their public names rather than internal helper names',()=>{const path=require('node:path');expect(keys.map(key=>path[key].name)).toEqual(names);for(const key of keys)expect(Object.getOwnPropertyDescriptor(path[key],'name')).toEqual({value:path[key].name,writable:false,enumerable:false,configurable:true})});
+test('Jest generated path mocks retain public source names',()=>{const path=jest.createMockFromModule('node:path');expect(keys.map(key=>path[key].name)).toEqual(['resolve','normalize','basename','extname','bound $format'])});
+test('Jest generated aliases use source names with Jest identifier normalization',()=>{const mod=jest.createMockFromModule('./named.cjs');expect(Object.fromEntries(Object.entries(mod).map(([key,value])=>[key,value.name]))).toEqual({ordinary:'actualName',underscore:'with$under$score',numeric:'$1name',keyword:'$default',punctuation:'a$b$name',bound:'bound simple$name',special:'mockConstructor',empty:'mockConstructor'})});

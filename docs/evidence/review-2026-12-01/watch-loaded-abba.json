@@ -1,0 +1,34 @@
+{
+  "note": "Diagnostic intentionally throws metrics; not a suite speed benchmark. Same source, four runs, contextual host contention applies.",
+  "rows": [
+    {
+      "arm": "A",
+      "sync": 4,
+      "elapsed": 204,
+      "expectedDiagnosticExit": 1,
+      "binarySha256": "01cf77701555dabd1f7120f9cba27993866cfb476481094a23ecceae2fd455f4"
+    },
+    {
+      "arm": "B",
+      "sync": 0,
+      "elapsed": 23,
+      "expectedDiagnosticExit": 1,
+      "binarySha256": "899c4f88681017aef24a2080a080f38cbbfbd2d4614a5843ab220446540d38b1"
+    },
+    {
+      "arm": "B",
+      "sync": 0,
+      "elapsed": 20,
+      "expectedDiagnosticExit": 1,
+      "binarySha256": "899c4f88681017aef24a2080a080f38cbbfbd2d4614a5843ab220446540d38b1"
+    },
+    {
+      "arm": "A",
+      "sync": 5,
+      "elapsed": 206,
+      "expectedDiagnosticExit": 1,
+      "binarySha256": "01cf77701555dabd1f7120f9cba27993866cfb476481094a23ecceae2fd455f4"
+    }
+  ],
+  "qualification": "Loaded-machine mechanism diagnostic only: a native correctness compile and other work overlapped. Wall/CPU performance acceptance and whole-suite speedup are not claimed. The single test intentionally throws metrics; its exit 1 is expected."
+}

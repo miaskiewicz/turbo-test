@@ -49,12 +49,21 @@ pub(crate) fn shared_runtime_source() -> String {
             ),
             ("/* __TT_NODE_RANDOM__ */", include_str!("node_random.js")),
             (
+                "/* __TT_NODE_UNHANDLED__ */",
+                include_str!("node_unhandled.js"),
+            ),
+            (
                 "/* __TT_NODE_WARNINGS__ */",
                 include_str!("node_warnings.js"),
             ),
             (
                 "/* __TT_NODE_PROCESS_USAGE__ */",
                 include_str!("node_process_usage.js"),
+            ),
+            ("/* __TT_NODE_FS_WALK__ */", include_str!("node_fs_walk.js")),
+            (
+                "/* __TT_NODE_FS_WATCH__ */",
+                include_str!("node_fs_watch.js"),
             ),
             (
                 "/* __TT_NODE_FS_HANDLES__ */",
@@ -65,6 +74,10 @@ pub(crate) fn shared_runtime_source() -> String {
                 include_str!("node_fs_callbacks.js"),
             ),
             ("/* __TT_NODE_STREAMS__ */", include_str!("node_streams.js")),
+            (
+                "/* __TT_NODE_WEBCRYPTO_PBKDF2__ */",
+                include_str!("node_webcrypto_pbkdf2.js"),
+            ),
             (
                 "/* __TT_NODE_DIAGNOSTICS_CHANNEL__ */",
                 include_str!("node_diagnostics_channel.js"),

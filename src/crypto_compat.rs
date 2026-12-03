@@ -1,4 +1,4 @@
-//! Native SHA-256 for the owned Node and Web Crypto compatibility APIs.
+//! Native digest and keyed hashes for the owned crypto compatibility APIs.
 use sha2::{Digest, Sha256};
 
 /// `__ttSha256(view)`: hash precisely the bytes of the supplied view, returning a fresh buffer.
@@ -44,18 +44,23 @@ pub fn native_sha1<'s>(
 
 fn keyed_digest(algorithm: &str, data: &[u8]) -> Result<Vec<u8>, String> {
     match algorithm {
+        "md5" => Ok(md5::Md5::digest(data).to_vec()),
         "sha1" => Ok(<sha1::Sha1 as sha1::Digest>::digest(data).to_vec()),
         "sha256" => Ok(Sha256::digest(data).to_vec()),
         _ => Err("Unsupported keyed hash algorithm".into()),
     }
 }
 
-fn hmac_digest(algorithm: &str, key: &[u8], data: &[u8]) -> Result<Vec<u8>, String> {
-    let key = if key.len() > 64 {
-        keyed_digest(algorithm, key)?
+fn normalized_hmac_key(algorithm: &str, key: &[u8]) -> Result<Vec<u8>, String> {
+    if key.len() > 64 {
+        keyed_digest(algorithm, key)
     } else {
-        key.to_vec()
-    };
+        Ok(key.to_vec())
+    }
+}
+
+fn hmac_digest(algorithm: &str, key: &[u8], data: &[u8]) -> Result<Vec<u8>, String> {
+    let key = normalized_hmac_key(algorithm, key)?;
     let mut inner = vec![0x36; 64];
     let mut outer = vec![0x5c; 64];
     for (index, byte) in key.iter().enumerate() {
@@ -67,45 +72,65 @@ fn hmac_digest(algorithm: &str, key: &[u8], data: &[u8]) -> Result<Vec<u8>, Stri
     keyed_digest(algorithm, &outer)
 }
 
-fn validate_pbkdf2(iterations: u32, length: usize) -> Result<(), String> {
-    if iterations == 0 || length == 0 || length > 1_048_576 {
+fn validate_pbkdf2(iterations: u32, length: usize, block_length: usize) -> Result<(), String> {
+    if iterations == 0 || length == 0 || length > 1_048_576 || block_length == 0 {
         return Err(
             "PBKDF2 requires positive iterations and output length of 1 through 1048576 bytes"
                 .into(),
         );
     }
-    // One SHA-1 output block requires `iterations` HMACs. Division avoids
+    // Each digest output block requires `iterations` HMACs. Division avoids
     // multiplying attacker-controlled counts before the synchronous native loop.
-    let blocks = length.div_ceil(20);
+    let blocks = length.div_ceil(block_length);
     if u64::from(iterations) > 1_000_000 / blocks as u64 {
-        return Err("PBKDF2 work limit exceeded (maximum 1000000 SHA1 block-rounds)".into());
+        return Err("PBKDF2 work limit exceeded (maximum 1000000 digest block-rounds)".into());
     }
     Ok(())
 }
 
-fn pbkdf2_sha1(
+fn pbkdf2_digest(
+    algorithm: &str,
     password: &[u8],
     salt: &[u8],
     iterations: u32,
     length: usize,
 ) -> Result<Vec<u8>, String> {
-    validate_pbkdf2(iterations, length)?;
+    let block_length = keyed_digest(algorithm, &[])?.len();
+    validate_pbkdf2(iterations, length, block_length)?;
+    // Normalize a long HMAC key once, not once per block-round.
+    let key = normalized_hmac_key(algorithm, password)?;
     let mut output = Vec::with_capacity(length);
-    for block in 1..=length.div_ceil(20) {
-        let mut input = salt.to_vec();
-        input.extend_from_slice(&(block as u32).to_be_bytes());
-        let mut current = hmac_digest("sha1", password, &input)?;
-        let mut accumulated = current.clone();
-        for _ in 1..iterations {
-            current = hmac_digest("sha1", password, &current)?;
-            for (target, value) in accumulated.iter_mut().zip(&current) {
-                *target ^= value;
-            }
-        }
-        output.extend_from_slice(&accumulated);
+    for block in 1..=length.div_ceil(block_length) {
+        output.extend_from_slice(&pbkdf2_block(
+            algorithm,
+            &key,
+            salt,
+            iterations,
+            block as u32,
+        )?);
     }
     output.truncate(length);
     Ok(output)
+}
+
+fn pbkdf2_block(
+    algorithm: &str,
+    key: &[u8],
+    salt: &[u8],
+    iterations: u32,
+    block: u32,
+) -> Result<Vec<u8>, String> {
+    let mut input = salt.to_vec();
+    input.extend_from_slice(&block.to_be_bytes());
+    let mut current = hmac_digest(algorithm, key, &input)?;
+    let mut accumulated = current.clone();
+    for _ in 1..iterations {
+        current = hmac_digest(algorithm, key, &current)?;
+        for (target, value) in accumulated.iter_mut().zip(&current) {
+            *target ^= value;
+        }
+    }
+    Ok(accumulated)
 }
 
 fn keyed_input(args: &v8::FunctionCallbackArguments, index: i32) -> Result<Vec<u8>, String> {
@@ -124,9 +149,12 @@ fn keyed_operation(
     let key = keyed_input(args, 1)?;
     let data = keyed_input(args, 2)?;
     match name.as_str() {
-        "hmac-sha1" => hmac_digest("sha1", &key, &data),
-        "hmac-sha256" => hmac_digest("sha256", &key, &data),
-        "pbkdf2-sha1" => pbkdf2_sha1(
+        "hash-md5" => keyed_digest("md5", &data),
+        "hmac-md5" | "hmac-sha1" | "hmac-sha256" => {
+            hmac_digest(name.trim_start_matches("hmac-"), &key, &data)
+        }
+        "pbkdf2-md5" | "pbkdf2-sha1" | "pbkdf2-sha256" => pbkdf2_digest(
+            name.trim_start_matches("pbkdf2-"),
             &key,
             &data,
             args.get(3).uint32_value(scope).unwrap_or(0),

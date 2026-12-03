@@ -223,6 +223,7 @@ impl Drop for Env {
         for &f in &self.fns {
             drop(unsafe { Box::from_raw(f) });
         }
+        unsafe { async_host::cancel_collected_finalizers(env) };
     }
 }
 
@@ -342,7 +343,7 @@ pub struct Finalizer {
     native: *mut c_void,
     finalize: Option<napi_finalize>,
     hint: *mut c_void,
-    /// Weak handle on the object; its GC finalizer (`finalizer_collected`) frees this record.
+    /// Weak handle on the object; GC queues the record for a safe host turn.
     weak: Option<v8::Weak<v8::Value>>,
     /// The id of the result reference napi_wrap / napi_add_finalizer handed back (0: none).
     own_ref: usize,
@@ -2781,22 +2782,24 @@ unsafe fn weak_ref(
     new_ref(&mut *env, Ref::new(s, obj.into(), 0))
 }
 
-/// GC finalizer of an object with a finalizer record: the record leaves its env and its
-/// finalizer runs in a fresh handle scope of the env's context (V8 calls this after the
-/// collection, where napi calls are allowed).
-fn finalizer_collected(isolate: &mut v8::Isolate, fin: *mut Finalizer) {
-    unsafe {
-        let fin = Box::from_raw(fin);
-        let env = fin.env;
-        (*env).finalizers.remove(&fin.id);
-        v8::scope!(let hs, isolate);
-        let context = v8::Local::new(hs, &(*env).context);
-        let cs: &mut v8::PinScope = &mut v8::ContextScope::new(hs, context);
-        let here = cs as *mut v8::PinScope as *mut c_void;
-        let outer = std::mem::replace(&mut (*env).scope, here);
-        run_finalizer(env, &fin);
-        (*env).scope = outer;
-    }
+/// A V8 weak callback cannot modify JS objects. Keep the record owned until a host turn.
+fn finalizer_collected(_isolate: &mut v8::Isolate, fin: *mut Finalizer) {
+    unsafe { async_host::defer_finalizer((*fin).env, (*fin).id) };
+}
+
+/// The host turn is outside GC and enters the environment's original context.
+unsafe fn finish_collected_finalizer(scope: &mut v8::PinScope, env: napi_env, id: u64) {
+    let Some(fin) = (*env).finalizers.remove(&id) else {
+        return;
+    };
+    let fin = Box::from_raw(fin);
+    v8::scope!(let hs, scope);
+    let context = v8::Local::new(hs, &(*env).context);
+    let cs: &mut v8::PinScope = &mut v8::ContextScope::new(hs, context);
+    let here = cs as *mut v8::PinScope as *mut c_void;
+    let outer = std::mem::replace(&mut (*env).scope, here);
+    run_finalizer(env, &fin);
+    (*env).scope = outer;
 }
 
 /// napi_unwrap (`remove` false) and napi_remove_wrap (`remove` true), as Node's v8impl::Unwrap:
@@ -4396,7 +4399,7 @@ pub fn load_addon(
 
 #[path = "napi_host_async.rs"]
 mod async_host;
-pub use async_host::{keeps_loop_alive, run_native_task, wait_native_task};
+pub use async_host::{has_pending_finalizers, keeps_loop_alive, run_native_task, wait_native_task};
 
 #[cfg(all(test, unix))]
 #[path = "napi_host_tests.rs"]

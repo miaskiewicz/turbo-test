@@ -159,12 +159,15 @@ export interface MockContext<TArgs extends any[] = any[], TReturn = any> {
   readonly lastCall: TArgs | undefined;
 }
 
+export type JestMockContext<TArgs extends any[] = any[], TReturn = any> =
+  Omit<MockContext<TArgs, TReturn>, 'settledResults' | 'lastCall'> & { lastCall?: TArgs };
+
 // vitest-4 generic form: the type parameter is the mocked function's *signature*, not an args
 // tuple. `vi.fn<(a: string) => number>()` and `Mock<(a: string) => number>` both work; the no-arg
 // default keeps a bare `Mock` usable.
-export interface Mock<T extends (...args: any[]) => any = (...args: any[]) => any> {
+export interface Mock<T extends (...args: any[]) => any = (...args: any[]) => any, TMode extends 'vitest' | 'jest' = 'vitest'> {
   (...args: Parameters<T>): ReturnType<T>;
-  mock: MockContext<Parameters<T>, ReturnType<T>>;
+  mock: TMode extends 'jest' ? JestMockContext<Parameters<T>, ReturnType<T>> : MockContext<Parameters<T>, ReturnType<T>>;
   getMockName(): string;
   mockName(name: string): this;
   mockClear(): this;
@@ -183,9 +186,19 @@ export interface Mock<T extends (...args: any[]) => any = (...args: any[]) => an
   mockThrowOnce(value: any): this;
   getMockImplementation(): T | undefined;
   // `fn` is the implementation while `callback` runs (until its promise settles)
-  withImplementation(fn: T, callback: () => void): this;
-  withImplementation(fn: T, callback: () => Promise<void>): Promise<this>;
+  withImplementation<TResult>(fn: T, callback: () => TResult): TResult extends Promise<unknown>
+    ? Promise<TMode extends 'jest' ? void : this>
+    : TMode extends 'jest' ? void : this;
 }
+
+export interface JestMock<T extends (...args: any[]) => any = (...args: any[]) => any> extends Mock<T, 'jest'> {
+  whenCalledWith(...matchers: Parameters<T>): JestMock<T>;
+}
+export type JestMockedFunction<T extends (...args: any[]) => any> = JestMock<T> & T;
+export type JestMockedObject<T> = {
+  [K in keyof T]: T[K] extends (...args: any[]) => any ? JestMockedFunction<T[K]> : T[K];
+} & T;
+export type JestMocked<T> = T extends (...args: any[]) => any ? JestMockedFunction<T> : JestMockedObject<T>;
 
 // A mocked function keeps its original call signature AND gains the mock methods.
 export type MockedFunction<T extends (...args: any[]) => any> = Mock<T> & T;
@@ -458,8 +471,8 @@ export interface ViAPI {
   dynamicImportSettled(): Promise<void>;
 }
 
-// jest's controller mirrors vi's surface (turbo-test backs both with the same implementation),
-// plus jest-only helpers. Its timer functions return undefined and useFakeTimers takes jest's
+// Jest shares runtime primitives with vi; mock and timer return types retain Jest's contract.
+// Its timer functions return undefined and useFakeTimers takes Jest's
 // options (turbo-test#181).
 type JestTimerKeys = 'useFakeTimers' | 'useRealTimers' | 'setSystemTime' | 'advanceTimersByTime' | 'advanceTimersByTimeAsync'
   | 'advanceTimersToNextTimer' | 'advanceTimersToNextTimerAsync' | 'advanceTimersToNextFrame' | 'runAllTicks' | 'runAllTimers'
@@ -472,7 +485,12 @@ export interface JestFakeTimersConfig {
   advanceTimers?: boolean | number;
   legacyFakeTimers?: boolean;
 }
-export interface JestAPI extends Omit<ViAPI, JestTimerKeys> {
+export interface JestAPI extends Omit<ViAPI, JestTimerKeys | 'fn' | 'spyOn' | 'mocked'> {
+  fn(): JestMock;
+  fn<T extends (...args: any[]) => any>(impl?: T): JestMock<T>;
+  spyOn(obj: any, method: any, accessType?: 'get' | 'set'): JestMock;
+  mocked<T extends (...args: any[]) => any>(item: T, deep?: boolean): JestMockedFunction<T>;
+  mocked<T>(item: T, deep?: boolean): JestMockedObject<T>;
   useFakeTimers(config?: JestFakeTimersConfig): JestAPI;
   useRealTimers(): JestAPI;
   setSystemTime(time?: number | Date): void;

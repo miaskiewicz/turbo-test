@@ -1,0 +1,32 @@
+{
+  "dimensions": [
+    360,
+    200
+  ],
+  "changed_pixels": 48627,
+  "compared_pixels": 72000,
+  "changed_bounds_exclusive": [
+    12,
+    12,
+    344,
+    188
+  ],
+  "before_background_rgba_at_20_20": [
+    229,
+    248,
+    235,
+    255
+  ],
+  "after_background_rgba_at_20_20": [
+    255,
+    228,
+    230,
+    255
+  ],
+  "outside_rgba_at_0_0": [
+    255,
+    255,
+    255,
+    255
+  ]
+}

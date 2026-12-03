@@ -54,3 +54,6 @@ Thumbs.db
 .tt-tmp/
 .tt-cache/
 *.profraw
+
+# Machine-local, revision-checked generated dependency overrides.
+/.cargo/config.toml

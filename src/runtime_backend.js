@@ -13,7 +13,14 @@ __crypto.constants = {
     defaultCoreCipherList: 'TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256',
   };
 Object.assign(__constants, __crypto.constants);
-Object.assign(__crypto, __nodeKeys, __nodeAes, __nodeX509, { pbkdf2Sync: __cryptoPbkdf2 });
+function __cryptoCheckCallback(callback) {
+  if (typeof callback !== 'function') throw Object.assign(new TypeError('The "callback" argument must be of type function'), { code: 'ERR_INVALID_ARG_TYPE' });
+}
+function __cryptoComplete(callback, values) {
+  (globalThis.__ttRealNextTick || __realJobs.nextTick)(() => callback(...values));
+}
+Object.assign(__crypto, __nodeKeys, __nodeAes, __nodeX509, { pbkdf2Sync: __cryptoPbkdf2, pbkdf2: __cryptoPbkdf2Async });
+__utilPromisifyArgs.set(__generateKeyPair, ['publicKey', 'privateKey']);
 // http/https/net/tls: enough surface that connection-agent libs (agent-base, https-proxy-agent —
 // pulled in transitively by e.g. @playwright/test) load. agent-base does `class X extends
 // http.Agent`, so http.Agent MUST be a real (extendable) class. No real networking happens in
@@ -27,6 +34,23 @@ __http.default = __http;
 const __https = Object.assign({}, __http, { Agent: __Agent, globalAgent: new __Agent() }); __https.default = __https;
 /* __TT_NODE_HTTP__ */
 Object.assign(__http, __nodeHttp);
+// The HTTP transport is asynchronous so a server in the same isolate can make progress.
+globalThis.__ttFetchHttp = (url, init) => new Promise((resolve, reject) => {
+  const headers = Object.fromEntries(new Headers(init.headers));
+  const request = __http.request(url, { method: init.method || 'GET', headers }, incoming => {
+    const chunks = [];
+    incoming.on('data', chunk => chunks.push(Buffer.from(chunk)));
+    incoming.on('error', reject);
+    incoming.on('end', () => {
+      const response = new Response(Buffer.concat(chunks), { status: incoming.statusCode, statusText: incoming.statusMessage, headers: incoming.headers });
+      response.url = url;
+      resolve(response);
+    });
+  });
+  request.on('error', reject);
+  if (init.signal) init.signal.addEventListener('abort', () => request.destroy(init.signal.reason), { once: true });
+  request.end(init.body);
+});
 function __httpUnsupportedTls() { throw Object.assign(new Error('HTTPS is not supported by the loopback HTTP transport'), { code: 'ERR_HTTP_UNSUPPORTED_TLS' }); }
 Object.assign(__https, { request: __httpUnsupportedTls, get: __httpUnsupportedTls, createServer: __httpUnsupportedTls });
 /* __TT_NODE_BLOCKLIST__ */

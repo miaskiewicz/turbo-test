@@ -9,7 +9,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const codeOf = (f) => { try { f(); return 'no error'; } catch (e) { return e.name + ' ' + e.code; } };
-const spin = (ms) => { const end = performance.now() + ms; let x = 0; while (performance.now() < end) x++; return x; };
+const burnCpu = (micros) => {
+ const cpu = () => { const usage = process.resourceUsage(); return usage.userCPUTime + usage.systemCPUTime; };
+ const start = cpu();
+ const deadline = performance.now() + 3000;
+ // A loaded host may deschedule us; elapsed wall time is not consumed CPU time.
+ while (cpu() - start < micros && performance.now() < deadline) {}
+};
 test('process.uptime is the seconds this process has run and advances with time', async () => {
  expect(typeof process.uptime).toBe('function');
  const a = process.uptime();
@@ -39,7 +45,7 @@ test('process.cpuUsage counts this process\'s CPU time and diffs against a previ
  const a = process.cpuUsage();
  expect(Object.keys(a)).toEqual(['user', 'system']);
  expect(Number.isInteger(a.user) && a.user > 0 && Number.isInteger(a.system) && a.system >= 0).toBe(true);
- spin(80);
+ burnCpu(20000);
  const d = process.cpuUsage(a);
  expect(d.user + d.system).toBeGreaterThanOrEqual(20000);
  const b = process.cpuUsage();

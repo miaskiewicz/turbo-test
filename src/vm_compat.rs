@@ -126,12 +126,16 @@ fn pristine_context<'s>(
     if !available {
         return required_context(scope, None, "vm contexts require the Node framework snapshot; use TURBO_SNAPSHOT=0 for mixed DOM projects");
     }
+    let parent = scope.get_current_context();
     let context = v8::Context::from_snapshot(scope, 0, Default::default());
-    required_context(
+    let context = required_context(
         scope,
         context,
         "The pristine VM context snapshot is unavailable",
-    )
+    )?;
+    // Node VM values can call caller-realm builtins without becoming a different origin.
+    context.set_security_token(parent.get_security_token(scope));
+    Some(context)
 }
 
 /// A cancellation channel plus a joined watchdog prevents a successful evaluation's timeout

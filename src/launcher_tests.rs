@@ -933,8 +933,7 @@ fn git_changed_sets() {
     assert_eq!(set("true"), ["a.test.ts", "c.test.ts", "d.test.ts"]);
     assert_eq!(set(""), ["a.test.ts", "c.test.ts", "d.test.ts"]);
     assert_eq!(set("HEAD"), ["a.test.ts", "c.test.ts", "d.test.ts"]);
-    // an unknown ref fails both diffs; untracked files are still reported
-    assert_eq!(set("no-such-ref"), ["c.test.ts"]);
+    assert!(git_changed("no-such-ref", &t.0).is_none());
     let not_repo = Tmp::new("git-none");
     assert!(git_changed("true", &not_repo.0).is_none());
 }
@@ -947,7 +946,8 @@ fn plan_changed_filters_discovered_files() {
     assert!(p.messages.is_empty());
     // since-ref forms (space + inline)
     let p = run_plan(&t, &["--changed", "no-such-ref"]);
-    assert_eq!(argv(&p), vec!["c.test.ts"]);
+    assert_eq!(p.outcome, Err(1));
+    assert!(p.messages[0].contains("invalid Git ref"));
     let p = run_plan(&t, &["--changed=HEAD", "b.test.ts", "a.test.ts"]);
     assert_eq!(argv(&p), args(&["a.test.ts"]));
     // nothing changed among the candidates → exit 0
@@ -960,15 +960,12 @@ fn plan_changed_filters_discovered_files() {
 }
 
 #[test]
-fn plan_changed_outside_a_repo_runs_everything() {
+fn plan_changed_outside_a_repo_reports_error() {
     let t = Tmp::new("plan-nogit");
     t.file("a.test.ts", T);
     let p = run_plan(&t, &["--changed"]);
-    assert_eq!(argv(&p), vec!["a.test.ts"]);
-    assert_eq!(
-        p.messages,
-        vec!["turbo-test: --changed: git unavailable / not a repo — running all discovered tests."]
-    );
+    assert_eq!(p.outcome, Err(1));
+    assert!(p.messages[0].contains("not a repository"));
 }
 
 // ---- plan() -------------------------------------------------------------------------------
@@ -1637,4 +1634,278 @@ fn meta_command_help_version_and_unsupported_commands() {
     ] {
         assert_eq!(meta_command(&args(a)), None, "{a:?}");
     }
+}
+
+#[test]
+fn changed_selects_transitive_importers() {
+    let t = Tmp::new("changed-dependencies");
+    git(&t.0, &["init", "-q"]);
+    t.file("a.test.js", "import './middle.js'; test('a', () => {});");
+    t.file("b.test.js", "test('b', () => {});");
+    t.file("middle.js", "import './source.js';");
+    t.file("source.js", "export const a = 1;");
+    git(&t.0, &["add", "."]);
+    git(&t.0, &["commit", "-q", "-m", "init"]);
+    t.file("source.js", "export const a = 2;");
+    assert_eq!(argv(&run_plan(&t, &["--changed"])), vec!["a.test.js"]);
+}
+
+#[test]
+fn since_last_run_initially_selects_all_without_git() {
+    let t = Tmp::new("since-last-run");
+    t.file("a.test.js", T);
+    t.file("b.test.js", T);
+    assert_eq!(
+        argv(&run_plan(&t, &["--since-last-run"])),
+        vec!["a.test.js", "b.test.js"]
+    );
+}
+
+#[test]
+fn changed_tracks_aliases_and_setup_files_and_is_conservative_for_deletions() {
+    let t = Tmp::new("changed-alias-setup");
+    git(&t.0, &["init", "-q"]);
+    t.file("vitest.config.js", "export default { resolve: { alias: { '@': './src' } }, test: { setupFiles: ['./setup.js'] } }");
+    t.file("a.test.js", "import '@/dep.js'; test('a', () => {});");
+    t.file("b.test.js", T);
+    t.file("src/dep.js", "export const value = 1;");
+    t.file("setup.js", "globalThis.x = 1;");
+    git(&t.0, &["add", "."]);
+    git(&t.0, &["commit", "-q", "-m", "init"]);
+    t.file("src/dep.js", "export const value = 2;");
+    assert_eq!(argv(&run_plan(&t, &["--changed"])), vec!["a.test.js"]);
+    t.file("setup.js", "globalThis.x = 2;");
+    assert_eq!(
+        argv(&run_plan(&t, &["--changed"])),
+        vec!["a.test.js", "b.test.js"]
+    );
+    std::fs::remove_file(t.0.join("src/dep.js")).unwrap();
+    assert_eq!(
+        argv(&run_plan(&t, &["--changed"])),
+        vec!["a.test.js", "b.test.js"]
+    );
+}
+
+#[test]
+fn changed_accepts_git_filenames_with_newlines() {
+    let t = git_fixture("git-newline");
+    t.file("new\nfile.test.js", T);
+    assert!(git_changed("true", &t.0)
+        .unwrap()
+        .contains(&t.0.join("new\nfile.test.js")));
+}
+
+#[test]
+fn since_last_run_requires_enabled_cache() {
+    let t = Tmp::new("disabled-dependency-cache");
+    t.file(
+        "vitest.config.js",
+        "export default { test: { cache: false } }",
+    );
+    t.file("a.test.js", T);
+    let p = run_plan(&t, &["--since-last-run"]);
+    assert_eq!(p.outcome, Err(1));
+    assert!(p.messages[0].contains("cache"));
+}
+
+#[test]
+fn changed_ref_uses_merge_base_instead_of_other_branch_tip() {
+    let t = Tmp::new("git-merge-base");
+    git(&t.0, &["init", "-q"]);
+    t.file("a.test.js", T);
+    t.file("b.test.js", T);
+    git(&t.0, &["add", "."]);
+    git(&t.0, &["commit", "-q", "-m", "base"]);
+    git(&t.0, &["checkout", "-q", "-b", "other"]);
+    t.file("b.test.js", "// changed on other branch\n");
+    git(&t.0, &["commit", "-qam", "other"]);
+    git(&t.0, &["checkout", "-q", "-b", "current", "HEAD~1"]);
+    t.file("a.test.js", "// changed on current branch\n");
+    git(&t.0, &["commit", "-qam", "current"]);
+    assert_eq!(argv(&run_plan(&t, &["--changed=other"])), vec!["a.test.js"]);
+}
+
+#[test]
+fn since_last_run_uses_its_non_git_provider_when_combined_with_changed() {
+    let t = Tmp::new("since-and-changed");
+    t.file("a.test.js", T);
+    assert_eq!(
+        argv(&run_plan(&t, &["--changed=missing", "--since-last-run"])),
+        vec!["a.test.js"]
+    );
+}
+
+#[test]
+fn changed_forced_config_tracks_its_imports_without_treating_unrelated_files_as_global() {
+    let t = Tmp::new("changed-forced-config-inputs");
+    let config = t.file(
+        "custom.config.js",
+        "import './config-input.js'; export default {};",
+    );
+    let dependency = t.file("config-input.js", "import './nested-input.js';");
+    let nested = t.file("nested-input.js", "export const value = 1;");
+    let unrelated = t.file("unrelated.js", "export const value = 1;");
+    for input in [config.clone(), dependency, nested] {
+        assert!(global_inputs_changed(Some(&config), &[input]));
+    }
+    assert!(!global_inputs_changed(
+        Some(&config),
+        std::slice::from_ref(&unrelated)
+    ));
+    assert!(!global_inputs_changed(None, &[unrelated]));
+}
+
+#[test]
+fn jest_root_resolution_keeps_absolute_default_and_bare_marker_paths() {
+    let root = Path::new("/project");
+    assert_eq!(resolve_jest_root_dir(root, "module.exports = {}"), root);
+    assert_eq!(
+        resolve_jest_root_dir(root, "module.exports = { rootDir: '/elsewhere' }"),
+        Path::new("/elsewhere")
+    );
+    assert_eq!(expand_jest_root_dir("<rootDir>", root), root);
+    assert_eq!(expand_jest_root_dir("<rootDir>///", root), root);
+    assert!(is_global_change(Path::new("/")));
+}
+
+#[test]
+fn unreadable_local_config_stops_ancestor_environment_inheritance() {
+    let t = Tmp::new("invalid-config-environment");
+    t.file(
+        "vitest.config.js",
+        "export default { test: { environment: 'jsdom' } }",
+    );
+    let child = t.0.join("child");
+    std::fs::create_dir(&child).unwrap();
+    std::fs::write(child.join("vitest.config.js"), [0xff, 0xfe]).unwrap();
+    assert_eq!(project_environment(&child, None), None);
+}
+
+#[test]
+fn inline_false_since_last_run_flags_disable_previous_enablement() {
+    let t = Tmp::new("since-inline-false");
+    t.file("a.test.js", T);
+    for flag in ["--since-last-run=false", "--sinceLastRun=false"] {
+        let p = run_plan(&t, &["--since-last-run", flag]);
+        assert_eq!(argv(&p), vec!["a.test.js"]);
+        assert_eq!(env_of(&p, "TURBO_RECORD_DEPENDENCIES"), None);
+    }
+}
+
+#[test]
+fn discover_forced_jest_regex_owns_roots_and_beats_vitest() {
+    let t = Tmp::new("disc-forced-jest-regex");
+    t.file(
+        "vitest.config.ts",
+        "export default { test: { include: ['src/**/*.test.ts'] } }",
+    );
+    t.file("test/e2e.config.cjs", "module.exports = { testEnvironment: 'node', rootDir: '.', testRegex: ['[.]e2e[.]spec[.]ts$'] }");
+    t.file("test/countries.e2e.spec.ts", T);
+    t.file("test/unit.spec.ts", T);
+    t.file("src/outside.e2e.spec.ts", T);
+    t.file("src/unit.test.ts", T);
+    assert_eq!(
+        discover(&t.0, Some(&t.0.join("test/e2e.config.cjs"))),
+        vec![t.0.join("test/countries.e2e.spec.ts")]
+    );
+}
+
+#[test]
+fn discover_jest_scalar_regex_decodes_js_escapes_and_ignores_paths() {
+    let t = Tmp::new("disc-jest-escaped");
+    t.file("jest.config.cjs", r"module.exports = { testRegex: '\\.e2e\\.ts$', testPathIgnorePatterns: ['<rootDir>/skip/'] }");
+    t.file("pass.e2e.ts", T);
+    t.file("skip/no.e2e.ts", T);
+    t.file("notXe2eYts", T);
+    t.file("unit.test.ts", T);
+    assert_eq!(discover(&t.0, None), vec![t.0.join("pass.e2e.ts")]);
+}
+
+#[test]
+fn discover_forced_jest_test_match_and_roots_use_selected_config() {
+    let t = Tmp::new("disc-jest-forced-match");
+    t.file(
+        "jest.config.js",
+        "module.exports = { roots: ['<rootDir>/wrong'] }",
+    );
+    t.file("configs/custom.cjs", "module.exports = { testEnvironment: 'node', rootDir: '../test', roots: ['<rootDir>/nested', '<rootDir>/nested'], testMatch: ['<rootDir>/**/*.check.ts'] }");
+    t.file("test/nested/yes.check.ts", T);
+    t.file("test/outside.check.ts", T);
+    t.file("wrong/no.test.ts", T);
+    assert_eq!(
+        discover(&t.0, Some(&t.0.join("configs/custom.cjs"))),
+        vec![t.0.join("test/nested/yes.check.ts")]
+    );
+}
+
+#[test]
+fn discover_jest_json_and_package_json_configs() {
+    for (name, text) in [
+        ("jest.config.json", r#"{"testRegex": "[.]e2e[.]ts$"}"#),
+        (
+            "package.json",
+            r#"{"jest": {"testRegex": ["[.]e2e[.]ts$"]}}"#,
+        ),
+    ] {
+        let t = Tmp::new("disc-jest-json");
+        t.file(name, text);
+        t.file("yes.e2e.ts", T);
+        t.file("no.test.ts", T);
+        assert_eq!(discover(&t.0, None), vec![t.0.join("yes.e2e.ts")]);
+        assert_eq!(
+            discover(&t.0, Some(&t.0.join(name))),
+            vec![t.0.join("yes.e2e.ts")]
+        );
+    }
+}
+
+#[test]
+fn discover_jest_bad_patterns_fail_closed() {
+    for text in [
+        "module.exports = { testRegex: '[' }",
+        "module.exports = { testRegex: ['ok', call()] }",
+        "module.exports = { testRegex: 'ok', testMatch: ['**/*.ts'] }",
+        "module.exports = { testPathIgnorePatterns: '[' }",
+    ] {
+        let t = Tmp::new("disc-jest-invalid");
+        t.file("jest.config.js", text);
+        t.file("yes.test.ts", T);
+        assert!(discover_checked(&t.0, None).is_err(), "{text}");
+        let p = plan(vec![], &t.0);
+        assert_eq!(p.outcome, Err(1));
+        assert!(p
+            .messages
+            .iter()
+            .any(|message| message.starts_with("turbo-test:")));
+    }
+}
+
+#[test]
+fn discover_vitest_still_beats_implicit_jest_patterns() {
+    let t = Tmp::new("disc-vitest-jest");
+    t.file(
+        "vitest.config.ts",
+        "export default { test: { include: ['checks/*.ts'] } }",
+    );
+    t.file("jest.config.js", "module.exports = { testRegex: '[' }");
+    t.file("checks/pass.ts", T);
+    t.file("no.test.ts", T);
+    assert_eq!(discover(&t.0, None), vec![t.0.join("checks/pass.ts")]);
+}
+
+#[test]
+fn discover_jest_empty_roots_and_custom_json_config() {
+    let t = Tmp::new("disc-jest-empty-roots");
+    t.file(
+        "configs/custom.json",
+        r#"{"testRegex": "[.]e2e[.]ts$", "rootDir": "../test"}"#,
+    );
+    t.file("test/yes.e2e.ts", T);
+    t.file("test/no.test.ts", T);
+    assert_eq!(
+        discover(&t.0, Some(&t.0.join("configs/custom.json"))),
+        vec![t.0.join("test/yes.e2e.ts")]
+    );
+    t.file("jest.config.js", "module.exports = { roots: [] }");
+    assert!(discover(&t.0, None).is_empty());
 }

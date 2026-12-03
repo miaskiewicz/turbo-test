@@ -297,3 +297,66 @@ fn assert_no_location_without_option() {
         r.all()
     );
 }
+
+#[test]
+fn json_task_locations_do_not_inherit_the_mock_prepass_wrapper_offset() {
+    for esbuild in [false, true] {
+        for mocked in [false, true] {
+            let project = Project::new("json-prepass-location");
+            if esbuild {
+                project.with_esbuild();
+            }
+            project.file("dep.js", "export const value = () => 2;\n");
+            let source = r#"import { describe, test, it, expect, vi } from 'vitest'
+import { value } from './dep.js'
+describe('prepass', () => {
+  test('plain', () => { expect(value()).toBe(2) })
+  it.each([1])('row %i', () => {})
+})
+test('last', () => {})
+MOCK
+"#;
+            project.file(
+                "case.test.js",
+                &source.replace(
+                    "MOCK",
+                    if mocked {
+                        "vi.mock('./dep.js', () => ({ value: () => 2 }))"
+                    } else {
+                        "// no mock"
+                    },
+                ),
+            );
+            let run = turbo_test(
+                &project.dir,
+                &[
+                    "--reporter",
+                    "json",
+                    "--includeTaskLocation",
+                    "--environment",
+                    "node",
+                ],
+                &[],
+            );
+            assert_eq!(run.code, Some(0), "{}", run.all());
+            let report = normalized(&project, &run);
+            let locations: Vec<_> = report["testResults"][0]["assertionResults"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|task| {
+                    (
+                        task["location"]["line"].as_u64().unwrap(),
+                        task["location"]["column"].as_u64().unwrap(),
+                    )
+                })
+                .collect();
+            assert_eq!(
+                locations,
+                [(4, 3), (5, 15), (7, 1)],
+                "esbuild={esbuild}, mocked={mocked}: {}",
+                run.all()
+            );
+        }
+    }
+}

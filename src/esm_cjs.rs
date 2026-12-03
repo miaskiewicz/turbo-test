@@ -498,6 +498,12 @@ impl<'a> VisitMut<'a> for EmitState<'a, '_> {
         if self.rewrite_import_meta(expr) {
             return;
         }
+        // The host's dynamic module loader handles top-level await and mock registration.
+        // Bundles still lower imports so their embedded modules remain self-contained.
+        if self.resolve.is_none() && matches!(expr, Expression::ImportExpression(_)) {
+            walk_mut::walk_expression(self, expr);
+            return;
+        }
         if matches!(expr, Expression::ImportExpression(_)) {
             // take the node out, rewrite its (recursively-visited) source into a require chain.
             let taken = std::mem::replace(expr, self.ast.expression_boolean_literal(SPAN, false));
@@ -1972,17 +1978,13 @@ mod tests_dynimport {
     use super::*;
     use std::path::Path;
     #[test]
-    fn dynamic_import_lowers_to_require() {
+    fn dynamic_import_remains_asynchronous_module_loading() {
         let o = emit(
             Path::new("t.ts"),
             "const m = await import(\"./x\"); m.default;",
         )
         .unwrap();
-        assert!(
-            o.contains("Promise.resolve().then(() => __toESM(require(\"./x\")))"),
-            "{o}"
-        );
-        assert!(!o.contains(" import("), "raw import() must be gone: {o}");
+        assert!(o.contains("import(\"./x\")"), "{o}");
     }
     #[test]
     fn dynamic_import_with_imported_specifier_var() {
@@ -1992,7 +1994,7 @@ mod tests_dynimport {
             "import { p } from \"s\"; await import(p);",
         )
         .unwrap();
-        assert!(o.contains("require(__tt_spec))))(import_s_1.p)"), "{o}");
+        assert!(o.contains("import(import_s_1.p)"), "{o}");
     }
 }
 

@@ -1,0 +1,33 @@
+{
+  "scope": "isolated API examples and issue-comment followups; not the unavailable original project",
+  "issue": "https://github.com/miaskiewicz/turbo-test/issues/466",
+  "comment": "https://github.com/miaskiewicz/turbo-test/issues/466#issuecomment-7256788529",
+  "source_base": "dd7b4307843e4a69ebb392e7e28ed28f85f7f3a1",
+  "native_binary_sha256": "95c5e94715bb839ecd9f573dc586dcf0bc5df92e2fa3e8fec66c6eb2008fc60f",
+  "reports": {
+    "vitest": {
+      "passed": 12,
+      "failed": 0,
+      "pending": 0
+    },
+    "turbo": {
+      "passed": 12,
+      "failed": 0,
+      "pending": 0
+    }
+  },
+  "controls": [
+    "loopback fetch GET/POST",
+    "spawnSync ignored stdio",
+    "P-256 positive/negative signature verification",
+    "invalid empty-host special URLs",
+    "recursive filesystem copy/glob/watch",
+    "per-worker process.chdir",
+    "Response text and binary arrayBuffer",
+    "created HTML and iframe document streams",
+    "dynamic file-URL import with top-level await and node_modules present",
+    "child HTTP response lengths8388608and12000000",
+    "promisified exec shell pipeline"
+  ],
+  "watch_probe_note": "Node oracle first saw nondeterministic directory/self readiness events, then a same-tick file write raced watch readiness. Final control watches the file and schedules repeated delayed writes, closing the watcher and interval on notification; both runners passed. No turbo-test failure was masked or product behavior changed."
+}

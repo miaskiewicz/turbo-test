@@ -19,7 +19,7 @@ const __dc = (() => {
     if (typeof value !== 'function') throw argType('The "' + name + '" argument must be of type function.', value);
   }
   function uncaught(err) {
-    process.nextTick(() => { throw err; });
+    __realJobs.nextTick(() => { throw err; });
   }
   function deliver(subscriber, data, name) {
     try { subscriber(data, name); } catch (err) { uncaught(err); }

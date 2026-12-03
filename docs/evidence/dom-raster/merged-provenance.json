@@ -1,0 +1,29 @@
+{
+  "source_base_commit": "e45f744",
+  "source_state": "merged opt-in raster plus all five adversarial-review fixes, pending commit",
+  "binary_path": "/private/tmp/tt-merged-raster-target/release/turbo-test",
+  "binary_sha256": "f7fa1a59ea16835f937525d4e3913dd190ff6742febb9e5f6ec86234dc94c0a6",
+  "source_sha256": {
+    "Cargo.toml": "ecca028b61a5f3593c6dca9abfe0b96763b529a4de2622c9e1f6ab45ff95c5d2",
+    "Cargo.lock": "d51ed280b4708157daa584125b847ba0660224645a89eccea0df6560979a796e",
+    "src/lib.rs": "ff9cde8e8cfd67323a70a522f35acd4fe2303df57216ca6be6f44dcf640004c5",
+    "src/runner.rs": "5c55050b1a8f87d6cb28ac136e6e4fd4e3c5050fc68a0d275d1fd00b1a202bc7",
+    "src/node_fs_walk.js": "12f1b276cace524b042e1d12e13b13285fae4dd85e63ee81894c7faf5f5987ae",
+    "src/graph.rs": "71f40cdb81941c4e179d88b5b86b9863f4d7420e8982d1ee9c4b07bf4a725927",
+    "src/launcher.rs": "bc3147c933572eb55bc4d87524759e6a3eb26af966b72fe3d3950b4d9cb72892",
+    "src/dom_raster.rs": "cf9b2c78e56f654e851a2b8c8113c2f78c0bc469c73a3d3f75ad13945277807c",
+    "raster.js": "8cb1fd0512b0c4efd3ff4ccbaf1b5c8c0f2197a5907311027a6fad5f6f70f342",
+    "raster.d.ts": "d565fcff2fecc5200e4d69ded7ba1328b6fa75d7ae2eb6a3481388e28804484b"
+  },
+  "dom_revision": "9e34ed0819de2be32b85edd8b9366b7c65c81c03",
+  "component_tests_passed": 1,
+  "topology_api_tests_passed": 1,
+  "changed_pixels": 48627,
+  "dimensions": [
+    360,
+    200
+  ],
+  "build_command": "source /private/tmp/tt-release-bench/build-env.sh; CARGO_TARGET_DIR=/private/tmp/tt-merged-raster-target cargo build --release --locked --offline -j1 --features dom-raster --bin turbo-test",
+  "component_command": "TURBO_DOM_RASTER=1 TURBO_CHAI=/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js /private/tmp/tt-merged-raster-target/release/turbo-test --jobs 1 --reporter json component.test.jsx",
+  "component_cwd": "/private/tmp/tt-raster-component-fixture"
+}

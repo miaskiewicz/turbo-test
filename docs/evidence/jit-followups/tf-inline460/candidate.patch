@@ -1,0 +1,29 @@
+diff --git a/src/runner.rs b/src/runner.rs
+index ae94470..b5f099c 100644
+--- a/src/runner.rs
++++ b/src/runner.rs
+@@ -13978,7 +13978,7 @@ fn v8_flags(env: Option<&str>, heap_limited: bool, background_jit: bool) -> Stri
+         return flags.to_string();
+     }
+     let threading = if background_jit {
+-        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2"
++        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --max-inlined-bytecode-size-cumulative=460"
+     } else {
+         "--single-threaded"
+     };
+diff --git a/src/runner_tests_b.rs b/src/runner_tests_b.rs
+index 42ea775..35317ce 100644
+--- a/src/runner_tests_b.rs
++++ b/src/runner_tests_b.rs
+@@ -1042,9 +1042,9 @@ fn background_compilation_requires_spare_cores_or_an_explicit_override() {
+ fn v8_keeps_gc_local_and_allows_background_compilation() {
+     assert_eq!(
+         v8_flags(None, false, true),
+-        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --min-semi-space-size=32 --max-semi-space-size=128"
++        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --max-inlined-bytecode-size-cumulative=460 --min-semi-space-size=32 --max-semi-space-size=128"
+     );
+-    assert_eq!(v8_flags(None, true, true), "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2");
++    assert_eq!(v8_flags(None, true, true), "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --max-inlined-bytecode-size-cumulative=460");
+     assert_eq!(
+         v8_flags(None, false, false),
+         "--single-threaded --min-semi-space-size=32 --max-semi-space-size=128"

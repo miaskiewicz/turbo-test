@@ -380,3 +380,85 @@ fn async_work_and_threadsafe_functions_run_on_the_event_loop() {
         r.all()
     );
 }
+
+/// Node runs legacy finalizers outside GC, where modifying a new JS object is legal.
+#[test]
+fn collected_finalizers_modify_objects_once_on_a_safe_host_turn() {
+    let p = project("napi-gc-finalizer");
+    compile_addon(&p, "gc_finalizer");
+    p.file(
+        "gc.test.cjs",
+        r#"const api=require('./gc_finalizer.node');
+test('finalizer modifies objects outside GC exactly once',async()=>{
+ expect(api.state()).toEqual([0,-1]);
+ expect((()=>api.watch({}))()).toBe(0);
+ for(let i=0;i<8&&api.state()[0]===0;i++){globalThis.gc();await new Promise(setImmediate);}
+ expect(api.state()).toEqual([1,0]);
+ globalThis.gc();await new Promise(setImmediate);
+ expect(api.state()).toEqual([1,0]);
+});"#,
+    );
+    for framework in ["vitest", "jest"] {
+        for environment in ["node", "jsdom"] {
+            let run = turbo_test(
+                &p.dir,
+                &[
+                    "--compat",
+                    framework,
+                    "--environment",
+                    environment,
+                    "--jobs",
+                    "1",
+                    "--reporter",
+                    "json",
+                ],
+                &[("TURBO_V8_FLAGS", "--expose-gc")],
+            );
+            assert_eq!(
+                run.code,
+                Some(0),
+                "{framework}/{environment}: {}",
+                run.all()
+            );
+            assert_eq!(json_report(&run)["numPassedTests"], 1, "{}", run.all());
+        }
+    }
+}
+
+#[test]
+fn a_finalizer_error_after_the_last_sync_test_is_not_lost() {
+    let p = project("napi-gc-late-error");
+    compile_addon(&p, "gc_finalizer");
+    p.file("late.test.cjs", "const api=require('./gc_finalizer.node'); test('late native error',()=>{expect((()=>api.watchThrow({}))()).toBe(0);globalThis.gc();});");
+    for framework in ["vitest", "jest"] {
+        for environment in ["node", "jsdom"] {
+            let run = turbo_test(
+                &p.dir,
+                &[
+                    "--compat",
+                    framework,
+                    "--environment",
+                    environment,
+                    "--jobs",
+                    "1",
+                    "--reporter",
+                    "json",
+                ],
+                &[("TURBO_V8_FLAGS", "--expose-gc")],
+            );
+            assert_eq!(
+                run.code,
+                Some(1),
+                "{framework}/{environment}: {}",
+                run.all()
+            );
+            assert_eq!(json_report(&run)["numTotalTests"], 1, "{}", run.all());
+            assert!(
+                run.stderr.contains("late native finalizer sentinel"),
+                "{}",
+                run.all()
+            );
+            assert!(!run.stderr.contains("Fatal error"), "{}", run.all());
+        }
+    }
+}

@@ -78,7 +78,6 @@ struct Decoder {
     phase: Phase,
     request: bool,
     head: bool,
-    body: usize,
 }
 impl Decoder {
     fn new(request: bool, head: bool) -> Self {
@@ -87,7 +86,6 @@ impl Decoder {
             phase: Phase::Headers,
             request,
             head,
-            body: 0,
         }
     }
     fn feed(&mut self, id: u64, data: &[u8], events: &mut Vec<Value>) -> Result<()> {
@@ -127,10 +125,6 @@ impl Decoder {
         Ok(true)
     }
     fn data(&mut self, id: u64, count: usize, events: &mut Vec<Value>) -> Result<()> {
-        self.body += count;
-        if self.body > 8 * 1024 * 1024 {
-            return Err(fail("ERR_HTTP_BODY_TOO_LARGE", "HTTP body exceeds 8 MiB"));
-        }
         let bytes: Vec<u8> = self.input.drain(..count).collect();
         if !bytes.is_empty() {
             events.push(json!({"kind":"data","id":id,"data":encoded(&bytes)}));
@@ -422,6 +416,9 @@ impl Connection {
         }
         Ok(self.finish && self.output.is_empty())
     }
+    fn defer_eof_for_ack(&self, was_pending: bool) -> bool {
+        was_pending && !self.pending_ack && !self.finish
+    }
     fn flush(&mut self) -> Result<bool> {
         flush_output(&mut self.socket, &self.output, &mut self.sent)
     }
@@ -589,6 +586,7 @@ fn accept_with(
     }
 }
 fn poll_connection(id: u64, connection: &mut Connection, events: &mut Vec<Value>) -> bool {
+    let was_pending = connection.pending_ack;
     let result = connection.write(id, events).and_then(|closed| {
         if closed {
             Ok(true)
@@ -598,6 +596,8 @@ fn poll_connection(id: u64, connection: &mut Connection, events: &mut Vec<Value>
     });
     match result {
         Ok(false) => true,
+        // Let the guest consume the write acknowledgement before EOF removes its socket.
+        Ok(true) if connection.defer_eof_for_ack(was_pending) => true,
         Ok(true) => {
             events.push(json!({"kind":"close","id":id}));
             false
@@ -708,6 +708,87 @@ pub fn native_http(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn write_ack_reaches_guest_before_peer_eof_can_remove_socket() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (socket, _) = listener.accept().unwrap();
+        let mut connection = Connection::new(socket, true, false).unwrap();
+        connection
+            .decoder
+            .feed(1, b"GET / HTTP/1.1\r\nHost: local\r\n\r\n", &mut Vec::new())
+            .unwrap();
+        peer.shutdown(std::net::Shutdown::Write).unwrap();
+        connection.socket.set_nonblocking(false).unwrap();
+        connection
+            .socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        assert_eq!(connection.socket.peek(&mut [0]).unwrap(), 0);
+        connection.socket.set_nonblocking(true).unwrap();
+        let mut transport = Transport::default();
+        transport.connections.insert(1, connection);
+        transport
+            .send(&json!({"id":1,"data":encoded(b"response body")}))
+            .unwrap();
+        let mut events = Vec::new();
+        assert!(poll_connection(
+            1,
+            transport.connections.get_mut(&1).unwrap(),
+            &mut events
+        ));
+        assert_eq!(events, vec![json!({"kind":"drain","id":1})]);
+        transport
+            .send(&json!({"id":1,"data":"","finish":true}))
+            .unwrap();
+        events.clear();
+        assert!(!poll_connection(
+            1,
+            transport.connections.get_mut(&1).unwrap(),
+            &mut events
+        ));
+        assert_eq!(
+            events,
+            vec![
+                json!({"kind":"drain","id":1}),
+                json!({"kind":"close","id":1})
+            ]
+        );
+        transport.connections.clear();
+        let mut body = String::new();
+        peer.read_to_string(&mut body).unwrap();
+        assert_eq!(body, "response body");
+    }
+
+    #[test]
+    fn write_ack_does_not_defer_incoming_message_data() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (socket, _) = listener.accept().unwrap();
+        peer.write_all(b"POST / HTTP/1.1\r\nHost: local\r\nContent-Length: 4\r\n\r\nbody")
+            .unwrap();
+        let mut connection = Connection::new(socket, true, false).unwrap();
+        connection.socket.set_nonblocking(false).unwrap();
+        connection
+            .socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        assert!(connection.socket.peek(&mut [0]).unwrap() > 0);
+        connection.socket.set_nonblocking(true).unwrap();
+        connection.output = b"response".to_vec();
+        connection.pending_ack = true;
+        let mut events = Vec::new();
+        assert!(poll_connection(1, &mut connection, &mut events));
+        assert_eq!(
+            events
+                .iter()
+                .map(|event| event["kind"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            vec!["drain", "headers", "data", "end"]
+        );
+        assert_eq!(events[2]["data"], encoded(b"body"));
+    }
+
     #[test]
     fn request_nodelay_changes_the_real_socket_option() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -831,6 +912,19 @@ mod tests {
     }
 
     #[test]
+    fn decoder_streams_bodies_larger_than_eight_mib() {
+        let mut decoder = Decoder::new(false, false);
+        decoder.phase = Phase::Eof;
+        let bytes = vec![b'x'; 8192];
+        let mut events = Vec::new();
+        for _ in 0..1025 {
+            decoder.feed(1, &bytes, &mut events).unwrap();
+            assert_eq!(events.len(), 1);
+            events.clear();
+        }
+    }
+
+    #[test]
     fn fragmented_chunk_boundaries_wait_and_invalid_framing_fails() {
         let mut events = Vec::new();
         let mut decoder = Decoder::new(false, false);
@@ -849,13 +943,6 @@ mod tests {
         assert_eq!(
             invalid.feed(2, b"xx", &mut events).unwrap_err().code,
             "HPE_INVALID_CHUNK_SIZE"
-        );
-        let mut oversized = Decoder::new(false, false);
-        oversized.phase = Phase::Eof;
-        oversized.body = 8 * 1024 * 1024;
-        assert_eq!(
-            oversized.feed(3, b"x", &mut events).unwrap_err().code,
-            "ERR_HTTP_BODY_TOO_LARGE"
         );
         assert_eq!(
             parse_headers("bad\r\n").unwrap_err().code,

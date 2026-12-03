@@ -13,7 +13,7 @@ function __httpBytes(value, encoding) {
   if (value instanceof Uint8Array) return Buffer.from(value);
   throw new TypeError('HTTP chunks must be strings, Buffers or Uint8Arrays');
 }
-function __httpLater(fn) { queueMicrotask(fn); }
+function __httpLater(fn) { __realJobs.queueMicrotask(fn); }
 function __httpCapture(fn) { return typeof __captureAsyncContext === 'function' ? __captureAsyncContext(fn) : fn; }
 class __HttpSocket extends __EventEmitter {
   constructor(connection, address) { super(); Object.assign(this, address); this._connection = connection; }
@@ -71,10 +71,19 @@ function __httpReset() {
 }
 function __httpWrite(connection, bytes, finish, callback) {
   if (!bytes.length && !finish) { __httpLater(callback); return; }
+  __httpWriteChunk(connection, bytes, 0, finish, __httpCapture(callback));
+}
+function __httpWriteChunk(connection, bytes, offset, finish, callback) {
+  const end = Math.min(offset + 65536, bytes.length);
+  const last = end === bytes.length;
   try {
-    __httpNative('send', { id: connection.id, data: bytes.toString('base64'), finish });
-    if (bytes.length) __httpRequestActivity(connection);
-    connection.callbacks.push(__httpCapture(callback)); __httpEnsurePoll();
+    __httpNative('send', { id: connection.id, data: bytes.subarray(offset, end).toString('base64'), finish: finish && last });
+    if (end > offset) __httpRequestActivity(connection);
+    connection.callbacks.push((error) => {
+      if (error || last) callback(error);
+      else __httpWriteChunk(connection, bytes, end, finish, callback);
+    });
+    __httpEnsurePoll();
   } catch (error) { __httpLater(() => callback(error)); }
 }
 function __httpForget(connection) {
@@ -166,7 +175,14 @@ function __httpOutgoingClosed(connection, error) {
 function __httpIncomingClosed(incoming, error) {
   if (!incoming) return;
   if (!incoming.complete) { incoming.aborted = true; incoming.emit('aborted'); incoming.destroy(error || __streamError('ECONNRESET', 'Socket closed')); }
-  else __httpLater(() => { incoming.closed = true; incoming.emit('close'); });
+  else __httpIncomingCompleteClose(incoming);
+}
+function __httpIncomingCompleteClose(incoming) {
+  if (incoming.destroyed) return;
+  const close = () => __httpLater(() => { incoming.closed = true; incoming.emit('close'); });
+  // A complete message can still hold unread bytes after its socket has closed.
+  if (incoming.readableEnded) close();
+  else incoming.once('end', close);
 }
 function __httpRequestClosed(request, error) {
   request._clearTimeout();

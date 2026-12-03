@@ -25,6 +25,8 @@ fn file(idx: usize, tests: Vec<TestCase>) -> FileResult {
         load_error_info: None,
         logs: Vec::new(),
         waited_ms: 0.0,
+        unhandled_errors: Vec::new(),
+        dependencies: None,
     }
 }
 

@@ -18,7 +18,8 @@ A release where these disagree is a bug. Bump both in the same commit.
 - Native binary: `cargo build --release` → produces `target/release/turbo-test`.
 - `cli.js` prefers the prebuilt `bin/turbo-test-<platform>-<arch>` over `target/release`.
   After rebuilding, refresh it: `cp target/release/turbo-test bin/turbo-test-darwin-arm64`
-  (or run `scripts/npm-build.sh`). Otherwise you'll test a stale binary.
+  (or run `npm run build`). The staging helper follows Cargo's reported executable,
+  including custom target directories and Windows `.exe` names. Otherwise you'll test a stale binary.
 - The runtime is built on chai (vitest's expect is a chai 6.3.0 Assertion, turbo-test#160): the
   binary loads the `chai` npm dependency into its snapshot from `TURBO_CHAI` (chai's `index.js`),
   which `cli.js` sets. Running `target/release/turbo-test` directly needs
@@ -37,8 +38,9 @@ A release where these disagree is a bug. Bump both in the same commit.
   binary). Integration tests and the path/V8-sensitive unit modules are `cfg(unix)`.
 - `cargo tarpaulin` (reads `tarpaulin.toml`: Llvm engine, `target/cov`, `fail-under = 99.80`)
   is the CI `coverage` gate. New code needs behaviour-asserting tests (happy path + edge
-  cases) that keep every line covered; never add coverage-only no-op tests. The two
-  remaining uncovered lines (each with its reason or open issue) are explained in tarpaulin.toml.
+  cases) that keep every line covered; never add coverage-only no-op tests. Use the latest
+  Linux artifact to identify missed lines; older counts in historical comments are not
+  the current coverage result.
 - Dependency-only DOM/V8 repins do not require another full coverage run when runner
   code is unchanged. Validate the fresh build, single-V8 graph, relevant runtime
   regressions and app correctness instead. Keep earlier coverage/timing evidence tied
@@ -72,8 +74,8 @@ A release where these disagree is a bug. Bump both in the same commit.
   `turbo_dom_browser_env::browser_env::{install, enabled, reset, flush_ownership}`. Fix DOM behaviour there.
 - V8 is turbo-dom's rusty_v8 fork `turbo-dom-v8` (aliased `v8`). No V8 source is vendored
   here. `bash scripts/check-single-v8.sh` must pass (one turbo-dom-v8, no v8/v8x/turbo-surf-v8).
-- The 0.8.7 candidate pins the three DOM crates by Git revision and uses
-  `turbo-dom-v8` 150.4.2 from crates.io. Once the required DOM crates are on
+- The 0.8.8 candidate pins the DOM crates by Git revision and uses
+  generated `turbo-dom-v8` 158.0.0 with its matching checksum-verified local SDK. Once the required DOM crates are on
   crates.io, remove the patches and validate the registry graph using
   [RELEASING.md](RELEASING.md). The tag's `release-guard` requires a registry-only lockfile.
 

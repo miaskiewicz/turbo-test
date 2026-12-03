@@ -5,6 +5,219 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+## [0.8.8] — 2026-12-02
+
+See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
+
+### Added
+
+- Build the Linux x64 SDK from the unchanged V8 158 sources on Ubuntu 22.04,
+  preserving the GLIBC 2.35 binary baseline without changing released turbo-dom assets.
+
+- Pace timers against real OS time while filesystem watchers are open, including DOM
+  mode. Prevent accelerated test deadlines from racing asynchronous macOS file events.
+
+- Support `for await` and `.iterator({ destroyOnReturn: false })` on Node readable
+  streams, including HTTP bodies. Preserve object-mode `undefined` values, propagate
+  failures and retain normal cancellation behavior. Complete HTTP messages emit
+  `close` after their buffered readable side reaches `end`, so slow readers can drain.
+
+- Add native Node MD5 hashing, HMAC-MD5 and bounded sync/callback PBKDF2-MD5.
+  Preserve existing SHA-1/SHA-256 and WebCrypto behavior; WebCrypto does not gain MD5.
+- Use OS entropy for `randomUUID()` instead of a repeating deterministic generator.
+  Preserve POST bodies when copying Request objects or using a Request as RequestInit,
+  including SDK URL-rewrite hooks; undefined fetch init fields retain inherited values.
+- Consume published turbo-dom/layout/browser-env/raster 0.8.8, Tiny-Skia 0.11.4 and
+  V8 158.0.0 from the registry; remove temporary Git/local manifest patches.
+
+- Honor forced Jest config file discovery, including `testRegex` strings/arrays,
+  selected `rootDir`/`roots`, `testMatch` and `testPathIgnorePatterns`. Preserve
+  Vitest precedence when no Jest config is forced. Invalid literal patterns fail
+  before setup instead of silently selecting the wrong suite.
+
+- Add bounded native PBKDF2-SHA256 and WebCrypto raw PBKDF2 key import / `deriveBits`
+  for SHA-1 and SHA-256, covering PostgreSQL SCRAM authentication (#471). Node sync
+  and callback PBKDF2 share the native backend. Preserve the 1,000,000 digest
+  block-round budget; WebCrypto `deriveKey` and other WebCrypto derivation hashes remain unsupported.
+
+- Honor explicit Jest/Vitest configs across global hooks, setup phases, aliases,
+  runtime settings and dependency export conditions. Supply worker and test-path
+  selection metadata to Jest global setup/teardown callbacks.
+
+- Expose callback-form `crypto.generateKeyPair` and `crypto.pbkdf2` so libraries such as
+  `jose` can initialize. Preserve named keypair results through `util.promisify` and
+  real callback delivery under fake timers. Computation retains the existing bounded
+  synchronous backend and supported algorithms; this is not worker-pool offloading.
+
+- Expand Jest compatibility regressions for mock state, factory identity, virtual-module
+  lifetime, native ESM mocks, teardown order, fake jobs and asynchronous errors. Preserve
+  separate Vitest behavior and add framework-specific type checks. See
+  `docs/JEST-PARITY-v0.8.8.md` for the tested contracts and validation scope.
+
+- Add experimental `@miaskiewicz/turbo-test/raster` static light-DOM fixture capture,
+  included in standard builds behind explicit `TURBO_DOM_RASTER=1` runtime opt-in. It returns
+  PNG bytes using bundled fonts and explicit CSS, rejects unsupported live state, and
+  leaves normal runs without raster capture/layout/paint work. Custom minimal builds can
+  omit it with `--no-default-features`. See `docs/DOM-RASTER.md`.
+
+- Integrate turbo-dom V8 158 and its Fast API paths. The final candidate now uses
+  published DOM-family/V8 crates and the matching verified SDK; final release
+  acceptance and publication remain separate steps.
+- Adapt synthetic CommonJS evaluation to V8 15.8 Promise semantics and validate DOM
+  mutation behavior through the integrated Fast API paths.
+- Add an experimental, opt-in Node-process bridge for selected CommonJS packages with legacy
+  NAN addons (#391). Calls through the bridge add overhead and can slow affected tests; most
+  backend tests and Node-API addons do not need it. The bridge has a limited object and callback
+  surface; see README for configuration and the documented limits.
+- Expand explicit legacy-addon selection to package subpaths and CommonJS/static/dynamic ESM
+  imports, preserving export conditions, live named exports, mock priority and load errors
+  (#470). Add authenticated Windows loopback transport alongside Unix descriptors, private
+  embedded-worker source files and bounded startup/frame/request cleanup. Actual native Windows
+  acceptance passed the release build, genuine NAN oracle (7/7) and consumer tests (4/4).
+- Implement opt-in legacy-addon synchronous and asynchronous callbacks, Promise results,
+  exact primitive throws/rejections and bounded callback reentry (#468). Use native Error
+  branding across realms; cancellation rejects one observer without promising cancellation
+  of native side effects. Preserve per-isolate references across reused files, resume pending
+  delivery after timer reset, and retire failed-worker references. See [async scope](docs/LEGACY-ADDON-ASYNC.md) and
+  [object compatibility](docs/LEGACY-ADDON-OBJECTS.md).
+- Add `--since-last-run` to rerun tests with changed recorded dependencies, failed tests,
+  and tests without a previous record, without requiring Git.
+- Collect Vite plugin watch-file dependencies for affected-test selection, with a conservative
+  fallback if the project’s Vite graph cannot be collected.
+
+### Changed
+
+- Repin the four DOM crates and reviewed CI source preparation together to `dfce660f`.
+  This includes the accepted default interceptor optimization; the existing V8 158 SDK
+  and generated Tiny-Skia source remain unchanged. Runner acceptance is recorded on the
+  actual rebuilt graph rather than relabeling historical benchmark results.
+
+- Coherently repin the local 0.8.8 candidate's four DOM crates to reviewed producer revision
+  `402e2eb4`, retaining V8 158 and its matching SDK. Add revision/hash-checked local source
+  preparation through `scripts/agent/prepare-local-dom.py`; generated V8/Tiny-Skia sources
+  are prepared together without editing Cargo's global Git cache. Consumer rebuild gates
+  are recorded separately from the earlier `9e34ed08` acceptance and performance receipts.
+
+- Extend `--changed` to select tests affected by transitive imports, aliases and setup files;
+  conservatively run all candidates for deleted files and configuration changes.
+
+### Performance
+
+The historical measurements below retain their recorded `9e34ed08` dependency graph;
+they have not been repeated for the `402e2eb4` candidate.
+
+- Reduce the regular TurboFan cumulative inline budget in background-JIT mode, preserving
+  small-function inlining. A short UI screen improved wall/CPU; payroll was approximately flat.
+  See `docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md` for drift and CPU qualifications.
+- Bound background Maglev/TurboFan compiler concurrency and pending optimization work. Relative
+  to the initial background-JIT policy, a four-run UI comparison used 3.63% less CPU time and
+  2.58% less elapsed time with identical tests. Payroll was effectively flat; these are short
+  workload-specific comparisons, not universal CPU savings.
+
+- Allow background JIT compilation when a host has at least 8 logical CPUs and test workers
+  use at most half of them; retain foreground GC and the existing policy for full-core runs.
+  A four-worker full UI ABBA comparison measured 11.96% less elapsed time with 15.51% more CPU
+  time and identical test results; payroll measured 6.92% less elapsed time with 17.17% more CPU.
+  Set `TURBO_BACKGROUND_JIT=0` to disable or `=1` to force it;
+  custom `TURBO_V8_FLAGS` remain authoritative.
+
+### Fixed
+
+- Deliver HTTP write acknowledgements before peer EOF removes the native socket,
+  preventing `HTTP socket is closed` while finalizing an already delivered response.
+- Match production bridge startup test budgets to the app's 10-second budget,
+  retaining short deadline/cleanup regressions for stalled workers.
+
+- Make Readable, Writable and Duplex callable Node constructors for legacy
+  `.call`/`.apply` subclasses such as Mongoose QueryCursor. Preserve modern
+  subclassing, state ownership and constructor identities in Jest and Vitest.
+
+- Enable dynamic ESM imports in Jest global setup and teardown, including top-level
+  await, import metadata, shared module identity and propagated import errors.
+
+- Run collected Node-API object finalizers on a safe host turn instead of inside V8 GC,
+  allowing callbacks to modify JS objects without a fatal engine check. Teardown cancels
+  queued callbacks and still finalizes each record once. Already-queued finalizer errors
+  are drained before closing the file report, so a late callback cannot silently pass.
+
+- Keep cached real ESM imports from invoking later dependency mock factories; make Jest
+  reset/isolation clear and restore pure ESM records. Count teardown assertions at Jest's
+  own boundary while preserving Vitest behavior. Promisify callbacks with overridden
+  `call` properties or a replaced public `Reflect.apply` through a captured intrinsic.
+
+- Preserve original JSON task locations after mock prepasses: temporary script origins no
+  longer leave a CommonJS wrapper offset on ESM modules. Real CommonJS wrapper locations
+  retain their offset; JavaScript/TypeScript and esbuild/native controls match Vitest 5.1.
+
+- Record runtime imports from global teardown and preserve the earliest observed global
+  dependency fingerprints when setup and teardown share inputs.
+- Include actual resolver manifests, lexical symlink identities and tested missing candidates
+  in last-run history, replaying these inputs on resolution-cache hits. Older incomplete
+  records rerun until complete runs write the current metadata schema.
+- Keep explicit `.cjs`/`.cts` Vitest entries' CommonJS wrapper bindings without requiring a
+  local `node_modules` or esbuild installation; preserve native ES-module top-level await.
+- Accept ordinary addon receiver prototypes that explicitly retain the Object constructor,
+  without invoking constructor getters or admitting class/native local receivers.
+- Prune hidden glob subtrees before callbacks and descent while retaining explicit dot,
+  brace and character-class patterns; validate watcher option shapes before opening and
+  release abort listeners on close.
+- Apply static fixture/resource/node/depth checks at the native raster paint entry as well
+  as the public capture helper, preventing unsupported markup from bypassing the contract.
+- Track Jest global setup/teardown scripts and their static imports in affected-test selection;
+  keep failing teardown runs eligible instead of recording a successful history.
+- Reject recursive copies into source aliases before mutation and create missing copy destination
+  parents for files and symlinks, matching Node's supported `fs.cpSync` behavior.
+- Drain filesystem notifications without blocking each idle watcher for five milliseconds,
+  preventing watcher-count-dependent stalls on the test event loop.
+- Preserve caller-realm Promise intrinsic operations on Node VM values while keeping
+  the sandbox globals separate.
+- Recognize genuine foreign-realm and altered-prototype Promise values returned through addon
+  owner getters; retain ordinary thenable and spoofed-prototype behavior.
+- Reject popover elements and `:popover-open` raster CSS, whose presentation state cannot be
+  preserved by the restricted static capture contract.
+- Keep computed imports with quoted prefixes and forced custom configuration dependencies
+  eligible under `--changed`, avoiding false successful skips.
+- Prune excluded glob directories and reject Promise-returning synchronous copy filters
+  before copying, preserving ordinary Node filter-return coercion.
+- Reject raster captures whose DOM structure cannot survive HTML serialization/reparsing,
+  instead of silently painting parser-repaired nesting.
+- Preserve mocked dynamic-import exports without adding a native module namespace tag, matching
+  Vitest's mock object shape and deep-equality behavior.
+- Resolve dynamic imports in hoisted async mock factories relative to the test file, including
+  package imports and imports from nested test directories.
+- Select untracked changes correctly when `--changed` is run from a Git subdirectory, and
+  preserve symlink targets and existing files during filesystem copies.
+- Preserve top-level await in dynamic imports, stream large loopback HTTP bodies, and support
+  asynchronous shell `exec`, including its promisified form (#466).
+- Enable native `document.open`, `write`, `writeln` and `close` for created HTML and iframe
+  documents by pinning the upstream turbo-dom document-stream fix (#467).
+- Rerun tests when previously missing project inputs or unresolved imports can change their
+  behavior, instead of silently treating the old dependency history as current.
+- Preserve the serialized body and explicit content type of `Response.json()`.
+- Normalize common numeric IPv4 hosts and support legacy `url.parse` for common hierarchical
+  database connection URLs, unblocking Sequelize's URL-based configuration.
+- Support loopback HTTP `fetch`, binary response bodies, synchronous child processes with
+  ignored stdio, the `P-256` EC curve alias, rejection of special URLs with empty hosts, and
+  Node VM contexts in mixed Node/DOM projects.
+- Add per-worker `process.chdir`, recursive `fs.cpSync`, `fs.globSync`, and OS-backed `fs.watch`
+  for common Node test workloads. Some advanced options remain explicitly unsupported; see README.
+
+### Tests and documentation
+
+- Prepare release checks for all five version fields, a dated tag changelog, exact
+  four-platform binary sets and headers, and packed launcher/types/raster contents.
+  Keep release builds and crate publication locked. The auxiliary reviewed-SDK workflow
+  can later use registry mode without installing a local fork or fabricating SDK proof.
+  Current dependency pins and publication state remain unchanged during preparation.
+- Add 47 behavior-asserting native unit tests for bridge protocol/error handling,
+  dependency history, filesystem watches, module loading, worker cleanup and finalizer
+  guards. Keep the 99.80% Rust coverage floor and existing exclusions unchanged;
+  fresh Linux coverage passed at 99.87% (22,280/22,309), recovering 107 previously
+  missed lines. Windows full tests passed after a test-only invalid-path correction.
+- Shorten the README and move CLI, configuration, Node/Jest and source-build details to
+  linked guides. Cross-check recent closed issues against release commits so features
+  already published in 0.8.6/0.8.7 are not presented as new 0.8.8 work.
+
 ## [0.8.7] — 2026-11-27
 
 This release uses the published `turbo-dom`, `turbo-dom-layout` and

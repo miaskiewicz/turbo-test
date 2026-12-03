@@ -18,6 +18,7 @@ pub fn c_source(stem: &str) -> &'static str {
         "cleanup" => include_str!("cleanup.c"),
         "fatal" => include_str!("fatal.c"),
         "full" => include_str!("full.c"),
+        "gc_finalizer" => include_str!("gc_finalizer.c"),
         "init_custom" => include_str!("init_custom.c"),
         "init_lock" => include_str!("init_lock.c"),
         "init_nested" => include_str!("init_nested.c"),

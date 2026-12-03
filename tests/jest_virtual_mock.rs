@@ -40,7 +40,7 @@ fn jest_mock_virtual_registers_against_raw_spec() {
 }
 
 #[test]
-fn jest_do_mock_virtual_registers_eagerly() {
+fn jest_do_mock_virtual_registers_on_first_load() {
     // jest.doMock's runtime form takes the same options object; the spec never needs to exist.
     let p = Project::new("jest-virtual-308-domock");
     p.with_esbuild();
@@ -158,4 +158,44 @@ test('a dynamic import of the absolute path gets the mock', async () => {
     );
     let r = turbo_test(&p.dir, &["--reporter", "json"], &[]);
     assert_eq!(counts(&r), (3, 0), "{}", r.all());
+}
+
+#[test]
+fn first_dynamic_import_materializes_virtual_mocks_and_preserves_factory_errors() {
+    let project = Project::new("jest-virtual-first-import");
+    project.with_esbuild();
+    project.file("package.json", r#"{ "name": "jestvirtfirst" }"#);
+    project.file(
+        "tsconfig.json",
+        r#"{ "compilerOptions": { "module": "commonjs", "esModuleInterop": false } }"#,
+    );
+    project.file(
+        "jest.config.js",
+        "module.exports = { testEnvironment: 'node' };\n",
+    );
+    project.file("first.test.ts", r#"import * as path from 'node:path';
+let mockRuns = 0;
+jest.mock('./seeds/first.ts', () => { mockRuns++; return { default: { name: 'FIRST' }, named: 7 }; }, { virtual: true });
+jest.mock('fresh-virtual-pkg', () => ({ value: 'BARE' }), { virtual: true });
+jest.mock('./seeds/broken', () => { throw new Error('virtual factory failed'); }, { virtual: true });
+test('a dynamic import can be the first virtual consumer', async () => {
+ expect(mockRuns).toBe(0);
+ const relative = await import('./seeds/first.ts');
+ const absolute = await import(path.join(__dirname, 'seeds/first.ts'));
+ expect(relative.default.name).toBe('FIRST');
+ expect(absolute.default.name).toBe('FIRST');
+ expect(absolute).toBe(relative);
+ expect(mockRuns).toBe(1);
+ expect((await import('fresh-virtual-pkg')).value).toBe('BARE');
+});
+test('a first dynamic virtual factory error rejects the import', async () => {
+ await expect(import('./seeds/broken')).rejects.toThrow('virtual factory failed');
+});
+test('a runtime virtual doMock also serves dynamic import', async () => {
+ jest.doMock('eager-virtual-pkg', () => ({ value: 'EAGER' }), { virtual: true });
+ expect((await import('eager-virtual-pkg')).value).toBe('EAGER');
+});
+"#);
+    let run = turbo_test(&project.dir, &["--reporter", "json"], &[]);
+    assert_eq!(counts(&run), (3, 0), "{}", run.all());
 }

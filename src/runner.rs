@@ -39,8 +39,15 @@ enum Variant {
     Node,
 }
 
+#[path = "jest_esm_mocks.rs"]
+mod jest_esm_mocks;
+
 #[derive(Default)]
 struct Registry {
+    jest_esm_pending: HashMap<i32, jest_esm_mocks::PendingNamespace>,
+    jest_esm_modules: HashMap<String, v8::Global<v8::Module>>,
+    jest_esm_setup_modules: HashMap<String, v8::Global<v8::Module>>,
+    jest_esm_module_scopes: Vec<HashMap<String, v8::Global<v8::Module>>>,
     propagated_cjs_errors: HashMap<PathBuf, Vec<v8::Global<v8::Value>>>,
     esm_by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
     cjs_synth_by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
@@ -73,6 +80,7 @@ struct Registry {
     /// Layer-B lazy module stubs (TURBO_LAZY_STUBS): per-isolate Proxy namespace per barrel
     /// specifier. Built once on first require, reused for every importer in this file's isolate.
     lazy_stub_ns: HashMap<String, v8::Global<v8::Value>>,
+    legacy_esm: HashMap<PathBuf, LegacyEsmModule>,
     /// Reverse dependency map for isolate-reuse mock-graph invalidation: imported path -> set of
     /// paths that require()d it. When a file mocks module M, every (transitive) importer of M is
     /// evicted so it re-imports the mock instead of the version it captured under an old mock.
@@ -81,6 +89,12 @@ struct Registry {
     /// lives in the cache dir (no node_modules beside it), so resolve_callback resolves its
     /// externalized bare imports relative to this dir instead of the cache file's location.
     bundle_src_dir: HashMap<PathBuf, PathBuf>,
+}
+
+struct LegacyEsmModule {
+    exports: v8::Global<v8::Value>,
+    module: v8::Global<v8::Module>,
+    names: Vec<String>,
 }
 
 thread_local! {
@@ -333,6 +347,7 @@ fn reset_app_registry(stale: &[PathBuf]) {
         reg.loading.clear();
         reg.propagated_cjs_errors.clear();
         reg.lazy_stub_ns.clear();
+        reg.legacy_esm.clear();
     });
 }
 
@@ -655,6 +670,9 @@ fn compat_override() -> Option<bool> {
 /// Whether `entry` is governed by a jest config: walking up, a jest config (file or package.json
 /// block) found before any vitest config (the rule `runtime_config_for` reads configs by).
 fn jest_config_governs(entry: &Path) -> bool {
+    if let Some(config) = selected_run_config() {
+        return config.jest;
+    }
     for d in entry.ancestors().skip(1) {
         if VITEST_CONFIG_FILES.iter().any(|v| d.join(v).is_file()) {
             return false;
@@ -667,6 +685,9 @@ fn jest_config_governs(entry: &Path) -> bool {
 }
 
 fn cjs_first_project_uncached(entry: &Path) -> bool {
+    if let Some(config) = selected_run_config() {
+        return config.jest && jest_cjs_first(&config.text);
+    }
     let mut dir = entry.parent();
     while let Some(d) = dir {
         for v in VITEST_CONFIG_FILES {
@@ -692,15 +713,18 @@ fn cjs_first_project_uncached(entry: &Path) -> bool {
             .or(pkg_jest)
         {
             // node test env (jest's default) unless it explicitly asks for a DOM env.
-            let env = config_string_value(&text, "testEnvironment");
-            return !matches!(
-                env.as_deref(),
-                Some("jsdom") | Some("happy-dom") | Some("jest-environment-jsdom")
-            );
+            return jest_cjs_first(&text);
         }
         dir = d.parent();
     }
     false
+}
+
+fn jest_cjs_first(text: &str) -> bool {
+    !matches!(
+        config_string_value(text, "testEnvironment").as_deref(),
+        Some("jsdom") | Some("happy-dom") | Some("jest-environment-jsdom")
+    )
 }
 
 /// Nearest package.json `"type"` for a file (Node's module-determination rule).
@@ -771,7 +795,8 @@ pub fn resolve_spec(spec: &str, from_dir: &Path) -> Option<PathBuf> {
 }
 
 /// Resolutions keyed by specifier, importer, module/condition mode, config and pnpm opt-in.
-type ResolveMemo = HashMap<(String, PathBuf, bool, bool, u64, bool, bool), Option<PathBuf>>;
+type ResolveKey = (String, PathBuf, bool, bool, u64, bool, bool);
+type ResolveMemo = HashMap<ResolveKey, Option<PathBuf>>;
 
 /// Project mappings must retain their original import/require conditions.
 fn vue_runtime_resolution(spec: &str, from: &Path, esm: bool, resolved: PathBuf) -> PathBuf {
@@ -799,6 +824,16 @@ fn explicitly_mapped(spec: &str) -> bool {
 
 /// Resolve with the importer's module kind (`esm`) selecting ESM vs CJS export conditions.
 pub fn resolve_spec_as(spec: &str, from_dir: &Path, esm: bool) -> Option<PathBuf> {
+    let result = resolve_spec_recorded(spec, from_dir, esm);
+    if let Some(path) = &result {
+        crate::run_history::capture(path);
+    } else if !spec.starts_with("node:") && !is_node_builtin(spec) && !is_test_api_module(spec) {
+        crate::run_history::capture_unresolved(spec, from_dir);
+    }
+    result
+}
+
+fn resolve_spec_recorded(spec: &str, from_dir: &Path, esm: bool) -> Option<PathBuf> {
     // E12: memoize per (spec, from_dir, esm, cjs-first). native_require repeats the same
     // specifier from the same importer dir across every module/file that imports it; the oxc
     // resolve + canonicalize is deterministic for a run. cjs-first is in the key because it
@@ -807,6 +842,7 @@ pub fn resolve_spec_as(spec: &str, from_dir: &Path, esm: bool) -> Option<PathBuf
     if e12_enabled() {
         thread_local! {
             static RES_MEMO: RefCell<ResolveMemo> = RefCell::new(HashMap::new());
+            static RES_INPUT_MEMO: RefCell<HashMap<ResolveKey, crate::run_history::Fingerprints>> = RefCell::new(HashMap::new());
         }
         let cjs = CJS_FIRST_RESOLUTION.with(|c| c.get());
         let cfg = RESOLVE_CONFIG_ID.with(|c| c.get());
@@ -820,9 +856,27 @@ pub fn resolve_spec_as(spec: &str, from_dir: &Path, esm: bool) -> Option<PathBuf
             crate::vue::enabled(from_dir),
         );
         if let Some(v) = RES_MEMO.with(|m| m.borrow().get(&key).cloned()) {
-            return v;
+            if !crate::run_history::enabled() {
+                return v;
+            }
+            let replayed = RES_INPUT_MEMO.with(|memo| {
+                let memo = memo.borrow();
+                let Some(inputs) = memo.get(&key) else {
+                    return false;
+                };
+                crate::run_history::replay_resolution_inputs(inputs);
+                true
+            });
+            if replayed {
+                return v;
+            }
         }
-        let v = resolve_spec_as_uncached(spec, from_dir, esm);
+        let (v, inputs) = crate::run_history::collect_resolution_inputs(|| {
+            resolve_spec_as_uncached(spec, from_dir, esm)
+        });
+        if let Some(inputs) = inputs {
+            RES_INPUT_MEMO.with(|m| m.borrow_mut().insert(key.clone(), inputs));
+        }
         RES_MEMO.with(|m| m.borrow_mut().insert(key, v.clone()));
         return v;
     }
@@ -887,26 +941,49 @@ fn resolve_via_oxc_from(
     lookup_dir: &Path,
     esm: bool,
 ) -> Option<PathBuf> {
-    let resolved = resolver_for(config_dir, esm)
-        .resolve(lookup_dir, spec)
+    let resolved = resolve_with_recorded_inputs(&resolver_for(config_dir, esm), lookup_dir, spec)
         .or_else(|e| {
             if esm {
-                // an import of a require-only package (no import/default build): its `require`
-                resolver_with(config_dir, true, true)
-                    .resolve(lookup_dir, spec)
-                    .map_err(|_| e)
+                resolve_with_recorded_inputs(
+                    &resolver_with(config_dir, true, true),
+                    lookup_dir,
+                    spec,
+                )
+                .map_err(|_| e)
             } else {
-                resolver_for(config_dir, true).resolve(lookup_dir, spec)
+                resolve_with_recorded_inputs(&resolver_for(config_dir, true), lookup_dir, spec)
             }
         });
     let res = resolved.ok()?;
     let c = crate::canon::canonicalize(res.path()).ok()?;
-    // oxc can resolve a bare `require("..")` / `require(".")` (a directory re-export, common
-    // in NestJS package `index.js` → `require("./dist")` chains and `dist/utils/x.js →
-    // require("..")` self-references) to the DIRECTORY path rather than its index file. A
-    // directory isn't loadable as a module → fall through to the manual index probing below
-    // instead of returning the dir (which threw "cannot resolve ..").
+    // Directories are handled by the manual index probing below.
     c.is_file().then_some(c)
+}
+
+fn resolve_with_recorded_inputs(
+    resolver: &ProjectResolver,
+    directory: &Path,
+    spec: &str,
+) -> Result<oxc_resolver::Resolution, oxc_resolver::ResolveError> {
+    if !crate::run_history::enabled() {
+        return resolver.resolve(directory, spec);
+    }
+    let mut inputs = oxc_resolver::ResolveContext::default();
+    let resolved = resolver.resolve_with_context(directory, spec, None, &mut inputs);
+    for path in inputs.file_dependencies {
+        crate::run_history::capture_resolution_input(&path);
+    }
+    for path in inputs.missing_dependencies {
+        crate::run_history::capture_resolution_candidate(&path);
+    }
+    if let Some(package) = resolved
+        .as_ref()
+        .ok()
+        .and_then(|value| value.package_json())
+    {
+        crate::run_history::capture_resolution_input(package.path());
+    }
+    resolved
 }
 
 /// Try each extension / index.* form that a Node-style local import may actually mean, returning
@@ -929,6 +1006,7 @@ fn probe_local_file(from_dir: &Path, spec: &str) -> Option<PathBuf> {
         base.join("index.cjs"),
     ] {
         if c.is_file() {
+            crate::run_history::capture_resolution_input(&c);
             return crate::canon::canonicalize(c).ok();
         }
     }
@@ -1612,6 +1690,16 @@ fn forced_env(s: &str) -> Option<String> {
 }
 
 fn configured_environment(entry: &Path) -> Option<String> {
+    if let Some(config) = selected_run_config() {
+        return if config.jest {
+            Some(
+                crate::launcher::jest_environment_value(&config.text)
+                    .unwrap_or_else(|| "node".into()),
+            )
+        } else {
+            config_string_value(&config.text, "environment")
+        };
+    }
     for directory in entry.ancestors().skip(1) {
         for filename in VITEST_CONFIG_FILES {
             if let Ok(text) = std::fs::read_to_string(directory.join(filename)) {
@@ -1815,7 +1903,7 @@ fn reuse_decision(entry: &Path) -> bool {
 /// (`key:`, or the quoted JSON form `"key":` / `'key':`), skipping mentions inside `//`
 /// comments or prose (e.g. a doc comment that names `setupFiles`) and longer names that merely
 /// end in `key`. Returns the byte offset of the key name.
-fn find_config_key(s: &str, key: &str) -> Option<usize> {
+pub(crate) fn find_config_key(s: &str, key: &str) -> Option<usize> {
     let mut search = 0;
     while let Some(i) = s[search..].find(key) {
         let at = search + i;
@@ -1865,9 +1953,40 @@ fn vitest_setup_files(entry: &Path) -> Vec<PathBuf> {
     vitest_setup_files_uncached(entry)
 }
 
+pub(crate) fn dependency_setup_files(entry: &Path) -> Vec<PathBuf> {
+    let mut files = vitest_setup_files(entry);
+    if let Some(config) = selected_run_config() {
+        if config.jest {
+            let _ = jest_setup_files_from(&config.dir, &config.text);
+            files.extend(JEST_EARLY_SETUP.with(|early| early.borrow().clone()));
+        }
+        return files;
+    }
+    let mut dir = entry.parent();
+    while let Some(current) = dir {
+        if vitest_setup_files_in_dir(current).is_some() {
+            break;
+        }
+        if let Some(text) = jest_config_text(current) {
+            let _ = jest_setup_files_from(current, &text);
+            files.extend(JEST_EARLY_SETUP.with(|early| early.borrow().clone()));
+            break;
+        }
+        dir = current.parent();
+    }
+    files
+}
+
 use crate::launcher::VITEST_CONFIG_FILES;
 
 fn vitest_setup_files_uncached(entry: &Path) -> Vec<PathBuf> {
+    if let Some(config) = selected_run_config() {
+        return if config.jest {
+            jest_setup_files_from(&config.dir, &config.text).unwrap_or_default()
+        } else {
+            parse_setup_files_array(&config.text, &config.dir)
+        };
+    }
     let mut dir = entry.parent();
     while let Some(d) = dir {
         if let Some(out) = vitest_setup_files_in_dir(d) {
@@ -1986,6 +2105,17 @@ fn vitest_runtime_config_uncached(start: &Path) -> Option<String> {
 /// The runtime literal for files under `start`: the nearest config's settings, and the
 /// zeroDelayTimers env switch (what the CLI flag sets) with or without a config file.
 fn runtime_config_for(start: &Path, env: Option<&str>) -> Option<String> {
+    if let Some(config) = selected_run_config() {
+        return if config.jest {
+            jest_runtime_config_literal(&config.text, env)
+        } else {
+            runtime_config_literal_with(&config.text, env)
+        };
+    }
+    discovered_runtime_config(start, env)
+}
+
+fn discovered_runtime_config(start: &Path, env: Option<&str>) -> Option<String> {
     // A jest config is read only when no vitest config governs the project (README): the
     // nearest jest config is kept while the walk goes on, and any vitest config above wins.
     let mut jest: Option<String> = None;
@@ -2484,6 +2614,84 @@ pub(crate) fn config_string_value(s: &str, key: &str) -> Option<String> {
     read_quoted(after_colon)
 }
 
+#[derive(Debug)]
+struct RunConfig {
+    dir: PathBuf,
+    text: String,
+    jest: bool,
+}
+
+static GLOBAL_SELECTION: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+static GLOBAL_WORKERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+
+static SELECTED_RUN_CONFIG: std::sync::OnceLock<Arc<RunConfig>> = std::sync::OnceLock::new();
+
+// Only this invocation's plan selects a config; inherited internal env cannot select a child run.
+pub(crate) fn configure_run_config(env: &[(&str, String)]) -> Result<(), String> {
+    if let Some((_, value)) = env.iter().find(|(key, _)| *key == "TURBO_GLOBAL_SELECTION") {
+        let metadata = parse_global_selection(value)?;
+        let _ = GLOBAL_SELECTION.set(metadata);
+    }
+    let Some((_, path)) = env.iter().find(|(key, _)| *key == "TURBO_RUN_CONFIG") else {
+        return Ok(());
+    };
+    let jest = env
+        .iter()
+        .any(|(key, value)| *key == "TURBO_RUN_CONFIG_KIND" && value == "jest");
+    let config = load_run_config(Path::new(path), jest)?;
+    let _ = SELECTED_RUN_CONFIG.set(Arc::new(config));
+    Ok(())
+}
+
+fn parse_global_selection(value: &str) -> Result<serde_json::Value, String> {
+    let metadata: serde_json::Value = serde_json::from_str(value)
+        .map_err(|error| format!("invalid global setup selection: {error}"))?;
+    if !metadata.is_object() {
+        return Err("global setup selection must be an object".into());
+    }
+    Ok(metadata)
+}
+
+fn load_run_config(path: &Path, jest: bool) -> Result<RunConfig, String> {
+    let mut text = std::fs::read_to_string(path)
+        .map_err(|error| format!("cannot read selected config {}: {error}", path.display()))?;
+    if jest && path.file_name().is_some_and(|name| name == "package.json") {
+        text = package_json_jest_block(&text)
+            .ok_or_else(|| "selected package.json has no Jest config object".to_string())?;
+    }
+    Ok(RunConfig {
+        dir: path.parent().unwrap_or(Path::new(".")).to_path_buf(),
+        text,
+        jest,
+    })
+}
+
+fn selected_run_config() -> Option<Arc<RunConfig>> {
+    SELECTED_RUN_CONFIG.get().map(Arc::clone)
+}
+
+fn nearest_jest_config(start: &Path) -> Option<Arc<RunConfig>> {
+    if let Some(config) = selected_run_config() {
+        return config.jest.then_some(config);
+    }
+    for dir in start.ancestors() {
+        if VITEST_CONFIG_FILES
+            .iter()
+            .any(|name| dir.join(name).is_file())
+        {
+            return None;
+        }
+        if let Some(text) = jest_config_text(dir) {
+            return Some(Arc::new(RunConfig {
+                dir: dir.to_path_buf(),
+                text,
+                jest: true,
+            }));
+        }
+    }
+    None
+}
+
 /// A jest project's `globalSetup` / `globalTeardown` scripts and its `rootDir` (#335).
 pub struct JestGlobalScripts {
     pub setup: Option<PathBuf>,
@@ -2494,14 +2702,14 @@ pub struct JestGlobalScripts {
 /// The nearest jest config at or above `cwd`'s global scripts, resolved as jest does: `<rootDir>`
 /// substituted, a relative path against rootDir, else a module name (a package's script).
 pub fn jest_global_scripts(cwd: &Path) -> Option<JestGlobalScripts> {
-    let (dir, text) = cwd
-        .ancestors()
-        .find_map(|d| Some((d, jest_config_text(d)?)))?;
-    let root_dir = config_string_value(&text, "rootDir")
+    let config = nearest_jest_config(cwd)?;
+    let dir = &config.dir;
+    let text = &config.text;
+    let root_dir = config_string_value(text, "rootDir")
         .map(|r| normalize_path(&dir.join(r)))
         .unwrap_or_else(|| dir.to_path_buf());
     let resolve = |key: &str| {
-        let val = config_string_value(&text, key)?;
+        let val = config_string_value(text, key)?;
         jest_config_path(&val, &root_dir)
     };
     Some(JestGlobalScripts {
@@ -2544,7 +2752,7 @@ fn package_json_jest_block(pkg: &str) -> Option<String> {
 }
 
 /// Normalize a path lexically (resolve `..`/`.`) without touching the filesystem.
-fn normalize_path(p: &Path) -> PathBuf {
+pub(crate) fn normalize_path(p: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for comp in p.components() {
         match comp {
@@ -2586,6 +2794,11 @@ fn run_jest_early_setup(scope: &mut v8::PinScope, plan: &EntryPlan) -> Result<()
     Ok(())
 }
 
+fn setup_cjs_transformable(file: &Path) -> bool {
+    mr_entry_transformable(file)
+        || (jest_project(file) && is_commonjs_file(file) && native_entry_transformable(file))
+}
+
 fn run_setup_file(
     scope: &mut v8::PinScope,
     file: &Path,
@@ -2594,8 +2807,8 @@ fn run_setup_file(
 ) -> Result<(), String> {
     // A setup file that throws fails every test file that uses it, with its error (vitest).
     let failed = |e: String| Err(format!("setup file {}: {e}", file.display()));
-    if mr_enabled() && project_root(file).is_some() {
-        if esbuild_transform_cjs(file, false).is_some() {
+    if mr_enabled() {
+        if setup_cjs_transformable(file) {
             return run_setup_file_mr(scope, file, &failed);
         }
         // esbuild's CJS transform rejects top-level await. Keep setup and the test on
@@ -2696,7 +2909,7 @@ fn evaluate_async_setup(scope: &mut v8::PinScope, file: &Path, code: &str) -> Re
     let tc = &mut tc.init();
     let wrapped = wrap_cjs_source(file, code).replacen("(function", "(async function", 1);
     let source = v8_str!(tc, &wrapped);
-    let origin = cjs_script_origin(tc, file);
+    let origin = named_script_origin(tc, file);
     let wrapper = v8::Script::compile(tc, source, origin.as_ref())
         .and_then(|script| script.run(tc))
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
@@ -2775,14 +2988,20 @@ fn load_setup_bundle_error(scope: &mut v8::PinScope, target: &Path) -> Option<St
 /// compile at all fails the file with the SyntaxError: its mocks would otherwise fall through
 /// silently to the real modules (turbo-test#79 item 1). A factory that throws registers its
 /// error stand-in in runtime.js.
-fn run_prepass(scope: &mut v8::PinScope, first: &str, fallback: &str) -> Result<(), String> {
-    if run_js_ok(scope, first) {
+fn run_prepass(
+    scope: &mut v8::PinScope,
+    entry: &Path,
+    first: &str,
+    fallback: &str,
+) -> Result<(), String> {
+    if run_js_ok(scope, first, entry) {
         return Ok(());
     }
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
     let code = v8::String::new(tc, fallback).ok_or("prepass too long")?;
-    match v8::Script::compile(tc, code, None) {
+    let origin = named_script_origin(tc, entry);
+    match v8::Script::compile(tc, code, origin.as_ref()) {
         Some(script) => {
             let _ = script.run(tc);
             Ok(())
@@ -2795,11 +3014,12 @@ fn run_prepass(scope: &mut v8::PinScope, first: &str, fallback: &str) -> Result<
 }
 
 /// Run `js` as a script; whether it completed without throwing (the exception is cleared).
-fn run_js_ok(scope: &mut v8::PinScope, js: &str) -> bool {
+fn run_js_ok(scope: &mut v8::PinScope, js: &str, entry: &Path) -> bool {
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
+    let origin = named_script_origin(tc, entry);
     v8::String::new(tc, js)
-        .and_then(|code| v8::Script::compile(tc, code, None))
+        .and_then(|code| v8::Script::compile(tc, code, origin.as_ref()))
         .and_then(|s| s.run(tc))
         .is_some()
 }
@@ -3022,6 +3242,7 @@ fn run_entry_mocks_untransformed(
     let scoped = |code: String| scope_prepass_code(entry, entry_dir, &bindings, code);
     let prepass = run_prepass(
         scope,
+        entry,
         &scoped(format!("(() => {{\n{hoisted}\n{calls}}})();")),
         &scoped(format!("(() => {{\n{calls}}})();")),
     );
@@ -3159,7 +3380,8 @@ fn run_prepass_wrapper(scope: &mut v8::PinScope, entry: &Path, dir: &Path, raw: 
     let code = v8_str!(scope, &wrapped);
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
-    let Some(wf) = v8::Script::compile(tc, code, None)
+    let origin = named_script_origin(tc, entry);
+    let Some(wf) = v8::Script::compile(tc, code, origin.as_ref())
         .and_then(|s| s.run(tc))
         .and_then(|v| v8::Local::<v8::Function>::try_from(v).ok())
     else {
@@ -3649,7 +3871,7 @@ fn native_transform_cjs(file: &Path) -> Option<String> {
     // runtime.js's `__ttToESM` (turbo-test#122)
     // v7: ES-module namespaces without `__esModule`, `export *` of the namespace (turbo-test#133)
     // v8: export getters take runtime.js's jest setter (writable namespace exports under jest)
-    "native-cjs-v8".hash(&mut h);
+    "native-cjs-v9-dynamic-import".hash(&mut h);
     ts_commonjs_no_interop(file).hash(&mut h);
     // Legacy-decorator lowering happens inside esm_cjs::emit when the project enables
     // experimentalDecorators/emitDecoratorMetadata AND this file uses a decorator. Without it the
@@ -3974,7 +4196,7 @@ fn mr_cjs_cache_path(file: &Path, root: &Path, raw: &str, use_meta: bool, cov: b
     // order (turbo-test#141)
     // v8: __reExport's __toESMStar calls globalThis.__ttToESM (turbo-test#165)
     // v9: export getters take runtime.js's jest setter (writable namespace exports under jest)
-    "mr-cjs-static-policy-v10".hash(&mut h);
+    "mr-cjs-static-policy-v11-dynamic-import".hash(&mut h);
     ts_commonjs_no_interop(file).hash(&mut h);
     // esbuild can't emit decorator metadata. By default we DON'T pay that cost — only when a
     // decorator file actually threw at load (Mongoose @Prop / Sequelize @Column read design:type
@@ -4104,7 +4326,6 @@ fn build_esbuild_cjs_cmd(
         "--jsx=automatic",
         "--log-level=silent",
         "--define:process.env.NODE_ENV=globalThis.process.env.NODE_ENV",
-        "--supported:dynamic-import=false",
     ]);
     // Under --coverage: emit an inline source map so coverage.rs can map V8 byte ranges back to
     // the original .ts line. (No --sourcefile: that's stdin-only; with a file arg esbuild names
@@ -5639,16 +5860,25 @@ fn read_transformed_mr_app(abs: &Path, prefer_metadata: bool) -> Option<Option<S
     esbuild_transform_cjs(abs, prefer_metadata).map(Some)
 }
 
-/// Whether the entry takes the module-runner CJS path: the esbuild single-file transform, or —
-/// for a CommonJS entry of a CJS-first (jest node) project only — the native oxc emitter
-/// (turbo-test#316: singleton dep bundling without esbuild). Any other entry of a project without
-/// esbuild keeps the ESM graph loader, whose top-level await, import() errors, link-time reloads
-/// and jest.setMock a CJS wrapper does not reproduce.
+/// Explicit CommonJS entries and Jest CommonJS TypeScript entries can use the native
+/// emitter without esbuild in either Node or DOM environments. Genuine ESM entries keep
+/// the graph loader's top-level await and import semantics.
 fn mr_entry_transformable(abs: &Path) -> bool {
-    if cjs_first_project(abs) && is_commonjs_file(abs) && native_entry_transformable(abs) {
+    if native_commonjs_entry(abs) && native_entry_transformable(abs) {
         return true;
     }
     esbuild_transform_cjs(abs, false).is_some()
+}
+
+fn native_commonjs_entry(abs: &Path) -> bool {
+    if jest_esm_mocks::commonjs_entry(abs) {
+        return true;
+    }
+    let explicit = matches!(
+        abs.extension().and_then(|extension| extension.to_str()),
+        Some("cjs" | "cts")
+    );
+    (explicit || cjs_first_project(abs)) && is_commonjs_file(abs)
 }
 
 /// Whether `abs` is CommonJS by Node's rule: `.cjs` / `.cts` are, `.mjs` / `.mts` and files of a
@@ -7049,8 +7279,15 @@ fn compile_cjs_module<'s>(
     }
 }
 
-/// Resolve the script origin for `abs`: a named origin when coverage, locations or failure
-/// frames or backend package discovery need it — `None` otherwise.
+/// Name temporary setup/prepass scripts without changing the entry module's location offset.
+fn named_script_origin<'s>(
+    tc: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+) -> Option<v8::ScriptOrigin<'s>> {
+    v8::String::new(tc, &abs.to_string_lossy()).map(|name| script_origin(tc, name))
+}
+
+/// The actual CommonJS module body runs below the wrapper's first line.
 fn cjs_script_origin<'s>(
     tc: &mut v8::PinScope<'s, '_>,
     abs: &Path,
@@ -7060,17 +7297,7 @@ fn cjs_script_origin<'s>(
     if located {
         crate::location::set_offset(abs, 1);
     }
-    // (failure frames name an app module's file too: junit, turbo-test#81)
-    let framed = crate::location::frames_enabled()
-        && !abs.components().any(|c| c.as_os_str() == "node_modules");
-    let backend = CJS_FIRST_RESOLUTION.with(|value| value.get());
-    // Per-file hook ownership examines caller paths under reuse. Name dependency
-    // scripts too, so their hooks remain distinguishable from project hooks.
-    let reused = on_reuse_path();
-    if ![crate::coverage::enabled(), located, framed, backend, reused].contains(&true) {
-        return None;
-    }
-    v8::String::new(tc, &abs.to_string_lossy()).map(|name| script_origin(tc, name))
+    named_script_origin(tc, abs)
 }
 
 /// Compile `abs` through esbuild (the pre-transform CJS source) and return its script, or
@@ -7367,6 +7594,16 @@ fn make_synthetic<'s>(
     ))
 }
 
+// V8 15.8 requires a synthetic module's evaluation steps to return a Promise.
+fn resolved_synthetic_eval<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let resolver = v8::PromiseResolver::new(scope)?;
+    let promise = resolver.get_promise(scope);
+    resolver.resolve(scope, v8::undefined(scope).into())?;
+    Some(promise.into())
+}
+
 fn synth_eval<'s>(
     context: v8::Local<'s, v8::Context>,
     module: v8::Local<v8::Module>,
@@ -7422,7 +7659,7 @@ fn synth_eval<'s>(
     if let Ok(obj) = v8::Local::<v8::Object>::try_from(exports) {
         set_synthetic_named_exports(scope, module, obj, &names)?;
     }
-    Some(v8::undefined(scope).into())
+    resolved_synthetic_eval(scope)
 }
 
 /// Bind every non-default name the CJS object actually carries as a synthetic export. A name
@@ -7778,9 +8015,6 @@ fn native_require_scoped(
     };
     let abs = query_mock_variant(&spec, abs);
     record_import_edge(scope, &args, &abs);
-    if require_special(scope, &mut rv, &abs) {
-        return;
-    }
     // mocked? A registered mock is served from its cjs_exports below. Its exports stay while it
     // is registered (invalidate_importers never evicts a mocked module, turbo-test#31 item 2);
     // a mocks entry without them would load the real module rather than serve an empty `{}`.
@@ -7793,7 +8027,7 @@ fn native_require_scoped(
         let reg = r.borrow();
         (put || reg.mocks.contains_key(&abs)) && reg.cjs_exports.contains_key(&abs)
     });
-    if !mocked && !require_load_for_kind(scope, &mut rv, &args, &abs, &spec) {
+    if !mocked && require_load_or_selected(scope, &mut rv, &args, &abs, &spec, esm) {
         return;
     }
     // a mock factory that threw: the import fails with its error (vitest)
@@ -7802,6 +8036,257 @@ fn native_require_scoped(
         return;
     }
     set_cjs_exports(scope, &mut rv, &abs);
+}
+
+/// Whether loading has already returned exports or thrown an error to the caller.
+fn require_load_or_selected(
+    scope: &mut v8::PinScope,
+    rv: &mut v8::ReturnValue,
+    args: &v8::FunctionCallbackArguments,
+    abs: &Path,
+    spec: &str,
+    esm: bool,
+) -> bool {
+    if let Some(error) = mock_factory_error(scope, abs) {
+        scope.throw_exception(error);
+        return true;
+    }
+    require_selected_legacy(scope, rv, abs, spec, esm)
+        || require_special(scope, rv, abs)
+        || !require_load_for_kind(scope, rv, args, abs, spec)
+}
+
+/// Explicitly selected packages run in Node; failures never fall back to the host loader.
+fn require_selected_legacy(
+    scope: &mut v8::PinScope,
+    rv: &mut v8::ReturnValue,
+    abs: &Path,
+    spec: &str,
+    esm: bool,
+) -> bool {
+    if !legacy_module_selected(spec) || legacy_mocked(abs) {
+        return false;
+    }
+    let exports = if esm && detect_kind(abs) == Kind::Esm {
+        load_legacy_esm(scope, abs)
+    } else {
+        load_legacy_cjs(scope, abs)
+    };
+    if let Some(exports) = exports {
+        rv.set(exports);
+    }
+    true
+}
+
+fn legacy_module_selected(spec: &str) -> bool {
+    crate::legacy_addon_bridge::enabled() && legacy_package_selected(spec)
+}
+
+fn legacy_package_selected(spec: &str) -> bool {
+    let spec = legacy_bare_specifier(spec);
+    if spec.contains('?') {
+        return false;
+    }
+    std::env::var("TURBO_LEGACY_ADDON_PACKAGES")
+        .ok()
+        .is_some_and(|packages| {
+            packages
+                .split(',')
+                .map(str::trim)
+                .any(|entry| legacy_selection_matches(entry, spec))
+        })
+}
+
+fn legacy_bare_specifier(spec: &str) -> &str {
+    use crate::esm_cjs::{NODE_QUERY, NS_QUERY, STAR_QUERY};
+    [NODE_QUERY, NS_QUERY, STAR_QUERY]
+        .iter()
+        .find_map(|suffix| spec.strip_suffix(suffix))
+        .unwrap_or(spec)
+}
+
+fn legacy_selection_matches(entry: &str, spec: &str) -> bool {
+    valid_legacy_selector(entry)
+        && (spec == entry
+            || spec
+                .strip_prefix(entry)
+                .is_some_and(|tail| tail.starts_with('/')))
+}
+
+fn valid_legacy_selector(entry: &str) -> bool {
+    if entry.is_empty() || entry.starts_with('.') || entry.starts_with('/') {
+        return false;
+    }
+    if entry.contains('\\') || entry.contains(':') {
+        return false;
+    }
+    !entry.starts_with('@') || entry.split('/').nth(1).is_some_and(|name| !name.is_empty())
+}
+
+fn legacy_mocked(abs: &Path) -> bool {
+    REGISTRY.with(|registry| registry.borrow().mocks.contains_key(abs))
+        || CACHE_PUT.with(|cache| cache.borrow().contains(abs))
+}
+
+fn legacy_load_function<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    name: &str,
+) -> Option<v8::Local<'s, v8::Function>> {
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "__ttLegacyAddonBridge")?;
+    let bridge = v8::Local::<v8::Object>::try_from(global.get(scope, key.into())?).ok()?;
+    let key = v8::String::new(scope, name)?;
+    v8::Local::<v8::Function>::try_from(bridge.get(scope, key.into())?).ok()
+}
+
+fn legacy_load_value<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+    method: &str,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let Some(load) = legacy_load_function(scope, method) else {
+        throw(scope, "legacy addon bridge is unavailable");
+        return None;
+    };
+    let path = v8::String::new(scope, &abs.to_string_lossy())?;
+    let receiver = v8::undefined(scope).into();
+    load.call(scope, receiver, &[path.into()])
+}
+
+fn load_legacy_cjs<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+) -> Option<v8::Local<'s, v8::Value>> {
+    if let Some(value) = REGISTRY.with(|registry| registry.borrow().cjs_exports.get(abs).cloned()) {
+        return Some(v8::Local::new(scope, &value));
+    }
+    let exports = legacy_load_value(scope, abs, "load")?;
+    let global = scope.get_current_context().global(scope);
+    register_cjs_exports(scope, global, abs, exports)?;
+    Some(exports)
+}
+
+fn load_legacy_esm<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+) -> Option<v8::Local<'s, v8::Value>> {
+    if let Some(value) = REGISTRY.with(|registry| {
+        registry
+            .borrow()
+            .legacy_esm
+            .get(abs)
+            .map(|entry| entry.exports.clone())
+    }) {
+        return Some(v8::Local::new(scope, &value));
+    }
+    let exports = legacy_load_value(scope, abs, "loadImport")?;
+    register_legacy_esm(scope, abs, exports)?;
+    Some(exports)
+}
+
+fn prepare_selected_legacy(scope: &mut v8::PinScope, abs: &Path, spec: &str) -> Option<()> {
+    if !legacy_module_selected(spec) || legacy_mocked(abs) {
+        return Some(());
+    }
+    match detect_kind(abs) {
+        Kind::Esm => load_legacy_esm(scope, abs).map(|_| ()),
+        Kind::Cjs => load_legacy_cjs(scope, abs).map(|_| ()),
+    }
+}
+
+fn register_legacy_esm(
+    scope: &mut v8::PinScope,
+    abs: &Path,
+    exports: v8::Local<v8::Value>,
+) -> Option<()> {
+    let global = scope.get_current_context().global(scope);
+    let names = object_keys(scope, global, exports);
+    let keys: Option<Vec<_>> = names
+        .iter()
+        .map(|name| v8::String::new(scope, name))
+        .collect();
+    let module_name = v8::String::new(scope, &abs.to_string_lossy())?;
+    let module = v8::Module::create_synthetic_module(scope, module_name, &keys?, legacy_esm_eval);
+    let hash = module.get_identity_hash().get();
+    let entry = LegacyEsmModule {
+        exports: v8::Global::new(scope, exports),
+        module: v8::Global::new(scope, module),
+        names,
+    };
+    REGISTRY.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        registry.legacy_esm.insert(abs.to_path_buf(), entry);
+        registry.path_by_hash.insert(hash, abs.to_path_buf());
+    });
+    Some(())
+}
+
+fn legacy_esm_eval<'s>(
+    context: v8::Local<'s, v8::Context>,
+    module: v8::Local<v8::Module>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    v8::callback_scope!(unsafe scope, context);
+    let (exports, names) = REGISTRY
+        .with(|registry| {
+            let registry = registry.borrow();
+            let path = registry
+                .path_by_hash
+                .get(&module.get_identity_hash().get())?;
+            let entry = registry.legacy_esm.get(path)?;
+            Some((entry.exports.clone(), entry.names.clone()))
+        })
+        .or_else(|| throw_none(scope, "legacy addon module was unloaded"))?;
+    let exports = v8::Local::new(scope, &exports);
+    let exports = v8::Local::<v8::Object>::try_from(exports).ok()?;
+    set_legacy_esm_values(scope, module, exports, &names)?;
+    resolved_synthetic_eval(scope)
+}
+
+fn set_legacy_esm_values(
+    scope: &mut v8::PinScope,
+    module: v8::Local<v8::Module>,
+    values: v8::Local<v8::Object>,
+    names: &[String],
+) -> Option<()> {
+    for name in names {
+        let key = v8::String::new(scope, name)?;
+        if values.has_own_property(scope, key.into()) == Some(true) {
+            let value = values.get(scope, key.into())?;
+            module.set_synthetic_module_export(scope, key, value)?;
+        }
+    }
+    Some(())
+}
+
+fn legacy_bindings_changed(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let path = PathBuf::from(args.get(0).to_rust_string_lossy(scope));
+    let Some((module, names)) = REGISTRY.with(|registry| {
+        registry
+            .borrow()
+            .legacy_esm
+            .get(&path)
+            .map(|entry| (entry.module.clone(), entry.names.clone()))
+    }) else {
+        rv.set_bool(true);
+        return;
+    };
+    let module = v8::Local::new(scope, &module);
+    if !matches!(
+        module.get_status(),
+        v8::ModuleStatus::Evaluating | v8::ModuleStatus::Evaluated
+    ) {
+        rv.set_bool(true);
+        return;
+    }
+    let Ok(values) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
+        throw(scope, "invalid legacy addon module binding update");
+        return;
+    };
+    rv.set_bool(set_legacy_esm_values(scope, module, values, &names).is_some());
 }
 
 /// Importer module kind (ESM vs CJS) selects the export conditions for resolution. Defaults to ESM.
@@ -7880,8 +8365,7 @@ fn require_pre_resolve(
 /// require; a node_modules package's own require keeps the real builtin, as for any mocked
 /// module: turbo-test#135, #405), else the shimmed module object.
 fn require_node_builtin(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue, dir: &str, spec: &str) {
-    let mock = builtin_mock_key(spec);
-    if builtin_mock_applies(dir, &mock) {
+    if let Some(mock) = applicable_builtin_mock_key(dir, spec) {
         // a mock factory that threw: the require fails with its error
         if let Some(e) = mock_factory_error(scope, &mock) {
             scope.throw_exception(e);
@@ -7893,6 +8377,16 @@ fn require_node_builtin(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue, dir:
     ensure_node_builtin(scope, spec);
     let key = PathBuf::from(format!("<node:{spec}>"));
     set_cjs_exports(scope, rv, &key);
+}
+
+/// CJS builtin factories also cover the alternate node: spelling, including virtual mocks.
+fn applicable_builtin_mock_key(dir: &str, spec: &str) -> Option<PathBuf> {
+    let regular = builtin_mock_key(spec);
+    if builtin_mock_applies(dir, &regular) {
+        return Some(regular);
+    }
+    let virtual_key = virtual_mock_key(dir, spec);
+    builtin_mock_applies(dir, &virtual_key).then_some(virtual_key)
 }
 
 /// Whether the builtin mock `key` serves a require from `dir`: it is registered (with exports)
@@ -7914,12 +8408,18 @@ fn require_virtual(
     dir: &str,
     spec: &str,
 ) -> bool {
-    let key = virtual_mock_key(dir, spec);
-    if !REGISTRY.with(|r| r.borrow().cjs_exports.contains_key(&key)) {
+    let Some(key) = registered_virtual_mock_key(dir, spec) else {
         return false;
-    }
+    };
     set_cjs_exports(scope, rv, &key);
     true
+}
+
+fn registered_virtual_mock_key(dir: &str, spec: &str) -> Option<PathBuf> {
+    let key = virtual_mock_key(dir, spec);
+    REGISTRY
+        .with(|registry| registry.borrow().cjs_exports.contains_key(&key))
+        .then_some(key)
 }
 
 /// `native_require` of a node builtin, the test API or a lazy-stubbed barrel (true if served).
@@ -8258,6 +8758,11 @@ fn native_register_mock_scoped(
 /// `.` is the path it names from `dir` (lexically, extension as written), any other (absolute or
 /// bare) is itself, so every module reaching that path gets the mock (turbo-test#405).
 fn virtual_mock_key(dir: &str, spec: &str) -> PathBuf {
+    let spec = if is_node_builtin(spec) {
+        spec.strip_prefix("node:").unwrap_or(spec)
+    } else {
+        spec
+    };
     let path = if spec.starts_with('.') {
         normalize_path(&Path::new(dir).join(spec))
             .to_string_lossy()
@@ -8276,9 +8781,6 @@ fn native_register_virtual_mock(
     let dir = args.get(0).to_rust_string_lossy(scope);
     let spec = args.get(1).to_rust_string_lossy(scope);
     let exports = args.get(2);
-    if exports.is_undefined() {
-        return;
-    }
     let key = virtual_mock_key(&dir, &spec);
     register_mock_value(scope, &key, exports);
 }
@@ -8434,6 +8936,15 @@ fn native_unmock(
     native_unmock_scoped(scope, args, rv);
 }
 
+fn remove_cached_mock(registry: &mut Registry, path: &Path) {
+    registry.mocks.remove(path);
+    registry.cjs_exports.remove(path);
+    registry.real_exports.remove(path);
+    registry.cjs_synth_by_path.remove(path);
+    registry.cjs_export_names.remove(path);
+    registry.esm_by_path.remove(path);
+}
+
 fn native_unmock_scoped(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -8441,17 +8952,46 @@ fn native_unmock_scoped(
 ) {
     let dir = args.get(0).to_rust_string_lossy(scope);
     let spec = args.get(1).to_rust_string_lossy(scope);
-    if let Some(abs) = runtime_mock_key(&spec, Path::new(&dir)) {
-        REGISTRY.with(|r| {
-            let mut reg = r.borrow_mut();
-            reg.mocks.remove(&abs);
-            reg.cjs_exports.remove(&abs);
-            reg.real_exports.remove(&abs);
-            reg.cjs_synth_by_path.remove(&abs);
-            reg.cjs_export_names.remove(&abs);
-            reg.esm_by_path.remove(&abs);
-        });
+    let virtual_key = virtual_mock_key(&dir, &spec);
+    let keys = runtime_mock_key(&spec, Path::new(&dir))
+        .into_iter()
+        .chain(std::iter::once(virtual_key));
+    REGISTRY.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        for key in keys {
+            remove_cached_mock(&mut registry, &key);
+        }
+    });
+}
+
+fn is_virtual_mock_path(path: &Path) -> bool {
+    path.to_string_lossy().starts_with("<virtual:")
+}
+
+fn isolated_registry_path(path: &Path, registry: &Registry, virtual_scope: bool) -> bool {
+    if is_virtual_mock_path(path) {
+        return virtual_scope;
     }
+    is_app_path(path) && !registry.mocks.contains_key(path)
+}
+
+// Jest also isolates native ESM records that never entered the CommonJS cache.
+fn take_jest_esm_modules(registry: &mut Registry) -> HashMap<PathBuf, v8::Global<v8::Module>> {
+    let paths: Vec<_> = registry
+        .esm_by_path
+        .keys()
+        .filter(|path| isolated_registry_path(path, registry, true))
+        .cloned()
+        .collect();
+    paths
+        .into_iter()
+        .filter_map(|path| {
+            registry
+                .esm_by_path
+                .remove(&path)
+                .map(|module| (path, module))
+        })
+        .collect()
 }
 
 /// __ttResetModules(): vi.resetModules() — drop loaded APP modules so the next import re-runs
@@ -8459,34 +8999,32 @@ fn native_unmock_scoped(
 /// registry, so re-imports re-apply mocks + reuse the one shared react instance.
 fn native_reset_modules(
     _scope: &mut v8::PinScope,
-    _args: v8::FunctionCallbackArguments,
+    args: v8::FunctionCallbackArguments,
     _rv: v8::ReturnValue,
 ) {
-    REGISTRY.with(|r| {
-        let mut reg = r.borrow_mut();
-        let app: Vec<PathBuf> = reg
+    let virtual_scope = args.get(0).is_true();
+    REGISTRY.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        let paths: Vec<PathBuf> = registry
             .cjs_synth_by_path
             .keys()
-            .chain(reg.cjs_exports.keys())
-            .filter(|p| !p.to_string_lossy().contains("node_modules") && !p.starts_with("<"))
+            .chain(registry.cjs_exports.keys())
+            .filter(|path| isolated_registry_path(path, &registry, virtual_scope))
             .cloned()
             .collect();
-        for p in app {
-            // keep mocked paths registered (re-import re-applies the mock); drop only real loads.
-            if reg.mocks.contains_key(&p) {
-                continue;
-            }
-            reg.cjs_exports.remove(&p);
-            reg.real_exports.remove(&p);
-            reg.cjs_synth_by_path.remove(&p);
-            reg.cjs_export_names.remove(&p);
-            reg.esm_by_path.remove(&p);
+        for path in paths {
+            remove_cached_mock(&mut registry, &path);
+        }
+        if virtual_scope {
+            take_jest_esm_modules(&mut registry);
         }
     });
 }
 
 /// Snapshot of the app-level registry entries for isolateModules save/restore (#336).
 struct RegistrySnapshot {
+    virtual_scope: bool,
+    virtual_mocks: HashMap<PathBuf, String>,
     cjs_exports: HashMap<PathBuf, v8::Global<v8::Value>>,
     real_exports: HashMap<PathBuf, v8::Global<v8::Value>>,
     cjs_synth_by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
@@ -8507,10 +9045,48 @@ fn is_app_path(p: &std::path::Path) -> bool {
     !p.to_string_lossy().contains("node_modules") && !p.starts_with("<")
 }
 
+fn copy_virtual_module_snapshot(registry: &Registry, snapshot: &mut RegistrySnapshot, path: &Path) {
+    if let Some(value) = registry.cjs_exports.get(path).cloned() {
+        snapshot.cjs_exports.insert(path.to_path_buf(), value);
+    }
+    if let Some(value) = registry.real_exports.get(path).cloned() {
+        snapshot.real_exports.insert(path.to_path_buf(), value);
+    }
+    if let Some(value) = registry.cjs_synth_by_path.get(path).cloned() {
+        snapshot.cjs_synth_by_path.insert(path.to_path_buf(), value);
+    }
+    if let Some(value) = registry.cjs_export_names.get(path).cloned() {
+        snapshot.cjs_export_names.insert(path.to_path_buf(), value);
+    }
+    if let Some(value) = registry.esm_by_path.get(path).cloned() {
+        snapshot.esm_by_path.insert(path.to_path_buf(), value);
+    }
+}
+
+fn snapshot_virtual_modules(registry: &Registry, snapshot: &mut RegistrySnapshot) {
+    if !snapshot.virtual_scope {
+        return;
+    }
+    for (path, tag) in registry
+        .mocks
+        .iter()
+        .filter(|(path, _)| is_virtual_mock_path(path))
+    {
+        snapshot.virtual_mocks.insert(path.clone(), tag.clone());
+        copy_virtual_module_snapshot(registry, snapshot, path);
+    }
+}
+
+fn snapshot_jest_esm_modules(registry: &mut Registry, snapshot: &mut RegistrySnapshot) {
+    if snapshot.virtual_scope {
+        snapshot.esm_by_path.extend(take_jest_esm_modules(registry));
+    }
+}
+
 /// __ttSaveModules(): snapshot and remove app-level registry entries (save before isolation).
 fn native_save_modules(
     _scope: &mut v8::PinScope,
-    _args: v8::FunctionCallbackArguments,
+    args: v8::FunctionCallbackArguments,
     _rv: v8::ReturnValue,
 ) {
     REGISTRY.with(|r| {
@@ -8524,12 +9100,15 @@ fn native_save_modules(
             .cloned()
             .collect();
         let mut snap = RegistrySnapshot {
+            virtual_scope: args.get(0).is_true(),
+            virtual_mocks: HashMap::new(),
             cjs_exports: HashMap::new(),
             real_exports: HashMap::new(),
             cjs_synth_by_path: HashMap::new(),
             cjs_export_names: HashMap::new(),
             esm_by_path: HashMap::new(),
         };
+        snapshot_virtual_modules(&reg, &mut snap);
         for p in &app {
             if let Some(v) = reg.cjs_exports.remove(p) {
                 snap.cjs_exports.insert(p.clone(), v);
@@ -8547,6 +9126,7 @@ fn native_save_modules(
                 snap.esm_by_path.insert(p.clone(), v);
             }
         }
+        snapshot_jest_esm_modules(&mut reg, &mut snap);
         REGISTRY_STACK.with(|s| s.borrow_mut().push(snap));
     });
 }
@@ -8566,18 +9146,17 @@ fn native_restore_modules(
             .cjs_synth_by_path
             .keys()
             .chain(reg.cjs_exports.keys())
-            .filter(|p| is_app_path(p))
-            .filter(|p| !reg.mocks.contains_key(*p))
+            .filter(|path| isolated_registry_path(path, &reg, snap.virtual_scope))
             .cloned()
             .collect();
-        for p in app {
-            reg.cjs_exports.remove(&p);
-            reg.real_exports.remove(&p);
-            reg.cjs_synth_by_path.remove(&p);
-            reg.cjs_export_names.remove(&p);
-            reg.esm_by_path.remove(&p);
+        for path in app {
+            remove_cached_mock(&mut reg, &path);
+        }
+        if snap.virtual_scope {
+            take_jest_esm_modules(&mut reg);
         }
         // Restore the saved entries.
+        reg.mocks.extend(snap.virtual_mocks);
         reg.cjs_exports.extend(snap.cjs_exports);
         reg.real_exports.extend(snap.real_exports);
         reg.cjs_synth_by_path.extend(snap.cjs_synth_by_path);
@@ -8902,6 +9481,8 @@ fn load_graph<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     abs: &Path,
 ) -> Option<v8::Local<'s, v8::Module>> {
+    // A prior prepass may have used a CJS wrapper; the real ESM module has no prefix line.
+    crate::location::set_offset(abs, 0);
     if let Some(g) = REGISTRY.with(|r| r.borrow().esm_by_path.get(abs).cloned()) {
         return Some(v8::Local::new(scope, &g));
     }
@@ -8942,6 +9523,9 @@ fn load_graph<'s>(
 /// interop rewrite, and the ESM `__dirname` / `__filename` injection. Each pass leaves the source
 /// unchanged when it does not apply.
 fn graph_source_rewrites(scope: &mut v8::PinScope, abs: &Path, dir: &Path, raw: String) -> String {
+    if jest_esm_mocks::native_mode() {
+        return inject_dirname_esm(abs, &raw).unwrap_or(raw);
+    }
     // reads of a no-default mock's default throw (turbo-test#151); first, so the spy rewrite
     // below reads the guarded value through the overrides
     let raw = guard_mock_default_reads(scope, abs, &raw).unwrap_or(raw);
@@ -8994,23 +9578,38 @@ fn load_module_requests(
         let req =
             v8::Local::<v8::ModuleRequest>::try_from(requests.get(scope, i).unwrap()).unwrap();
         let spec = req.get_specifier().to_rust_string_lossy(scope);
-        if is_test_api_module(&spec) {
-            ensure_vitest_builtin(scope)?;
-            continue;
-        }
-        if is_node_builtin(&spec) {
-            ensure_node_builtin(scope, &spec)?;
-            continue;
-        }
-        let Some(dep) = resolve_spec(&spec, dir) else {
-            let root = std::env::current_dir().unwrap_or_default();
-            let (message, code) = import_not_found(&spec, &abs.to_string_lossy(), &root, true);
-            throw_with_code(scope, &message, code);
-            return None;
-        };
-        load_dep(scope, &dep)?;
+        load_module_request(scope, abs, dir, &spec)?;
     }
     Some(())
+}
+
+fn load_module_request(scope: &mut v8::PinScope, abs: &Path, dir: &Path, spec: &str) -> Option<()> {
+    if jest_esm_mocks::registered(scope, dir, spec).is_some() {
+        return Some(());
+    }
+    if is_test_api_module(spec) {
+        ensure_vitest_builtin(scope)?;
+        return Some(());
+    }
+    if is_node_builtin(spec) {
+        ensure_node_builtin(scope, spec)?;
+        return Some(());
+    }
+    let Some(dep) = resolve_spec(spec, dir) else {
+        let root = std::env::current_dir().unwrap_or_default();
+        let (message, code) = import_not_found(spec, &abs.to_string_lossy(), &root, true);
+        throw_with_code(scope, &message, code);
+        return None;
+    };
+    load_requested_dependency(scope, &dep, spec)
+}
+
+fn load_requested_dependency(scope: &mut v8::PinScope, dep: &Path, spec: &str) -> Option<()> {
+    prepare_selected_legacy(scope, dep, spec)?;
+    if jest_esm_mocks::native_mode() && matches!(detect_kind(dep), Kind::Esm) {
+        return load_graph(scope, dep).map(|_| ());
+    }
+    load_dep(scope, dep)
 }
 
 /// `esm_cjs::graph_interop_rewrite` of a graph module's source: its requests of a CommonJS module
@@ -9183,10 +9782,10 @@ fn variant_eval<'s>(
     if kind == Variant::Ns {
         let k = v8::String::new(scope, "default")?;
         module.set_synthetic_module_export(scope, k, view)?;
-        return Some(v8::undefined(scope).into());
+        return resolved_synthetic_eval(scope);
     }
     copy_variant_named_exports(scope, module, view, &names);
-    Some(v8::undefined(scope).into())
+    resolved_synthetic_eval(scope)
 }
 
 /// Build the `view` that `variant_eval`'s named-export copy reads from: either CJS exports as
@@ -9360,6 +9959,9 @@ fn load_dep<'s>(scope: &mut v8::PinScope<'s, '_>, dep: &Path) -> Option<()> {
     if mocked {
         return Some(());
     }
+    if REGISTRY.with(|registry| registry.borrow().legacy_esm.contains_key(dep)) {
+        return Some(());
+    }
     if let Some(res) = load_asset_stub(scope, dep) {
         return res;
     }
@@ -9422,6 +10024,9 @@ fn resolve_callback<'s>(
     v8::callback_scope!(unsafe scope, context);
     let _flags = resolver_runtime_flags(scope)?;
     let spec = specifier.to_rust_string_lossy(scope);
+    if let Some(module) = jest_esm_mocks::resolve(scope, referrer, &spec) {
+        return Some(module);
+    }
     let lookup = resolve_spec_lookup(scope, referrer, &spec);
     let abs = query_mock_variant(&spec, lookup?);
     // a mock factory that threw: linking the importer fails with its error (vitest)
@@ -9432,15 +10037,24 @@ fn resolve_callback<'s>(
     if let Some(m) = resolve_prepared_module(scope, referrer, &spec, &abs) {
         return Some(m);
     }
-    // Externalized package not loaded yet (a setup bundle's `import 'react'` etc. under
-    // --packages=external): lazy-load it now via the shared loaders so the bundle binds to the
-    // ONE instance every other importer gets, instead of a copy baked into the bundle.
-    if mr_enabled() && esbuild_transform_cjs(&abs, false).is_some() {
-        load_cjs(scope, &abs, true);
-    } else {
-        load_dep(scope, &abs);
+    load_resolved_dependency(scope, &abs, &spec)
+}
+
+fn load_resolved_dependency<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: &Path,
+    spec: &str,
+) -> Option<v8::Local<'s, v8::Module>> {
+    prepare_selected_legacy(scope, abs, spec)?;
+    if let Some(module) = loaded_module(scope, abs) {
+        return Some(module);
     }
-    loaded_module(scope, &abs)
+    if mr_enabled() && esbuild_transform_cjs(abs, false).is_some() {
+        load_cjs(scope, abs, true);
+    } else {
+        load_dep(scope, abs);
+    }
+    loaded_module(scope, abs)
 }
 
 /// Look for an already-prepared module for this import: a real-ESM reroute, a CJS variant view,
@@ -9502,6 +10116,11 @@ fn loaded_module<'s>(
 ) -> Option<v8::Local<'s, v8::Module>> {
     let g = REGISTRY.with(|r| {
         let reg = r.borrow();
+        if !reg.mocks.contains_key(abs) {
+            if let Some(entry) = reg.legacy_esm.get(abs) {
+                return Some(entry.module.clone());
+            }
+        }
         reg.esm_by_path
             .get(abs)
             .or_else(|| reg.cjs_synth_by_path.get(abs))
@@ -9640,18 +10259,30 @@ fn dynamic_import_callback<'s>(
     // vitest awaits a vi.doMock's async factory before an import() of its module resolves
     // (turbo-test#42 item 6): while one is pending (runtime.js __ttImportWait), the import runs
     // once it is registered
-    let promise = match do_mock_wait(scope, resource_name, specifier) {
+    let promise = if JEST_PROJECT.with(|flag| flag.get()) {
+        jest_esm_mocks::import_or_real(scope, resource_name, specifier)?
+    } else {
+        dynamic_import_after_mock(scope, resource_name, specifier)?
+    };
+    track_import(scope, promise);
+    Some(promise)
+}
+
+fn dynamic_import_after_mock<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    resource_name: v8::Local<'s, v8::Value>,
+    specifier: v8::Local<'s, v8::String>,
+) -> Option<v8::Local<'s, v8::Promise>> {
+    match do_mock_wait(scope, resource_name, specifier) {
         Some(wait) => {
             let data = v8::Array::new_with_elements(scope, &[resource_name, specifier.into()]);
             let then = v8::Function::builder(import_after_do_mock)
                 .data(data.into())
                 .build(scope)?;
-            wait.then(scope, then)?
+            wait.then(scope, then)
         }
-        None => dynamic_import(scope, resource_name, specifier)?,
-    };
-    track_import(scope, promise);
-    Some(promise)
+        None => dynamic_import(scope, resource_name, specifier),
+    }
 }
 
 /// Hand an import()'s promise to runtime.js `__ttTrackImport` (vi.dynamicImportSettled waits
@@ -9767,7 +10398,7 @@ fn resolve_not_found_id(spec: &str, importer: &str, root: &Path) -> String {
     id.join("/")
 }
 
-/// The namespace an import() of `abs` settles with: a guarded no-default mock, vitest's interop
+/// The namespace an import() of `abs` settles with: a mock's exports, vitest's interop
 /// namespace of a CommonJS module, an app ES module's names in source order, else `ns`.
 fn import_namespace<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -9777,9 +10408,9 @@ fn import_namespace<'s>(
 ) -> Option<v8::Local<'s, v8::Value>> {
     let cjs = cjs_exports_for_ns(abs, is_builtin);
     let app_esm = is_app_esm(abs, is_builtin);
-    let guarded = guarded_mock_default(scope, abs);
+    let mocked = dynamic_mock_exports(scope, abs);
     Some(match cjs {
-        _ if guarded.is_some() => guarded?,
+        _ if mocked.is_some() => mocked?,
         Some(g) => {
             let exports = v8::Local::new(scope, &g);
             variant_view(scope, exports, Variant::Ns)?
@@ -9814,9 +10445,9 @@ fn is_app_esm(abs: &Path, is_builtin: bool) -> bool {
         })
 }
 
-/// a vi.mock factory's without `default`: the mock itself, whose `default` throws
-/// vitest's error on every read (turbo-test#158).
-fn guarded_mock_default<'s>(
+/// Dynamic imports expose the factory's exports object, including its missing-export guards.
+/// A native module namespace would add its own tag and break equality with the factory shape.
+fn dynamic_mock_exports<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     abs: &Path,
 ) -> Option<v8::Local<'s, v8::Value>> {
@@ -9829,13 +10460,28 @@ fn guarded_mock_default<'s>(
                 .flatten()
         })
         .map(|g| v8::Local::new(scope, &g))
-        .filter(|m| mock_guarded(scope, *m))
+}
+
+fn legacy_esm_loaded(abs: &Path) -> bool {
+    let loaded = REGISTRY.with(|registry| registry.borrow().legacy_esm.contains_key(abs));
+    loaded && !legacy_mocked(abs)
 }
 
 /// import()'s load of a non-builtin target (CJS under the module runner, else the ESM graph).
 fn import_load_target(scope: &mut v8::PinScope, abs: &Path) -> Option<()> {
+    if jest_esm_mocks::native_mode() && matches!(detect_kind(abs), Kind::Esm) {
+        load_graph(scope, abs).map(|_| ())
+    } else {
+        import_load_regular(scope, abs)
+    }
+}
+
+fn import_load_regular(scope: &mut v8::PinScope, abs: &Path) -> Option<()> {
     // Module-runner: load app modules via the CJS transform path (live bindings, mocks,
     // re-runs after vi.resetModules). Falls back to the ESM graph loader otherwise.
+    if legacy_esm_loaded(abs) {
+        return Some(());
+    }
     if mr_enabled() && esbuild_transform_cjs(abs, false).is_some() {
         load_cjs(scope, abs, true)?;
     } else {
@@ -9859,7 +10505,10 @@ fn import_module_record(abs: &Path) -> Option<v8::Global<v8::Module>> {
         if mocked && synth.is_some() {
             synth.cloned()
         } else {
-            reg.esm_by_path.get(abs).or(synth).cloned()
+            reg.legacy_esm
+                .get(abs)
+                .map(|entry| entry.module.clone())
+                .or_else(|| reg.esm_by_path.get(abs).or(synth).cloned())
         }
     })
 }
@@ -9912,7 +10561,8 @@ fn settle_dynamic_import(
     is_builtin: bool,
     spec: &str,
 ) -> Option<()> {
-    let ns = dynamic_import_namespace(scope, abs, is_builtin);
+    let ns = prepare_selected_legacy(scope, abs, spec)
+        .and_then(|_| dynamic_import_namespace(scope, abs, is_builtin));
     match ns {
         Some(ns) => {
             resolver.resolve(scope, ns);
@@ -9949,7 +10599,7 @@ fn dynamic_import_namespace<'s>(
     chain_evaluation(scope, evaluation, ns)
 }
 
-/// Chain the module's evaluation promise onto `ns`; synthetic modules give no promise and settle
+/// Chain the module's evaluation promise onto `ns`. A legacy non-Promise result still settles
 /// directly with `ns`.
 fn chain_evaluation<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -9997,6 +10647,11 @@ fn dynamic_import_target<'s>(
         ensure_node_builtin(scope, spec);
         return (Some(PathBuf::from(format!("<node:{spec}>"))), true);
     }
+    if let Some(key) =
+        from_dir.and_then(|dir| registered_virtual_mock_key(&dir.to_string_lossy(), spec))
+    {
+        return (Some(key), false);
+    }
     let abs = from_dir.and_then(|d| resolve_spec(spec, d));
     (abs.map(|a| query_mock_variant(spec, a)), false)
 }
@@ -10017,19 +10672,6 @@ fn reject_not_found<'s>(
     exc.cast::<v8::Object>().set(scope, key.into(), code.into());
     resolver.reject(scope, exc);
     Some(())
-}
-
-/// Whether the registered mock `m` is a vi.mock factory's without `default` (runtime.js
-/// `__ttMockGuarded`).
-fn mock_guarded(scope: &mut v8::PinScope, m: v8::Local<v8::Value>) -> bool {
-    let global = scope.get_current_context().global(scope);
-    let f = v8::String::new(scope, "__ttMockGuarded")
-        .and_then(|k| global.get(scope, k.into()))
-        .and_then(|f| v8::Local::<v8::Function>::try_from(f).ok());
-    let Some(f) = f else { return false };
-    let undefined = v8::undefined(scope).into();
-    f.call(scope, undefined, &[m])
-        .is_some_and(|v| v.boolean_value(scope))
 }
 
 /// A function returning its data value (the namespace a dynamic import settles with).
@@ -10284,8 +10926,12 @@ pub fn plan_window_snapshot(files: &[PathBuf]) {
         .filter(|f| needs_dom(f))
         .take(WINDOW_SNAPSHOT_MIN_DOM_FILES)
         .count();
+    // A window snapshot reserves context zero, which the Node vm shim needs as a pristine realm.
+    // Mixed suites therefore use the framework snapshot for all workers; DOM-only suites retain
+    // the faster window snapshot.
+    let mixed = window_snapshot_wanted(dom_files) && files.iter().any(|file| !needs_dom(file));
     WINDOW_SNAPSHOT_WANTED.store(
-        window_snapshot_wanted(dom_files),
+        window_snapshot_wanted(dom_files) && !mixed,
         std::sync::atomic::Ordering::Relaxed,
     );
 }
@@ -10565,7 +11211,80 @@ fn load_lazy_bundled(scope: &mut v8::PinScope, abs: &Path) -> Option<Option<()>>
     Some(exports.and_then(|e| register_cjs_exports(scope, global, abs, e)))
 }
 
+fn install_legacy_bridge(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    if crate::legacy_addon_bridge::enabled() {
+        bind_fn(
+            scope,
+            global,
+            "__ttLegacyAddonRequest",
+            crate::legacy_addon_bridge::native_request,
+        );
+        bind_fn(
+            scope,
+            global,
+            "__ttLegacyIsNativeError",
+            crate::legacy_addon_bridge::native_is_error,
+        );
+        bind_fn(
+            scope,
+            global,
+            "__ttLegacyBindingsChanged",
+            legacy_bindings_changed,
+        );
+        run_js(scope, &crate::legacy_addon_source::guest_source());
+    }
+}
+
+#[cfg(feature = "dom-raster")]
+fn install_dom_raster(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    if std::env::var("TURBO_DOM_RASTER").as_deref() == Ok("1") {
+        bind_fn(
+            scope,
+            global,
+            "__ttRasterFreeze",
+            crate::dom_raster::native_freeze,
+        );
+        bind_fn(
+            scope,
+            global,
+            "__ttRasterPaint",
+            crate::dom_raster::native_paint,
+        );
+    }
+}
+
 fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    install_unhandled_frame_natives(scope, global);
+    crate::unhandled::install(scope, global);
+    bind_fn(scope, global, "__ttIsPromise", fs_is_promise);
+    bind_fn(scope, global, "__ttJestEsmKey", jest_esm_mocks::native_key);
+    bind_fn(
+        scope,
+        global,
+        "__ttJestEsmCache",
+        jest_esm_mocks::native_cache,
+    );
+    bind_fn(
+        scope,
+        global,
+        "__ttJestEsmDependencies",
+        jest_esm_mocks::native_dependencies,
+    );
+    bind_fn(
+        scope,
+        global,
+        "__ttJestEsmLoad",
+        jest_esm_mocks::native_load,
+    );
+    bind_fn(
+        scope,
+        global,
+        "__ttJestEsmNamespace",
+        jest_esm_mocks::native_namespace,
+    );
+    #[cfg(feature = "dom-raster")]
+    install_dom_raster(scope, global);
+    install_legacy_bridge(scope, global);
     bind_fn(
         scope,
         global,
@@ -10608,9 +11327,12 @@ fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     bind_fn(scope, global, "__ttCache", native_require_cache);
     bind_fn(scope, global, "__ttRunMicrotasks", run_microtasks);
     bind_fn(scope, global, "__fs_existsSync", fs_exists_sync);
+    bind_fn(scope, global, "__ttFsWatch", crate::fs_watch::native_watch);
+    bind_fn(scope, global, "__ttFsGlobMatch", fs_glob_match);
     bind_fn(scope, global, "__fs_readdir", fs_readdir);
     bind_fn(scope, global, "__fs_stat", fs_stat);
     bind_fn(scope, global, "__fs_realpath", fs_realpath);
+    bind_fn(scope, global, "__fs_readlink", fs_readlink);
     bind_fn(scope, global, "__fs_readFile", fs_read_file);
     bind_fn(scope, global, "__fs_writeFile", fs_write_file);
     bind_fn(scope, global, "__fs_mkdir", fs_mkdir);
@@ -10830,10 +11552,25 @@ fn reset_backend_transports() {
     crate::tcp_compat::reset();
 }
 
-fn install_backend_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
-    reset_backend_transports();
+fn install_unhandled_frame_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     let empty = v8::undefined(scope);
     scope.set_continuation_preserved_embedder_data(empty.into());
+    bind_fn(
+        scope,
+        global,
+        "__ttUnhandledFrameGet",
+        crate::async_context::native_get_frame,
+    );
+    bind_fn(
+        scope,
+        global,
+        "__ttUnhandledFrameSet",
+        crate::async_context::native_set_frame,
+    );
+}
+
+fn install_backend_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    reset_backend_transports();
     bind_fn(
         scope,
         global,
@@ -11104,6 +11841,34 @@ fn run_microtasks(
     _rv: v8::ReturnValue,
 ) {
     scope.perform_microtask_checkpoint();
+}
+
+fn fs_glob_match(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let pattern = args.get(0).to_rust_string_lossy(scope);
+    let path = args.get(1).to_rust_string_lossy(scope);
+    let options = glob::MatchOptions {
+        case_sensitive: true,
+        require_literal_separator: true,
+        require_literal_leading_dot: true,
+    };
+    let matches = crate::coverage::expand_braces(&pattern)
+        .iter()
+        .any(|pattern| {
+            glob::Pattern::new(pattern).is_ok_and(|pattern| pattern.matches_with(&path, options))
+        });
+    rv.set(v8::Boolean::new(scope, matches).into());
+}
+
+fn fs_is_promise(
+    _scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    rv.set_bool(args.get(0).is_promise());
 }
 
 fn fs_exists_sync(
@@ -11393,6 +12158,21 @@ pub(crate) fn throw_fs_error_at(
         obj.set(scope, k.into(), v.into());
     }
     scope.throw_exception(err);
+}
+
+fn fs_readlink(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let path = args.get(0).to_rust_string_lossy(scope);
+    match std::fs::read_link(&path) {
+        Ok(target) => {
+            let value = v8_str!(scope, &target.to_string_lossy());
+            rv.set(value.into());
+        }
+        Err(error) => throw_fs_error(scope, &error, "readlink", &path),
+    }
 }
 
 fn fs_realpath(
@@ -11719,6 +12499,7 @@ pub struct TestReport {
     /// The messages of the file task's own errors (its top-level hooks'), in order: vitest's JSON
     /// `message` is the first (turbo-test#426).
     pub file_errors: Vec<String>,
+    pub unhandled_errors: Vec<String>,
 }
 
 /// A test file's snapshot outcome, as @vitest/snapshot's `SnapshotResult` (turbo-test#73).
@@ -11990,6 +12771,7 @@ fn mock_externalizable(factory: &str) -> bool {
 }
 
 pub fn run_test_file(entry: &Path) -> Result<TestReport, String> {
+    crate::fs_watch::reset();
     LOAD_ERROR.with(|e| e.borrow_mut().take());
     // Per-file native-DOM lifecycle: reset the thread-local DOM (fresh document per file) and, when
     // debugging (TURBO_RUST_DOM_LOG), dump the missing-member access log — on ANY exit incl. a load
@@ -11999,6 +12781,7 @@ pub fn run_test_file(entry: &Path) -> Result<TestReport, String> {
     struct DomGuard;
     impl Drop for DomGuard {
         fn drop(&mut self) {
+            crate::fs_watch::reset();
             if on_reuse_path() && DOM_INSTALLED.with(|d| d.get()) {
                 return;
             }
@@ -12017,6 +12800,7 @@ pub fn run_test_file(entry: &Path) -> Result<TestReport, String> {
     // NOT externalized: their factories can fail to register (JSX/importOriginal), and a
     // dangling external would fail the whole file — safer to leave them bundled.
     let (setup_files, externals, mock_targets, load_target) = build_entry_plan_pieces(&entry_abs);
+    capture_test_inputs(&entry_abs, &setup_files);
     let plan = EntryPlan {
         setup_files: &setup_files,
         externals: &externals,
@@ -12034,6 +12818,27 @@ pub fn run_test_file(entry: &Path) -> Result<TestReport, String> {
     }
 
     run_test_file_isolated(&entry_abs, &plan)
+}
+
+fn capture_test_inputs(entry: &Path, setup_files: &[PathBuf]) {
+    if !crate::run_history::enabled() {
+        return;
+    }
+    let mut inputs = setup_files.to_vec();
+    inputs.extend(dependency_setup_files(entry));
+    inputs.push(entry.to_path_buf());
+    let mut memo = std::collections::HashMap::new();
+    for file in inputs {
+        crate::run_history::capture(&file);
+        for dep in crate::graph::transitive_imports(&file, &mut memo) {
+            crate::run_history::capture(&dep);
+        }
+    }
+    if let (Some(dir), Some(name)) = (entry.parent(), entry.file_name()) {
+        let mut snapshot = name.to_os_string();
+        snapshot.push(".snap");
+        crate::run_history::capture(&dir.join("__snapshots__").join(snapshot));
+    }
 }
 
 /// Collect the inputs `run_test_file` hands to `EntryPlan`: setup files, externals, mock targets,
@@ -12106,28 +12911,26 @@ fn prepare_entry_thread_locals(entry_abs: &Path) {
 
 /// Read jest `moduleDirectories` and `customExportConditions` from the nearest jest config and
 /// store them in thread-locals so `base_resolve_options()` picks them up (turbo-test#345).
-fn set_custom_resolve_options(entry: &Path) {
-    let mut dir = entry.parent();
-    while let Some(d) = dir {
-        if let Some(text) = jest_config_text(d) {
-            let dirs = config_string_list(&text, "moduleDirectories");
-            CUSTOM_MODULE_DIRS.with(|m| *m.borrow_mut() = dirs);
-            let conds = config_string_list(&text, "customExportConditions");
-            CUSTOM_EXPORT_CONDITIONS.with(|c| *c.borrow_mut() = conds);
-            let root_dir = config_string_value(&text, "rootDir")
-                .map(|r| normalize_path(&d.join(&r)))
-                .unwrap_or_else(|| d.to_path_buf());
-            let mapper = parse_module_name_mapper(&text, &root_dir, d);
-            RESOLVE_CONFIG_ID.with(|c| c.set(resolve_config_id(d, &text)));
-            MODULE_NAME_MAPPER.with(|m| *m.borrow_mut() = mapper);
-            return;
-        }
-        dir = d.parent();
+pub(crate) fn set_custom_resolve_options(entry: &Path) {
+    if let Some(config) = nearest_jest_config(entry.parent().unwrap_or(entry)) {
+        apply_resolve_config(&config.dir, &config.text);
+        return;
     }
     CUSTOM_MODULE_DIRS.with(|m| m.borrow_mut().clear());
     CUSTOM_EXPORT_CONDITIONS.with(|c| c.borrow_mut().clear());
     MODULE_NAME_MAPPER.with(|m| m.borrow_mut().clear());
     RESOLVE_CONFIG_ID.with(|c| c.set(0));
+}
+
+fn apply_resolve_config(dir: &Path, text: &str) {
+    CUSTOM_MODULE_DIRS.with(|m| *m.borrow_mut() = config_string_list(text, "moduleDirectories"));
+    CUSTOM_EXPORT_CONDITIONS
+        .with(|c| *c.borrow_mut() = config_string_list(text, "customExportConditions"));
+    let root = config_string_value(text, "rootDir")
+        .map(|value| normalize_path(&dir.join(value)))
+        .unwrap_or_else(|| dir.to_path_buf());
+    MODULE_NAME_MAPPER.with(|m| *m.borrow_mut() = parse_module_name_mapper(text, &root, dir));
+    RESOLVE_CONFIG_ID.with(|id| id.set(resolve_config_id(dir, text)));
 }
 
 /// A fingerprint of the jest config the resolver options (`moduleNameMapper`,
@@ -12259,10 +13062,8 @@ fn apply_runtime_config(scope: &mut v8::PinScope, entry_abs: &Path) {
 }
 
 fn jest_inject_globals_false(entry: &Path) -> bool {
-    let dir = entry.parent().unwrap_or(entry);
-    let text = jest_config_text(dir);
-    text.as_ref()
-        .is_some_and(|s| config_is_false(s, "injectGlobals"))
+    nearest_jest_config(entry.parent().unwrap_or(entry))
+        .is_some_and(|config| config_is_false(&config.text, "injectGlobals"))
 }
 
 fn remove_framework_globals(scope: &mut v8::PinScope) {
@@ -12270,6 +13071,7 @@ fn remove_framework_globals(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     let undef = v8::undefined(scope);
     for name in [
+        "jest",
         "expect",
         "test",
         "it",
@@ -12561,6 +13363,9 @@ fn prepare_reused_context(
                 s.run(scope);
             }
         }
+        if crate::legacy_addon_bridge::enabled() {
+            let _ = call_global_bool(scope, global, "__ttLegacyAddonResume");
+        }
     }
 }
 
@@ -12579,7 +13384,9 @@ fn run_setup_files_once(scope: &mut v8::PinScope, plan: &EntryPlan) {
     if let Some(code) = v8::String::new(
         scope,
         "globalThis.__ttCaptureHookBaseline && globalThis.__ttCaptureHookBaseline(); \
-         globalThis.__ttCaptureConfigBaseline && globalThis.__ttCaptureConfigBaseline();",
+         globalThis.__ttCaptureConfigBaseline && globalThis.__ttCaptureConfigBaseline(); \
+         globalThis.__ttCaptureVirtualMockBaseline && globalThis.__ttCaptureVirtualMockBaseline(); \
+         globalThis.__ttCaptureJestEsmMockBaseline && globalThis.__ttCaptureJestEsmMockBaseline();",
     ) {
         if let Some(s) = v8::Script::compile(scope, code, None) {
             s.run(scope);
@@ -12866,6 +13673,8 @@ impl Default for JestGlobalRealm {
     fn default() -> Self {
         let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
         let mut isolate = v8::Isolate::new(isolate_params());
+        isolate.set_host_initialize_import_meta_object_callback(import_meta_callback);
+        isolate.set_host_import_module_dynamically_callback(dynamic_import_callback);
         crate::error_stack::install(&mut isolate);
         let context = {
             let isolate = &mut isolate;
@@ -12979,9 +13788,17 @@ fn jest_global_config_args<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     root_dir: &Path,
 ) -> Vec<v8::Local<'s, v8::Value>> {
+    let mut metadata = GLOBAL_SELECTION
+        .get()
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!({}));
+    metadata["maxWorkers"] = GLOBAL_WORKERS
+        .load(std::sync::atomic::Ordering::Relaxed)
+        .into();
+    let root = serde_json::to_string(&root_dir.to_string_lossy()).expect("path serializes");
     let js = format!(
-        "[{{ rootDir: {0:?} }}, {{ rootDir: {0:?} }}]",
-        root_dir.to_string_lossy()
+        "({})({root}, {metadata})",
+        include_str!("node_jest_global_config.js")
     );
     v8::String::new(scope, &js)
         .and_then(|code| v8::Script::compile(scope, code, None))
@@ -13110,6 +13927,7 @@ fn drain_microtasks(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
         scope.perform_microtask_checkpoint();
         let pending = call_global_bool(scope, global, "__hasNextTicks");
         if !ran && !pending {
+            crate::unhandled::checkpoint(scope);
             return;
         }
     }
@@ -13140,6 +13958,7 @@ fn step_macrotask(
 }
 
 fn pace_backend_io(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) -> (bool, bool) {
+    pace_fs_watch_io(scope, global);
     if !crate::runtime_profile::is_node() {
         return (false, false);
     }
@@ -13165,6 +13984,21 @@ fn finish_io_turn(
         }
     }
     call_global_bool(scope, global, "__stepMacro") || progressed
+}
+
+// OS watch events arrive asynchronously, including in DOM tests. Only live watchers
+// pace timers; ordinary tests retain accelerated timer turns without a host sleep.
+fn pace_fs_watch_io(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    if !crate::fs_watch::has_pending_io() {
+        return;
+    }
+    let delay = call_global_number(scope, global, "__ttNextMacroDelay");
+    let millis = if delay.is_finite() && delay > 0.0 {
+        delay.min(10.0)
+    } else {
+        0.0
+    };
+    std::thread::sleep(std::time::Duration::from_secs_f64(millis / 1000.0));
 }
 
 /// Pace real HTTP handles against kernel readiness before the virtual timer step. This
@@ -13316,6 +14150,24 @@ fn test_case_of<'s>(scope: &mut v8::PinScope<'s, '_>, o: v8::Local<'s, v8::Objec
     }
 }
 
+/// Drain already-ready finalizer work, without keeping unreferenced addon work alive on its own.
+pub(crate) fn finish_native_finalizers(
+    scope: &mut v8::PinScope,
+    global: v8::Local<v8::Object>,
+    max_turns: u32,
+) -> Result<(), String> {
+    if !crate::napi_host::has_pending_finalizers(scope) {
+        return Ok(());
+    }
+    for _ in 0..max_turns {
+        if !crate::napi_host::run_native_task(scope) {
+            return Ok(());
+        }
+        drain_microtasks(scope, global);
+    }
+    Err("native finalizer callbacks did not settle".into())
+}
+
 /// `drive_tests` with the event-loop turn budget injected (unit tests use a tiny one).
 fn drive_tests_bounded(
     scope: &mut v8::PinScope,
@@ -13339,6 +14191,8 @@ fn drive_tests_bounded(
             .and_then(|v| v.number_value(scope))
             .unwrap_or(0.0) as u32
     };
+    finish_native_finalizers(scope, global, max_turns)?;
+    crate::unhandled::finish(scope, summary);
     let passed = get_num(scope, "passed");
     let failed = get_num(scope, "failed");
 
@@ -13357,6 +14211,7 @@ fn drive_tests_bounded(
         .collect();
     let waited_ms = f64::from(get_num(scope, "waited_ms"));
     let file_errors = string_array(scope, summary, "file_errors");
+    let unhandled_errors = string_array(scope, summary, "unhandled_errors");
     Ok(TestReport {
         passed,
         failed,
@@ -13370,6 +14225,7 @@ fn drive_tests_bounded(
         logs,
         waited_ms,
         file_errors,
+        unhandled_errors,
     })
 }
 
@@ -13757,12 +14613,30 @@ fn clear_registry() {
     });
 }
 
+static BACKGROUND_JIT_WANTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn background_jit_policy(jobs: usize, cores: usize, override_value: Option<&str>) -> bool {
+    match override_value {
+        Some(value) => value == "1",
+        None => jobs > 0 && cores >= 8 && jobs <= cores / 2,
+    }
+}
+
+/// Reserve background compilation for runs that leave CPU headroom. Full-core worker pools
+/// keep compilation on the owning worker to avoid competing for already occupied cores.
+pub fn plan_worker_parallelism(jobs: usize) {
+    GLOBAL_WORKERS.store(jobs, std::sync::atomic::Ordering::Relaxed);
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let override_value = std::env::var("TURBO_BACKGROUND_JIT").ok();
+    BACKGROUND_JIT_WANTED.store(
+        background_jit_policy(jobs, cores, override_value.as_deref()),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
 /// The V8 flags a run applies: `TURBO_V8_FLAGS` when set (empty: none), else the defaults.
-/// `--single-threaded`: each worker's isolate compiles and collects on its own thread. With an
-/// isolate per core, V8's background compile and GC helpers (a platform pool as large as the
-/// machine, shared by every isolate) only contend with the other workers: payroll's full run
-/// takes about 9% less wall and CPU time, ui about the same, a run of a few dozen files at most
-/// a tenth of a second more.
+/// GC stays on the owning worker; spare cores can compile optimized code in the background.
 /// `--min-semi-space-size=32`: a 32 MB young generation from the start, so a test file's mostly
 /// short-lived objects (React trees, DOM nodes, matcher diffs) take fewer scavenges: 3-8% less
 /// wall and 5-7% less CPU on the four reference projects (ui-design-components 8%, payroll 5%),
@@ -13773,13 +14647,21 @@ fn clear_registry() {
 /// alone; payroll was ambiguous (within noise). Peak RSS unchanged on quieter projects (the
 /// young gen only grows when it needs to).
 /// Explicit heap limits let V8 size the young generation within the requested heap.
-fn v8_flags(env: Option<&str>, heap_limited: bool) -> String {
-    match (env, heap_limited) {
-        (Some(flags), _) => flags,
-        (None, true) => "--single-threaded",
-        (None, false) => "--single-threaded --min-semi-space-size=32 --max-semi-space-size=128",
+fn v8_flags(env: Option<&str>, heap_limited: bool, background_jit: bool) -> String {
+    if let Some(flags) = env {
+        return flags.to_string();
     }
-    .to_string()
+    // Bound ordinary inlining work; keep V8's separate small-function budget unchanged.
+    let threading = if background_jit {
+        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --max-inlined-bytecode-size-cumulative=460"
+    } else {
+        "--single-threaded"
+    };
+    if heap_limited {
+        threading.to_string()
+    } else {
+        format!("{threading} --min-semi-space-size=32 --max-semi-space-size=128")
+    }
 }
 
 /// This run's V8 flags ([`v8_flags`] of `TURBO_V8_FLAGS`).
@@ -13787,6 +14669,7 @@ fn run_v8_flags() -> String {
     v8_flags(
         std::env::var("TURBO_V8_FLAGS").ok().as_deref(),
         crate::heap_guard::max_heap_bytes().is_some(),
+        BACKGROUND_JIT_WANTED.load(std::sync::atomic::Ordering::Relaxed),
     )
 }
 
@@ -13859,3 +14742,7 @@ mod tests_b;
 #[cfg(all(test, unix))]
 #[path = "runner_tests_jest.rs"]
 mod tests_jest;
+
+#[cfg(test)]
+#[path = "legacy_addon_selection_tests.rs"]
+mod legacy_selection_tests;

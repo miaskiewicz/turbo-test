@@ -119,7 +119,7 @@ test('dynamic imports read the same current runtime opt-in', async () => {
   try {
     const module = await import('pkg');
     assert.equal(module.default.origin, 'selected-one');
-    await assert.rejects(import('unlinked'), /Cannot find module/);
+    await assert.rejects(import('unlinked'), /Cannot find (?:module|package) 'unlinked'/);
   } finally {
     delete process.env.TURBO_PNPM_ANCESTOR;
   }

@@ -1,0 +1,26 @@
+{
+  "source_base_commit": "551f5ea00fb3c500440183c0ad45b9117a3b517d",
+  "change": "dom-raster added to Cargo default features; renderer execution still runtime opt-in",
+  "build_command": "CARGO_TARGET_DIR=/private/tmp/tt-merged-raster-target cargo build --release --locked --offline -j1 --bin turbo-test",
+  "cargo_default_features": [
+    "dom-raster"
+  ],
+  "binary_sha256": "95c5e94715bb839ecd9f573dc586dcf0bc5df92e2fa3e8fec66c6eb2008fc60f",
+  "binary_bytes": 98262816,
+  "tarball_path": "/private/tmp/tt-raster-standard-package/miaskiewicz-turbo-test-0.8.8.tgz",
+  "tarball_sha256": "e70dbbbe9a5ccd5f805d9f471b88cf086bca91bc693323d9cc122385d7f1de66",
+  "tarball_bytes": 32563108,
+  "packaged_binary_matches_build": true,
+  "capture_with_runtime_opt_in_passed": true,
+  "runtime_disabled_callbacks_absent_and_helper_refuses_capture": true,
+  "ui_runtime_disabled": {
+    "passed": 7526,
+    "failed": 0,
+    "jobs": 4,
+    "purpose": "correctness only, not a benchmark"
+  },
+  "helper_node_tests_passed": 6,
+  "single_v8_check": "turbo-dom-v8 158.0.0 only",
+  "production_raster_source_sha256": "cf9b2c78e56f654e851a2b8c8113c2f78c0bc469c73a3d3f75ad13945277807c",
+  "prior_focused_coverage_remains_applicable": "production raster module unchanged; prior201/201lines covered"
+}

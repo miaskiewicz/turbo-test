@@ -1,0 +1,27 @@
+diff --git a/src/runner.rs b/src/runner.rs
+index ae94470..8c34081 100644
+--- a/src/runner.rs
++++ b/src/runner.rs
+@@ -13985,7 +13985,8 @@ fn v8_flags(env: Option<&str>, heap_limited: bool, background_jit: bool) -> Stri
+     if heap_limited {
+         threading.to_string()
+     } else {
+-        format!("{threading} --min-semi-space-size=32 --max-semi-space-size=128")
++        let min_semi_space = if background_jit { 48 } else { 32 };
++        format!("{threading} --min-semi-space-size={min_semi_space} --max-semi-space-size=128")
+     }
+ }
+ 
+diff --git a/src/runner_tests_b.rs b/src/runner_tests_b.rs
+index 42ea775..8a7a633 100644
+--- a/src/runner_tests_b.rs
++++ b/src/runner_tests_b.rs
+@@ -1042,7 +1042,7 @@ fn background_compilation_requires_spare_cores_or_an_explicit_override() {
+ fn v8_keeps_gc_local_and_allows_background_compilation() {
+     assert_eq!(
+         v8_flags(None, false, true),
+-        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --min-semi-space-size=32 --max-semi-space-size=128"
++        "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2 --min-semi-space-size=48 --max-semi-space-size=128"
+     );
+     assert_eq!(v8_flags(None, true, true), "--single-threaded-gc --concurrent-maglev-max-threads=1 --concurrent-turbofan-max-threads=1 --concurrent-recompilation-queue-length=2");
+     assert_eq!(

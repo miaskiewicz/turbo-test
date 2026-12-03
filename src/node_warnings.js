@@ -46,7 +46,7 @@ function __deliverProcessWarning(warning, generation) {
 function __emitProcessWarning(warning, type, code, ctor) {
   const error = __warningError(warning, __warningOptions(type, code, ctor));
   const generation = __loop.gen;
-  process.nextTick(() => __deliverProcessWarning(error, generation));
+  __realJobs.nextTick(() => __deliverProcessWarning(error, generation));
 }
 function __resetProcessWarnings() {
   process.removeAllListeners('warning');

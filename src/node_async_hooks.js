@@ -13,7 +13,7 @@ let __hookCurrent = { id: 0, trigger: 0, resource: process };
 let __hookStack = [];
 const __hookOriginalSchedule = __schedule;
 const __hookOriginalClear = __clearTimer;
-const __hookOriginalNextTick = process.nextTick;
+const __hookOriginalNextTick = __realJobs.nextTick;
 const __hookOriginalResource = __AsyncResource;
 const __hookOriginalBind = __AsyncLocalStorage.bind;
 const __hookOriginalSnapshot = __AsyncLocalStorage.snapshot;
@@ -175,7 +175,8 @@ function __startAsyncHooks() {
   globalThis.__ttSetPromiseHooks(__promiseHookInit, __promiseHookBefore, __promiseHookAfter, __promiseHookResolve);
   __schedule = __hookSchedule;
   __clearTimer = __hookClear;
-  process.nextTick = __hookNextTick;
+  __realJobs.nextTick = __hookNextTick;
+  if (!__loop.fake || !__loop.faked.has('nextTick')) process.nextTick = __hookNextTick;
   __asyncResourceInitHook = __hookResourceInit;
   __asyncResourceRunHook = __hookResourceRun;
   __asyncResourceDestroyHook = __hookResourceDestroy;
@@ -186,7 +187,8 @@ function __stopAsyncHooks() {
   globalThis.__ttSetPromiseHooks(undefined, undefined, undefined, undefined);
   __schedule = __hookOriginalSchedule;
   if (!__hookTimers.size) __clearTimer = __hookOriginalClear;
-  process.nextTick = __hookOriginalNextTick;
+  __realJobs.nextTick = __hookOriginalNextTick;
+  if (!__loop.fake || !__loop.faked.has('nextTick')) process.nextTick = __hookOriginalNextTick;
   __asyncResourceInitHook = undefined;
   __asyncResourceRunHook = undefined;
   __AsyncLocalStorage.bind = __hookOriginalBind;

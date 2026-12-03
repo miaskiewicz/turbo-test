@@ -18,6 +18,8 @@ pub mod colors;
 pub mod coverage;
 pub mod coverage_branch;
 pub mod crypto_compat;
+#[cfg(feature = "dom-raster")]
+mod dom_raster;
 pub mod encrypted_pkcs8;
 pub(crate) mod error_stack;
 pub mod esbuild_path;
@@ -26,6 +28,7 @@ pub mod esm_spy;
 pub mod failure;
 #[cfg(unix)]
 pub mod fs_handles;
+mod fs_watch;
 pub mod graph;
 pub mod heap_guard;
 pub mod highlight;
@@ -34,6 +37,9 @@ pub mod idna;
 pub mod import_glob;
 pub mod key_compat;
 pub mod launcher;
+mod legacy_addon_bridge;
+mod legacy_addon_source;
+mod legacy_addon_transport;
 pub mod location;
 pub mod mock_read;
 pub mod mock_scope;
@@ -43,12 +49,14 @@ pub mod node_compat;
 pub mod parse_error;
 pub mod pnpm_ancestor;
 pub mod rsa_compat;
+mod run_history;
 pub mod runner;
 pub(crate) mod runtime_sources;
 pub mod structured_clone;
 pub mod text_decoder;
 pub mod transform;
 pub mod vite_asset;
+mod vite_watch;
 pub mod vm_compat;
 pub mod zlib_stream;
 
@@ -67,3 +75,5 @@ pub(crate) mod ts_cjs_interop;
 pub(crate) mod tsc_worker;
 
 pub(crate) mod runtime_profile;
+
+pub(crate) mod unhandled;
