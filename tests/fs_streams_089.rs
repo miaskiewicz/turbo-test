@@ -28,5 +28,5 @@ fn file_streams_match_node_bytes_ranges_and_descriptor_lifecycle() {
     );
     let run = turbo_test(&p.dir, &["--jobs", "1", "--reporter", "json"], &[]);
     assert_eq!(run.code, Some(0), "{}", run.all());
-    assert_eq!(json_report(&run)["numPassedTests"], 5, "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 6, "{}", run.all());
 }

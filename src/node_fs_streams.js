@@ -10,6 +10,7 @@ function __fsStreamOptions(options, writing) {
 }
 function __fsStreamPosition(value, name) {
   if (value === undefined) return null;
+  if (name === 'end' && value === Infinity) return value;
   if (!Number.isSafeInteger(value) || value < 0) throw __fsArgumentError('ERR_OUT_OF_RANGE', `${name} must be a non-negative safe integer`, RangeError);
   return value;
 }

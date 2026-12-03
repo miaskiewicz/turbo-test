@@ -11,7 +11,8 @@ while preserving write/end callback errors. Regressions cover invalid compressed
 input, cancellation and repeated cleanup, including Jest/Vitest and Node/DOM controls.
 Filesystem streams now use real descriptors with at most 64 KiB per I/O turn.
 They support default read/write, append, inclusive read ranges, supplied descriptors,
-encoding and close/error lifecycle. Unknown options fail explicitly. The existing
+encoding and close/error lifecycle. An explicit `end: Infinity` reads through EOF,
+matching Node, while invalid finite ranges still throw. Unknown options fail explicitly. The existing
 Unix descriptor backend is required; this is not Windows filesystem-stream acceptance.
 
 Track [#474](https://github.com/miaskiewicz/turbo-test/issues/474).

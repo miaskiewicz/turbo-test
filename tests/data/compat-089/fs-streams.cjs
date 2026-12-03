@@ -58,5 +58,14 @@ testCase('FD write stream close flushes queued bytes', async () => {
   assert.equal(fs.readFileSync(file('close-flush'), 'utf8'), 'saved');
   assert.equal(out.fd, null);
 });
+testCase('FD streams accept an explicit infinite end and reject invalid ranges', async () => {
+  fs.writeFileSync(file('infinite'), 'abcdef');
+  const chunks = [];
+  for await (const chunk of fs.createReadStream(file('infinite'), { start: 2, end: Infinity })) chunks.push(chunk);
+  assert.equal(Buffer.concat(chunks).toString(), 'cdef');
+  for (const end of [-1, NaN, -Infinity, 1.5]) {
+    assert.throws(() => fs.createReadStream(file('infinite'), { end }), { code: 'ERR_OUT_OF_RANGE' });
+  }
+});
 const afterSuite = globalThis.afterAll || require('node:test').after;
 afterSuite(() => fs.rmSync(root, { recursive: true, force: true }));

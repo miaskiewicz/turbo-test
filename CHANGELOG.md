@@ -14,7 +14,8 @@ See [development release notes](docs/RELEASE-NOTES-v0.8.9.md).
 - Descriptor-backed `fs.createReadStream` / `createWriteStream`, including bounded
   chunk I/O, append/range reads, supplied descriptors and close-before-pipeline
   completion. `WriteStream.close()` flushes queued bytes. This uses the existing
-  Unix descriptor backend; unsupported options fail explicitly.
+  Unix descriptor backend; unsupported options fail explicitly. Explicit
+  `end: Infinity` reads through EOF, matching Node.
 - Native `node:https.request` / `get` in the Node test environment, using Rustls
   certificate validation, custom CA roots, SNI and HTTP/1.1. TLS handshakes run off
   the guest thread. DOM tests cannot activate this client, including through the
