@@ -1,7 +1,7 @@
 # Agent workflow
 
 Start with the [README](../README.md), [build guide](BUILDING.md), and
-[release checklist](RELEASE-CHECKLIST-v0.8.8.md). The 0.8.8 branch is a release candidate.
+[release checklist](RELEASE-CHECKLIST-v0.8.8.md). The 0.8.9 branch is in development; 0.8.8 is published.
 Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run

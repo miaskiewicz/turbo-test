@@ -1,0 +1,49 @@
+# v0.8.9 development notes
+
+This release branch is not published. No passing platform or Rust coverage
+claim follows from the local regressions below. Existing release floors stay unchanged.
+
+## Streams and ZIP pipelines
+
+Readable async-iterator cleanup avoids a second destroy. Zlib computes native bytes
+and delivers output/callbacks asynchronously; destruction suppresses later output
+while preserving write/end callback errors. Regressions cover invalid compressed
+input, cancellation and repeated cleanup, including Jest/Vitest and Node/DOM controls.
+Filesystem streams now use real descriptors with at most 64 KiB per I/O turn.
+They support default read/write, append, inclusive read ranges, supplied descriptors,
+encoding and close/error lifecycle. Unknown options fail explicitly. The existing
+Unix descriptor backend is required; this is not Windows filesystem-stream acceptance.
+
+Track [#474](https://github.com/miaskiewicz/turbo-test/issues/474).
+
+## Decorators under coverage
+
+Coverage keeps TypeScript decorator metadata and native dependency module identity.
+Worker and one-shot transforms retain original source maps; namespace rewrites map
+back to original UTF-16 offsets. Regressions check untouched branches and methods,
+not just successful DI construction. Inline class/member and spaced parameter
+decorators are detected from syntax; at-signs in comments or strings do not enable
+metadata transforms. Ordinary transforms do not enable coverage maps.
+Native ESM decorator coverage uses the exact compiled script's layout, with no
+CommonJS wrapper offset. Coverage records are keyed by V8 script identity; loader
+namespace/mock edits and injected globals map back through their UTF-16 offsets.
+Both compiler paths keep untaken branches and unused methods at zero, including
+warm/cold cache orders. This resolves [#479](https://github.com/miaskiewicz/turbo-test/issues/479).
+
+Track [#475](https://github.com/miaskiewicz/turbo-test/issues/475).
+
+## Query cancellation
+
+A dropped query promise can reject when cancelled. Node reports this too. Catch or
+observe the promise before cancellation, then assert the expected cancellation type
+and properties. Do not blanket-catch unexpected errors or suppress errors by name.
+The runner retains genuine unhandled-rejection failures across Jest and Vitest.
+Track [#476](https://github.com/miaskiewicz/turbo-test/issues/476).
+
+## HTTPS clients
+
+[Node-only HTTPS](NODE-HTTPS.md) supports local TLS-backed download pipelines using
+`node:https.request` and `get`. Tests use a local Node TLS server and a test CA,
+including the real public Mongo download class with a small synthetic archive and
+MD5 file. This is not a full Mongo installation or a live-network acceptance test.
+Track [#477](https://github.com/miaskiewicz/turbo-test/issues/477).

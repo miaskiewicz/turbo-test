@@ -1589,7 +1589,27 @@ pub(crate) fn graph_interop_rewrite(
     if edits.is_empty() {
         return None;
     }
+    record_interop_coverage_edits(src, &edits);
     Some(apply_interop_edits(src, edits))
+}
+
+fn record_interop_coverage_edits(src: &str, edits: &[(u32, u32, String)]) {
+    if !crate::coverage::source::active() {
+        return;
+    }
+    let mapped: Vec<_> = edits
+        .iter()
+        .map(|(start, end, text)| {
+            let mut text = text.clone();
+            text.extend(
+                src[*start as usize..*end as usize]
+                    .matches('\n')
+                    .map(|_| '\n'),
+            );
+            (*start, *end, text)
+        })
+        .collect();
+    crate::coverage::source::record(src, &mapped);
 }
 
 /// Fast guard: a source worth scanning for `graph_interop_rewrite` edits.

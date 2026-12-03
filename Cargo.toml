@@ -1,6 +1,6 @@
 [package]
 name = "turbo-test"
-version = "0.8.8"
+version = "0.8.9"
 edition = "2021"
 license = "MIT"
 description = "A blazing-fast native test runner — drop-in replacement for Vitest"
@@ -97,6 +97,10 @@ fancy-regex = "0.20"
 x509-parser = { version = "=0.18.1", default-features = false }
 notify = "8.2.0"
 glob = "0.3.3"
+# Same native TLS backend as turbo-surf's rustls path; no browser impersonation.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+webpki-roots = "1"
 
 # `cargo tarpaulin` builds with `--cfg tarpaulin` (napi_host's coverage flush before an abort).
 [lints.rust]

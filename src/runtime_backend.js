@@ -51,8 +51,7 @@ globalThis.__ttFetchHttp = (url, init) => new Promise((resolve, reject) => {
   if (init.signal) init.signal.addEventListener('abort', () => request.destroy(init.signal.reason), { once: true });
   request.end(init.body);
 });
-function __httpUnsupportedTls() { throw Object.assign(new Error('HTTPS is not supported by the loopback HTTP transport'), { code: 'ERR_HTTP_UNSUPPORTED_TLS' }); }
-Object.assign(__https, { request: __httpUnsupportedTls, get: __httpUnsupportedTls, createServer: __httpUnsupportedTls });
+/* __TT_NODE_HTTPS__ */
 /* __TT_NODE_BLOCKLIST__ */
 const __net = { isIP: (input) => globalThis.__ttIsIP(input), isIPv4: (input) => globalThis.__ttIsIP(input) === 4, isIPv6: (input) => globalThis.__ttIsIP(input) === 6 }; __net.BlockList = __NodeBlockList; __net.default = __net;
 /* __TT_NODE_TCP__ */

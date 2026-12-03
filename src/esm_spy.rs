@@ -56,9 +56,26 @@ pub fn spyable(file: &Path, code: &str) -> Option<(String, Vec<crate::location::
     let mut out = code.to_string();
     edits.sort_by_key(|e| (e.0, e.1));
     let shifts = shifts(code, &edits);
+    let coverage_edits = crate::coverage::source::active().then(|| edits.clone());
     apply_edits(&mut out, edits);
+    let before_tail = crate::coverage::source::active().then(|| out.clone());
     append_registration(&mut out, &mut m, file, exporter)?;
+    record_coverage_edits(code, coverage_edits, before_tail, &out);
     Some((out, shifts))
+}
+
+fn record_coverage_edits(
+    code: &str,
+    edits: Option<Vec<(u32, u32, String)>>,
+    before: Option<String>,
+    out: &str,
+) {
+    if let Some(edits) = edits {
+        crate::coverage::source::record(code, &edits);
+    }
+    if let Some(before) = before {
+        crate::coverage::source::inserted(&before, before.len(), &out[before.len()..]);
+    }
 }
 
 fn module_is_exporter(m: &Module) -> bool {

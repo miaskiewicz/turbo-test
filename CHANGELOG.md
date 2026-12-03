@@ -5,6 +5,44 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+## [0.8.9] — Unreleased
+
+See [development release notes](docs/RELEASE-NOTES-v0.8.9.md).
+
+### Added
+
+- Descriptor-backed `fs.createReadStream` / `createWriteStream`, including bounded
+  chunk I/O, append/range reads, supplied descriptors and close-before-pipeline
+  completion. `WriteStream.close()` flushes queued bytes. This uses the existing
+  Unix descriptor backend; unsupported options fail explicitly.
+- Native `node:https.request` / `get` in the Node test environment, using Rustls
+  certificate validation, custom CA roots, SNI and HTTP/1.1. TLS handshakes run off
+  the guest thread. DOM tests cannot activate this client, including through the
+  native transport entry point. See [HTTPS support](docs/NODE-HTTPS.md).
+- Legacy `node:url.format` support needed by redirect/download clients, including
+  WHATWG options and URL credentials. `unicode: true` remains explicitly unsupported.
+
+### Fixed
+
+- Readable iterator cleanup no longer destroys an already-destroyed stream twice.
+  Zlib delivers callbacks asynchronously and preserves in-flight write/end behavior
+  when destroyed, so ZIP pipelines report errors through the expected listeners (#474).
+- Decorator metadata stays available under coverage. Dependency subpaths retain
+  module identity, and worker/fallback TypeScript transforms compose source maps
+  back to original UTF-16 locations without crediting unexecuted branches. Parse
+  real decorator syntax, including inline classes and spaced parameters (#475).
+- Support native ESM decorator metadata coverage with exact compiled-script
+  registration, zero wrapper offsets and UTF-16 loader-edit remapping (#479).
+  Keep CJS/ESM layouts separate for the same source, accept both inline source-map
+  URL forms and preserve cold/warm cache parity without crediting untaken branches.
+- Attach pipeline pipes synchronously, as Node does, so a pre-existing progress
+  listener cannot consume the first response chunk before its file pipe is wired.
+- Keep query cancellation visible when its promise is dropped; regressions cover
+  observed and genuinely unhandled cancellation across Jest/Vitest and Node/DOM.
+  Expected cancellation must be observed and asserted by the test (#476).
+- Bound native HTTP reads per event-loop poll so large responses yield to guest
+  callbacks instead of draining the whole body in one turn.
+
 ## [0.8.8] — 2026-12-03
 
 See [release notes](docs/RELEASE-NOTES-v0.8.8.md).

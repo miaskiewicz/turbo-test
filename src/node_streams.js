@@ -606,7 +606,7 @@ function __readableIteratorAbort(stream) {
 function __readableIteratorFinish(stream, state, options) {
   if ((state.error || options.destroyOnReturn !== false) && (state.error === undefined || stream._autoDestroy)) {
     // Retain the finished observer to consume destroy's later error/close, as Node does.
-    stream.destroy(__readableIteratorAbort(stream));
+    if (!stream.destroyed) stream.destroy(__readableIteratorAbort(stream));
   } else {
     stream.off('readable', state.readable);
     state.cleanup();
@@ -1149,10 +1149,9 @@ function __pipelineRun(streams, callback) {
   streams.forEach((stream, index) => {
     cleanups.push(__pipelineWatch(stream, { readable: index !== streams.length - 1, writable: index !== 0 }, complete));
   });
-  __streamDefer(() => {
-    try { for (let index = 0; index < streams.length - 1; index++) streams[index].pipe(streams[index + 1]); }
-    catch (error) { complete(error); }
-  });
+  // A flowing source may emit again before the next microtask.
+  try { for (let index = 0; index < streams.length - 1; index++) streams[index].pipe(streams[index + 1]); }
+  catch (error) { complete(error); }
   return streams[streams.length - 1];
 }
 function __pipelineDestroy(streams, error, callback) {

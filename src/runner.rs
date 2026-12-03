@@ -50,6 +50,7 @@ struct Registry {
     jest_esm_module_scopes: Vec<HashMap<String, v8::Global<v8::Module>>>,
     propagated_cjs_errors: HashMap<PathBuf, Vec<v8::Global<v8::Value>>>,
     esm_by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
+    coverage_scripts: HashMap<(PathBuf, i32), Arc<crate::coverage::CompiledScript>>,
     cjs_synth_by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
     cjs_exports: HashMap<PathBuf, v8::Global<v8::Value>>,
     /// A package bundle's sub-modules (turbo-test#316): path -> the bundle's lazy `require_mN`
@@ -1117,13 +1118,21 @@ fn script_origin<'s>(
         0,
         0,
         false,
-        123,
+        coverage_origin_id(),
         None,
         false,
         false,
         false,
         None,
     )
+}
+
+fn coverage_origin_id() -> i32 {
+    if crate::coverage::enabled() {
+        -1
+    } else {
+        123
+    }
 }
 
 fn module_origin<'s>(
@@ -1136,7 +1145,7 @@ fn module_origin<'s>(
         0,
         0,
         false,
-        123,
+        coverage_origin_id(),
         None,
         false,
         false,
@@ -1172,6 +1181,7 @@ fn inject_dirname_esm(abs: &Path, body: &str) -> Option<String> {
         let dir = js_string_literal(&dir.to_string_lossy());
         prelude.push_str(&format!("const __dirname={dir};"));
     }
+    crate::coverage::source::inserted(body, 0, &prelude);
     Some(format!("{prelude}{body}"))
 }
 
@@ -1736,6 +1746,11 @@ pub fn set_worker_slot(pool: usize, seq: usize) {
     WORKER_SLOT.with(|w| w.set((pool, seq)));
 }
 
+thread_local! { static NODE_HTTPS_ALLOWED: std::cell::Cell<bool> = const { std::cell::Cell::new(true) }; }
+pub(crate) fn node_https_allowed() -> bool {
+    NODE_HTTPS_ALLOWED.with(std::cell::Cell::get)
+}
+
 /// The per-file part of vitest's process.env (turbo-test#123, #156): vite's `SSR` (`''` under a
 /// DOM environment — `jsdom` / `happy-dom`, configured or by pragma, vitest's web transform mode
 /// — else `'1'`), `VITEST_POOL_ID` (the worker, from 1) and `VITEST_WORKER_ID` (vitest numbers a
@@ -1745,6 +1760,8 @@ fn set_file_env(scope: &mut v8::PinScope, file: &Path) {
     let s = std::fs::read_to_string(file).unwrap_or_default();
     let env = effective_file_environment(file, &s);
     let web = needs_dom(file);
+    NODE_HTTPS_ALLOWED
+        .with(|allowed| allowed.set(env.as_deref().map_or(!web, |name| name == "node")));
     let (pool, seq) = WORKER_SLOT.with(|w| w.get());
     let worker = if on_reuse_path() { pool } else { seq };
     let jest = JEST_PROJECT.with(|c| c.get());
@@ -3612,7 +3629,7 @@ const commonjsNoInterop = projectOptions && projectOptions.module === ts.ModuleK
 // TypeScript's own remedy (TS1272) is a namespace import: `ns.Shape` reads as undefined -> Object.
 // So import bindings referenced only in type positions are moved to a namespace import and their
 // type references qualified with it. Names that are shadowed or used as values are left alone.
-function nsTypeOnlyImports(text) {
+function nsTypeOnlyImports(text, savedEdits) {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, isTsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const binds = new Map();
   for (const st of sf.statements) {
@@ -3682,12 +3699,15 @@ function nsTypeOnlyImports(text) {
     edits.push([st.getStart(sf), st.end, clause + 'import * as ' + d.ns + ' from ' + from + ';']);
   }
   edits.sort((a, b) => b[0] - a[0]);
+  if (savedEdits) savedEdits.push(...edits);
   let out = text;
   for (const [s, e, r] of edits) out = out.slice(0, s) + r + out.slice(e);
   return out;
 }
+const mapped = process.env.__TT_TSC_COVERAGE === 'true';
+const edits = mapped ? [] : undefined;
 let input = src;
-try { input = nsTypeOnlyImports(src); } catch (e) {} // e.g. a typescript without the parser API
+try { input = nsTypeOnlyImports(src, edits); } catch (e) {} // e.g. a typescript without the parser API
 let dynamicName = '__ttDynamicNamespace';
 while (input.includes(dynamicName)) dynamicName += '_';
 let usesDynamicNamespace = false;
@@ -3718,6 +3738,8 @@ const out = ts.transpileModule(input, {
     target: effectiveTarget,
     experimentalDecorators: true,
     emitDecoratorMetadata: true,
+    inlineSourceMap: process.env.__TT_TSC_COVERAGE === 'true',
+    inlineSources: process.env.__TT_TSC_COVERAGE === 'true',
     esModuleInterop: !(process.argv[3] === 'commonjs' && commonjsNoInterop),
     importHelpers: false,
     isolatedModules: true,
@@ -3726,9 +3748,11 @@ const out = ts.transpileModule(input, {
   },
 });
 const dynamicHelper = usesDynamicNamespace ? '\nfunction '+dynamicName+'(spec) { return Promise.resolve().then(() => globalThis.__ttToESM(require(spec))); }\n' : '';
-process.stdout.write(out.outputText + dynamicHelper);
+const code = mapped ? __ttComposeMetadataMap(out.outputText, file, src, input, edits) : out.outputText;
+process.stdout.write(code + dynamicHelper);
 "#;
-    run_tsc_transpile(root, &ts_dir, file, SCRIPT, src, module_kind)
+    let script = format!("{}\n{SCRIPT}", include_str!("tsc_source_maps.js"));
+    run_tsc_transpile(root, &ts_dir, file, &script, src, module_kind)
 }
 
 fn run_tsc_transpile(
@@ -3760,6 +3784,7 @@ fn spawn_tsc_stdin(
 ) -> Option<std::process::Output> {
     let mut child = std::process::Command::new("node")
         .current_dir(root)
+        .env("__TT_TSC_COVERAGE", crate::coverage::enabled().to_string())
         .args([
             "-e",
             script,
@@ -3794,6 +3819,7 @@ fn esbuild_format_cjs(root: &Path, js: &str) -> Option<String> {
             "--loader=js",
             "--log-level=silent",
         ])
+        .args(crate::coverage::enabled().then_some("--sourcemap=inline"))
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
@@ -3835,21 +3861,37 @@ fn decorator_metadata_enabled(file: &Path) -> bool {
     on
 }
 
-/// Cheap syntactic check: does the source use a decorator? A decorator appears either at the
-/// start of a line (`@Injectable()`, `  @Prop()`) or inline as a parameter decorator (`(@Inject()`).
+/// Detect decorators from syntax, including inline classes/members and spaced parameters.
 fn file_has_decorator(src: &str) -> bool {
-    if src.contains("(@") {
-        return true;
+    if !src.contains('@') {
+        return false;
     }
-    src.lines().any(|l| {
-        let t = l.trim_start();
-        let mut ch = t.chars();
-        ch.next() == Some('@')
-            && ch
-                .next()
-                .map(|c| c.is_ascii_alphabetic() || c == '_' || c == '$')
-                .unwrap_or(false)
-    })
+    parsed_decorator_presence(src, oxc_span::SourceType::ts())
+        .or_else(|| parsed_decorator_presence(src, oxc_span::SourceType::tsx()))
+        .unwrap_or(false)
+}
+
+fn parsed_decorator_presence(src: &str, source_type: oxc_span::SourceType) -> Option<bool> {
+    use oxc_ast_visit::Visit;
+    struct Probe(bool);
+    impl<'a> Visit<'a> for Probe {
+        fn visit_decorator(&mut self, _: &oxc_ast::ast::Decorator<'a>) {
+            self.0 = true;
+        }
+    }
+    let allocator = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&allocator, src, source_type)
+        .with_options(oxc_parser::ParseOptions {
+            allow_return_outside_function: true,
+            ..Default::default()
+        })
+        .parse();
+    if !parsed.errors.is_empty() {
+        return None;
+    }
+    let mut probe = Probe(false);
+    probe.visit_program(&parsed.program);
+    Some(probe.0)
 }
 
 /// Native (oxc) counterpart of `esbuild_transform_cjs` for app files (P2a). Emits the same
@@ -4216,7 +4258,7 @@ fn mr_cjs_cache_path(file: &Path, root: &Path, raw: &str, use_meta: bool, cov: b
     // the output differs — key it separately. Only perturb the key when coverage is ON, so the
     // normal (no-map) cache keys are byte-identical to before → zero cache churn on default runs.
     if cov {
-        "cov-inline-map".hash(&mut h);
+        "cov-inline-map-v2-original-metadata".hash(&mut h);
     }
     cache_dir().join(format!("mr-{:016x}.cjs", h.finish()))
 }
@@ -4263,7 +4305,11 @@ fn decorator_tsc_module_kind(file: &Path) -> &'static str {
 
 fn decorator_cjs_via_oxc(file: &Path, root: &Path, raw: &str) -> Option<String> {
     let esm = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        crate::transform::transform_decorators_with_metadata(file, raw)
+        if crate::coverage::enabled() {
+            crate::transform::transform_decorators_with_metadata_mapped(file, raw)
+        } else {
+            crate::transform::transform_decorators_with_metadata(file, raw)
+        }
     }))
     .ok()?
     .ok()?;
@@ -5808,10 +5854,9 @@ fn read_transformed_mr(abs: &Path, prefer_metadata: bool) -> Option<Option<Strin
     // cache, react) resolve to ONE instance via the require cache (no dual-context).
     if abs.components().any(|c| c.as_os_str() == "node_modules") {
         // Native package bundler for deps (P2b, default on); esbuild bundle is the fallback.
-        // Under coverage the whole transform path stays on esbuild (see the app branch), so deps
-        // do too — keeps coverage runs on the known-good esbuild path until native maps reach
-        // parity.
-        if crate::esm_cjs::deps_enabled() && !crate::coverage::enabled() {
+        // Dependencies are not instrumented. Keep their singleton registration under coverage:
+        // rebundling subpaths independently gives context tokens different identities.
+        if crate::esm_cjs::deps_enabled() {
             if let Some(code) = native_dep_cjs(abs) {
                 return Some(Some(code));
             }
@@ -5929,7 +5974,7 @@ fn native_entry_transformable(abs: &Path) -> bool {
 }
 
 fn mr_app_meta_wanted(abs: &Path) -> bool {
-    mr_app_needs_metadata(abs) && !crate::coverage::enabled()
+    mr_app_needs_metadata(abs)
 }
 
 /// Does `abs` qualify for the emitDecoratorMetadata path (first-party + opt-in + decorator used).
@@ -5975,12 +6020,35 @@ fn read_transformed_esm(abs: &Path) -> Option<String> {
         return Some(raw);
     }
     let legacy_decorators = esm_wants_legacy_decorators(abs, &raw);
+    if crate::coverage::enabled() {
+        return covered_esm_transform(abs, &raw, legacy_decorators);
+    }
     if !legacy_decorators {
         if let Some(code) = transform_mapped_located(abs, &raw) {
             return Some(code);
         }
     }
     transform_esm_cached(abs, &raw, legacy_decorators)
+}
+
+fn covered_esm_transform(abs: &Path, original: &str, legacy: bool) -> Option<String> {
+    let code = transform_esm_cached(abs, original, legacy)?;
+    record_esm_coverage_locations(abs, original, &code);
+    Some(code)
+}
+
+fn record_esm_coverage_locations(abs: &Path, original: &str, code: &str) {
+    if !crate::location::is_entry(abs) && !crate::location::frames_enabled() {
+        return;
+    }
+    let Some(map) = crate::coverage::inline_segments(code) else {
+        return;
+    };
+    if crate::location::is_entry(abs) {
+        crate::location::set_map(abs, map, original);
+    } else {
+        crate::location::set_module_map(abs, map, 0);
+    }
 }
 
 /// App `.ts`/`.tsx` files load through this path as ESM (load_graph → maybe_transform), NOT the
@@ -6019,16 +6087,34 @@ fn transform_mapped_located(abs: &Path, raw: &str) -> Option<String> {
     None
 }
 
+fn legacy_esm_cache_tag() -> u64 {
+    let tag = 0x9e37_79b9_7f4a_7c16;
+    // tsc emits inline maps only for coverage; a warm plain cache has none.
+    if crate::coverage::enabled() {
+        tag ^ 0x68d4_c2bf_93a1_750e
+    } else {
+        tag
+    }
+}
+
+fn esm_coverage_cache_key(abs: &Path, raw: &str, legacy_decorators: bool) -> u64 {
+    let mut key = cache_key(abs, raw);
+    if crate::coverage::enabled() {
+        key ^= 0x7d13_88b4_4c29_aa03;
+    }
+    if legacy_decorators {
+        key ^= legacy_esm_cache_tag();
+    }
+    key
+}
+
 /// The content-addressed cached oxc / tsc ESM transform of `read_transformed_esm`.
 fn transform_esm_cached(abs: &Path, raw: &str, legacy_decorators: bool) -> Option<String> {
     // content-addressed disk cache, shared across runs and workers. Key on the legacy-decorator
     // decision so a config/file change can't serve stale (un-lowered) output. The tag changes
     // with the decorator transform (v2: tsc reads type-only imports through a namespace import),
     // so output cached by an older binary is not served.
-    let mut key = cache_key(abs, raw);
-    if legacy_decorators {
-        key ^= 0x9e37_79b9_7f4a_7c16;
-    }
+    let key = esm_coverage_cache_key(abs, raw, legacy_decorators);
     let path = cache_dir().join(format!("{:016x}.js", key));
     if let Ok(cached) = std::fs::read_to_string(&path) {
         CACHE_HITS.fetch_add(1, Ordering::Relaxed);
@@ -6058,7 +6144,7 @@ fn transform_esm_cached(abs: &Path, raw: &str, legacy_decorators: bool) -> Optio
             }
         }
     }
-    let out = crate::transform::transform_with(abs, raw, legacy_decorators)
+    let out = transform_esm_output(abs, raw, legacy_decorators)
         .map_err(|e| {
             if loader_debug() {
                 eprintln!("transform {}: {e}", abs.display());
@@ -6067,6 +6153,20 @@ fn transform_esm_cached(abs: &Path, raw: &str, legacy_decorators: bool) -> Optio
         .ok()?;
     let _ = std::fs::write(&path, &out);
     Some(out)
+}
+
+fn transform_esm_output(abs: &Path, raw: &str, legacy: bool) -> Result<String, String> {
+    if !crate::coverage::enabled() {
+        return crate::transform::transform_with(abs, raw, legacy);
+    }
+    if legacy {
+        return crate::transform::transform_decorators_with_metadata_mapped(abs, raw);
+    }
+    crate::transform::transform_mapped(abs, raw).map(|(code, mappings)| {
+        use base64::Engine;
+        let map = serde_json::json!({"version":3,"sources":[abs],"sourcesContent":[raw],"names":[],"mappings":mappings});
+        format!("{code}\n//# sourceMappingURL=data:application/json;base64,{}\n", base64::engine::general_purpose::STANDARD.encode(map.to_string()))
+    })
 }
 
 // ---- vi.mock hoisting -----------------------------------------------------
@@ -7259,7 +7359,10 @@ fn compile_cjs_module<'s>(
         }
     };
     match compiled {
-        Some(s) => (Some(v8::Global::new(tc, s)), None),
+        Some(s) => {
+            remember_coverage_script(abs, s.script_id(), &module.wrapped, 1, Default::default());
+            (Some(v8::Global::new(tc, s)), None)
+        }
         None => {
             // The native (oxc) emitter can occasionally produce JS that V8 rejects at compile —
             // a transform edge the esbuild path handles cleanly. Because it fails at COMPILE
@@ -7316,7 +7419,10 @@ fn esbuild_fallback_script(
     }
     let code_fb = v8::String::new(tc, &wrapped_fb)?;
     let origin = cjs_script_origin(tc, abs);
-    v8::Script::compile(tc, code_fb, origin.as_ref()).map(|s| v8::Global::new(tc, s))
+    v8::Script::compile(tc, code_fb, origin.as_ref()).map(|s| {
+        remember_coverage_script(abs, s.script_id(), &wrapped_fb, 1, Default::default());
+        v8::Global::new(tc, s)
+    })
 }
 
 /// Log the native compile failure's exception text when the loader-debug env is on.
@@ -9477,6 +9583,17 @@ fn spyable_app_module(abs: &Path, raw: String) -> String {
     }
 }
 
+fn graph_transformed_source(scope: &mut v8::PinScope, abs: &Path) -> Option<String> {
+    let Some(raw) = read_transformed(abs, false, false) else {
+        // a TypeScript / JSX module oxc does not transform: vite's error (turbo-test#113)
+        if let Some(e) = vite_error_value(scope, abs) {
+            scope.throw_exception(e);
+        }
+        return None;
+    };
+    Some(raw)
+}
+
 fn load_graph<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     abs: &Path,
@@ -9486,25 +9603,20 @@ fn load_graph<'s>(
     if let Some(g) = REGISTRY.with(|r| r.borrow().esm_by_path.get(abs).cloned()) {
         return Some(v8::Local::new(scope, &g));
     }
-    let Some(raw) = read_transformed(abs, false, false) else {
-        // a TypeScript / JSX module oxc does not transform: vite's error (turbo-test#113)
-        if let Some(e) = vite_error_value(scope, abs) {
-            scope.throw_exception(e);
-        }
-        return None;
-    };
+    let raw = graph_transformed_source(scope, abs)?;
     // A generated bundle in the cache dir has no node_modules beside it; resolve its externalized
     // bare imports relative to the recorded source dir (set by esbuild_bundle_full).
     let dir = REGISTRY
         .with(|r| r.borrow().bundle_src_dir.get(abs).cloned())
         .or_else(|| abs.parent().map(|p| p.to_path_buf()))
         .unwrap();
-    let raw = graph_source_rewrites(scope, abs, &dir, raw);
+    let (raw, coverage) = graph_source_with_coverage(scope, abs, &dir, raw);
     let code = v8::String::new(scope, &raw)?;
     let name = v8::String::new(scope, &abs.to_string_lossy())?;
     let origin = module_origin(scope, name);
     let mut source = v8::script_compiler::Source::new(code, Some(&origin));
     let module = compile_graph_module(scope, abs, &mut source)?;
+    remember_graph_coverage(abs, module, coverage);
 
     let hash = module.get_identity_hash().get();
     let global = v8::Global::new(scope, module);
@@ -9516,6 +9628,62 @@ fn load_graph<'s>(
 
     load_module_requests(scope, abs, &dir, module)?;
     Some(module)
+}
+
+fn remember_graph_coverage(
+    abs: &Path,
+    module: v8::Local<v8::Module>,
+    coverage: Option<(String, crate::coverage::source::Trace)>,
+) {
+    if let Some((base, trace)) = coverage {
+        remember_coverage_script(
+            abs,
+            module.script_id().expect("source module script ID"),
+            &base,
+            0,
+            trace,
+        );
+    }
+}
+
+fn graph_source_with_coverage(
+    scope: &mut v8::PinScope,
+    abs: &Path,
+    dir: &Path,
+    raw: String,
+) -> (String, Option<(String, crate::coverage::source::Trace)>) {
+    if !crate::coverage::enabled() || !is_app_source_path(abs) {
+        return (graph_source_rewrites(scope, abs, dir, raw), None);
+    }
+    let base = raw.clone();
+    let (code, trace) =
+        crate::coverage::source::capture(|| graph_source_rewrites(scope, abs, dir, raw));
+    (code, Some((base, trace)))
+}
+
+fn remember_coverage_script(
+    abs: &Path,
+    id: i32,
+    code: &str,
+    prefix: usize,
+    trace: crate::coverage::source::Trace,
+) {
+    if !crate::coverage::enabled() || !is_app_source_path(abs) {
+        return;
+    }
+    if prefix == 0 && !code.contains("//# sourceMappingURL=data:application/json") {
+        return;
+    }
+    let original = std::fs::read_to_string(abs).unwrap_or_default();
+    let script = Arc::new(crate::coverage::CompiledScript::new(
+        abs, code, &original, prefix, trace,
+    ));
+    REGISTRY.with(|registry| {
+        registry
+            .borrow_mut()
+            .coverage_scripts
+            .insert((abs.to_path_buf(), id), script)
+    });
 }
 
 /// Run `load_graph`'s source rewrites on an app module's raw text: the mock-default-reads guard
@@ -12601,6 +12769,9 @@ fn coverage_accumulate(json: &str) {
         let Some(abs) = coverage_script_path(s) else {
             continue;
         };
+        if accumulate_compiled_script(abs, s) {
+            continue;
+        }
         // Static map data (line table + source map) is built ONCE per file and reused across every
         // test file that covers it — rebuild the exact wrapper V8 compiled only on first encounter.
         if !crate::coverage::has_meta(abs) {
@@ -12620,6 +12791,29 @@ fn coverage_accumulate(json: &str) {
         crate::coverage::map_branches(abs, &ranges);
         crate::coverage::map_statements(abs, &ranges);
     }
+}
+
+fn accumulate_compiled_script(abs: &Path, script: &serde_json::Value) -> bool {
+    let Some(id) = script
+        .get("scriptId")
+        .and_then(|id| id.as_str())
+        .and_then(|id| id.parse::<i32>().ok())
+    else {
+        return false;
+    };
+    let compiled = REGISTRY.with(|registry| {
+        registry
+            .borrow()
+            .coverage_scripts
+            .get(&(abs.to_path_buf(), id))
+            .cloned()
+    });
+    let Some(compiled) = compiled else {
+        return false;
+    };
+    let (ranges, funcs) = coverage_script_ranges(script);
+    compiled.accumulate(abs, &ranges, &funcs);
+    true
 }
 
 /// A precise-coverage script's file when it is an app source (absolute, existing, outside

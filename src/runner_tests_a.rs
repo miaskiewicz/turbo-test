@@ -1127,6 +1127,35 @@ fn file_has_decorator_detects_line_and_parameter_decorators() {
 }
 
 #[test]
+fn decorator_detection_handles_inline_syntax_without_matching_at_sign_text() {
+    for source in [
+        "const x = 1; @tag class Service {}",
+        "export class Service { @tag value: number; }",
+        "class Service { constructor( @tag value: number) {} }",
+        "class Service { method( @tag value: number) {} }",
+        "const view = <div />; @tag class Service {}",
+        "const value = <number>1; @tag class Service {}",
+        "@étiquette class Service {}",
+        "return; @tag class Service {}",
+    ] {
+        assert!(file_has_decorator(source), "{source}");
+    }
+    for source in [
+        "@Injectable()",
+        "@tag",
+        "const marker = '@tag';",
+        "// @tag\nclass Service {}",
+        "/* @tag */ class Service {}",
+        "const marker = /@tag/;",
+        "const marker = `@tag`;",
+        "import { value } from '@scope/package';",
+        "const count = 42;",
+    ] {
+        assert!(!file_has_decorator(source), "{source}");
+    }
+}
+
+#[test]
 fn decorator_metadata_enabled_reads_nearest_tsconfig() {
     let d = tmp("decometa");
     put(

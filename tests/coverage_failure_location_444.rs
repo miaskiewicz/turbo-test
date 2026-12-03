@@ -59,3 +59,37 @@ fn coverage_reports_same_failure_position_as_without_coverage() {
         covered.all()
     );
 }
+
+#[test]
+fn native_esm_coverage_preserves_failure_position_on_cold_and_warm_cache() {
+    let p = Project::new("cov-native-esm-fail-444");
+    p.with_esbuild();
+    p.file("package.json", r#"{"type":"module"}"#);
+    p.file(
+        "vitest.config.cjs",
+        "module.exports={test:{environment:'node'}};",
+    );
+    let typed = TS
+        .replace("const value = 123", "const value: number = 123")
+        .replace("expect(value)", "expect(value as number)");
+    p.file("pkg.test.ts", &typed);
+    let env = &[
+        ("TURBO_LEGACY_REPORTER", "0"),
+        ("NO_COLOR", "1"),
+        ("TURBO_NO_MR", "1"),
+        ("TURBO_NO_BUNDLE", "1"),
+    ];
+    let plain = turbo_test(&p.dir, &[], env);
+    assert_eq!(plain.code, Some(1), "{}", plain.all());
+    assert_eq!(frame_line(&plain), "pkg.test.ts:4:27", "{}", plain.all());
+    for _ in 0..2 {
+        let covered = turbo_test(&p.dir, &["--coverage"], env);
+        assert_eq!(covered.code, Some(1), "{}", covered.all());
+        assert_eq!(
+            frame_line(&covered),
+            frame_line(&plain),
+            "native ESM covered failure frame drifted: {}",
+            covered.all()
+        );
+    }
+}

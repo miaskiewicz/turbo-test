@@ -8,6 +8,10 @@ DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a b
 legacy addon bridge, and opt-in DOM capture. See the [changelog](CHANGELOG.md) and
 [release notes](docs/RELEASE-NOTES-v0.8.8.md) for features and limits.
 
+Development on **0.8.9** fixes ZIP stream cancellation and decorator coverage, and
+adds Node-only HTTPS clients. See the [unreleased notes](docs/RELEASE-NOTES-v0.8.9.md)
+for scope and limits. The published release above remains 0.8.8.
+
 ## Install and run
 
 ```sh
