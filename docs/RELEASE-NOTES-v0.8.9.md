@@ -39,6 +39,14 @@ A dropped query promise can reject when cancelled. Node reports this too. Catch 
 observe the promise before cancellation, then assert the expected cancellation type
 and properties. Do not blanket-catch unexpected errors or suppress errors by name.
 The runner retains genuine unhandled-rejection failures across Jest and Vitest.
+For Vitest suites that intentionally allow run-level errors, use
+`test: { dangerouslyIgnoreUnhandledErrors: true }` or
+`--dangerouslyIgnoreUnhandledErrors`. Diagnostics remain visible. Explicit
+`--dangerouslyIgnoreUnhandledErrors=false` or
+`--no-dangerouslyIgnoreUnhandledErrors` overrides config. The default exit is 1,
+as verified against Vitest 3.2.4; this does not suppress failed assertions, hooks,
+module loads, coverage gates or Jest task failures. See [#478](https://github.com/miaskiewicz/turbo-test/issues/478).
+
 Track [#476](https://github.com/miaskiewicz/turbo-test/issues/476).
 
 ## HTTPS clients

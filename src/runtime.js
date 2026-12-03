@@ -547,7 +547,7 @@ const __epochOf = (t) => (t == null ? 0 : typeof t === 'number' ? t : t instance
 // project's `test.fakeTimers` (turbo-test#180); `clearMocks` / `mockReset` / `restoreMocks` /
 // `unstubEnvs` / `unstubGlobals` undo mocks and stubs before each test (turbo-test#183). The
 // runner applies the project's config per file (__ttApplyConfig).
-const __ttConfigDefaults = () => ({ fakeTimers: { loopLimit: 10000, shouldClearNativeTimers: true }, clearMocks: false, mockReset: false, restoreMocks: false, unstubEnvs: false, unstubGlobals: false });
+const __ttConfigDefaults = () => ({ dangerouslyIgnoreUnhandledErrors: false, fakeTimers: { loopLimit: 10000, shouldClearNativeTimers: true }, clearMocks: false, mockReset: false, restoreMocks: false, unstubEnvs: false, unstubGlobals: false });
 let __ttConfig = __ttConfigDefaults();
 let __ttConfigSaved = null;
 // Under isolate reuse the worker's config once its setup files ran (__ttCaptureConfigBaseline):

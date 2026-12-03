@@ -2132,6 +2132,11 @@ fn runtime_config_for(start: &Path, env: Option<&str>) -> Option<String> {
     discovered_runtime_config(start, env)
 }
 
+pub(crate) fn vitest_ignore_unhandled_errors(entry: &Path) -> bool {
+    runtime_config_for(entry.parent().unwrap_or(Path::new(".")), None)
+        .is_some_and(|config| config_is_true(&config, "dangerouslyIgnoreUnhandledErrors"))
+}
+
 fn discovered_runtime_config(start: &Path, env: Option<&str>) -> Option<String> {
     // A jest config is read only when no vitest config governs the project (README): the
     // nearest jest config is kept while the walk goes on, and any vitest config above wins.
@@ -2220,6 +2225,7 @@ fn runtime_config_literal_with(s: &str, env: Option<&str>) -> Option<String> {
         "restoreMocks",
         "unstubEnvs",
         "unstubGlobals",
+        "dangerouslyIgnoreUnhandledErrors",
     ] {
         if config_is_true(s, key) {
             parts.push(format!("{key}: true"));

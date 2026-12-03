@@ -1957,3 +1957,50 @@ fn vite_entries_and_merges_ignore_results_without_a_file_or_dependency_record() 
     assert!(results[0].dependencies.is_none());
     assert!(results[1].dependencies.as_ref().unwrap().is_empty());
 }
+
+#[test]
+fn unhandled_error_opt_out_boolean_forms_do_not_consume_test_paths() {
+    for (flags, expected) in [
+        (vec!["--dangerouslyIgnoreUnhandledErrors"], Some(true)),
+        (vec!["--dangerouslyIgnoreUnhandledErrors=true"], Some(true)),
+        (
+            vec!["--dangerouslyIgnoreUnhandledErrors=false"],
+            Some(false),
+        ),
+        (
+            vec![
+                "--dangerouslyIgnoreUnhandledErrors",
+                "--no-dangerouslyIgnoreUnhandledErrors",
+            ],
+            Some(false),
+        ),
+        (
+            vec![
+                "--no-dangerouslyIgnoreUnhandledErrors",
+                "--dangerouslyIgnoreUnhandledErrors",
+            ],
+            Some(true),
+        ),
+        (vec![], None),
+    ] {
+        let mut flags = flags;
+        flags.push("a.test.js");
+        let opts = parse(&flags);
+        assert_eq!(opts.ignore_unhandled_errors, expected);
+        assert_eq!(opts.files, vec![PathBuf::from("a.test.js")]);
+    }
+}
+
+#[test]
+fn run_error_opt_out_changes_only_the_run_error_exit_contribution() {
+    for (flags, errors, expected) in [
+        (vec!["--dangerouslyIgnoreUnhandledErrors"], true, 0),
+        (vec!["--no-dangerouslyIgnoreUnhandledErrors"], true, 1),
+        (vec![], true, 1),
+        (vec![], false, 0),
+    ] {
+        let contribution = unhandled_exit_code(&parse(&flags), &[], errors);
+        assert_eq!(contribution, expected);
+        assert_eq!(1.max(contribution), 1);
+    }
+}

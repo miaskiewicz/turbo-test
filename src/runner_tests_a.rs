@@ -2449,3 +2449,19 @@ fn selected_run_config_loads_nested_jest_and_reports_invalid_inputs() {
         "country"
     );
 }
+
+#[test]
+fn unhandled_opt_out_is_vitest_config_only_and_requires_true() {
+    assert_eq!(
+        runtime_config_literal("test: { dangerouslyIgnoreUnhandledErrors: true }").as_deref(),
+        Some("{ dangerouslyIgnoreUnhandledErrors: true }")
+    );
+    assert_eq!(
+        runtime_config_literal("test: { dangerouslyIgnoreUnhandledErrors: false }"),
+        None
+    );
+    assert_eq!(
+        jest_runtime_config_literal("dangerouslyIgnoreUnhandledErrors: true", None),
+        None
+    );
+}

@@ -152,6 +152,8 @@ pub struct Options {
     /// `--allowOnly` / `--no-allowOnly` (the last one given); `None` is vitest's default,
     /// `!isCI` (`crate::ci`): a `.only` fails on CI (turbo-test#75).
     pub allow_only: Option<bool>,
+    /// Vitest opt-out: keep diagnostics but do not fail solely for run-level errors.
+    pub ignore_unhandled_errors: Option<bool>,
     /// Env vars the runtime reads (`TURBO_TEST_TIMEOUT`, …), set in this order before the run.
     pub env: Vec<(&'static str, String)>,
     /// Coverage configuration calls, applied in this order before the run.
@@ -184,7 +186,9 @@ const IGNORED_VALUE_FLAGS: [&str; 4] = ["--pool", "--mode", "--project", "--excl
 /// so the token is its inline form rather than an unknown flag.
 fn takes_inline_value(key: &str) -> bool {
     key.starts_with("--")
-        && (crate::launcher::VALUE_FLAGS.contains(&key) || IGNORED_VALUE_FLAGS.contains(&key))
+        && (crate::launcher::VALUE_FLAGS.contains(&key)
+            || IGNORED_VALUE_FLAGS.contains(&key)
+            || key == "--dangerouslyIgnoreUnhandledErrors")
 }
 
 /// Parse the runner flags + test files (the launcher already consumed its own flags and resolved
@@ -199,6 +203,7 @@ pub fn parse_args<I: IntoIterator<Item = String>>(argv: I, default_jobs: usize) 
         output_file: None,
         bail: 0,
         allow_only: None,
+        ignore_unhandled_errors: None,
         env: Vec::new(),
         coverage: Vec::new(),
         warnings: Vec::new(),
@@ -235,6 +240,10 @@ pub fn parse_args<I: IntoIterator<Item = String>>(argv: I, default_jobs: usize) 
             // `--bail N` → stop the run after N failed tests total (cross-worker, file-granular).
             "--bail" => o.bail = value().and_then(|v| v.parse().ok()).unwrap_or(0),
             // `--silent` → suppress test console.* output; runtime reads __TT_SILENT.
+            "--dangerouslyIgnoreUnhandledErrors" => {
+                o.ignore_unhandled_errors = Some(inline.take().as_deref() != Some("false"));
+            }
+            "--no-dangerouslyIgnoreUnhandledErrors" => o.ignore_unhandled_errors = Some(false),
             "--silent" => o.env.push(("TURBO_TEST_SILENT", "1".to_string())),
             "--chrome-media" => o.env.push(("TURBO_CHROME_MEDIA", "1".to_string())),
             "--no-chrome-media" => o.env.push(("TURBO_CHROME_MEDIA", "0".to_string())),
@@ -2187,11 +2196,20 @@ pub fn run(opts: Options) -> i32 {
             &opts, &files, &names, &res, &t, start_ms, wall_ms, jobs, &hist_path, hist,
         ),
     };
-    // Vitest keeps test/suite states intact for unhandled errors, but the run still fails.
+    // Opt-out affects only run errors; assertion, load, hook and coverage failures still fail.
     let unhandled = render_unhandled_errors(&res, &names);
     eprint!("{unhandled}");
     code.max(i32::from(teardown_failed))
-        .max(i32::from(!unhandled.is_empty()))
+        .max(unhandled_exit_code(&opts, &files, !unhandled.is_empty()))
+}
+
+fn unhandled_exit_code(opts: &Options, files: &[PathBuf], has_errors: bool) -> i32 {
+    let ignore = opts.ignore_unhandled_errors.unwrap_or_else(|| {
+        files
+            .first()
+            .is_some_and(|file| runner::vitest_ignore_unhandled_errors(file))
+    });
+    i32::from(has_errors && !ignore)
 }
 
 fn render_unhandled_errors(results: &[FileResult], names: &[PathBuf]) -> String {

@@ -1832,6 +1832,7 @@ Options:
                                       --coverage-per-file, --coverage-all)
   --changed [since]                   Run tests affected by changes since a git ref
   --since-last-run                    Run test files changed since their last run
+  --dangerouslyIgnoreUnhandledErrors  Keep run error diagnostics without failing the exit code
   --passWithNoTests                   Pass when no tests are found
   --isolate / --no-isolate            Run every file on a fresh isolate (default) or reuse isolates
   --allowOnly / --no-allowOnly        Allow tests and suites marked as only (default: !CI)

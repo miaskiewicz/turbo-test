@@ -11,6 +11,10 @@ See [development release notes](docs/RELEASE-NOTES-v0.8.9.md).
 
 ### Added
 
+- Vitest `dangerouslyIgnoreUnhandledErrors` config and CLI opt-out: keep run-error
+  diagnostics without failing solely for unhandled rejections. Default remains
+  exit 1, matching Vitest 3.2.4; test, hook, load, coverage and Jest task failures
+  still fail. CLI booleans override config (#478).
 - Descriptor-backed `fs.createReadStream` / `createWriteStream`, including bounded
   chunk I/O, append/range reads, supplied descriptors and close-before-pipeline
   completion. `WriteStream.close()` flushes queued bytes. This uses the existing

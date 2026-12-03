@@ -166,6 +166,12 @@ inventories and caveats. They are historical receipts, not proof for every later
 [JIT measurements](docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md) describe CPU/latency tradeoffs.
 [Older benchmarks](docs/BENCHMARKS-history.md) stay labeled by version and workload.
 
+Vitest run-error policy: unhandled errors exit 1 by default. To retain diagnostics
+but allow an otherwise passing run, set
+`test.dangerouslyIgnoreUnhandledErrors: true` or pass
+`--dangerouslyIgnoreUnhandledErrors`. CLI `=false` overrides config. Assertion,
+hook, load, coverage and Jest task failures still fail.
+
 ## Build and contribute
 
 The release candidate uses published turbo-dom 0.8.8 crates and V8 158. Source builds
