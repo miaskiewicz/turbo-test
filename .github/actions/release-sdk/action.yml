@@ -39,8 +39,31 @@ runs:
         python .release-sdk-source/crates/turbo-dom-v8/scripts/release_sdk_158.py \
           --out "$RUNNER_TEMP/turbo-test-release-sdk/$target" \
           --target "$target" --variant default >> "$GITHUB_ENV"
-    - name: Fetch immutable SDK build tools
+    - name: Restore exact Linux baseline SDK cache
       if: inputs.build-linux-x64-from-source == 'true'
+      id: linux-sdk-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/turbo-test-release-sdk/x86_64-unknown-linux-gnu
+        key: v8-linux-x64-glibc235-${{ hashFiles('scripts/v8-linux-sdk.json') }}
+    - name: Verify cache or reuse the reviewed Linux SDK artifact
+      if: inputs.build-linux-x64-from-source == 'true'
+      id: linux-sdk
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SDK_TARGET: ${{ inputs.target }}
+      run: |
+        set -euo pipefail
+        test "$SDK_TARGET" = x86_64-unknown-linux-gnu
+        python scripts/reuse-v8-sdk.py restore \
+          --directory "$RUNNER_TEMP/turbo-test-release-sdk/x86_64-unknown-linux-gnu" \
+          --env-file "$RUNNER_TEMP/reused-sdk.env" --result-file "$RUNNER_TEMP/reused-sdk.status"
+        ready="$(cat "$RUNNER_TEMP/reused-sdk.status")"
+        echo "ready=$ready" >> "$GITHUB_OUTPUT"
+        if [ "$ready" = true ]; then cat "$RUNNER_TEMP/reused-sdk.env" >> "$GITHUB_ENV"; fi
+    - name: Fetch immutable SDK build tools
+      if: inputs.build-linux-x64-from-source == 'true' && steps.linux-sdk.outputs.ready != 'true'
       uses: actions/checkout@v4
       with:
         repository: miaskiewicz/turbo-dom
@@ -48,7 +71,7 @@ runs:
         path: .release-sdk-source
         persist-credentials: false
     - name: Check published V8 source identity and install bindgen prerequisites
-      if: inputs.build-linux-x64-from-source == 'true'
+      if: inputs.build-linux-x64-from-source == 'true' && steps.linux-sdk.outputs.ready != 'true'
       shell: bash
       env:
         SDK_TARGET: ${{ inputs.target }}
@@ -60,7 +83,7 @@ runs:
         bash .release-sdk-source/crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
         bash .release-sdk-source/crates/turbo-dom-v8/scripts/install_linux_x64_bindgen_158.sh
     - name: Build the Linux 2.35 SDK from unchanged pinned sources
-      if: inputs.build-linux-x64-from-source == 'true'
+      if: inputs.build-linux-x64-from-source == 'true' && steps.linux-sdk.outputs.ready != 'true'
       shell: bash
       env:
         GN_ARGS: use_sysroot=false
@@ -73,12 +96,26 @@ runs:
           2> >(tee "$RUNNER_TEMP/turbo-test-v8-build.log" >&2) \
           | tee "$RUNNER_TEMP/turbo-test-v8-sdk.env" >> "$GITHUB_ENV"
     - name: Keep verified SDK outputs and reclaim source build disk
-      if: inputs.build-linux-x64-from-source == 'true'
+      if: inputs.build-linux-x64-from-source == 'true' && steps.linux-sdk.outputs.ready != 'true'
       shell: bash
       run: |
         set -euo pipefail
         python scripts/compact-v8-sdk.py | tee "$RUNNER_TEMP/turbo-test-v8-sdk.env" >> "$GITHUB_ENV"
         df -h /
+    - name: Validate fresh source outputs against reviewed SDK inputs
+      if: inputs.build-linux-x64-from-source == 'true' && steps.linux-sdk.outputs.ready != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        python scripts/reuse-v8-sdk.py seal \
+          --directory "$RUNNER_TEMP/turbo-test-release-sdk/x86_64-unknown-linux-gnu" \
+          --env-file "$RUNNER_TEMP/reused-sdk.env" --result-file "$RUNNER_TEMP/reused-sdk.status"
+    - name: Save verified SDK independently of runner test outcomes
+      if: inputs.build-linux-x64-from-source == 'true' && steps.linux-sdk-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/turbo-test-release-sdk/x86_64-unknown-linux-gnu
+        key: v8-linux-x64-glibc235-${{ hashFiles('scripts/v8-linux-sdk.json') }}
     - name: Keep the verified native SDK visible after cache restore
       shell: bash
       run: python scripts/v8-native-flags.py >> "$GITHUB_ENV"

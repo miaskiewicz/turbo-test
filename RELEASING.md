@@ -100,8 +100,10 @@ The reviewed-SDK auxiliary workflow now detects `reviewed` versus `registry` mod
 changing the manifest. In registry mode it restores the permanent checksum-pinned SDK through the immutable
 producer release helper, without installing local crate/source overrides. It refuses stale
 project-local DOM overrides. Main CI and crate publication use the same SDK action. The Ubuntu 22.04 x64
-shipping build uses its source mode: unchanged pinned V8 158 sources, a frozen build-tool
-revision, explicit libclang 21 and host headers. It keeps the GLIBC 2.35 guard and does
+shipping build reuses the hash-verified baseline SDK or falls back to unchanged pinned
+V8 158 sources, a frozen build-tool revision, explicit libclang 21 and host headers.
+The SDK cache is separate from Rust target caches and is keyed by its reviewed manifest.
+Release PRs cover all four platforms; avoid dispatching duplicate CI for the same head. It keeps the GLIBC 2.35 guard and does
 not require changes or a new release in turbo-dom. See the Linux baseline SDK section
 in [building](docs/BUILDING.md).
 

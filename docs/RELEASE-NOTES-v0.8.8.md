@@ -264,3 +264,10 @@ Async-addon test teardown now closes its owned protocol streams and waits for ch
 closure, so a late callback reply cannot write into a worker the test already killed.
 Live protocol errors still fail tests. Platform build jobs have an explicit 120-minute
 limit; coverage remains at 120 minutes and its existing floor stays unchanged.
+
+CI now reuses a manifest-keyed, hash-verified Linux baseline SDK before attempting a
+cold source build. Runner builds, tests, coverage and ABI/package checks stay mandatory.
+Three independent SDK builds reproduced the exact archive, binding and GN args. The
+build-local bindgen executable digest varies with embedded temporary paths; all other
+toolchain receipt fields remain checked and the unmodified receipt is retained.
+Release PRs include macOS directly so a second full workflow is not needed.

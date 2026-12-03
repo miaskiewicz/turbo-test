@@ -1,0 +1,48 @@
+{
+  "purpose": "CI SDK reuse; not a new turbo-dom release or a runner speed benchmark",
+  "sourceIdentitySha256": "173b232ffb56fd523a9323be931f3ba32d3668666389f64ba0f139a507362c03",
+  "crate": {
+    "name": "turbo-dom-v8",
+    "version": "158.0.0",
+    "checksum": "570ffdc2204ac2fa339e886ef82d0f400b1ba6b0dd7bb176f8fdab8a932f0b9d"
+  },
+  "sdkArchiveSha256": "61aa28d31925480218f779f77e253cbc5ec8b7c7fc48aa874444a4f8bbc6213a",
+  "bindingSha256": "7c5aee2e62bf7811dcc694cdd6b094184c60a8c8aba4bcab1e8706d59979841b",
+  "gnArgsSha256": "0e8ecfc02911bdd9f7f091f641638edc8d2894f3db9413de6aff455a7d456af6",
+  "independentBuilds": [
+    {
+      "run": 46970644830,
+      "sdkCargoSeconds": 2664
+    },
+    {
+      "run": 46982784345,
+      "sdkCargoSeconds": 2750
+    },
+    {
+      "run": 46995334855,
+      "sdkCargoSeconds": 4728
+    }
+  ],
+  "payloadsReproducedExactly": true,
+  "receiptPolicy": "Preserve raw receipts. Only the bindgen helper executable digest embeds random cargo-install paths; other toolchain fields and all SDK payload hashes stay checked.",
+  "localValidation": {
+    "pythonSdkSafetyTests": 7,
+    "realArtifactBootstrap": true,
+    "cacheHit": true,
+    "thirdIndependentSourceSdkSeal": true,
+    "npmPassed": 156,
+    "bridgePassed": 52,
+    "existingPlatformSkips": 2
+  },
+  "retainedGates": [
+    "full runner compile/link",
+    "Rust tests",
+    "npm and DOM tests",
+    "GLIBC 2.35",
+    "one V8",
+    "normalized crate verify",
+    "99.80% coverage",
+    "complexity <=7"
+  ],
+  "diagnosis": "Completed slow CI also slowed clone, bindgen and runner builds; lower general runner throughput is plausible, exact host cause unproven. Docker showed active work and no OOM or stall; no full Docker SDK acceptance claimed."
+}

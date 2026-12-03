@@ -5,11 +5,15 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
-## [0.8.8] — 2026-12-02
+## [0.8.8] — 2026-12-03
 
 See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 
 ### Added
+
+- Reuse the checksum-verified Ubuntu 22.04 x64 SDK across CI builds instead of
+  recompiling V8 on each run. Keep source fallback, full tests and ABI guards;
+  release PRs cover all four platforms without a duplicate manual workflow.
 
 - Build the Linux x64 SDK from the unchanged V8 158 sources on Ubuntu 22.04,
   preserving the GLIBC 2.35 binary baseline without changing released turbo-dom assets.

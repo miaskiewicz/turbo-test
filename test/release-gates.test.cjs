@@ -103,3 +103,29 @@ test('each platform build has the requested two-hour job limit',()=>{
  const build=workflow.split('\n  build:\n')[1].split('\n  coverage:\n')[0];
  assert.match(build,/timeout-minutes: 120/);
 });
+
+test('Linux baseline SDK restores only an exact verified input key before source fallback',()=>{
+ const action=fs.readFileSync(path.join(__dirname,'../.github/actions/release-sdk/action.yml'),'utf8');
+ assert.match(action,/actions\/cache\/restore@v4/);
+ assert.match(action,/actions\/cache\/save@v4/);
+ assert.match(action,/hashFiles\('scripts\/v8-linux-sdk\.json'\)/);
+ assert.doesNotMatch(action,/restore-keys:/);
+ assert.match(action,/reuse-v8-sdk\.py restore/);
+ assert.match(action,/reuse-v8-sdk\.py seal/);
+ assert.match(action,/steps\.linux-sdk\.outputs\.ready != 'true'/);
+ assert.match(workflow,/python3 scripts\/test_reuse_v8_sdk\.py/);
+ const build=workflow.split('\n  build:\n')[1].split('\n  coverage:\n')[0];
+ assert.match(build,/actions: read/);
+ assert.match(build,/cargo test --locked --no-fail-fast/);
+ assert.match(build,/GLIBC_2\.35/);
+});
+
+test('release PR runs all four platforms without a second manual workflow',()=>{
+ const expression=workflow.match(/^        include: \$\{\{ (.+) \}\}$/m)[1];
+ const matrix=new Function('github','fromJSON','return '+expression);
+ for(const [event,branch,count] of [['pull_request','release/0.8.8',4],['pull_request','feature',3],['workflow_dispatch','',4],['push','',4]]){
+  const targets=matrix({event_name:event,head_ref:branch},JSON.parse);
+  assert.equal(targets.length,count,event+':'+branch);
+  if(count===4)assert.ok(targets.some(target=>target.target==='aarch64-apple-darwin'));
+ }
+});

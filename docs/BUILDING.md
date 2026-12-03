@@ -40,8 +40,8 @@ dependencies. CI uses `.github/actions/release-sdk` for the same restore.
 ### Linux x64 on Ubuntu 22.04
 
 The original published x64 SDK references newer-glibc C23 functions. Our Linux x64
-release job therefore builds the **same pinned V8 158 sources** on Ubuntu 22.04,
-instead of using that archive. The other platform SDKs remain unchanged. No
+release job uses a verified SDK built from the **same pinned V8 158 sources** on
+Ubuntu 22.04, instead of using that archive. The other platform SDKs remain unchanged. No
 published turbo-dom crate, tag or asset is modified, and no new turbo-dom release
 is required. The final ELF must still pass the GLIBC 2.35 ceiling.
 
@@ -71,6 +71,20 @@ real header parser preflight before GN. The turbo-test source-identity guard
 requires the exact source/patch/generated identity from published V8 158.0.0.
 CI records the built archive/binding hashes and retains SDK diagnostics on failure.
 The SDK build can take roughly 45–100 minutes on a hosted two-job builder.
+
+CI first restores an exact SDK cache key from `scripts/v8-linux-sdk.json`, or downloads
+its pinned CI artifact. It verifies the artifact ZIP, locked V8 crate checksum, SDK
+archive, binding and GN arguments before reuse. No partial cache-key matches are used.
+All recorded toolchain fields are checked; only bindgen's build-local executable digest
+may vary because it embeds random Cargo temp paths. The original receipt is preserved.
+Corruption fails the job. A genuinely missing/expired artifact triggers the pinned source
+build and fresh verification; it never silently accepts new SDK output hashes.
+
+The completed SDK is saved before runner tests, so an unrelated test failure does not
+force another V8 build. Every runner still compiles/links and runs the full tests,
+GLIBC 2.35 guard, one-V8 guard and normalized crate-package verification. The existing
+120-minute build limit and coverage floor are unchanged. Release PRs run all four
+platforms directly; a duplicate manual workflow is unnecessary.
 
 Use the locked graph and confirm it links one V8:
 
@@ -142,8 +156,8 @@ publish packages; `v*` tag publishing remains enabled.
 
 - **Pull requests** (`.github/workflows/ci.yml`): the `build` job builds and runs the Rust tests on
   ubuntu (x64, arm64) and Windows x64, plus the smoke test, the CLI compatibility/type tests and
-  the native DOM compatibility fixtures on linux x64. The aarch64-apple-darwin build runs only on
-  manual CI runs and `v*` tag pushes.
+  the native DOM compatibility fixtures on linux x64. Release PRs from `release/0.8.8`,
+  manual runs and `v*` tag pushes also run aarch64-apple-darwin; ordinary PRs omit it.
 - **Windows experimental — nonblocking.** The separate `windows-experimental.yml`
   workflow installs dependencies, builds the runner and runs locked Rust tests on
   Windows, including platform path fixtures. Its actual results are informational;
