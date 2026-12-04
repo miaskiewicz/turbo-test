@@ -3,6 +3,24 @@
 This release branch is not published. No passing platform or Rust coverage
 claim follows from the local regressions below. Existing release floors stay unchanged.
 
+## turbo-dom 0.8.9 (DOM environment)
+
+The turbo-dom crate family is bumped `=0.8.8` → `=0.8.9` (`turbo-dom`,
+`turbo-dom-browser-env`, `turbo-dom-raster`, transitively `turbo-dom-layout`);
+`turbo-dom-v8` stays `~158.0.0` and `scripts/check-single-v8.sh` stays green. The
+0.8.9 DOM environment adds drag-op ownership and a branded `DragEvent`,
+target-derived mouse offset/layer coordinates, trusted text-control editing with
+canonical keyboard caret/selection defaults, sequential keyboard focus navigation,
+and a layout shape-cache storing `Arc<[ShapedGlyph]>` to avoid per-hit clones
+(turbo-dom miaskiewicz/turbo-dom#601–#607).
+
+Until turbo-dom 0.8.9 is published, this branch resolves the family through a
+`[patch.crates-io]` pinned to the local RC worktree; that patch must be dropped for
+a registry-only pin before tagging. Re-validated against the four Flux DOM apps
+(payroll-app, standalone-chat-app, website-global, ui-design-components) and the
+flux-apis backend jest suite with no test or perf regression —
+[docs/validation/v0.8.9-validation-2026-12-04.md](validation/v0.8.9-validation-2026-12-04.md).
+
 ## Streams and ZIP pipelines
 
 Readable async-iterator cleanup avoids a second destroy. Zlib computes native bytes

@@ -9,6 +9,19 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 See [development release notes](docs/RELEASE-NOTES-v0.8.9.md).
 
+### Changed
+
+- Bump the turbo-dom crate family (`turbo-dom`, `turbo-dom-browser-env`,
+  `turbo-dom-raster`, and transitively `turbo-dom-layout`) from `=0.8.8` to
+  `=0.8.9`; `turbo-dom-v8` stays `~158.0.0`. The 0.8.9 DOM environment brings
+  drag-op ownership and a branded `DragEvent`, target-derived mouse offset/layer
+  coordinates, trusted text-control editing with canonical keyboard caret/selection
+  defaults, sequential keyboard focus navigation, and a layout shape-cache that
+  stores `Arc<[ShapedGlyph]>` to avoid per-hit clones
+  (turbo-dom miaskiewicz/turbo-dom#601–#607). Validated against the four Flux DOM
+  apps and the flux-apis backend with no test or perf regression; see
+  [docs/validation/v0.8.9-validation-2026-12-04.md](docs/validation/v0.8.9-validation-2026-12-04.md).
+
 ### Added
 
 - Vitest `dangerouslyIgnoreUnhandledErrors` config and CLI opt-out: keep run-error
