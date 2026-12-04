@@ -39,7 +39,7 @@ done
 if [[ "${SKIP_FLUX_APIS:-0}" != "1" ]]; then
   d="$APPS_DIR/flux-apis"
   if [[ -d "$d" ]]; then
-    rep="$(mktemp)"
+    rep="$(mktemp).json"
     (cd "$d" && TZ=UTC TURBO_LEGACY_ADDON_BRIDGE=1 TURBO_LEGACY_ADDON_PACKAGES=libxmljs2 \
       node --max-old-space-size=4096 "$CLI" --jobs 4 --compat jest --environment node \
       --silent --reporter json --outputFile "$rep") >/dev/null 2>&1; st=$?
