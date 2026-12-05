@@ -27,7 +27,7 @@
 #    use `ab` with --jobs 1 (serial => low variance) AND many --pairs; confirm
 #    the winner with `full` at default jobs before publish.
 #  * NEVER kill a run mid-flight: a killed esbuild leaves a truncated bundle in
-#    the shared cache and poisons every later run (see docs/TODO-cache-poisoning).
+#    the shared cache and poisons every later run.
 #  * Cache is shared across projects in $TMPDIR/turbo-test-cache and is keyed by
 #    content+mtime, independent of code changes to the runner, so warm once.
 # ===========================================================================

@@ -324,8 +324,8 @@ jest-hook/.skip + .todo fix.
 ### Added
 - Node version feature flags (`--node-features 22|24|26` / `TURBO_NODE_FEATURES`, Node 22 LTS as
   the default baseline) gate Node 24- and Node 26-only API behaviour so turbo-test matches the
-  Node version the user actually runs (#453). Documented audit of the 0.8.5 / 0.8.6 additions
-  against all three Node lines lives at `docs/validation/node-features-audit-0.8.6.md`.
+  Node version the user actually runs (#453). The 0.8.5 / 0.8.6 additions were audited
+  against all three Node lines during release validation.
 - Node 26 `Readable` state machine ported in full from `lib/internal/streams/readable.js` —
   push/unshift accounting, needReadable/emittedReadable gating, encoding/decoder paths, resume
   scheduling, highWaterMark overshoot and `null` as end-of-stream, with an oracle test suite
@@ -636,8 +636,8 @@ Node 26.11, Jest 30 or vitest 5.1 first.
   reuse of intrinsic table measurements during final layout. These shared-engine
   changes avoid repeated shaping setup and table work without changing DOM behavior.
   Full four-app consumer validation passes 36,200 tests with five existing skips.
-  Matched eight-worker cold/warm ABBA timings, CPU usage and background-load limits are
-  preserved in `docs/validation/v0.8.4-app-benchmarks-2026-11-15.md`.
+  Matched eight-worker cold/warm ABBA timings, CPU usage and background-load limits were
+  recorded during release validation.
 
 ### Release preparation
 - Align the Rust and npm packages at 0.8.4 and resolve turbo-dom, turbo-dom-layout
