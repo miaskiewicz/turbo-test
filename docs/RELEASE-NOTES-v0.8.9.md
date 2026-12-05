@@ -1,7 +1,10 @@
-# v0.8.9 development notes
+# v0.8.9 release notes
 
-This release branch is not published. No passing platform or Rust coverage
-claim follows from the local regressions below. Existing release floors stay unchanged.
+turbo-test 0.8.9 bumps the DOM environment to turbo-dom 0.8.9 and adds Node-only
+HTTPS clients, descriptor-backed filesystem streams, decorator-under-coverage fixes
+and a Vitest unhandled-error opt-out. Validated against the four Flux DOM apps and the
+flux-apis backend with no test or perf regression; the Rust coverage (99.80%) and
+complexity (cc ≤ 7) floors are unchanged.
 
 ## turbo-dom 0.8.9 (DOM environment)
 
@@ -11,8 +14,11 @@ The turbo-dom crate family is bumped `=0.8.8` → `=0.8.9` (`turbo-dom`,
 0.8.9 DOM environment adds drag-op ownership and a branded `DragEvent`,
 target-derived mouse offset/layer coordinates, trusted text-control editing with
 canonical keyboard caret/selection defaults, sequential keyboard focus navigation,
-and a layout shape-cache storing `Arc<[ShapedGlyph]>` to avoid per-hit clones
-(turbo-dom miaskiewicz/turbo-dom#601–#607).
+and a layout shape-cache storing `Arc<[ShapedGlyph]>` to avoid per-hit clones. The
+final 0.8.9 family also adds keyboard delete-content editing, a typing/insert caret
+restore that no longer fires a spurious `select` event, element property-source
+tagging, host listener introspection, and npm packaging/perf fixes
+(turbo-dom miaskiewicz/turbo-dom#568, #601–#612).
 
 Until turbo-dom 0.8.9 is published, this branch resolves the family through a
 `[patch.crates-io]` pinned to the local RC worktree; that patch must be dropped for

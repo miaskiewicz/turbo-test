@@ -5,9 +5,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
-## [0.8.9] — Unreleased
+## [0.8.9] — 2026-12-05 — turbo-dom 0.8.9 DOM environment, Node HTTPS clients, filesystem streams
 
-See [development release notes](docs/RELEASE-NOTES-v0.8.9.md).
+See [release notes](docs/RELEASE-NOTES-v0.8.9.md).
 
 ### Changed
 
@@ -17,9 +17,12 @@ See [development release notes](docs/RELEASE-NOTES-v0.8.9.md).
   drag-op ownership and a branded `DragEvent`, target-derived mouse offset/layer
   coordinates, trusted text-control editing with canonical keyboard caret/selection
   defaults, sequential keyboard focus navigation, and a layout shape-cache that
-  stores `Arc<[ShapedGlyph]>` to avoid per-hit clones
-  (turbo-dom miaskiewicz/turbo-dom#601–#607). Validated against the four Flux DOM
-  apps and the flux-apis backend with no test or perf regression.
+  stores `Arc<[ShapedGlyph]>` to avoid per-hit clones. The final 0.8.9 DOM family
+  also brings keyboard delete-content editing, a typing/insert caret restore that no
+  longer fires a spurious `select` event, element property-source tagging, host
+  listener introspection, and npm packaging/perf fixes
+  (turbo-dom miaskiewicz/turbo-dom#568, #601–#612). Validated against the four Flux
+  DOM apps and the flux-apis backend with no test or perf regression.
 
 ### Added
 

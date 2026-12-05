@@ -4,16 +4,15 @@ A native Rust + V8 test runner for Vitest suites, with experimental Jest support
 Run existing JavaScript, TypeScript, JSX and TSX tests using your project’s config.
 DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a browser.
 
-**Version 0.8.8** adds affected-test selection, broader Jest/Node support, an opt-in
-legacy addon bridge, and opt-in DOM capture. See the [changelog](CHANGELOG.md) and
-[release notes](docs/RELEASE-NOTES-v0.8.8.md) for features and limits.
-
-Development on **0.8.9** bumps the turbo-dom family to 0.8.9 (DOM-env drag, mouse
-offset/layer coords, trusted text-control editing, keyboard selection and focus
+**Version 0.8.9** bumps the turbo-dom family to 0.8.9 (DOM-env drag, mouse
+offset/layer coords, trusted text-control editing, keyboard selection/caret and focus
 navigation, and a faster layout shape cache), fixes ZIP stream cancellation and
-decorator coverage, and adds Node-only HTTPS clients. See the
-[unreleased notes](docs/RELEASE-NOTES-v0.8.9.md) for scope and limits. The published
-release above remains 0.8.8.
+decorator coverage, and adds Node-only HTTPS clients and descriptor-backed filesystem
+streams. See the [changelog](CHANGELOG.md) and
+[release notes](docs/RELEASE-NOTES-v0.8.9.md) for features and limits.
+
+**0.8.8** added affected-test selection, broader Jest/Node support, an opt-in legacy
+addon bridge, and opt-in DOM capture — see its [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 
 ## Install and run
 
