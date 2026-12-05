@@ -650,7 +650,9 @@ fn zero_instrumented_files_is_a_hard_failure() {
         r.all()
     );
 
-    // without esbuild no inline source map is emitted, so nothing can be attributed
+    // esbuild is not required for attribution: the runner's built-in transform emits an
+    // inline source map for plain TS, so a project without esbuild is still instrumented
+    // under --coverage (this is instrumentable source, not a zero-instrumented hard fail).
     let n = Project::new("cov-zero-noesbuild");
     n.file(
         "src/a.ts",
@@ -661,12 +663,12 @@ fn zero_instrumented_files_is_a_hard_failure() {
         "import { a } from './src/a';\ntest('a', () => { expect(a()).toBe(1); });\n",
     );
     let r = turbo_test(&n.dir, &["--coverage"], &[]);
-    assert_fail(&r);
+    assert_ok(&r);
     assert!(r.stdout.contains("1 passed"), "{}", r.all());
+    let lcov = read(&n, "coverage/lcov.info");
     assert!(
-        r.stderr.contains("No instrumentable source was loaded"),
-        "{}",
-        r.all()
+        lcov_files(&lcov).iter().any(|f| f.ends_with("src/a.ts")),
+        "src/a.ts should be instrumented without esbuild:\n{lcov}"
     );
 }
 
