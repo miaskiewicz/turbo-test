@@ -48,9 +48,7 @@ x64/arm64 (glibc), and Windows x64. Alpine/musl is not a prebuilt target.
 | DOM and painting | Native document streams, V8 158/Fast API integration and opt-in static DOM-to-PNG capture, included in standard builds. |
 | Runtime policy | Background compilation when workers leave spare cores, bounded compiler work and inlining. Latency and CPU tradeoffs depend on the suite. |
 
-See the [release scope by commit and issue](docs/RELEASE-SCOPE-v0.8.8.md) for the source
-cross-check. Branch inclusion and closed issues do not imply publication or a passing
-release gate.
+Branch inclusion and closed issues do not imply publication or a passing release gate.
 
 ## CLI
 
@@ -91,8 +89,7 @@ module mocking and error reports. Native ESM mocks use `jest.unstable_mockModule
 An explicit `--config` selects hooks, setup, aliases and runtime settings together; global
 hooks support dynamic ESM imports and top-level await.
 
-See [tested Jest contracts](docs/JEST-PARITY-v0.8.8.md) and
-[Node/Jest support and limits](docs/JEST-AND-NODE.md). Neither guide claims complete Jest,
+See [Node/Jest support, limits and tested contracts](docs/JEST-AND-NODE.md). It does not claim complete Jest,
 Node, database-driver or third-party transformer compatibility.
 
 ## Native addons
@@ -163,11 +160,9 @@ before moving a suite that depends on specialized runtime behavior.
 
 ## Validation and performance
 
-[Five-consumer acceptance](docs/FIVE-REPO-ACCEPTANCE-v0.8.8.md) and the
-[backend Jest comparison](docs/BENCHMARK-FLUX-APIS-JEST-v0.8.8.md) record exact builds,
-inventories and caveats. They are historical receipts, not proof for every later pin.
-[JIT measurements](docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md) describe CPU/latency tradeoffs.
-[Older benchmarks](docs/BENCHMARKS-history.md) stay labeled by version and workload.
+[JIT measurements](docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md) describe CPU/latency tradeoffs, and
+[older benchmarks](docs/BENCHMARKS-history.md) stay labeled by version and workload. These are
+historical receipts, not proof for every later pin.
 
 Vitest run-error policy: unhandled errors exit 1 by default. To retain diagnostics
 but allow an otherwise passing run, set
@@ -178,8 +173,8 @@ hook, load, coverage and Jest task failures still fail.
 ## Build and contribute
 
 The release candidate uses published turbo-dom 0.8.8 crates and V8 158. Source builds
-use the matching verified SDK; no producer checkout or local crate patch is required. See [building and quality gates](docs/BUILDING.md),
-[release checklist](docs/RELEASE-CHECKLIST-v0.8.8.md) and [release procedure](RELEASING.md).
+use the matching verified SDK; no producer checkout or local crate patch is required. See [building and quality gates](docs/BUILDING.md)
+and [release procedure](RELEASING.md).
 Rust coverage remains a Linux gate at **99.80%**; Rust/JS complexity stays **≤7**.
 
 [Agent workflow](docs/AGENTS.md). [Usage guide](docs/USAGE.md).

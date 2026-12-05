@@ -28,8 +28,7 @@ hooks share one module cache and can dynamically import ESM helpers with top-lev
 and import metadata. Global callbacks receive the documented selection/worker metadata,
 not every normalized upstream configuration field.
 
-See [Jest contracts and regression fixtures](docs/JEST-PARITY-v0.8.8.md),
-[Node/Jest support](docs/JEST-AND-NODE.md), and [release scope](docs/RELEASE-SCOPE-v0.8.8.md).
+See [Node/Jest support and tested Jest contracts](docs/JEST-AND-NODE.md).
 These tested contracts do not establish full upstream parity.
 
 ## Node built-in modules
@@ -66,7 +65,6 @@ See [DOM capture](docs/DOM-RASTER.md) and [compatibility notes](docs/JEST-AND-NO
 
 ## Validation
 
-[Five-consumer acceptance](docs/FIVE-REPO-ACCEPTANCE-v0.8.8.md) and
-[measurement receipts](docs/RELEASE-NOTES-v0.8.8.md) identify their tested source, inventory
+[Measurement receipts](docs/RELEASE-NOTES-v0.8.8.md) identify their tested source, inventory
 and qualifications. Historical passes do not prove every later build, dependency pin or
-new consumer suite. Release readiness still requires the [release checklist](docs/RELEASE-CHECKLIST-v0.8.8.md).
+new consumer suite.

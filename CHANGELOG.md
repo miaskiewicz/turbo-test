@@ -111,7 +111,7 @@ See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 - Expand Jest compatibility regressions for mock state, factory identity, virtual-module
   lifetime, native ESM mocks, teardown order, fake jobs and asynchronous errors. Preserve
   separate Vitest behavior and add framework-specific type checks. See
-  `docs/JEST-PARITY-v0.8.8.md` for the tested contracts and validation scope.
+  `docs/JEST-AND-NODE.md` for the tested contracts and validation scope.
 
 - Add experimental `@miaskiewicz/turbo-test/raster` static light-DOM fixture capture,
   included in standard builds behind explicit `TURBO_DOM_RASTER=1` runtime opt-in. It returns

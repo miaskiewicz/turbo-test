@@ -8,8 +8,7 @@ Current preparation is on `release/0.8.8`. The required upstream crates are now
 published and checksum-verified; the candidate has migrated to their registry graph.
 The user authorized merge/tag/publication only after final gates pass. The user has now explicitly authorized the PR, main merge, tag and publication.
 Final registry-graph CI gates must pass before merge/tag.
-Use [the v0.8.8 checklist](docs/RELEASE-CHECKLIST-v0.8.8.md). All five root version
-locations are already 0.8.8.
+All five root version locations are already 0.8.8.
 
 For a release, `Cargo.toml`, the runner entry in `Cargo.lock`, `package.json`, and both
 root versions in `package-lock.json` must agree. Keep the candidate changelog entry
