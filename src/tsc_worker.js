@@ -140,7 +140,7 @@ function transformOne(file, moduleKind, src) {
       useDefineForClassFields,
     },
   });
-  const dynamicHelper = usesDynamicNamespace ? '\nfunction ' + dynamicName + '(spec) { return Promise.resolve().then(() => globalThis.__ttToESM(require(spec))); }\n' : '';
+  const dynamicHelper = usesDynamicNamespace ? '\nfunction ' + dynamicName + '(spec) { return Promise.resolve().then(() => require(spec)); }\n' : '';
   const code = mapped ? __ttComposeMetadataMap(out.outputText, file, src, input, edits) : out.outputText;
   return code + dynamicHelper;
 }
