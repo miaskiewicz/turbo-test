@@ -18,8 +18,7 @@ Until turbo-dom 0.8.9 is published, this branch resolves the family through a
 `[patch.crates-io]` pinned to the local RC worktree; that patch must be dropped for
 a registry-only pin before tagging. Re-validated against the four Flux DOM apps
 (payroll-app, standalone-chat-app, website-global, ui-design-components) and the
-flux-apis backend jest suite with no test or perf regression —
-[docs/validation/v0.8.9-validation-2026-12-04.md](validation/v0.8.9-validation-2026-12-04.md).
+flux-apis backend jest suite with no test or perf regression.
 
 ## Streams and ZIP pipelines
 

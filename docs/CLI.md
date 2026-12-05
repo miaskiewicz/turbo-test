@@ -77,8 +77,7 @@ followed. Without an include glob it adds nothing.
 **Speed.** Collection is opt-in and runs ~2–3× slower than a plain run (V8 block coverage keeps
 code un-optimized to count blocks) — in line with vitest's own coverage. Normal runs are completely
 unaffected (no `--coverage` → no inspector, no source maps, identical transform cache). Branch
-coverage and a per-worker speedup for `isolate: false` projects are tracked in
-[`docs/COVERAGE-FUNC-BRANCH-BACKLOG.md`](COVERAGE-FUNC-BRANCH-BACKLOG.md).
+coverage and a per-worker speedup for `isolate: false` projects are tracked separately.
 
 **Precision vs Istanbul.** This is V8 coverage, so execution *counts* are exact and collection is
 near-free — but it measures compiled bytecode mapped back through source maps, where Istanbul

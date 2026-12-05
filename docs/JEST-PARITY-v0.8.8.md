@@ -33,8 +33,8 @@ return a failing process exit code. Incremental history retains the affected fil
 Timer phase oracles use Jest 30.5.2 with Sinon 15.4.0 from the target consumer dependency
 graph. A separately installed Sinon 15.5.0 has different async timer phase behavior; its
 output is not used to broaden expected results. Portable source tests and type tests
-supplement native integration tests. Native build and acceptance results are recorded in
-`ADVERSARIAL-REVIEW-2026-12-01.md`; fixture presence alone is not a validation receipt.
+supplement native integration tests. Native build and acceptance results were recorded
+during release validation; fixture presence alone is not a validation receipt.
 
 No new runtime profiling, benchmark claim, dependency exclusion or coverage-floor change
 is part of this compatibility work.

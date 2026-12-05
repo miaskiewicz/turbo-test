@@ -19,8 +19,7 @@ See [development release notes](docs/RELEASE-NOTES-v0.8.9.md).
   defaults, sequential keyboard focus navigation, and a layout shape-cache that
   stores `Arc<[ShapedGlyph]>` to avoid per-hit clones
   (turbo-dom miaskiewicz/turbo-dom#601–#607). Validated against the four Flux DOM
-  apps and the flux-apis backend with no test or perf regression; see
-  [docs/validation/v0.8.9-validation-2026-12-04.md](docs/validation/v0.8.9-validation-2026-12-04.md).
+  apps and the flux-apis backend with no test or perf regression.
 
 ### Added
 
