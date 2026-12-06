@@ -3593,6 +3593,8 @@ dependencies = [
 [[package]]
 name = "turbo-dom"
 version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1076cb0badc999a17b58cd34d22d220d0b44b5255a1bca1ebeb10174f1f4571e"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -3607,6 +3609,8 @@ dependencies = [
 [[package]]
 name = "turbo-dom-browser-env"
 version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4fd4ab0267a1580ef8621b43aa3fba16fe6754468c6d78a9fa82379226b7bf5a"
 dependencies = [
  "cssparser",
  "lightningcss",
@@ -3624,6 +3628,8 @@ dependencies = [
 [[package]]
 name = "turbo-dom-layout"
 version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1f2f1a0b9f94f41214d598a9eed422b31c1294c6fd5e90e6cb723b931dc2cee"
 dependencies = [
  "core-foundation",
  "core-text",
@@ -3643,6 +3649,8 @@ dependencies = [
 [[package]]
 name = "turbo-dom-raster"
 version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8003ecdfa357e9216dff7b7955db3f4bf5c2999f5f2035a6a96c3e1029ed9a9"
 dependencies = [
  "image",
  "serde_json",
@@ -3654,6 +3662,8 @@ dependencies = [
 [[package]]
 name = "turbo-dom-tiny-skia"
 version = "0.11.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "013f1561b35d97a4757459e5ac31918092d63219a2c1cf1c02f27adc5cbe7fb1"
 dependencies = [
  "arrayref",
  "arrayvec",
