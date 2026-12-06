@@ -75,6 +75,10 @@ pub(crate) fn shared_runtime_source() -> String {
             ),
             ("/* __TT_NODE_STREAMS__ */", include_str!("node_streams.js")),
             (
+                "/* __TT_NODE_FS_STREAMS__ */",
+                include_str!("node_fs_streams.js"),
+            ),
+            (
                 "/* __TT_NODE_WEBCRYPTO_PBKDF2__ */",
                 include_str!("node_webcrypto_pbkdf2.js"),
             ),
@@ -98,6 +102,7 @@ pub(crate) fn backend_runtime_source() -> String {
                 include_str!("node_crypto_kdf.js"),
             ),
             ("/* __TT_NODE_HTTP__ */", include_str!("node_http.js")),
+            ("/* __TT_NODE_HTTPS__ */", include_str!("node_https.js")),
             (
                 "/* __TT_NODE_BLOCKLIST__ */",
                 include_str!("node_blocklist.js"),

@@ -7,7 +7,7 @@ retaining separate Vitest semantics. CommonJS mocks and native ESM mocks use sep
 registries. `jest.unstable_mockModule()` supports asynchronous factories and native module
 namespaces. Teardown hooks keep Jest order and continue after failures. Fake user jobs
 remain separate from real engine I/O. Unhandled rejections fail the run using each
-framework's reporting contract. See [the compatibility guide](JEST-PARITY-v0.8.8.md).
+framework's reporting contract. See [the compatibility guide](JEST-AND-NODE.md).
 
 Jest discovery also honors selected-config `testRegex`, `testMatch`, `rootDir`,
 `roots` and `testPathIgnorePatterns`. String escapes are decoded; invalid patterns
@@ -111,7 +111,7 @@ This source migration is separate from final runner acceptance. Current local
 checks reuse the verified matching SDK; clean package/platform CI remains required.
 Older receipts on `9e34ed08`, `dfce660f` or `402e2eb4` retain their actual graph;
 they do not establish registry-graph acceptance or a universal Fast API speedup.
-See [building](BUILDING.md) and [the release checklist](RELEASE-CHECKLIST-v0.8.8.md).
+See [building](BUILDING.md).
 
 ## Experimental opt-in DOM painting
 
@@ -183,8 +183,7 @@ on every suite. `TURBO_BACKGROUND_JIT=0` disables it on shared hosts; `=1` force
 
 The four-worker payroll block measured 6.92% less elapsed time (68.68s to 63.92s), with 17.17%
 more CPU time and 38,466 passes/one expected skip throughout. Normal desktop activity and a brief
-profile parse from another lane qualify the short payroll timing block. See
-[the measurement record](PERFORMANCE-v0.8.8.md) for source, controls and limitations.
+profile parse from another lane qualify the short payroll timing block.
 
 ### Lower CPU cost with bounded compilation
 

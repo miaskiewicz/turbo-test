@@ -52,6 +52,7 @@ pub fn guard_default_reads(src: &str, guarded: &dyn Fn(&str) -> bool) -> Option<
     if reads.edits.is_empty() {
         return None;
     }
+    crate::coverage::source::record(src, &reads.edits);
     let mut out = src.to_string();
     reads.edits.sort_by_key(|e| std::cmp::Reverse(e.0));
     for (start, end, text) in reads.edits {

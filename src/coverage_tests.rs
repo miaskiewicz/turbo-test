@@ -1141,3 +1141,92 @@ fn coverage_all_leaves_out_what_vitest_does() {
         assert!(!default_coverage_excluded(rel), "{rel} is a source file");
     }
 }
+
+#[test]
+fn compiled_layouts_keep_native_esm_first_line_and_commonjs_wrapper_separate() {
+    let file = vpath("compiled-layouts.js");
+    let original = "let value = 1;\nfunction never() { return 2; }\n";
+    let wrapped = identity_wrapped(original);
+    let esm = wrapped
+        .strip_prefix(WRAP)
+        .unwrap()
+        .strip_suffix("\n})")
+        .unwrap();
+    let esm_meta = CompiledScript::new(&file, esm, original, 0, Default::default());
+    let cjs_meta = CompiledScript::new(&file, &wrapped, original, 1, Default::default());
+    assert!(!Arc::ptr_eq(
+        esm_meta.meta.as_ref().unwrap(),
+        cjs_meta.meta.as_ref().unwrap()
+    ));
+    let start = original.find("function never").unwrap();
+    let end = original.find('}').unwrap() + 1;
+    esm_meta.accumulate(
+        &file,
+        &[(0, esm.len(), 1), (start, end, 0)],
+        &[("never".into(), start, 0)],
+    );
+    assert_eq!(lines_of(&file).get(&1), Some(&1));
+    assert_eq!(fns_of(&file).get(&(2, "never".into())), Some(&0));
+    cjs_meta.accumulate(
+        &file,
+        &[
+            (0, wrapped.len(), 2),
+            (start + WRAP.len(), end + WRAP.len(), 0),
+        ],
+        &[("never".into(), start + WRAP.len(), 0)],
+    );
+    assert_eq!(lines_of(&file).get(&1), Some(&2));
+    assert_eq!(fns_of(&file).get(&(2, "never".into())), Some(&0));
+    // Reusing the ESM view after CJS registration must still use its own offsets.
+    esm_meta.accumulate(
+        &file,
+        &[(0, esm.len(), 3), (start, end, 0)],
+        &[("never".into(), start, 0)],
+    );
+    assert_eq!(lines_of(&file).get(&1), Some(&3));
+}
+
+#[test]
+fn compiled_edit_trace_ignores_prefix_and_appended_helper_functions() {
+    let file = vpath("compiled-injections.js");
+    let original = "function run() { return 1; }\n";
+    let wrapped = identity_wrapped(original);
+    let esm = wrapped
+        .strip_prefix(WRAP)
+        .unwrap()
+        .strip_suffix("\n})")
+        .unwrap();
+    let prefix = "const directory='😀';";
+    let (_, trace) = source::capture(|| {
+        source::inserted(esm, 0, prefix);
+        let intermediate = format!("{prefix}{esm}");
+        source::inserted(&intermediate, intermediate.len(), "function helper(){}");
+    });
+    let compiled = CompiledScript::new(&file, esm, original, 0, trace);
+    let prefix_len = prefix.encode_utf16().count();
+    let end = prefix_len + esm.encode_utf16().count();
+    compiled.accumulate(
+        &file,
+        &[(0, end + 19, 1)],
+        &[("run".into(), prefix_len, 1), ("helper".into(), end + 1, 1)],
+    );
+    assert_eq!(fns_of(&file), BTreeMap::from([((1, "run".into()), 1)]));
+    assert_eq!(lines_of(&file).get(&1), Some(&1));
+}
+
+#[test]
+fn inline_maps_accept_oxc_charset_without_weakening_data_url_validation() {
+    let mappings = base64::engine::general_purpose::STANDARD.encode(r#"{"mappings":"AAAA;AACA"}"#);
+    for parameters in [";base64", ";charset=utf-8;base64"] {
+        let code = format!("//# sourceMappingURL=data:application/json{parameters},{mappings}\n");
+        let (lines, segments) = decode_inline_map(&code).unwrap();
+        assert_eq!(lines.get(&1), Some(&1));
+        assert_eq!(segments[0], vec![(0, 0, 0)]);
+    }
+    for parameters in ["x;base64", ";charset=utf-8", ";base64;unknown"] {
+        assert!(decode_inline_map(&format!(
+            "//# sourceMappingURL=data:application/json{parameters},{mappings}"
+        ))
+        .is_none());
+    }
+}

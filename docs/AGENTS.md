@@ -1,7 +1,7 @@
 # Agent workflow
 
-Start with the [README](../README.md), [build guide](BUILDING.md), and
-[release checklist](RELEASE-CHECKLIST-v0.8.8.md). The 0.8.8 branch is a release candidate.
+Start with the [README](../README.md) and [build guide](BUILDING.md).
+The 0.8.9 branch is in development; 0.8.8 is published.
 Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run
@@ -31,7 +31,7 @@ fallback. See [runtime switches](CONFIGURATION.md).
 
 Raster callbacks, Vue compilation and the legacy addon bridge require explicit opt-in.
 Ordinary tests do no raster capture/layout/painting. The bridge adds process/call cost.
-[Jest and Vitest retain separate contracts](JEST-PARITY-v0.8.8.md).
+[Jest and Vitest retain separate contracts](JEST-AND-NODE.md).
 
 ## Checks and measurements
 

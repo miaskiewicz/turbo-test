@@ -8,7 +8,7 @@
 The v0.8.8 compatibility changes cover mock state and factory identity, lazy virtual
 module loading and isolation, native ESM mock registration, teardown order, fake jobs,
 and asynchronous error reporting. Jest and Vitest keep their own contracts where they
-differ. See [the compatibility guide](JEST-PARITY-v0.8.8.md) for scope and regression
+differ. See [tested Jest contracts](#tested-jest-contracts) below for scope and regression
 fixtures. These additions do not claim complete Jest compatibility.
 
 turbo-test also runs **jest** suites — no rewrite to `vi`. A `jest` global maps onto the same
@@ -94,8 +94,7 @@ npx turbo-test            # discovers *.spec.* too; reads jest config when no vi
 > **Status — experimental.** The jest shim, jest-config reading, decorator metadata and
 > CommonJS-first resolution work. The native compatibility surface below is bounded;
 > complete MongoDB driver execution and full ICU `Intl` time-zone support remain unavailable. CommonJS-first resolution is scoped to jest projects
-> with a node test environment, so React/vitest suites are unaffected. The bounded 0.8.8 backend comparison is recorded in
-> [the Jest benchmark receipt](BENCHMARK-FLUX-APIS-JEST-v0.8.8.md).
+> with a node test environment, so React/vitest suites are unaffected.
 
 
 Node-mode support includes native MD5/SHA-1/SHA-256 hashing,
@@ -154,9 +153,8 @@ signatures or trust chains; `verify()` reports `ERR_X509_UNSUPPORTED_OPERATION`.
 
 CommonJS-first decorator metadata preserves partial exports in cyclic TypeScript
 imports. `require('stream')` is a callable Stream constructor with matching named/default
-identity and legacy inheritance support. These additions do not establish complete Jest or Node compatibility. The recorded
-[five-consumer acceptance](FIVE-REPO-ACCEPTANCE-v0.8.8.md) is tied to its exact build; it
-is not proof for every project or later dependency pin.
+identity and legacy inheritance support. These additions do not establish complete Jest or
+Node compatibility, and are not proof for every project or later dependency pin.
 `Readable`, `Writable`, `Duplex` and `Transform` also support legacy
 `.call(this, options)` / `.apply(...)` subclasses and calls without `new`, while
 keeping modern `class extends` and named/default constructor identity.
@@ -207,6 +205,34 @@ without sharing the sandbox global bindings. They currently require the framewor
 `ERR_VM_UNSUPPORTED_GLOBAL` rather than silently changing the sandbox semantics.
 `vm.Script` checks syntax during construction without executing its body and preserves
 the compile filename in syntax errors and contextual execution.
+
+## Tested Jest contracts
+
+Jest support is experimental and targets concrete contracts, checked against Jest 30.5.2
+and framework-specific Vitest controls. They do not establish complete compatibility with
+every transformer, runner extension or Jest version. Each area has a native regression suite:
+
+| Area | Contract | Native regression |
+| --- | --- | --- |
+| Mock functions | State replacement, incomplete calls, receivers, names, scoped implementations and factory identity | `tests/jest_mock_review.rs`, `tests/jest_metadata_review.rs`, `tests/jest_factory_review.rs` |
+| Virtual modules | Lazy factories, remocking, reset, isolation and per-file cleanup | `tests/jest_virtual_mock.rs`, `tests/jest_virtual_lifecycle.rs` |
+| Native ESM | Separate `unstable_mockModule` registry, async factories, namespace keys, reset and isolation | `tests/jest_native_esm_mocks.rs` |
+| Lifecycle | FIFO Jest teardown, continuation after errors, CommonJS setup and top-level-await ESM setup | `tests/jest_lifecycle_parity.rs` |
+| Fake jobs | nextTick/microtask phases, timer limits and real I/O under fake user jobs | `tests/jest_fake_jobs_review.rs` |
+| Async errors | Unhandled rejections and real callback errors fail runs; handled rejections remain clean | `tests/unhandled_rejections.rs` |
+| Types | Jest-specific scoped-implementation returns and assignable mock state | `types/typetests/jest-mock-return.test-d.ts` |
+
+Jest teardown order, mock state, implementation-return values and rejection accounting
+follow Jest contracts; Vitest retains its own teardown stack order, settlement tracking and
+reporting. Native ESM imports use `jest.unstable_mockModule()` — ordinary CommonJS
+`jest.mock()` registrations do not silently become native ESM mocks. An unhandled rejection
+fails a Jest test attempt; under Vitest it can instead be a run-level error while individual
+tests remain passed. Both paths return a failing process exit code.
+
+Timer phase oracles use Jest 30.5.2 with Sinon 15.4.0 from the target consumer dependency
+graph; a separately installed Sinon 15.5.0 has different async timer phase behavior and is
+not used to broaden expected results. These are targeted contracts, not a claim of universal
+Jest parity.
 
 ## Compatibility notes
 

@@ -36,7 +36,8 @@ function __httpSocketClosed(connection, error) {
   });
 }
 function __httpRegister(connection) {
-  connection.socket = new __HttpSocket(connection, connection.socket);
+  const Socket = connection.socket.encrypted ? __HttpsSocket : __HttpSocket;
+  connection.socket = new Socket(connection, connection.socket);
   connection.dispatch = __httpCapture((event) => __httpConnectionEvent(connection, event));
   __httpConnections.set(connection.id, connection);
 }
@@ -98,9 +99,15 @@ function __httpClose(connection, reason, owner) {
   __httpNative('close', { id: connection.id });
   const error = reason || __streamError('ECONNRESET', 'Socket was destroyed');
   connection.callbacks.splice(0).forEach((callback) => callback(error));
-  if (connection.incoming !== owner) __httpIncomingClosed(connection.incoming, error);
+  if (connection.incoming !== owner) __httpCloseIncoming(connection, error, owner);
   if (connection.outgoing !== owner) __httpOutgoingClosed(connection, error);
   __httpSocketClosed(connection, reason);
+}
+function __httpCloseIncoming(connection, error, owner) {
+  // Node lets a redirect client discard the response before the request abort propagates.
+  const close = () => __httpIncomingClosed(connection.incoming, error);
+  if (!connection.server && owner === connection.outgoing) __httpLater(close);
+  else close();
 }
 function __httpEvent(event) {
   if (event.kind === 'accept') { __httpAccept(event); return; }
@@ -112,6 +119,7 @@ function __httpRequestActivity(connection) {
   if (!connection.server) connection.outgoing._refreshTimeout();
 }
 function __httpConnectionEvent(connection, event) {
+  if (event.kind === 'secureConnect') { Object.assign(connection.socket, event.socket, { encrypted: true, connecting: false }); connection.socket.emit('connect'); connection.socket.emit('secureConnect'); return; }
   if (event.kind === 'headers' || event.kind === 'data') __httpRequestActivity(connection);
   if (event.kind === 'headers') __httpHeaders(connection, event);
   else __httpBodyEvent(connection, event);
@@ -142,7 +150,8 @@ function __httpAddHeader(headers, key, value) {
   headers[key] = headers[key] === undefined ? value : headers[key] + ', ' + value;
 }
 function __httpHeaders(connection, event) {
-  const incoming = new __HttpIncoming(connection, event);
+  const Incoming = connection.socket.encrypted ? __HttpsIncoming : __HttpIncoming;
+  const incoming = new Incoming(connection, event);
   connection.incoming = incoming;
   if (connection.server) {
     const response = new __HttpResponse(connection, incoming);
@@ -173,7 +182,7 @@ function __httpOutgoingClosed(connection, error) {
   else __httpLater(() => { outgoing.closed = true; outgoing.emit('close'); });
 }
 function __httpIncomingClosed(incoming, error) {
-  if (!incoming) return;
+  if (!incoming || incoming.destroyed) return;
   if (!incoming.complete) { incoming.aborted = true; incoming.emit('aborted'); incoming.destroy(error || __streamError('ECONNRESET', 'Socket closed')); }
   else __httpIncomingCompleteClose(incoming);
 }
@@ -326,20 +335,35 @@ class __HttpResponse extends __HttpOutgoing {
 function __httpInput(input) {
   if (typeof input !== 'string' && !(input instanceof URL)) return { ...input };
   const url = new URL(String(input));
-  return { protocol: url.protocol, hostname: url.hostname, port: url.port || 80, path: url.pathname + url.search };
+  return { protocol: url.protocol, hostname: url.hostname, port: url.port || undefined, path: url.pathname + url.search, auth: __httpUrlAuth(url) };
+}
+function __httpUrlAuth(url) {
+  if (!url.username && !url.password) return undefined;
+  return decodeURIComponent(url.username) + ':' + decodeURIComponent(url.password);
+}
+function __httpHostHeader(options) {
+  const host = options.hostname.includes(':') && !options.hostname.startsWith('[') ? '[' + options.hostname + ']' : options.hostname;
+  const defaultPort = options.protocol === 'https:' ? 443 : 80;
+  return host + (options.port === defaultPort ? '' : ':' + options.port);
+}
+function __httpAuthorization(request, options) {
+  if (!options.auth || request.hasHeader('authorization')) return;
+  if (typeof options.auth !== 'string') throw new TypeError('HTTP auth must be a string');
+  request.setHeader('Authorization', 'Basic ' + Buffer.from(options.auth).toString('base64'));
 }
 function __httpTarget(options) {
   options.hostname = options.hostname || options.host || '127.0.0.1';
-  options.port = __httpPort(options.port ?? 80);
+  options.port = __httpPort(options.port ?? (options.protocol === 'https:' ? 443 : 80));
 }
 function __httpPort(value) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw __streamError('ERR_SOCKET_BAD_PORT', 'Invalid HTTP port');
   return port;
 }
-function __httpOptions(input, options) {
+function __httpOptions(input, options, protocol = 'http:') {
   const result = { ...__httpInput(input), ...options };
-  if (result.protocol && result.protocol !== 'http:') throw __streamError('ERR_INVALID_PROTOCOL', 'Only http: is supported');
+  if (result.protocol && result.protocol !== protocol) throw __streamError('ERR_INVALID_PROTOCOL', 'Expected protocol ' + protocol);
+  result.protocol = protocol;
   __httpTarget(result);
   result.method = String(result.method || 'GET').toUpperCase(); result.path = String(result.path || '/');
   return result;
@@ -347,7 +371,8 @@ function __httpOptions(input, options) {
 function __httpRequestOptions(options) {
   if (!/^[!#$%&'*+.^_`|~0-9A-Z-]+$/.test(options.method)) throw __streamError('ERR_INVALID_HTTP_TOKEN', 'Invalid HTTP method');
   if (/[^\x21-\xff]/.test(options.path)) throw __streamError('ERR_UNESCAPED_CHARACTERS', 'Request path contains unescaped characters');
-  if (options.agent && options.agent !== __http.globalAgent) throw __streamError('ERR_HTTP_UNSUPPORTED_AGENT', 'Custom HTTP agents are not supported');
+  const allowedAgent = options.protocol === 'https:' ? options.agent instanceof __HttpsAgent : options.agent === __http.globalAgent;
+  if (options.agent && !allowedAgent) throw __streamError('ERR_HTTP_UNSUPPORTED_AGENT', 'Custom HTTP agents are not supported');
 }
 class __HttpRequest extends __HttpOutgoing {
   constructor(options, callback) {
@@ -356,11 +381,13 @@ class __HttpRequest extends __HttpOutgoing {
     connection.outgoing = this; this.method = options.method; this.path = options.path;
     this.useChunkedEncodingByDefault = !__httpBodilessMethods.has(options.method);
     if (callback) this.once('response', callback);
-    this.setHeader('Host', options.hostname + ':' + options.port);
+    this.setHeader('Host', __httpHostHeader(options));
     for (const [name, value] of Object.entries(options.headers || {})) this.setHeader(name, value);
+    __httpAuthorization(this, options);
     try {
-      const result = __httpNative('connect', { host: options.hostname, port: options.port, head: options.method === 'HEAD' });
+      const result = __httpNative('connect', { host: options.hostname, port: options.port, head: options.method === 'HEAD', ...options._tls });
       connection.id = result.id; connection.socket = result.socket; __httpRegister(connection);
+      if (options.timeout !== undefined) this.setTimeout(options.timeout);
       this.socket = connection.socket; this.connection = this.socket;
       __httpLater(() => this.emit('socket', this.socket)); __httpEnsurePoll();
     } catch (error) { this._connectionError = error; __httpLater(() => this.destroy(error)); }

@@ -39,11 +39,23 @@ function __zlibOpen(stream) {
   stream._handle = globalThis.__ttZlibOpen(stream._zlibMode, stream._level, stream._params);
 }
 function __zlibProcess(stream, chunk, flush, callback) {
-  if (!stream._handle) return callback(Object.assign(new Error('zlib binding closed'), { code: 'ERR_ZLIB_BINDING_CLOSED' }));
-  let out;
-  try { out = globalThis.__ttZlibWrite(stream._handle, chunk, flush); } catch (error) { stream._handle = null; return callback(error); }
-  stream.bytesWritten += chunk.length;
-  if (flush === 4) stream._handle = null;
+  // Native bytes are ready now; Node delivers zlib completion after current promise jobs.
+  const result = __zlibProcessNow(stream, chunk, flush);
+  __realTimers.setImmediate(() => __zlibDeliver(stream, chunk.length, result, callback));
+}
+function __zlibProcessNow(stream, chunk, flush) {
+  if (!stream._handle) return { error: __zlibError(Error, 'ERR_ZLIB_BINDING_CLOSED', 'zlib binding closed') };
+  try {
+    const output = globalThis.__ttZlibWrite(stream._handle, chunk, flush);
+    if (flush === 4) stream._handle = null;
+    return { output };
+  } catch (error) { stream._handle = null; return { error }; }
+}
+function __zlibDeliver(stream, size, result, callback) {
+  if (stream.destroyed) { if (!result.error) callback(); return; }
+  if (result.error) { callback(result.error); return; }
+  stream.bytesWritten += size;
+  const out = result.output;
   if (out.length) stream.push(Buffer.from(out.buffer, out.byteOffset, out.length));
   callback();
 }

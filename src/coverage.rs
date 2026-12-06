@@ -16,6 +16,9 @@ use std::sync::{Arc, Mutex};
 
 use base64::Engine;
 
+#[path = "coverage_source.rs"]
+pub(crate) mod source;
+
 static ENABLED: AtomicBool = AtomicBool::new(false);
 pub fn enable() {
     ENABLED.store(true, Ordering::Relaxed);
@@ -431,11 +434,12 @@ struct BranchCC {
 }
 
 struct ScriptMeta {
-    line_start: Vec<usize>,    // UTF-16 line starts of the WRAPPED compiled source
-    genmap: HashMap<u32, u32>, // gen line -> src line (first segment) — line coverage
+    prefix: usize,                       // CJS wrapper lines, or zero for native ESM
+    line_start: Vec<usize>,              // UTF-16 line starts of the compiled source
+    genmap: HashMap<u32, u32>,           // gen line -> src line (first segment) — line coverage
     segments: Vec<Vec<(u32, u32, u32)>>, // per gen line: (gen_col, src_line, src_col) — gen→orig
-    branches: Vec<BranchCC>,   // decision points in original (line, col)
-    statements: Vec<(u32, u32)>, // executable statement starts in original (line, col)
+    branches: Vec<BranchCC>,             // decision points in original (line, col)
+    statements: Vec<(u32, u32)>,         // executable statement starts in original (line, col)
     /// gen lines `[0, header_end)` are esbuild's interop prologue (see `interop_header_end`)
     header_end: usize,
     /// wrapped offsets of the first and last mapped positions of the code (see `code_span`)
@@ -454,7 +458,7 @@ impl ScriptMeta {
             .line_start
             .partition_point(|&s| s <= off)
             .saturating_sub(1);
-        (li > self.header_end).then_some(li) // wrapped line li ↔ esbuild gen line li-1
+        (li >= self.header_end + self.prefix).then_some(li) // wrapped line li ↔ esbuild gen line li-1
     }
 }
 
@@ -480,13 +484,18 @@ fn interop_header_end(gen_lines: &[&str], segs: &Segments) -> usize {
 /// Wrapped offsets of the first and last mapped generated positions after the prologue (None
 /// when nothing is mapped). V8 ranges that open before / close after them are the module-wide
 /// ones — see `orig_ranges`.
-fn code_span(line_start: &[usize], segs: &Segments, header_end: usize) -> Option<(usize, usize)> {
+fn code_span(
+    line_start: &[usize],
+    segs: &Segments,
+    header_end: usize,
+    prefix: usize,
+) -> Option<(usize, usize)> {
     let mut mapped = segs
         .iter()
         .enumerate()
         .skip(header_end)
         .filter_map(|(g, row)| {
-            let ls = *line_start.get(g + 1)?; // esbuild gen line g ↔ wrapped line g+1
+            let ls = *line_start.get(g + prefix)?; // esbuild gen line g ↔ wrapped line g+1
             Some((ls + row.first()?.0 as usize, ls + row.last()?.0 as usize))
         });
     let first = mapped.next()?;
@@ -556,8 +565,21 @@ pub fn has_meta(file: &Path) -> bool {
 /// Build + cache the static map data for a source file from its wrapped compiled source + the
 /// original source (for branch AST). Stores `None` if the source map can't be parsed.
 pub fn register_meta(file: &Path, wrapped: &str, orig_source: &str) {
+    let meta = build_meta(file, wrapped, orig_source, 1);
+    META.lock()
+        .unwrap()
+        .get_or_insert_with(HashMap::new)
+        .insert(file.to_path_buf(), meta);
+}
+
+fn build_meta(
+    file: &Path,
+    wrapped: &str,
+    orig_source: &str,
+    prefix: usize,
+) -> Option<Arc<ScriptMeta>> {
     scan_ignore_directive(file, orig_source);
-    let meta = decode_inline_map(wrapped).map(|(genmap, segments)| {
+    decode_inline_map(wrapped).map(|(genmap, segments)| {
         let u16s: Vec<u16> = wrapped.encode_utf16().collect();
         let mut line_start = vec![0usize];
         for (i, &c) in u16s.iter().enumerate() {
@@ -583,15 +605,16 @@ pub fn register_meta(file: &Path, wrapped: &str, orig_source: &str) {
             .into_iter()
             .map(|o| byte_to_linecol(orig_source, o))
             .collect();
-        let gen_lines: Vec<&str> = wrapped.split('\n').skip(1).collect();
+        let gen_lines: Vec<&str> = wrapped.split('\n').skip(prefix).collect();
         let header_end = interop_header_end(&gen_lines, &segments);
-        let code_span = code_span(&line_start, &segments, header_end);
-        let gen16: Vec<&[u16]> = u16s.split(|&c| c == 0x0A).skip(1).collect();
+        let code_span = code_span(&line_start, &segments, header_end, prefix);
+        let gen16: Vec<&[u16]> = u16s.split(|&c| c == 0x0A).skip(prefix).collect();
         let orig_u16: Vec<u16> = orig_source.encode_utf16().collect();
         let orig16: Vec<&[u16]> = orig_u16.split(|&c| c == 0x0A).collect();
         let leads = segment_leads(&gen16, &orig16, &segments);
         let blank_first = blank_first_segments(&gen16, &segments);
         Arc::new(ScriptMeta {
+            prefix,
             line_start,
             genmap,
             segments,
@@ -602,10 +625,73 @@ pub fn register_meta(file: &Path, wrapped: &str, orig_source: &str) {
             leads,
             blank_first,
         })
-    });
-    let mut g = META.lock().unwrap();
-    g.get_or_insert_with(HashMap::new)
-        .insert(file.to_path_buf(), meta);
+    })
+}
+
+/// One V8 script's own layout and loader edits. Distinct modes never share offsets.
+pub(crate) struct CompiledScript {
+    meta: Option<Arc<ScriptMeta>>,
+    trace: source::Trace,
+}
+type MetaKey = (PathBuf, [u8; 32], usize);
+type MetaCache = HashMap<MetaKey, Option<Arc<ScriptMeta>>>;
+static COMPILED_META: Mutex<Option<MetaCache>> = Mutex::new(None);
+
+impl CompiledScript {
+    pub(crate) fn new(
+        file: &Path,
+        code: &str,
+        original: &str,
+        prefix: usize,
+        trace: source::Trace,
+    ) -> Self {
+        use sha2::{Digest, Sha256};
+        let mut digest = Sha256::new();
+        digest.update((code.len() as u64).to_le_bytes());
+        digest.update(code.as_bytes());
+        digest.update(original.as_bytes());
+        let key = (file.to_path_buf(), digest.finalize().into(), prefix);
+        let mut cache = COMPILED_META.lock().unwrap();
+        let meta = cache
+            .get_or_insert_with(HashMap::new)
+            .entry(key)
+            .or_insert_with(|| build_meta(file, code, original, prefix))
+            .clone();
+        Self { meta, trace }
+    }
+    pub(crate) fn accumulate(
+        &self,
+        file: &Path,
+        ranges: &[(usize, usize, i64)],
+        funcs: &[(String, usize, i64)],
+    ) {
+        let Some(meta) = &self.meta else { return };
+        if self.trace.is_empty() {
+            return map_all(file, meta, ranges, funcs);
+        }
+        let ranges: Vec<_> = ranges
+            .iter()
+            .filter_map(|&(s, e, c)| {
+                let start = self.trace.offset(s).or((s == 0).then_some(0))?;
+                Some((start, self.trace.offset(e)?, c))
+            })
+            .collect();
+        let funcs: Vec<_> = funcs
+            .iter()
+            .filter_map(|(name, s, c)| Some((name.clone(), self.trace.offset(*s)?, *c)))
+            .collect();
+        map_all(file, meta, &ranges, &funcs);
+    }
+}
+fn map_all(
+    file: &Path,
+    meta: &ScriptMeta,
+    ranges: &[(usize, usize, i64)],
+    funcs: &[(String, usize, i64)],
+) {
+    map_script_meta(file, meta, ranges, funcs);
+    map_branches_meta(file, meta, ranges);
+    map_statements_meta(file, meta, ranges);
 }
 
 fn meta_for(file: &Path) -> Option<Arc<ScriptMeta>> {
@@ -728,13 +814,19 @@ type Segments = Vec<Vec<(u32, u32, u32)>>;
 /// Extract the esbuild inline source map and decode it into (gen line → src line) for line
 /// coverage and per-gen-line segments (gen_col, src_line, src_col) for gen→orig position mapping.
 fn decode_inline_map(transformed: &str) -> Option<(GenMap, Segments)> {
-    let marker = "//# sourceMappingURL=data:application/json;base64,";
-    let pos = transformed.rfind(marker)?;
-    let b64 = transformed[pos + marker.len()..].lines().next()?.trim();
+    let b64 = inline_map_base64(transformed)?;
     let json = base64::engine::general_purpose::STANDARD.decode(b64).ok()?;
     let v: serde_json::Value = serde_json::from_slice(&json).ok()?;
     let mappings = v.get("mappings")?.as_str()?;
     Some(parse_mappings_full(mappings))
+}
+
+fn inline_map_base64(code: &str) -> Option<&str> {
+    let marker = "//# sourceMappingURL=data:application/json";
+    let pos = code.rfind(marker)?;
+    let data = code[pos + marker.len()..].lines().next()?;
+    let (parameters, encoded) = data.split_once(',')?;
+    (parameters.starts_with(';') && parameters.ends_with(";base64")).then_some(encoded.trim())
 }
 
 /// The per-generated-line segments of `code`'s inline source map (test locations, location.rs).
@@ -833,11 +925,20 @@ fn vlq_decode(seg: &str) -> Vec<i64> {
 /// wrapped line N+1; we subtract that one-line wrapper offset before the source-map lookup.
 pub fn map_script(file: &Path, ranges: &[(usize, usize, i64)], funcs: &[(String, usize, i64)]) {
     let Some(meta) = meta_for(file) else { return };
+    map_script_meta(file, &meta, ranges, funcs);
+}
+
+fn map_script_meta(
+    file: &Path,
+    meta: &ScriptMeta,
+    ranges: &[(usize, usize, i64)],
+    funcs: &[(String, usize, i64)],
+) {
     let line_start = &meta.line_start;
     let genmap = &meta.genmap;
 
     // wrapped line `li` (>= 1) → original source line (1-based), via esbuild gen line li-1
-    let src_line_of = |li: usize| genmap.get(&((li - 1) as u32)).map(|&sl| sl + 1);
+    let src_line_of = |li: usize| genmap.get(&((li - meta.prefix) as u32)).map(|&sl| sl + 1);
 
     // innermost covered range for an offset = the one with the largest start that still contains it.
     let innermost_gen = |off: usize| -> Option<i64> {
@@ -851,7 +952,7 @@ pub fn map_script(file: &Path, ranges: &[(usize, usize, i64)], funcs: &[(String,
     };
 
     // line coverage
-    let oranges = orig_ranges(&meta, ranges);
+    let oranges = orig_ranges(meta, ranges);
     for &off in line_start {
         // the wrapper line and esbuild's interop prologue (mapped to (0, 0), so it would make
         // even a blank or type-only line 1 look executable) are not source lines
@@ -862,8 +963,13 @@ pub fn map_script(file: &Path, ranges: &[(usize, usize, i64)], funcs: &[(String,
         // credited to the source token that segment points back to — the end of the previous
         // line. Take that token's count: the line-start sample lies outside a case range that
         // ends at that token, so it would read the enclosing count instead.
-        let count = if meta.blank_first.get(li - 1).copied().unwrap_or(false) {
-            let (_, line, col) = meta.segments[li - 1][0];
+        let count = if meta
+            .blank_first
+            .get(li - meta.prefix)
+            .copied()
+            .unwrap_or(false)
+        {
+            let (_, line, col) = meta.segments[li - meta.prefix][0];
             innermost(&oranges, (line, col)).map(|r| r.2)
         } else {
             innermost_gen(off)
@@ -902,11 +1008,11 @@ pub fn map_script(file: &Path, ranges: &[(usize, usize, i64)], funcs: &[(String,
 fn gen_to_orig(meta: &ScriptMeta, off: usize) -> Option<(u32, u32)> {
     let li = meta.code_line(off)?;
     let gen_col = (off - meta.line_start[li]) as u32;
-    let segs = meta.segments.get(li - 1)?; // wrapped line li → esbuild gen line li-1
-                                           // largest segment whose gen_col <= ours (segments are sorted by gen_col within a line)
+    let segs = meta.segments.get(li - meta.prefix)?; // wrapped line li → esbuild gen line li-1
+                                                     // largest segment whose gen_col <= ours (segments are sorted by gen_col within a line)
     let i = segs.partition_point(|s| s.0 <= gen_col).checked_sub(1)?;
     let (col, line, src_col) = segs[i];
-    let delta = (gen_col - col).saturating_sub(meta.leads[li - 1][i]);
+    let delta = (gen_col - col).saturating_sub(meta.leads[li - meta.prefix][i]);
     Some((line, src_col + delta))
 }
 
@@ -944,10 +1050,14 @@ fn innermost(oranges: &[OrigRange], p: OrigPos) -> Option<OrigRange> {
 /// each AST decision arm's count to emit lcov BRDA/BRF/BRH.
 pub fn map_branches(file: &Path, ranges: &[(usize, usize, i64)]) {
     let Some(meta) = meta_for(file) else { return };
+    map_branches_meta(file, &meta, ranges);
+}
+
+fn map_branches_meta(file: &Path, meta: &ScriptMeta, ranges: &[(usize, usize, i64)]) {
     if meta.branches.is_empty() {
         return;
     }
-    let oranges = orig_ranges(&meta, ranges);
+    let oranges = orig_ranges(meta, ranges);
     let count_at = |p: OrigPos| innermost(&oranges, p).map(|r| r.2).unwrap_or(0).max(0) as u64;
     for (block, br) in meta.branches.iter().enumerate() {
         let block_id = block as u32;
@@ -979,11 +1089,15 @@ pub fn map_branches(file: &Path, ranges: &[(usize, usize, i64)]) {
 /// gen→orig) to attribute a hit count, then record it. Mirrors `map_branches`; called alongside it.
 pub fn map_statements(file: &Path, ranges: &[(usize, usize, i64)]) {
     let Some(meta) = meta_for(file) else { return };
+    map_statements_meta(file, &meta, ranges);
+}
+
+fn map_statements_meta(file: &Path, meta: &ScriptMeta, ranges: &[(usize, usize, i64)]) {
     if meta.statements.is_empty() {
         return;
     }
     // the innermost range containing a statement's start gives its hit count
-    let oranges = orig_ranges(&meta, ranges);
+    let oranges = orig_ranges(meta, ranges);
     let count_at = |p: OrigPos| innermost(&oranges, p).map(|r| r.2);
     for (idx, &pos) in meta.statements.iter().enumerate() {
         let line = pos.0 + 1; // 1-based source line of the statement

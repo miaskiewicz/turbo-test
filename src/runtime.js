@@ -547,7 +547,7 @@ const __epochOf = (t) => (t == null ? 0 : typeof t === 'number' ? t : t instance
 // project's `test.fakeTimers` (turbo-test#180); `clearMocks` / `mockReset` / `restoreMocks` /
 // `unstubEnvs` / `unstubGlobals` undo mocks and stubs before each test (turbo-test#183). The
 // runner applies the project's config per file (__ttApplyConfig).
-const __ttConfigDefaults = () => ({ fakeTimers: { loopLimit: 10000, shouldClearNativeTimers: true }, clearMocks: false, mockReset: false, restoreMocks: false, unstubEnvs: false, unstubGlobals: false });
+const __ttConfigDefaults = () => ({ dangerouslyIgnoreUnhandledErrors: false, fakeTimers: { loopLimit: 10000, shouldClearNativeTimers: true }, clearMocks: false, mockReset: false, restoreMocks: false, unstubEnvs: false, unstubGlobals: false });
 let __ttConfig = __ttConfigDefaults();
 let __ttConfigSaved = null;
 // Under isolate reuse the worker's config once its setup files ran (__ttCaptureConfigBaseline):
@@ -3190,6 +3190,7 @@ __EventEmitter.prototype.off = __EventEmitter.prototype.removeListener;
 /* __TT_NODE_PROCESS_USAGE__ */
 const __events = Object.assign(__EventEmitter, { EventEmitter: __EventEmitter, default: __EventEmitter, once: (em, e) => new Promise((res) => em.once(e, (...a) => res(a))) });
 /* __TT_NODE_STREAMS__ */
+/* __TT_NODE_FS_STREAMS__ */
 /* __TT_NODE_DIAGNOSTICS_CHANNEL__ */
 // ---- Node's util.inspect / util.format (Node 26; turbo-test#93) ----
 // The shape of Node's formatValue / formatRaw / reduceToSingleString / groupArrayElements:
@@ -4075,6 +4076,58 @@ function __legacyUrlParse(input, parseQueryString = false, slashesDenoteHost = f
   result.href = __legacyUrlHref(result);
   return result;
 }
+// Legacy formatting is used by Node redirect clients even with WHATWG URL parsing.
+const __nodeUrlFormatURL = globalThis.URL;
+const __urlFormatSlashed = new Set(['http:', 'https:', 'ftp:', 'gopher:', 'ws:', 'wss:']);
+function __urlFormatProtocol(value) {
+  const protocol = value || '';
+  return protocol && !protocol.endsWith(':') ? protocol + ':' : protocol;
+}
+function __urlFormatHost(value) {
+  if (value.host) return String(value.host);
+  if (value.hostname == null) return '';
+  let host = String(value.hostname);
+  if (host.includes(':') && !host.startsWith('[')) host = '[' + host + ']';
+  return host + (value.port ? ':' + value.port : '');
+}
+function __urlFormatNeedsSlashes(value, protocol, host) {
+  return Boolean(value.slashes) || protocol === 'file:' || (__urlFormatSlashed.has(protocol) && Boolean(host));
+}
+function __urlFormatPath(pathname, slashes) {
+  const path = (pathname || '').replace(/[?#]/g, (character) => encodeURIComponent(character));
+  return slashes && path && !path.startsWith('/') ? '/' + path : path;
+}
+function __urlFormatPrefix(value, prefix) {
+  const text = value || '';
+  return text && !text.startsWith(prefix) ? prefix + text : text;
+}
+function __urlFormatQuery(query) { return typeof query === 'object' ? __querystring.stringify(query) : ''; }
+function __legacyUrlFormatObject(value) {
+  const protocol = __urlFormatProtocol(value.protocol), host = __urlFormatHost(value);
+  const slashes = __urlFormatNeedsSlashes(value, protocol, host);
+  const auth = value.auth ? __legacyUrlAuthText(value.auth) : '';
+  const authority = host ? auth + host : '';
+  const search = __urlFormatPrefix(value.search || __urlFormatQuery(value.query), '?').replace(/#/g, '%23');
+  return protocol + (slashes ? '//' : '') + authority + __urlFormatPath(value.pathname, slashes) + search + __urlFormatPrefix(value.hash, '#');
+}
+function __urlFormatOptions(options) {
+  if (options === null || typeof options !== 'object') throw __urlError('ERR_INVALID_ARG_TYPE', 'URL format options must be an object');
+  if (options.unicode) throw __urlError('ERR_URL_UNSUPPORTED_FORMAT', 'Unicode hostname display is not supported');
+}
+function __whatwgUrlFormat(value, options = {}) {
+  __urlFormatOptions(options);
+  const copy = new __nodeUrlFormatURL(value.href);
+  if (options.auth === false) { copy.username = ''; copy.password = ''; }
+  if (options.fragment === false) copy.hash = '';
+  if (options.search === false) copy.search = '';
+  return copy.href;
+}
+function __legacyUrlFormat(value, options) {
+  if (typeof value === 'string') value = __legacyUrlParse(value);
+  if (value instanceof __nodeUrlFormatURL) return __whatwgUrlFormat(value, options);
+  if (!value || typeof value !== 'object') throw __urlError('ERR_INVALID_ARG_TYPE', 'URL must be an object or string');
+  return __legacyUrlFormatObject(value);
+}
 // Length of the incomplete-but-valid UTF-8 sequence at the end of b (0 if none).
 // Continuation bytes a lead byte needs (0 for non-leads / disallowed bytes).
 function __utf8LeadNeed(c) {
@@ -4464,7 +4517,7 @@ globalThis.__nodeBuiltins = {
   'node:module': __module,
   os: __os,
   'node:os': __os,
-  url: { fileURLToPath: globalThis.__fileURLToPath, pathToFileURL: globalThis.__pathToFileURL, URL: globalThis.URL, parse: __legacyUrlParse },
+  url: { fileURLToPath: globalThis.__fileURLToPath, pathToFileURL: globalThis.__pathToFileURL, URL: globalThis.URL, URLSearchParams: globalThis.URLSearchParams, parse: __legacyUrlParse, format: __legacyUrlFormat },
   util: __util,
   'node:util': __util,
   'util/types': __util.types,

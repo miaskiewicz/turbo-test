@@ -31,8 +31,8 @@ scripts/perf/harness.sh full ../payroll-app --runs 2
    scheduling, or memory pressure. For those: `harness.sh ab <proj> --sub 0 --jobs env`.
 1. **NEVER kill a run mid-flight.** A killed esbuild leaves a truncated bundle in
    the shared cache (`$TMPDIR/turbo-test-cache`) and poisons EVERY later run with
-   phantom `Illegal return statement` / render failures. See
-   `docs/TODO-cache-poisoning.md`. Let runs drain; only then wipe the cache.
+   phantom `Illegal return statement` / render failures. Let runs drain; only
+   then wipe the cache.
 2. **8-job wall variance (~±30%/run) swamps a 2% effect.** For small effects use
    `ab --jobs 1` (serial → low variance) with many `--pairs`. The per-pair delta
    cancels slow machine drift; the trimmed mean drops outlier pairs.

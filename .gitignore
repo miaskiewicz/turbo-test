@@ -57,3 +57,6 @@ Thumbs.db
 
 # Machine-local, revision-checked generated dependency overrides.
 /.cargo/config.toml
+
+# Public certificate used by the trust-store parser test (no private key).
+!tests/data/https-089/ca.pem

@@ -5,6 +5,64 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+## [0.8.9] — 2026-12-05 — turbo-dom 0.8.9 DOM environment, Node HTTPS clients, filesystem streams
+
+See [release notes](docs/RELEASE-NOTES-v0.8.9.md).
+
+### Changed
+
+- Bump the turbo-dom crate family (`turbo-dom`, `turbo-dom-browser-env`,
+  `turbo-dom-raster`, and transitively `turbo-dom-layout`) from `=0.8.8` to
+  `=0.8.9`; `turbo-dom-v8` stays `~158.0.0`. The 0.8.9 DOM environment brings
+  drag-op ownership and a branded `DragEvent`, target-derived mouse offset/layer
+  coordinates, trusted text-control editing with canonical keyboard caret/selection
+  defaults, sequential keyboard focus navigation, and a layout shape-cache that
+  stores `Arc<[ShapedGlyph]>` to avoid per-hit clones. The final 0.8.9 DOM family
+  also brings keyboard delete-content editing, a typing/insert caret restore that no
+  longer fires a spurious `select` event, element property-source tagging, host
+  listener introspection, and npm packaging/perf fixes
+  (turbo-dom miaskiewicz/turbo-dom#568, #601–#612). Validated against the four Flux
+  DOM apps and the flux-apis backend with no test or perf regression.
+
+### Added
+
+- Vitest `dangerouslyIgnoreUnhandledErrors` config and CLI opt-out: keep run-error
+  diagnostics without failing solely for unhandled rejections. Default remains
+  exit 1, matching Vitest 3.2.4; test, hook, load, coverage and Jest task failures
+  still fail. CLI booleans override config (#478).
+- Descriptor-backed `fs.createReadStream` / `createWriteStream`, including bounded
+  chunk I/O, append/range reads, supplied descriptors and close-before-pipeline
+  completion. `WriteStream.close()` flushes queued bytes. This uses the existing
+  Unix descriptor backend; unsupported options fail explicitly. Explicit
+  `end: Infinity` reads through EOF, matching Node.
+- Native `node:https.request` / `get` in the Node test environment, using Rustls
+  certificate validation, custom CA roots, SNI and HTTP/1.1. TLS handshakes run off
+  the guest thread. DOM tests cannot activate this client, including through the
+  native transport entry point. See [HTTPS support](docs/NODE-HTTPS.md).
+- Legacy `node:url.format` support needed by redirect/download clients, including
+  WHATWG options and URL credentials. `unicode: true` remains explicitly unsupported.
+
+### Fixed
+
+- Readable iterator cleanup no longer destroys an already-destroyed stream twice.
+  Zlib delivers callbacks asynchronously and preserves in-flight write/end behavior
+  when destroyed, so ZIP pipelines report errors through the expected listeners (#474).
+- Decorator metadata stays available under coverage. Dependency subpaths retain
+  module identity, and worker/fallback TypeScript transforms compose source maps
+  back to original UTF-16 locations without crediting unexecuted branches. Parse
+  real decorator syntax, including inline classes and spaced parameters (#475).
+- Support native ESM decorator metadata coverage with exact compiled-script
+  registration, zero wrapper offsets and UTF-16 loader-edit remapping (#479).
+  Keep CJS/ESM layouts separate for the same source, accept both inline source-map
+  URL forms and preserve cold/warm cache parity without crediting untaken branches.
+- Attach pipeline pipes synchronously, as Node does, so a pre-existing progress
+  listener cannot consume the first response chunk before its file pipe is wired.
+- Keep query cancellation visible when its promise is dropped; regressions cover
+  observed and genuinely unhandled cancellation across Jest/Vitest and Node/DOM.
+  Expected cancellation must be observed and asserted by the test (#476).
+- Bound native HTTP reads per event-loop poll so large responses yield to guest
+  callbacks instead of draining the whole body in one turn.
+
 ## [0.8.8] — 2026-12-03
 
 See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
@@ -56,7 +114,7 @@ See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 - Expand Jest compatibility regressions for mock state, factory identity, virtual-module
   lifetime, native ESM mocks, teardown order, fake jobs and asynchronous errors. Preserve
   separate Vitest behavior and add framework-specific type checks. See
-  `docs/JEST-PARITY-v0.8.8.md` for the tested contracts and validation scope.
+  `docs/JEST-AND-NODE.md` for the tested contracts and validation scope.
 
 - Add experimental `@miaskiewicz/turbo-test/raster` static light-DOM fixture capture,
   included in standard builds behind explicit `TURBO_DOM_RASTER=1` runtime opt-in. It returns
@@ -269,8 +327,8 @@ jest-hook/.skip + .todo fix.
 ### Added
 - Node version feature flags (`--node-features 22|24|26` / `TURBO_NODE_FEATURES`, Node 22 LTS as
   the default baseline) gate Node 24- and Node 26-only API behaviour so turbo-test matches the
-  Node version the user actually runs (#453). Documented audit of the 0.8.5 / 0.8.6 additions
-  against all three Node lines lives at `docs/validation/node-features-audit-0.8.6.md`.
+  Node version the user actually runs (#453). The 0.8.5 / 0.8.6 additions were audited
+  against all three Node lines during release validation.
 - Node 26 `Readable` state machine ported in full from `lib/internal/streams/readable.js` —
   push/unshift accounting, needReadable/emittedReadable gating, encoding/decoder paths, resume
   scheduling, highWaterMark overshoot and `null` as end-of-stream, with an oracle test suite
@@ -581,8 +639,8 @@ Node 26.11, Jest 30 or vitest 5.1 first.
   reuse of intrinsic table measurements during final layout. These shared-engine
   changes avoid repeated shaping setup and table work without changing DOM behavior.
   Full four-app consumer validation passes 36,200 tests with five existing skips.
-  Matched eight-worker cold/warm ABBA timings, CPU usage and background-load limits are
-  preserved in `docs/validation/v0.8.4-app-benchmarks-2026-11-15.md`.
+  Matched eight-worker cold/warm ABBA timings, CPU usage and background-load limits were
+  recorded during release validation.
 
 ### Release preparation
 - Align the Rust and npm packages at 0.8.4 and resolve turbo-dom, turbo-dom-layout

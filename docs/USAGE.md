@@ -29,6 +29,4 @@ supported backend built-ins when needed. Config fields support documented static
 arbitrary Vite transform plugins are not a general execution pipeline. Affected-test graph
 collection can execute installed Vite plugin hooks to discover registered watch files.
 
-Run the project’s full suite first. The version-specific
-[acceptance record](FIVE-REPO-ACCEPTANCE-v0.8.8.md) explains what was verified on the recorded
-artifact and which consumer-only test correction was required.
+Run the project’s full suite first.

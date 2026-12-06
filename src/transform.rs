@@ -109,6 +109,15 @@ fn emit(
 /// `--format=cjs` pass to convert it for the module loader. Requires `reflect-metadata` loaded
 /// so `Reflect.metadata` exists.
 pub fn transform_decorators_with_metadata(path: &Path, src: &str) -> Result<String, String> {
+    emit_decorator_metadata(path, src, false)
+}
+
+/// The metadata fallback with an inline original-source map for esbuild to compose.
+pub fn transform_decorators_with_metadata_mapped(path: &Path, src: &str) -> Result<String, String> {
+    emit_decorator_metadata(path, src, true)
+}
+
+fn emit_decorator_metadata(path: &Path, src: &str, with_map: bool) -> Result<String, String> {
     let allocator = Allocator::default();
     let source_type = SourceType::from_path(path).map_err(|e| format!("source type: {e:?}"))?;
 
@@ -141,7 +150,19 @@ pub fn transform_decorators_with_metadata(path: &Path, src: &str) -> Result<Stri
     if !ret.errors.is_empty() {
         return Err(format!("transform errors: {:?}", ret.errors));
     }
-    Ok(Codegen::new().build(&program).code)
+    let out = Codegen::new()
+        .with_options(oxc_codegen::CodegenOptions {
+            source_map_path: with_map.then(|| path.to_path_buf()),
+            ..Default::default()
+        })
+        .build(&program);
+    let mut code = out.code;
+    if let Some(map) = out.map {
+        code.push_str("\n//# sourceMappingURL=");
+        code.push_str(&map.to_data_url());
+        code.push('\n');
+    }
+    Ok(code)
 }
 
 /// `code` (the transformed mock prepass, a classic script) with each `import.meta` replaced by

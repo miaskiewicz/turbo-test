@@ -19,7 +19,11 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-const WORKER_SCRIPT: &str = include_str!("tsc_worker.js");
+const WORKER_SCRIPT: &str = concat!(
+    include_str!("tsc_source_maps.js"),
+    "\n",
+    include_str!("tsc_worker.js")
+);
 
 static SPAWN_COUNT: AtomicU64 = AtomicU64::new(0);
 
@@ -155,6 +159,7 @@ impl Worker {
     fn spawn(root: &Path, ts_dir: &Path) -> Option<Self> {
         let mut child = Command::new("node")
             .current_dir(root)
+            .env("__TT_TSC_COVERAGE", crate::coverage::enabled().to_string())
             .args(["-e", WORKER_SCRIPT, &ts_dir.to_string_lossy()])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

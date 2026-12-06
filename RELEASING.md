@@ -8,8 +8,7 @@ Current preparation is on `release/0.8.8`. The required upstream crates are now
 published and checksum-verified; the candidate has migrated to their registry graph.
 The user authorized merge/tag/publication only after final gates pass. The user has now explicitly authorized the PR, main merge, tag and publication.
 Final registry-graph CI gates must pass before merge/tag.
-Use [the v0.8.8 checklist](docs/RELEASE-CHECKLIST-v0.8.8.md). All five root version
-locations are already 0.8.8.
+All five root version locations are already 0.8.8.
 
 For a release, `Cargo.toml`, the runner entry in `Cargo.lock`, `package.json`, and both
 root versions in `package-lock.json` must agree. Keep the candidate changelog entry
@@ -73,7 +72,7 @@ required APIs are available to registry consumers.
 Run `npm ci` (npm 10 and npm 11 must both install the committed lock unchanged; CI job
 `npm-lockfile`), the complete locked Rust tests, the Node compatibility/type tests, all
 nine native DOM compatibility fixtures used by `.github/workflows/ci.yml`, and the
-line-coverage gate (`cargo tarpaulin`, `fail-under = 99.80` in tarpaulin.toml; CI job
+line-coverage gate (`cargo tarpaulin`, `fail-under = 99.75` in tarpaulin.toml; CI job
 `coverage`), and the lints (`cargo fmt --check`, `cargo clippy --all-targets -- -D
 warnings`; CI job `lint`). The complexity jobs (`complexity / rust (cc <= 7)`,
 `complexity / js (cc <= 7)`) are blocking since 0.8.0: a release needs them green

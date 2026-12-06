@@ -18,7 +18,7 @@ function projectOptionsFor(file) {
   return value;
 }
 
-function nsTypeOnlyImports(file, isTsx, text) {
+function nsTypeOnlyImports(file, isTsx, text, savedEdits) {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, isTsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const binds = new Map();
   for (const st of sf.statements) {
@@ -88,6 +88,7 @@ function nsTypeOnlyImports(file, isTsx, text) {
     edits.push([st.getStart(sf), st.end, clause + 'import * as ' + d.ns + ' from ' + from + ';']);
   }
   edits.sort((a, b) => b[0] - a[0]);
+  if (savedEdits) savedEdits.push(...edits);
   let out = text;
   for (const [s, e, r] of edits) out = out.slice(0, s) + r + out.slice(e);
   return out;
@@ -97,8 +98,10 @@ function transformOne(file, moduleKind, src) {
   const isTsx = file.endsWith('.tsx');
   const projectOptions = projectOptionsFor(file);
   const commonjsNoInterop = projectOptions && projectOptions.module === ts.ModuleKind.CommonJS && projectOptions.esModuleInterop === false;
+  const mapped = process.env.__TT_TSC_COVERAGE === 'true';
+  const edits = mapped ? [] : undefined;
   let input = src;
-  try { input = nsTypeOnlyImports(file, isTsx, src); } catch (e) {} // e.g. a typescript without the parser API
+  try { input = nsTypeOnlyImports(file, isTsx, src, edits); } catch (e) {} // e.g. a typescript without the parser API
   let dynamicName = '__ttDynamicNamespace';
   while (input.includes(dynamicName)) dynamicName += '_';
   let usesDynamicNamespace = false;
@@ -128,6 +131,8 @@ function transformOne(file, moduleKind, src) {
       target: effectiveTarget,
       experimentalDecorators: true,
       emitDecoratorMetadata: true,
+      inlineSourceMap: process.env.__TT_TSC_COVERAGE === 'true',
+      inlineSources: process.env.__TT_TSC_COVERAGE === 'true',
       esModuleInterop: !(moduleKind === 'commonjs' && commonjsNoInterop),
       importHelpers: false,
       isolatedModules: true,
@@ -135,8 +140,9 @@ function transformOne(file, moduleKind, src) {
       useDefineForClassFields,
     },
   });
-  const dynamicHelper = usesDynamicNamespace ? '\nfunction ' + dynamicName + '(spec) { return Promise.resolve().then(() => globalThis.__ttToESM(require(spec))); }\n' : '';
-  return out.outputText + dynamicHelper;
+  const dynamicHelper = usesDynamicNamespace ? '\nfunction ' + dynamicName + '(spec) { return Promise.resolve().then(() => require(spec)); }\n' : '';
+  const code = mapped ? __ttComposeMetadataMap(out.outputText, file, src, input, edits) : out.outputText;
+  return code + dynamicHelper;
 }
 
 // Length-prefixed JSON request loop. One concurrent request (module loading is single

@@ -1,4 +1,6 @@
 //! Nonblocking loopback HTTP transport. No V8 handles or callbacks cross native threads.
+#[path = "http_tls.rs"]
+mod tls;
 use base64::Engine;
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -387,7 +389,7 @@ fn transfer_phase(value: &str) -> Result<Phase> {
     }
 }
 struct Connection {
-    socket: TcpStream,
+    socket: tls::Socket,
     decoder: Decoder,
     output: Vec<u8>,
     sent: usize,
@@ -395,7 +397,8 @@ struct Connection {
     pending_ack: bool,
 }
 impl Connection {
-    fn new(socket: TcpStream, request: bool, head: bool) -> Result<Self> {
+    fn new(socket: impl Into<tls::Socket>, request: bool, head: bool) -> Result<Self> {
+        let socket = socket.into();
         socket.set_nonblocking(true).map_err(io_error)?;
         socket.set_nodelay(true).map_err(io_error)?;
         Ok(Self {
@@ -435,7 +438,11 @@ fn flush_output(writer: &mut impl Write, output: &[u8], sent: &mut usize) -> Res
             Err(error) => return Err(io_error(error)),
         }
     }
-    Ok(true)
+    match writer.flush() {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => Ok(false),
+        Err(error) => Err(io_error(error)),
+    }
 }
 fn read_message(
     reader: &mut impl Read,
@@ -444,16 +451,32 @@ fn read_message(
     events: &mut Vec<Value>,
 ) -> Result<bool> {
     let mut bytes = [0; 16384];
-    loop {
-        match reader.read(&mut bytes) {
-            Ok(0) => {
-                decoder.eof(id, events)?;
-                return Ok(true);
-            }
-            Ok(count) => decoder.feed(id, &bytes[..count], events)?,
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => return Ok(false),
-            Err(error) => return Err(io_error(error)),
+    // Return to guest callbacks after at most one MiB, even on a continuously readable peer.
+    for _ in 0..64 {
+        if let Some(closed) = read_packet(reader, decoder, id, events, &mut bytes)? {
+            return Ok(closed);
         }
+    }
+    Ok(false)
+}
+fn read_packet(
+    reader: &mut impl Read,
+    decoder: &mut Decoder,
+    id: u64,
+    events: &mut Vec<Value>,
+    bytes: &mut [u8],
+) -> Result<Option<bool>> {
+    match reader.read(bytes) {
+        Ok(0) => {
+            decoder.eof(id, events)?;
+            Ok(Some(true))
+        }
+        Ok(count) => {
+            decoder.feed(id, &bytes[..count], events)?;
+            Ok(None)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => Ok(Some(false)),
+        Err(error) => Err(io_error(error)),
     }
 }
 #[derive(Default)]
@@ -461,6 +484,7 @@ struct Transport {
     next: u64,
     listeners: HashMap<u64, TcpListener>,
     connections: HashMap<u64, Connection>,
+    secure: HashMap<u64, tls::Pending>,
 }
 impl Transport {
     fn id(&mut self) -> Result<u64> {
@@ -481,6 +505,9 @@ impl Transport {
         )
     }
     fn connect(&mut self, args: &Value) -> Result<Value> {
+        if args["tls"] == true {
+            return self.connect_tls(args);
+        }
         let socket = TcpStream::connect_timeout(&arg_address(args)?, Duration::from_millis(250))
             .map_err(io_error)?;
         let info = socket_info(&socket)?;
@@ -489,11 +516,53 @@ impl Transport {
         self.connections.insert(id, connection);
         Ok(json!({"id":id,"socket":info}))
     }
+    fn connect_tls(&mut self, args: &Value) -> Result<Value> {
+        let pending = tls::Pending::new(args)?;
+        let id = self.id()?;
+        self.secure.insert(id, pending);
+        Ok(
+            json!({"id":id,"socket":{"localAddress":"0.0.0.0","localPort":0,"remoteAddress":args["host"],"remotePort":args["port"],"encrypted":true}}),
+        )
+    }
+    fn poll_tls(&mut self, events: &mut Vec<Value>) -> Result<()> {
+        let ready: Vec<_> = self
+            .secure
+            .iter_mut()
+            .filter_map(|(&id, pending)| pending.poll().map(|result| (id, result)))
+            .collect();
+        for (id, result) in ready {
+            let mut pending = self.secure.remove(&id).unwrap();
+            match result {
+                Ok(socket) => {
+                    events.push(
+                        json!({"kind":"secureConnect","id":id,"socket":socket_info(&socket)?}),
+                    );
+                    let mut connection = Connection::new(socket, false, pending.head)?;
+                    connection
+                        .socket
+                        .set_nodelay(pending.no_delay)
+                        .map_err(io_error)?;
+                    connection.output = std::mem::take(&mut pending.output);
+                    connection.pending_ack = pending.pending_ack;
+                    connection.finish = pending.finish;
+                    self.connections.insert(id, connection);
+                }
+                Err(error) => {
+                    events.push(json!({"kind":"close","id":id,"error":error_value(&error)}))
+                }
+            }
+        }
+        Ok(())
+    }
     fn set_nodelay(&mut self, args: &Value) -> Result<Value> {
         let enabled = args["enabled"]
             .as_bool()
             .ok_or_else(|| fail("ERR_INVALID_ARG_TYPE", "TCP_NODELAY requires a boolean"))?;
         let id = args["id"].as_u64().unwrap_or(0);
+        if let Some(pending) = self.secure.get_mut(&id) {
+            pending.no_delay = enabled;
+            return Ok(Value::Null);
+        }
         let connection = self
             .connections
             .get(&id)
@@ -504,16 +573,16 @@ impl Transport {
     fn send(&mut self, args: &Value) -> Result<Value> {
         let id = args["id"].as_u64().unwrap_or(0);
         let bytes = decoded(&args["data"])?;
+        if let Some(pending) = self.secure.get_mut(&id) {
+            append_pending(&mut pending.output, &bytes)?;
+            pending.pending_ack = true;
+            pending.finish |= args["finish"].as_bool().unwrap_or(false);
+            return Ok(Value::Null);
+        }
         let Some(connection) = self.connections.get_mut(&id) else {
             return Err(fail("ERR_SOCKET_CLOSED", "HTTP socket is closed"));
         };
-        if connection.output.len() + bytes.len() > 8 * 1024 * 1024 {
-            return Err(fail(
-                "ERR_HTTP_BODY_TOO_LARGE",
-                "HTTP pending writes exceed 8 MiB",
-            ));
-        }
-        connection.output.extend(bytes);
+        append_pending(&mut connection.output, &bytes)?;
         connection.pending_ack = true;
         connection.finish |= args["finish"].as_bool().unwrap_or(false);
         Ok(Value::Null)
@@ -535,6 +604,7 @@ impl Transport {
     fn poll(&mut self) -> Result<Value> {
         let mut events = Vec::new();
         self.accept(&mut events)?;
+        self.poll_tls(&mut events)?;
         self.connections
             .retain(|&id, connection| poll_connection(id, connection, &mut events));
         Ok(Value::Array(events))
@@ -543,13 +613,25 @@ impl Transport {
         let id = args["id"].as_u64().unwrap_or(0);
         self.listeners.remove(&id);
         self.connections.remove(&id);
+        self.secure.remove(&id);
         Value::Null
     }
     fn reset(&mut self) -> Value {
         self.listeners.clear();
         self.connections.clear();
+        self.secure.clear();
         Value::Null
     }
+}
+fn append_pending(output: &mut Vec<u8>, bytes: &[u8]) -> Result<()> {
+    if output.len() + bytes.len() > 8 * 1024 * 1024 {
+        return Err(fail(
+            "ERR_HTTP_BODY_TOO_LARGE",
+            "HTTP pending writes exceed 8 MiB",
+        ));
+    }
+    output.extend_from_slice(bytes);
+    Ok(())
 }
 fn socket_info(socket: &TcpStream) -> Result<Value> {
     let local = socket.local_addr().map_err(io_error)?;
@@ -629,7 +711,7 @@ fn operation(name: &str, args: &Value) -> Result<Value> {
 pub fn has_pending_io() -> bool {
     TRANSPORT.with(|table| {
         let table = table.borrow();
-        !table.listeners.is_empty() || !table.connections.is_empty()
+        !table.listeners.is_empty() || !table.connections.is_empty() || !table.secure.is_empty()
     })
 }
 
@@ -651,6 +733,9 @@ pub fn wait_for_io(timeout: Duration) {
         descriptors
     });
     if descriptors.is_empty() {
+        if TRANSPORT.with(|table| !table.borrow().secure.is_empty()) {
+            std::thread::sleep(timeout);
+        }
         return;
     }
     let millis = timeout.as_millis().min(i32::MAX as u128) as i32;
@@ -697,7 +782,15 @@ pub fn native_http(
     let encoded = args.get(1).to_rust_string_lossy(scope);
     let result = serde_json::from_str(&encoded)
         .map_err(|_| fail("ERR_INVALID_ARG_VALUE", "Invalid HTTP arguments"))
-        .and_then(|args| operation(&name, &args));
+        .and_then(|args: Value| {
+            if args["tls"] == true && !crate::runner::node_https_allowed() {
+                return Err(fail(
+                    "ERR_HTTPS_NODE_ENV_ONLY",
+                    "HTTPS clients require the Node test environment",
+                ));
+            }
+            operation(&name, &args)
+        });
     let value = match result {
         Ok(value) => json!({"value":value}),
         Err(error) => json!({"error":error_value(&error)}),
@@ -708,6 +801,78 @@ pub fn native_http(
 
 #[cfg(test)]
 mod tests {
+
+    struct TlsNoDelayOracle(std::process::Child, std::path::PathBuf);
+    impl Drop for TlsNoDelayOracle {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+            let _ = std::fs::remove_dir_all(&self.1);
+        }
+    }
+
+    fn tls_no_delay_oracle() -> (TlsNoDelayOracle, u16) {
+        use std::io::BufRead;
+        let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/https-089/server.cjs");
+        let directory = std::env::temp_dir().join(format!(
+            "tt-tls-nodelay-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut server = TlsNoDelayOracle(
+            std::process::Command::new("node")
+                .env("TT_HTTPS_FIXTURE_DIR", &directory)
+                .arg(source)
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap(),
+            directory,
+        );
+        let mut port = String::new();
+        std::io::BufReader::new(server.0.stdout.take().unwrap())
+            .read_line(&mut port)
+            .unwrap();
+        let port = port.trim().parse::<u16>().unwrap();
+        (server, port)
+    }
+
+    #[test]
+    fn pending_tls_no_delay_survives_connection_promotion() {
+        let (_server, port) = tls_no_delay_oracle();
+        let ca = std::fs::read_to_string(_server.1.join("ca.pem")).unwrap();
+        for enabled in [false, true] {
+            let mut transport = Transport::default();
+            let result = transport
+                .connect(&json!({
+                    "tls":true,"host":"localhost","port":port,"ca":[ca],
+                    "rejectUnauthorized":true
+                }))
+                .unwrap();
+            let id = result["id"].as_u64().unwrap();
+            assert!(transport.secure.contains_key(&id));
+            transport
+                .set_nodelay(&json!({"id":id,"enabled":enabled}))
+                .unwrap();
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while !transport.connections.contains_key(&id) {
+                let events = transport.poll().unwrap();
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "TLS connection was not promoted: {events}"
+                );
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            // Inspect the connected socket's kernel setting, not a copied pending flag.
+            assert_eq!(
+                transport.connections[&id].socket.nodelay().unwrap(),
+                enabled
+            );
+        }
+    }
     #[test]
     fn write_ack_reaches_guest_before_peer_eof_can_remove_socket() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
