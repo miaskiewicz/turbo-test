@@ -35,17 +35,15 @@ supported backend built-ins on first use while retaining their DOM.
 Node 18+ is required for the npm launcher. Prebuilt targets are macOS arm64, Linux
 x64/arm64 (glibc), and Windows x64. Alpine/musl is not a prebuilt target.
 
-## New in 0.8.8
+## New in 0.8.9
 
-| Area | Release-branch changes |
+| Area | Release changes |
 | --- | --- |
-| Affected tests | `--changed [ref]`, Git-free `--since-last-run`, transitive/setup/alias inputs and Vite plugin watch-file collection with conservative fallbacks. |
-| Jest compatibility | Explicit configs, Jest regex/root file discovery and async ESM global hooks, mock/virtual-module identity, ESM mocks, teardown/assertion order, fake jobs, async errors and source locations. Vitest retains its own contracts. |
-| Node APIs | Loopback HTTP and Request bodies, MD5/HMAC/bounded PBKDF2, EC keys, callable/async streams, shell `exec`, URL and filesystem APIs. |
-| Imports and VM | Dynamic-import top-level await, hoisted mock import origins, mocked namespace shape, resolver-aware last-run history and mixed Node/DOM VM controls. |
-| Native addons | Opt-in NAN bridge with callbacks, Promises, bounded reentry, object/reference operations, package subpaths, ESM selection and Windows transport. Safe Node-API GC finalizers and late-error reporting. |
-| DOM and painting | Native document streams, V8 158/Fast API integration and opt-in static DOM-to-PNG capture, included in standard builds. |
-| Runtime policy | Background compilation when workers leave spare cores, bounded compiler work and inlining. Latency and CPU tradeoffs depend on the suite. |
+| DOM environment | turbo-dom 0.8.9: drag-op ownership with a branded `DragEvent`, target-derived mouse offset/layer coordinates, trusted text-control editing with canonical keyboard caret/selection defaults, sequential keyboard focus navigation, delete-content editing, a typing caret restore that no longer fires a spurious `select`, and an `Arc<[ShapedGlyph]>` layout shape cache that avoids per-hit clones. |
+| Node HTTPS | Native `node:https.request` / `get` in the node environment, using Rustls certificate validation, custom CA roots, SNI and HTTP/1.1, with handshakes off the guest thread. DOM tests cannot activate this client. |
+| Filesystem streams | Descriptor-backed `fs.createReadStream` / `createWriteStream`: bounded chunk I/O, append/range reads, supplied descriptors, `end: Infinity` EOF reads and a flush-on-`close()`. |
+| Run-error policy | `dangerouslyIgnoreUnhandledErrors` config and CLI opt-out: keep diagnostics without failing solely on unhandled rejections. Default stays exit 1. |
+| Fixes | Readable double-destroy and async-zlib ZIP cancellation, decorator-metadata coverage across CJS and native ESM with correct source-map remapping, synchronous pipe attach, visible dropped-query cancellation, and bounded native HTTP reads per poll. |
 
 Branch inclusion and closed issues do not imply publication or a passing release gate.
 
@@ -154,7 +152,7 @@ all upstream runtime APIs are not supported. CSS imports do not supply raster fi
 Unsupported static captures fail explicitly.
 
 Read [Node/DOM limits](docs/JEST-AND-NODE.md#compatibility-notes), the
-[API matrix](vitest.compat.md), and the [release notes](docs/RELEASE-NOTES-v0.8.8.md)
+[API matrix](vitest.compat.md), and the [release notes](docs/RELEASE-NOTES-v0.8.9.md)
 before moving a suite that depends on specialized runtime behavior.
 
 ## Validation and performance
@@ -171,10 +169,10 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The release candidate uses published turbo-dom 0.8.8 crates and V8 158. Source builds
+The release uses published turbo-dom 0.8.9 crates and V8 158. Source builds
 use the matching verified SDK; no producer checkout or local crate patch is required. See [building and quality gates](docs/BUILDING.md)
 and [release procedure](RELEASING.md).
-Rust coverage remains a Linux gate at **99.80%**; Rust/JS complexity stays **≤7**.
+Rust coverage remains a Linux gate at **99.75%**; Rust/JS complexity stays **≤7**.
 
 [Agent workflow](docs/AGENTS.md). [Usage guide](docs/USAGE.md).
 
