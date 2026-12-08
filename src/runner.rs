@@ -2413,6 +2413,14 @@ fn parse_module_name_mapper(s: &str, root_dir: &Path, config_dir: &Path) -> Vec<
     if obj.properties.iter().any(|p| p.as_property().is_none()) {
         warn_mapper_unread("a spread (`...x`) in it is not evaluated");
     }
+    if obj
+        .properties
+        .iter()
+        .filter_map(|p| p.as_property())
+        .any(|p| p.key.static_name().is_none() || mapper_targets(&p.value).is_empty())
+    {
+        warn_mapper_unread("computed keys or targets in it are not evaluated");
+    }
     let root = root_dir.to_string_lossy();
     let target = |(t, resolved): (String, bool)| match resolved {
         true => resolve_spec(&t, config_dir).map_or(t, |p| p.to_string_lossy().into_owned()),
@@ -2434,7 +2442,7 @@ fn warn_mapper_unread(why: &str) {
     static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
         eprintln!(
-            "turbo-test: jest moduleNameMapper is read from the config text and {why}; \
+            "turbo-test: WARNING: incomplete moduleNameMapper: jest moduleNameMapper is read from the config text and {why}; \
              write those mappings as literal entries."
         );
     }
@@ -10687,6 +10695,18 @@ fn import_module_record(abs: &Path) -> Option<v8::Global<v8::Module>> {
     })
 }
 
+struct ImportResolution(bool);
+impl ImportResolution {
+    fn enter() -> Self {
+        Self(CJS_FIRST_RESOLUTION.with(|mode| mode.replace(false)))
+    }
+}
+impl Drop for ImportResolution {
+    fn drop(&mut self) {
+        CJS_FIRST_RESOLUTION.with(|mode| mode.set(self.0));
+    }
+}
+
 /// import() of `specifier` from the module `resource_name`: a promise for its namespace.
 fn dynamic_import<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -10712,6 +10732,7 @@ fn dynamic_import<'s>(
             return Some(promise);
         }
     }
+    let _import_resolution = ImportResolution::enter();
     let (abs, is_builtin) = dynamic_import_target(scope, &spec, from_dir.as_deref());
     let Some(abs) = abs else {
         reject_not_found(scope, &resolver, &spec, &referrer)?;
@@ -11428,6 +11449,7 @@ fn install_dom_raster(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
 }
 
 fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
+    crate::fast_bytes::install(scope, global);
     install_unhandled_frame_natives(scope, global);
     crate::unhandled::install(scope, global);
     bind_fn(scope, global, "__ttIsPromise", fs_is_promise);
@@ -11806,6 +11828,12 @@ fn install_backend_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Objec
         global,
         "__ttVmCompile",
         crate::vm_compat::native_compile_script,
+    );
+    bind_fn(
+        scope,
+        global,
+        "__ttVmFunction",
+        crate::vm_compat::native_compile_function,
     );
     bind_fn(scope, global, "__ttEc", crate::key_compat::native_ec);
     bind_fn(
@@ -12600,7 +12628,7 @@ pub(crate) fn stat_fields(m: &std::fs::Metadata) -> [f64; 14] {
 #[rustfmt::skip]
 const NODE_BUILTINS: &[&str] = &[
     "fs", "fs/promises", "path", "module", "os", "child_process", "url", "util", "util/types", "events",
-    "stream", "stream/promises", "assert", "assert/strict", "perf_hooks", "crypto", "buffer", "querystring",
+    "console", "stream/consumers", "stream", "stream/promises", "assert", "assert/strict", "perf_hooks", "crypto", "buffer", "querystring",
     "string_decoder", "timers", "timers/promises", "http", "http2", "https", "net", "tls", "zlib",
     "dns", "dns/promises", "tty", "constants", "dgram", "readline", "v8", "diagnostics_channel",
     "process", "async_hooks", "worker_threads", "vm", "inspector",

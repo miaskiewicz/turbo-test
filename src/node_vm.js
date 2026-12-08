@@ -68,3 +68,18 @@ class __VmScript {
   runInContext(sandbox, options) { return __vmRunInContext(this._code, sandbox, __vmScriptRunOptions(this._filename, options)); }
   runInNewContext(sandbox, options) { return __vmRunInNewContext(this._code, sandbox, __vmScriptRunOptions(this._filename, options)); }
 }
+
+const __vmDefaultLoader = Symbol('vm_dynamic_import_main_context_default');
+function __vmFunctionParameters(params) {
+  if (!Array.isArray(params)) throw __vmArgument('Expected parameter array');
+  if (params.some(value => typeof value !== 'string')) throw __vmArgument('Function parameters must be strings');
+  return params;
+}
+function __vmCompileFunction(code, params = [], options = {}) {
+  if (typeof code !== 'string') throw __vmArgument('Expected code string');
+  const filename = options.filename ?? 'evalmachine.<anonymous>';
+  if (typeof filename !== 'string') throw __vmArgument('The filename option must be a string');
+  const compiled = globalThis.__ttVmFunction(code, __vmFunctionParameters(params), filename);
+  if (typeof compiled !== 'function') throw new SyntaxError('Invalid function parameters');
+  return compiled;
+}

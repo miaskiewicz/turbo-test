@@ -905,6 +905,7 @@ if (typeof globalThis.TextEncoder === 'undefined') {
       if (!(this instanceof TextEncoder)) throw new TypeError('Receiver must be an instance of class TextEncoder');
       if (typeof src !== 'string') throw __codecError(TypeError, 'ERR_INVALID_ARG_TYPE', 'The "src" argument must be of type string');
       if (!(dest instanceof Uint8Array)) throw __codecError(TypeError, 'ERR_INVALID_ARG_TYPE', 'The "dest" argument must be an instance of Uint8Array');
+      if (globalThis.__ttFastBytesEnabled) { const count = globalThis.__ttFastAscii(src, dest); if (count >= 0) return { read: count, written: count }; }
       const [read, written] = encodeTo(src, dest);
       return { read, written };
     }
@@ -2312,6 +2313,7 @@ if (typeof globalThis.Buffer === 'undefined') {
     static compare(a, b) {
       Buffer.#validateByteArray(a);
       Buffer.#validateByteArray(b);
+      if (globalThis.__ttFastBytesEnabled) { const result = globalThis.__ttFastCompare(a, b); if (result !== 2) return result; }
       for (let i = 0; i < Math.min(a.length, b.length); i++) {
         if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
       }
@@ -4214,8 +4216,11 @@ function __deepEqTag(a, b, strict) {
   return tag;
 }
 const __BOXED_TAGS = new Set(['[object Number]', '[object String]', '[object Boolean]', '[object BigInt]', '[object Symbol]']);
+function __fastByteComparison(a, b) { return globalThis.__ttFastBytesEnabled ? globalThis.__ttFastCompare(a, b) : 2; }
 function __deepEqView(a, b, strict) {
   if (a.length !== b.length || a.byteLength !== b.byteLength) return false;
+  const comparison = __fastByteComparison(a, b);
+  if (comparison !== 2) return comparison === 0;
   for (let i = 0; i < a.length; i++) if (strict ? !Object.is(a[i], b[i]) : a[i] != b[i]) return false;
   return true;
 }
@@ -4508,6 +4513,7 @@ const __worker_threads = {
   markAsUntransferable: (o) => { if (o !== null && (typeof o === 'object' || typeof o === 'function')) __untransferable.add(o); },
   isMarkedAsUntransferable: (o) => o !== null && (typeof o === 'object' || typeof o === 'function') && __untransferable.has(o),
 };
+/* __TT_NODE_CONSUMERS__ */
 globalThis.__nodeBuiltins = {
   fs: __fs,
   'node:fs': __fs,
@@ -4528,6 +4534,10 @@ globalThis.__nodeBuiltins = {
   'node:events': __events,
   stream: __stream,
   'node:stream': __stream,
+  'stream/consumers': __streamConsumers,
+  'node:stream/consumers': __streamConsumers,
+  console: __nodeConsole,
+  'node:console': __nodeConsole,
   'stream/promises': __streamPromises,
   'node:stream/promises': __streamPromises,
   diagnostics_channel: __dc,

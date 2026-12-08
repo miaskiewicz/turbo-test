@@ -144,6 +144,13 @@ enum Module {
 /// A module's JavaScript (transformed when it needs it).
 fn module_js(p: &Path) -> Option<String> {
     let raw = std::fs::read_to_string(p).ok()?;
+    if p.extension().is_some_and(|ext| ext == "json") {
+        let _: serde_json::Value = serde_json::from_str(&raw).ok()?;
+        return Some(format!(
+            "module.exports = JSON.parse({});",
+            serde_json::to_string(&raw).ok()?
+        ));
+    }
     if crate::transform::needs_transform(p) {
         crate::transform::transform(p, &raw).ok()
     } else {

@@ -5,6 +5,39 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+## [0.8.10] — Local release candidate
+
+### Changed
+
+- Pin the turbo-dom 0.8.10 candidate at `8b289ba3608647944352126b790a7029a88b4839`;
+  use revision-checked local source overrides during release testing.
+
+### Fixed
+
+- Preserve JSON values in native package bundles so nested JSON arrays remain arrays.
+- Keep HTTP and HTTPS Agent keepAlive options and compile VM functions with a real
+  import referrer, allowing native dynamic imports to resolve dependencies.
+- Expose supported crypto names, stream consumers and Console module entry points.
+- Add Unix stream transport and HTTP socketPath clients for local daemon connections.
+- Make incomplete static Jest moduleNameMapper warnings explicit and document limits.
+
+### Performance
+
+- Use V8 byte Fast API calls for integer accessors, Buffer comparisons, ASCII
+  encodeInto and the native byte leaf of Node deep equality. Shared buffers,
+  unsupported values and on-heap output hazards retain the existing JS path.
+  The fixed byte/assertion fixture used 30.8% less median child CPU across both
+  run orders, with separate warmed caches. This is a microbenchmark, not an app
+  speed claim; see `docs/evidence/byte-fast-api-v0.8.10.json`.
+
+### Tests
+
+- Reproduce and guard #482–#487 with real ci-info and file-type dependencies,
+  Unix sockets, HTTP socketPath, global hook exit failures and mapper warnings.
+- Full acceptance remains blocked by the local DOM RC rejecting UTF-16LE and
+  Windows-1252 TextDecoder labels. The existing FileReader parity test still
+  fails; `tests/data/compat-0810/dom-decoder.test.cjs` isolates the upstream gap.
+
 ## [0.8.9] — 2026-12-05 — turbo-dom 0.8.9 DOM environment, Node HTTPS clients, filesystem streams
 
 See [release notes](docs/RELEASE-NOTES-v0.8.9.md).

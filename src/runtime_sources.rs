@@ -75,6 +75,10 @@ pub(crate) fn shared_runtime_source() -> String {
             ),
             ("/* __TT_NODE_STREAMS__ */", include_str!("node_streams.js")),
             (
+                "/* __TT_NODE_CONSUMERS__ */",
+                include_str!("node_stream_consumers.js"),
+            ),
+            (
                 "/* __TT_NODE_FS_STREAMS__ */",
                 include_str!("node_fs_streams.js"),
             ),

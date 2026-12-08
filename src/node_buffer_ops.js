@@ -53,6 +53,10 @@ function __bufferOffset(value, name, max) {
 const __bufferOptionalOffset = (value, name, fallback, max) => (value === undefined ? fallback : __bufferOffset(value, name, max));
 
 function __bufferCompareBytes(source, sourceStart, sourceEnd, target, targetStart, targetEnd) {
+  if (globalThis.__ttFastBytesEnabled) {
+    const result = globalThis.__ttFastCompare(source.subarray(sourceStart, sourceEnd), target.subarray(targetStart, targetEnd));
+    if (result !== 2) return result;
+  }
   const sourceLength = sourceEnd - sourceStart;
   const targetLength = targetEnd - targetStart;
   for (let index = 0; index < Math.min(sourceLength, targetLength); index++) {
@@ -274,14 +278,23 @@ function __bufferWriteInt(buffer, value, offset, spec, little) {
   // Integer part in two's complement (NaN writes zeros, as a typed-array store does).
   let bits = Math.trunc(number) || 0;
   if (bits < 0) bits += 2 ** (8 * spec.size);
+  if (globalThis.__ttFastBytesEnabled && globalThis.__ttFastWrite(buffer, offset, spec.size, little, bits)) return offset + spec.size;
   for (let index = 0; index < spec.size; index++) buffer[offset + (little ? index : spec.size - 1 - index)] = Math.floor(bits / 2 ** (8 * index)) % 256;
   return offset + spec.size;
 }
+function __bufferIntResult(value, spec) {
+  return spec.signed && value > spec.max ? value - 2 * (spec.max + 1) : value;
+}
+function __bufferFastRead(buffer, offset, size, little) {
+  return globalThis.__ttFastBytesEnabled ? globalThis.__ttFastRead(buffer, offset, size, little) : NaN;
+}
 function __bufferReadInt(buffer, offset, spec, little) {
   const start = __bufferIntBounds(buffer, offset === undefined ? 0 : offset, spec.size);
-  let value = 0;
+  let value = __bufferFastRead(buffer, start, spec.size, little);
+  if (!Number.isNaN(value)) return __bufferIntResult(value, spec);
+  value = 0;
   for (let index = 0; index < spec.size; index++) value = value * 256 + buffer[start + (little ? spec.size - 1 - index : index)];
-  return spec.signed && value > spec.max ? value - 2 * (spec.max + 1) : value;
+  return __bufferIntResult(value, spec);
 }
 const __bufferDataView = (buffer) => new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
 // BigInt writes mask the value, which throws V8's mixing TypeError for a Number, as Node's do.

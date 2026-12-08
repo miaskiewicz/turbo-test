@@ -25,7 +25,7 @@ class __HttpSocket extends __EventEmitter {
     if (!this.destroyed) __httpNative('setNoDelay', { id: this._connection.id, enabled: !!noDelay });
     return this;
   }
-  address() { return { address: this.localAddress, port: this.localPort, family: this.localAddress.includes(':') ? 'IPv6' : 'IPv4' }; }
+  address() { return { address: this.localAddress, port: this.localPort, family: String(this.localAddress).includes(':') ? 'IPv6' : 'IPv4' }; }
 }
 function __httpSocketClosed(connection, error) {
   const socket = connection.socket;
@@ -385,7 +385,7 @@ class __HttpRequest extends __HttpOutgoing {
     for (const [name, value] of Object.entries(options.headers || {})) this.setHeader(name, value);
     __httpAuthorization(this, options);
     try {
-      const result = __httpNative('connect', { host: options.hostname, port: options.port, head: options.method === 'HEAD', ...options._tls });
+      const result = __httpNative('connect', { host: options.hostname, port: options.port, head: options.method === 'HEAD', path: options.socketPath, ...options._tls });
       connection.id = result.id; connection.socket = result.socket; __httpRegister(connection);
       if (options.timeout !== undefined) this.setTimeout(options.timeout);
       this.socket = connection.socket; this.connection = this.socket;

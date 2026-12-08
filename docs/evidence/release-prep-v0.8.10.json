@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-08",
+  "branch": "release/0.8.10",
+  "base_revision": "628fee526321ba01c6918e7118225c53ec3b3725",
+  "version": "0.8.10",
+  "turbo_dom_revision": "8b289ba3608647944352126b790a7029a88b4839",
+  "dependency_mode": "reviewed Git revision plus generated local Cargo overrides",
+  "issues": {
+    "480": "Native byte fast calls, parity and optimized-entry tests, fixed-source CPU receipt; copy/fill retain V8 typed-array builtins. Fast callbacks bind after snapshot restore, so no callback pointers enter serialized blobs.",
+    "482": "Native Unix stream connect/listen, half-close, cleanup, HTTP socketPath and stock Node HTTP control.",
+    "483": "Fresh lists of supported cipher, digest and curve names.",
+    "484": "Bare and node-prefixed stream/consumers and console modules.",
+    "485": "Already fixed in 0.8.9 source; new sync/async setup and teardown exit-status regressions pass.",
+    "486": "Explicit incomplete-mapper warning and documented literal-only config reader, preserving literal entries.",
+    "487": "VM function compiler and dynamic import resolution; Agent keepAlive; nested JSON bundle exports; real ci-info and file-type PDF checks."
+  },
+  "validation": {
+    "unit_tests": {
+      "status": "ok",
+      "passed": 838,
+      "failed": 0,
+      "ignored": 0
+    },
+    "rust_deduplicated": {
+      "passed": 1694,
+      "failed": 1,
+      "integration_suites_attempted": 213
+    },
+    "issue_regressions": {
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    "npm": {
+      "passed": 213,
+      "failed": 0,
+      "skipped": 2
+    },
+    "clippy_all_targets": "passed -D warnings",
+    "rustfmt": "passed",
+    "complexity": "Rust and JS <= 7; floor unchanged",
+    "single_v8": "one turbo-dom-v8 158.0.0",
+    "root_versions": "all five roots 0.8.10",
+    "dependency_helper_tests": 22,
+    "linux_coverage": {
+      "status": "pending",
+      "configured_floor": 99.75,
+      "floor_changed": false,
+      "reason": "Required Linux gate has not run; full acceptance also blocked by the DOM RC decoder failure."
+    }
+  },
+  "upstream_blocker": {
+    "repository": "turbo-dom",
+    "revision": "8b289ba3608647944352126b790a7029a88b4839",
+    "source": "crates/turbo-dom-browser-env/src/platform_globals.js:568",
+    "existing_test": "cargo test --locked --test runner_c_matchers file_reader_events_encoding_and_abort_are_jsdoms",
+    "small_repro": "TURBO_CHAI=$PWD/node_modules/chai/index.js target/release/turbo-test --compat jest --environment jsdom --jobs 1 tests/data/compat-0810/dom-decoder.test.cjs",
+    "actual": "RangeError for utf-16le and windows-1252; FileReader reports an unhandled decoder error.",
+    "expected": "Decode [0x41,0] as A under utf-16le and [0xe9,0x80] as é€ under windows-1252.",
+    "node_environment_control": "same small repro with --environment node: 2 passed",
+    "upstream_modified": false
+  },
+  "performance_receipt": "docs/evidence/byte-fast-api-v0.8.10.json",
+  "publication": "Branch commit and push authorized; no pull request, package publication, or GitHub issue mutation requested."
+}

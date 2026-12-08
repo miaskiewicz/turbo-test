@@ -77,3 +77,7 @@ pub(crate) mod tsc_worker;
 pub(crate) mod runtime_profile;
 
 pub(crate) mod unhandled;
+
+pub(crate) mod unix_socket;
+
+mod fast_bytes;

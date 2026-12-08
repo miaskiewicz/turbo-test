@@ -210,6 +210,53 @@ fn compile_vm<'s>(
     v8::Script::compile(scope, code, Some(&origin))
 }
 
+/// Compile a real function body with its referrer for the host import callback.
+pub fn native_compile_function<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let Some(code) = args.get(0).to_string(scope) else {
+        return;
+    };
+    let Some(parameters) = function_parameters(scope, args.get(1)) else {
+        return;
+    };
+    let origin = v8::ScriptOrigin::new(
+        scope,
+        args.get(2),
+        0,
+        0,
+        false,
+        0,
+        None,
+        false,
+        false,
+        false,
+        None,
+    );
+    let mut source = v8::script_compiler::Source::new(code, Some(&origin));
+    if let Some(function) = v8::script_compiler::compile_function(
+        scope,
+        &mut source,
+        &parameters,
+        &[],
+        v8::script_compiler::CompileOptions::NoCompileOptions,
+        v8::script_compiler::NoCacheReason::NoReason,
+    ) {
+        rv.set(function.into());
+    }
+}
+fn function_parameters<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    value: v8::Local<'s, v8::Value>,
+) -> Option<Vec<v8::Local<'s, v8::String>>> {
+    let parameters = v8::Local::<v8::Array>::try_from(value).ok()?;
+    (0..parameters.length())
+        .map(|index| parameters.get_index(scope, index)?.try_into().ok())
+        .collect()
+}
+
 /// Validate Script grammar immediately without executing or binding it to a context.
 pub fn native_compile_script<'s>(
     scope: &mut v8::PinScope<'s, '_>,

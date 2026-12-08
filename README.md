@@ -4,6 +4,11 @@ A native Rust + V8 test runner for Vitest suites, with experimental Jest support
 Run existing JavaScript, TypeScript, JSX and TSX tests using your project’s config.
 DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a browser.
 
+**Version 0.8.10 local RC** adds Unix stream sockets, HTTP socketPath clients,
+VM dynamic imports, stream consumers, Console module aliases, supported crypto
+algorithm lists, and byte Fast API paths. Full acceptance is blocked by the local
+DOM RC rejecting legacy TextDecoder labels; see `tests/data/compat-0810/dom-decoder.test.cjs`.
+
 **Version 0.8.9** bumps the turbo-dom family to 0.8.9 (DOM-env drag, mouse
 offset/layer coords, trusted text-control editing, keyboard selection/caret and focus
 navigation, and a faster layout shape cache), fixes ZIP stream cancellation and
@@ -171,13 +176,23 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The release candidate uses published turbo-dom 0.8.8 crates and V8 158. Source builds
-use the matching verified SDK; no producer checkout or local crate patch is required. See [building and quality gates](docs/BUILDING.md)
+The release candidate pins turbo-dom 0.8.10 at `8b289ba3608647944352126b790a7029a88b4839`
+with revision-checked local overrides from `scripts/agent/prepare-local-dom.py`. V8 stays 158. Source builds
+use the matching verified SDK and that exact producer checkout. Prepare the local
+crate overrides with `python3 scripts/agent/prepare-local-dom.py --producer ../turbo-dom`. See [building and quality gates](docs/BUILDING.md)
 and [release procedure](RELEASING.md).
-Rust coverage remains a Linux gate at **99.80%**; Rust/JS complexity stays **≤7**.
+Rust coverage keeps the configured 0.8.9 Linux floor at **99.75%**; Rust/JS complexity stays **≤7**.
 
 [Agent workflow](docs/AGENTS.md). [Usage guide](docs/USAGE.md).
 
 ## License
 
 MIT
+
+### Jest `moduleNameMapper` limits
+
+The config reader reads literal string keys and targets from config text. It does not
+execute helper calls, object spreads, or computed mapper values. An incomplete mapper
+prints a `WARNING: incomplete moduleNameMapper` message. Write every mapping as a literal
+entry to apply it. TypeScript `compilerOptions.paths` resolve separately, so a working
+TypeScript alias does not prove a computed Jest mapping was applied. See issue #486.
