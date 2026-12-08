@@ -172,9 +172,13 @@ IPv4-mapped addresses; this does not itself provide socket transport.
 The host I/O surface supports synchronous `spawnSync`/`execFileSync`/`execSync` and
 loopback HTTP/1.0–1.1 with content-length or chunked bodies. HTTP uses one request per
 connection, shared message/socket identity, socket close events and native TCP_NODELAY.
-HTTP socket state reflects the real connection. `tls.Server` supports type discrimination, while construction and
-`tls.createServer` throw `ERR_TLS_UNSUPPORTED_SERVER`. TLS transport, custom agents,
-persistent connections and callback `execFile` remain unsupported.
+HTTP socket state reflects the real connection. Node mode also has native HTTPS clients
+with certificate verification and streamed responses. `tls.Server` supports type
+discrimination; construction and `tls.createServer` throw `ERR_TLS_UNSUPPORTED_SERVER`.
+Standard HTTP/HTTPS Agent instances support Node option defaults, callable/subclass
+construction, basic destination keys and registered socket cleanup. Requests honor
+Agent protocol/default ports. Per-Agent keepalive pools, scheduling queues and custom
+`addRequest`/`createConnection` hooks remain unsupported. Callback `execFile` remains unsupported.
 
 On Unix, shell `exec` supports callbacks and `util.promisify`, `spawn` uses real asynchronous
 child pipes, and `fork` exchanges JSON messages
@@ -193,13 +197,16 @@ backpressure, connection errors, idle timeouts and referenced/unreferenced handl
 Raw TCP uses a separate native handle table from HTTP. Unix uses nonblocking connects
 and kernel readiness polling; other targets use a bounded 250 ms connect fallback.
 `setNoDelay` changes the native option; Unix `setKeepAlive` also changes native
-keepalive options. Hostname resolution, Unix-domain socket paths, imported file
+keepalive options. Unix-domain stream sockets and HTTP `socketPath` clients are supported
+on Unix; other targets report a capability error. Hostname resolution, imported file
 descriptors and custom lookup/local-bind options report explicit capability errors.
 A write is limited to 32 MiB and native reads are bounded per poll. These additions
 provide local TCP transport, rather than full Node networking or MongoDB compatibility.
 
 Fresh `vm` contexts support injected bindings, isolated globals, real values/errors
-and timeouts. Caller-realm Promise intrinsics work on genuine VM Promise values
+and timeouts. `compileFunction` supports context extensions, parsing contexts, cached
+data, custom dynamic import callbacks and import attributes. Contextual calls and
+constructors transfer sandbox state; options are read once in Node order. Caller-realm Promise intrinsics work on genuine VM Promise values
 without sharing the sandbox global bindings. They currently require the framework-only snapshot: use
 `TURBO_SNAPSHOT=0` in mixed DOM projects. Unsupported immutable-global shadows report
 `ERR_VM_UNSUPPORTED_GLOBAL` rather than silently changing the sandbox semantics.

@@ -9060,6 +9060,8 @@ fn remove_cached_mock(registry: &mut Registry, path: &Path) {
     registry.mocks.remove(path);
     registry.cjs_exports.remove(path);
     registry.real_exports.remove(path);
+    registry.real_esm.remove(path);
+    registry.cjs_lazy.remove(path);
     registry.cjs_synth_by_path.remove(path);
     registry.cjs_export_names.remove(path);
     registry.esm_by_path.remove(path);
@@ -9092,7 +9094,8 @@ fn isolated_registry_path(path: &Path, registry: &Registry, virtual_scope: bool)
     if is_virtual_mock_path(path) {
         return virtual_scope;
     }
-    is_app_path(path) && !registry.mocks.contains_key(path)
+    (is_app_path(path) || (virtual_scope && !path.to_string_lossy().starts_with('<')))
+        && !registry.mocks.contains_key(path)
 }
 
 // Jest also isolates native ESM records that never entered the CommonJS cache.
@@ -9146,6 +9149,8 @@ struct RegistrySnapshot {
     virtual_scope: bool,
     virtual_mocks: HashMap<PathBuf, String>,
     cjs_exports: HashMap<PathBuf, v8::Global<v8::Value>>,
+    cjs_lazy: HashMap<PathBuf, v8::Global<v8::Function>>,
+    real_esm: HashMap<PathBuf, v8::Global<v8::Module>>,
     real_exports: HashMap<PathBuf, v8::Global<v8::Value>>,
     cjs_synth_by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
     cjs_export_names: HashMap<PathBuf, Vec<String>>,
@@ -9162,7 +9167,8 @@ thread_local! {
 }
 
 fn is_app_path(p: &std::path::Path) -> bool {
-    !p.to_string_lossy().contains("node_modules") && !p.starts_with("<")
+    let text = p.to_string_lossy();
+    !text.contains("node_modules") && !text.starts_with('<')
 }
 
 fn copy_virtual_module_snapshot(registry: &Registry, snapshot: &mut RegistrySnapshot, path: &Path) {
@@ -9203,6 +9209,33 @@ fn snapshot_jest_esm_modules(registry: &mut Registry, snapshot: &mut RegistrySna
     }
 }
 
+fn transfer_registry_entry<T>(
+    from: &mut HashMap<PathBuf, T>,
+    to: &mut HashMap<PathBuf, T>,
+    path: &Path,
+) {
+    if let Some(value) = from.remove(path) {
+        to.insert(path.to_path_buf(), value);
+    }
+}
+fn take_module_snapshot(registry: &mut Registry, snapshot: &mut RegistrySnapshot, path: &Path) {
+    transfer_registry_entry(&mut registry.cjs_exports, &mut snapshot.cjs_exports, path);
+    transfer_registry_entry(&mut registry.real_exports, &mut snapshot.real_exports, path);
+    transfer_registry_entry(
+        &mut registry.cjs_synth_by_path,
+        &mut snapshot.cjs_synth_by_path,
+        path,
+    );
+    transfer_registry_entry(
+        &mut registry.cjs_export_names,
+        &mut snapshot.cjs_export_names,
+        path,
+    );
+    transfer_registry_entry(&mut registry.esm_by_path, &mut snapshot.esm_by_path, path);
+    transfer_registry_entry(&mut registry.cjs_lazy, &mut snapshot.cjs_lazy, path);
+    transfer_registry_entry(&mut registry.real_esm, &mut snapshot.real_esm, path);
+}
+
 /// __ttSaveModules(): snapshot and remove app-level registry entries (save before isolation).
 fn native_save_modules(
     _scope: &mut v8::PinScope,
@@ -9215,13 +9248,16 @@ fn native_save_modules(
             .cjs_synth_by_path
             .keys()
             .chain(reg.cjs_exports.keys())
-            .filter(|p| is_app_path(p))
-            .filter(|p| !reg.mocks.contains_key(*p))
+            .filter(|p| {
+                !is_virtual_mock_path(p) && isolated_registry_path(p, &reg, args.get(0).is_true())
+            })
             .cloned()
             .collect();
         let mut snap = RegistrySnapshot {
             virtual_scope: args.get(0).is_true(),
             virtual_mocks: HashMap::new(),
+            cjs_lazy: HashMap::new(),
+            real_esm: HashMap::new(),
             cjs_exports: HashMap::new(),
             real_exports: HashMap::new(),
             cjs_synth_by_path: HashMap::new(),
@@ -9230,21 +9266,7 @@ fn native_save_modules(
         };
         snapshot_virtual_modules(&reg, &mut snap);
         for p in &app {
-            if let Some(v) = reg.cjs_exports.remove(p) {
-                snap.cjs_exports.insert(p.clone(), v);
-            }
-            if let Some(v) = reg.real_exports.remove(p) {
-                snap.real_exports.insert(p.clone(), v);
-            }
-            if let Some(v) = reg.cjs_synth_by_path.remove(p) {
-                snap.cjs_synth_by_path.insert(p.clone(), v);
-            }
-            if let Some(v) = reg.cjs_export_names.remove(p) {
-                snap.cjs_export_names.insert(p.clone(), v);
-            }
-            if let Some(v) = reg.esm_by_path.remove(p) {
-                snap.esm_by_path.insert(p.clone(), v);
-            }
+            take_module_snapshot(&mut reg, &mut snap, p);
         }
         snapshot_jest_esm_modules(&mut reg, &mut snap);
         REGISTRY_STACK.with(|s| s.borrow_mut().push(snap));
@@ -9277,6 +9299,8 @@ fn native_restore_modules(
         }
         // Restore the saved entries.
         reg.mocks.extend(snap.virtual_mocks);
+        reg.cjs_lazy.extend(snap.cjs_lazy);
+        reg.real_esm.extend(snap.real_esm);
         reg.cjs_exports.extend(snap.cjs_exports);
         reg.real_exports.extend(snap.real_exports);
         reg.cjs_synth_by_path.extend(snap.cjs_synth_by_path);
@@ -10155,9 +10179,9 @@ fn load_dep<'s>(scope: &mut v8::PinScope<'s, '_>, dep: &Path) -> Option<()> {
 
 /// vite asset / stylesheet / JSON stubs. `None` when `dep` has no special-case loader.
 ///
-/// Assets and JSON are registered via register_mock, i.e. recorded in `mocks`, so an
+/// Assets are registered via register_mock, i.e. recorded in `mocks`, so an
 /// already-loaded one is served by the mocked branch above; reaching here means it is not
-/// loaded yet.
+/// loaded yet. JSON is a real cached CommonJS value, separate from user mocks.
 fn load_asset_stub(scope: &mut v8::PinScope, dep: &Path) -> Option<Option<()>> {
     // vite's asset imports (turbo-test#148): `default` is the `?raw` text / the URL / the inline
     // svg; any other name reads as itself, as the asset stub below
@@ -10189,12 +10213,31 @@ fn load_asset_stub(scope: &mut v8::PinScope, dep: &Path) -> Option<Option<()>> {
     }
     // JSON imports -> module with default = parsed value + named keys
     if dep.extension().and_then(|e| e.to_str()) == Some("json") {
-        return Some((|| {
-            let txt = std::fs::read_to_string(dep).ok()?;
-            register_mock(scope, dep, &format!("() => ({txt})"))
-        })());
+        return Some(load_json_value(scope, dep));
     }
     None
+}
+
+fn load_json_value(scope: &mut v8::PinScope, dep: &Path) -> Option<()> {
+    if REGISTRY.with(|registry| registry.borrow().cjs_exports.contains_key(dep)) {
+        return Some(());
+    }
+    let text = std::fs::read_to_string(dep).ok()?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let source = v8::String::new(scope, text)?;
+    let global = scope.get_current_context().global(scope);
+    let value = parse_runtime_json(scope, global, source)?;
+    register_cjs_exports(scope, global, dep, value)
+}
+fn parse_runtime_json<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    global: v8::Local<'s, v8::Object>,
+    source: v8::Local<'s, v8::String>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let key = v8::String::new(scope, "__ttJSONParse")?;
+    let parse = v8::Local::<v8::Function>::try_from(global.get(scope, key.into())?).ok()?;
+    let undefined = v8::undefined(scope);
+    parse.call(scope, undefined.into(), &[source.into()])
 }
 
 fn resolve_callback<'s>(
@@ -10432,11 +10475,14 @@ extern "C" fn import_meta_callback(
 
 fn dynamic_import_callback<'s>(
     scope: &mut v8::PinScope<'s, '_>,
-    _host_defined_options: v8::Local<'s, v8::Data>,
+    host_defined_options: v8::Local<'s, v8::Data>,
     resource_name: v8::Local<'s, v8::Value>,
     specifier: v8::Local<'s, v8::String>,
     _import_attributes: v8::Local<'s, v8::FixedArray>,
 ) -> Option<v8::Local<'s, v8::Promise>> {
+    if let Some(id) = crate::vm_compat::import_loader_id(scope, host_defined_options) {
+        return vm_dynamic_import(scope, id, resource_name, specifier, _import_attributes);
+    }
     let _flags = resolver_runtime_flags(scope)?;
     // vitest awaits a vi.doMock's async factory before an import() of its module resolves
     // (turbo-test#42 item 6): while one is pending (runtime.js __ttImportWait), the import runs
@@ -10448,6 +10494,55 @@ fn dynamic_import_callback<'s>(
     };
     track_import(scope, promise);
     Some(promise)
+}
+
+fn vm_dynamic_import<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    id: i32,
+    resource: v8::Local<'s, v8::Value>,
+    specifier: v8::Local<'s, v8::String>,
+    attributes: v8::Local<'s, v8::FixedArray>,
+) -> Option<v8::Local<'s, v8::Promise>> {
+    let bridge = crate::vm_compat::import_bridge(scope)?;
+    let context = bridge.get_creation_context(scope)?;
+    let scope = &mut v8::ContextScope::new(scope, context);
+    if id == 1 {
+        return dynamic_import(scope, resource, specifier);
+    }
+    let id = v8::Integer::new(scope, id);
+    let attributes = vm_import_attributes(scope, attributes)?;
+    let undefined = v8::undefined(scope);
+    bridge
+        .call(
+            scope,
+            undefined.into(),
+            &[id.into(), specifier.into(), attributes.into()],
+        )?
+        .try_into()
+        .ok()
+}
+
+fn vm_import_attributes<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    attributes: v8::Local<'s, v8::FixedArray>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let object = v8::Object::new(scope);
+    let null = v8::null(scope);
+    object.set_prototype(scope, null.into())?;
+    for index in (0..attributes.length()).step_by(2) {
+        let key = vm_import_attribute(scope, attributes, index)?;
+        let value = vm_import_attribute(scope, attributes, index + 1)?;
+        object.create_data_property(scope, key.try_into().ok()?, value)?;
+    }
+    Some(object)
+}
+
+fn vm_import_attribute<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    attributes: v8::Local<'s, v8::FixedArray>,
+    index: usize,
+) -> Option<v8::Local<'s, v8::Value>> {
+    v8::Local::<v8::Value>::try_from(attributes.get(scope, index)?).ok()
 }
 
 fn dynamic_import_after_mock<'s>(
@@ -11835,6 +11930,18 @@ fn install_backend_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Objec
         "__ttVmFunction",
         crate::vm_compat::native_compile_function,
     );
+    bind_fn(
+        scope,
+        global,
+        "__ttVmCall",
+        crate::vm_compat::native_call_function,
+    );
+    bind_fn(
+        scope,
+        global,
+        "__ttVmNamespace",
+        crate::vm_compat::native_namespace,
+    );
     bind_fn(scope, global, "__ttEc", crate::key_compat::native_ec);
     bind_fn(
         scope,
@@ -11985,7 +12092,7 @@ fn install_host_env(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     }
     run_js(
         scope,
-        "(() => { const e = globalThis.process.env, h = globalThis.__ttHostEnv; delete globalThis.__ttHostEnv; \
+        "(() => { const e = globalThis.process.env, h = globalThis.__ttHostEnv; __consoleHostTerm = h.TERM; delete globalThis.__ttHostEnv; \
          const own = { ...e }; for (const k of Object.keys(e)) delete e[k]; Object.assign(e, h); \
          if (h.NODE_ENV !== undefined) delete own.NODE_ENV; Object.assign(e, own); \
          e.PROD = e.NODE_ENV === 'production' ? '1' : ''; e.DEV = e.PROD ? '' : '1'; })();",
@@ -14046,7 +14153,7 @@ fn call_global_script_export(
     root_dir: &Path,
 ) -> Result<(), String> {
     let Some(func) = global_script_callable(scope, abs) else {
-        return Ok(());
+        return Err(format!("{} must export a function", abs.display()));
     };
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();

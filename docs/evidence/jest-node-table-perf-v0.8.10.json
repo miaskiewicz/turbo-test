@@ -1,0 +1,91 @@
+{
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "cpu_count": 18,
+  "load_average": [
+    47.0126953125,
+    33.44287109375,
+    33.11865234375
+  ],
+  "fixture_sha256": "3d5d738552f11e4752ce6754ead9891acbb2ad3d4fb212fd11b085bc0097be6a",
+  "binary_sha256": {
+    "baseline": "3e1bf8481d8acb95867d4427c62b7e9ffcd2889eb9fbafe4795fd6991392b90c",
+    "fixed": "397b0d9ed828006ca04b63bf7f7a3ddaf4331c6e4993645acf069e14e44ede44"
+  },
+  "cache_policy": "Separate caches; two warmups per binary; eight alternating measured runs; no discarded run.",
+  "workload": "100 Console.table calls, 1000 object rows each; output size asserted.",
+  "warmups": [
+    {
+      "binary": "baseline",
+      "wall_seconds": 4.108491832972504,
+      "child_cpu_seconds": 0.508077
+    },
+    {
+      "binary": "fixed",
+      "wall_seconds": 3.6219012920046225,
+      "child_cpu_seconds": 0.5102699999999999
+    },
+    {
+      "binary": "baseline",
+      "wall_seconds": 0.3584818330127746,
+      "child_cpu_seconds": 0.3643930000000002
+    },
+    {
+      "binary": "fixed",
+      "wall_seconds": 0.3530062090139836,
+      "child_cpu_seconds": 0.3546579999999999
+    }
+  ],
+  "runs": [
+    {
+      "binary": "baseline",
+      "wall_seconds": 0.3559839999070391,
+      "child_cpu_seconds": 0.35753500000000016
+    },
+    {
+      "binary": "fixed",
+      "wall_seconds": 0.3452700829366222,
+      "child_cpu_seconds": 0.3583580000000001
+    },
+    {
+      "binary": "fixed",
+      "wall_seconds": 0.3443620419129729,
+      "child_cpu_seconds": 0.3717679999999998
+    },
+    {
+      "binary": "baseline",
+      "wall_seconds": 0.3614319170592353,
+      "child_cpu_seconds": 0.3668470000000002
+    },
+    {
+      "binary": "baseline",
+      "wall_seconds": 0.35542020795401186,
+      "child_cpu_seconds": 0.36231499999999994
+    },
+    {
+      "binary": "fixed",
+      "wall_seconds": 0.34086816699709743,
+      "child_cpu_seconds": 0.3606849999999998
+    },
+    {
+      "binary": "fixed",
+      "wall_seconds": 0.3970825410215184,
+      "child_cpu_seconds": 0.3747450000000002
+    },
+    {
+      "binary": "baseline",
+      "wall_seconds": 0.3313692499650642,
+      "child_cpu_seconds": 0.35856400000000066
+    }
+  ],
+  "medians": {
+    "baseline": {
+      "wall_seconds": 0.3557021039305255,
+      "child_cpu_seconds": 0.3604395000000003
+    },
+    "fixed": {
+      "wall_seconds": 0.34481606242479756,
+      "child_cpu_seconds": 0.3662264999999998
+    }
+  },
+  "child_cpu_change_percent": 1.6055399033678253
+}

@@ -1504,6 +1504,8 @@ fn virtual_module_snapshots_retain_real_exports_and_esm_identity() {
             .esm_by_path
             .insert(path.clone(), v8::Global::new(scope, module));
         let mut saved = RegistrySnapshot {
+            cjs_lazy: HashMap::new(),
+            real_esm: HashMap::new(),
             virtual_scope: true,
             virtual_mocks: HashMap::new(),
             cjs_exports: HashMap::new(),
@@ -1679,4 +1681,22 @@ fn evaluated_legacy_module_rejects_bad_binding_updates_without_losing_exports() 
         );
         REGISTRY.with(|registry| registry.borrow_mut().legacy_esm.clear());
     });
+}
+
+#[test]
+fn isolation_distinguishes_app_dependencies_builtins_and_mocks() {
+    let mut registry = Registry::default();
+    let dependency = Path::new("/repo/node_modules/pkg/index.js");
+    assert!(!isolated_registry_path(dependency, &registry, false));
+    assert!(isolated_registry_path(dependency, &registry, true));
+    assert!(!isolated_registry_path(
+        Path::new("<node:fs>"),
+        &registry,
+        true
+    ));
+    assert!(!is_app_path(Path::new("<node:fs>")));
+    let app = Path::new("/repo/app.js");
+    assert!(isolated_registry_path(app, &registry, false));
+    registry.mocks.insert(app.into(), "() => ({})".into());
+    assert!(!isolated_registry_path(app, &registry, true));
 }

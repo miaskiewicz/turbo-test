@@ -27,6 +27,7 @@ pub(crate) fn shared_runtime_source() -> String {
         include_str!("runtime.js"),
         &[
             ("/* __TT_NODE_BUFFER_LIMITS__ */", &buffer_limits),
+            ("/* __TT_NODE_JSON__ */", include_str!("node_json.js")),
             (
                 "/* __TT_RUNTIME_SHARED_SLOTS__ */",
                 include_str!("runtime_shared_slots.js"),
@@ -75,6 +76,11 @@ pub(crate) fn shared_runtime_source() -> String {
             ),
             ("/* __TT_NODE_STREAMS__ */", include_str!("node_streams.js")),
             (
+                "/* __TT_NODE_CONSOLE_TABLE__ */",
+                include_str!("node_console_table.js"),
+            ),
+            ("/* __TT_NODE_CONSOLE__ */", include_str!("node_console.js")),
+            (
                 "/* __TT_NODE_CONSUMERS__ */",
                 include_str!("node_stream_consumers.js"),
             ),
@@ -104,6 +110,10 @@ pub(crate) fn backend_runtime_source() -> String {
             (
                 "/* __TT_NODE_CRYPTO_KDF__ */",
                 include_str!("node_crypto_kdf.js"),
+            ),
+            (
+                "/* __TT_NODE_HTTP_AGENT__ */",
+                include_str!("node_http_agent.js"),
             ),
             ("/* __TT_NODE_HTTP__ */", include_str!("node_http.js")),
             ("/* __TT_NODE_HTTPS__ */", include_str!("node_https.js")),

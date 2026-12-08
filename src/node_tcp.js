@@ -97,7 +97,7 @@ function __tcpArguments(args) {
   return { options, callback };
 }
 function __tcpValidateOptions(options) {
-  if (options.path !== undefined && typeof options.path !== 'string') throw __streamError('ERR_INVALID_ARG_TYPE', 'Unix socket path must be a string');
+  if (options.path !== undefined && typeof options.path !== 'string') throw Object.assign(new TypeError('Unix socket path must be a string'), { code: 'ERR_INVALID_ARG_TYPE' });
   const unsupported = [ 'fd', 'lookup', 'localAddress', 'localPort', 'onread', 'signal', 'reusePort', 'exclusive', 'backlog', 'pauseOnConnect', 'blockList'];
   for (const key of unsupported) if (options[key] !== undefined) throw __streamError('ERR_TCP_UNSUPPORTED_OPTION', `TCP option ${key} is unsupported`);
 }

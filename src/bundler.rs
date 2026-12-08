@@ -145,9 +145,10 @@ enum Module {
 fn module_js(p: &Path) -> Option<String> {
     let raw = std::fs::read_to_string(p).ok()?;
     if p.extension().is_some_and(|ext| ext == "json") {
-        let _: serde_json::Value = serde_json::from_str(&raw).ok()?;
+        let raw = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
+        let _: serde_json::Value = serde_json::from_str(raw).ok()?;
         return Some(format!(
-            "module.exports = JSON.parse({});",
+            "module.exports = globalThis.__ttJSONParse({});",
             serde_json::to_string(&raw).ok()?
         ));
     }

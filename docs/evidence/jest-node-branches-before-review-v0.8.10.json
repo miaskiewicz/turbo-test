@@ -1,0 +1,1204 @@
+{
+  "base": "release/0.8.10",
+  "productionFiles": [
+    "src/bundler.rs",
+    "src/node_http.js",
+    "src/node_stream_consumers.js",
+    "src/node_tcp.js",
+    "src/node_vm.js",
+    "src/runner.rs",
+    "src/runtime.js",
+    "src/runtime_backend.js",
+    "src/runtime_sources.rs",
+    "src/vm_compat.rs",
+    "src/node_console.js",
+    "src/node_console_table.js",
+    "src/node_http_agent.js",
+    "src/node_json.js",
+    "src/vm_function.rs"
+  ],
+  "rust": [
+    {
+      "file": "src/runner.rs",
+      "line": 9171,
+      "column": 5,
+      "counts": [
+        297,
+        2
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 10220,
+      "column": 8,
+      "counts": [
+        10,
+        15
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 10507,
+      "column": 8,
+      "counts": [
+        4,
+        7
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 9097,
+      "column": 6,
+      "counts": [
+        49,
+        249
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 9097,
+      "column": 28,
+      "counts": [
+        248,
+        1
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 9097,
+      "column": 45,
+      "counts": [
+        1,
+        247
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 10481,
+      "column": 12,
+      "counts": [
+        11,
+        9
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 9217,
+      "column": 12,
+      "counts": [
+        7,
+        14
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 26,
+      "column": 8,
+      "counts": [
+        18,
+        3
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 189,
+      "column": 12,
+      "counts": [
+        2,
+        1
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 170,
+      "column": 12,
+      "counts": [
+        2,
+        16
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 174,
+      "column": 8,
+      "counts": [
+        2,
+        16
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 236,
+      "column": 8,
+      "counts": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 87,
+      "column": 8,
+      "counts": [
+        1,
+        10
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 138,
+      "column": 19,
+      "counts": [
+        2,
+        18
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 60,
+      "column": 8,
+      "counts": [
+        10,
+        12
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 64,
+      "column": 8,
+      "counts": [
+        1,
+        11
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 251,
+      "column": 9,
+      "counts": [
+        4,
+        1
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 202,
+      "column": 9,
+      "counts": [
+        4,
+        18
+      ]
+    },
+    {
+      "file": "src/vm_function.rs",
+      "line": 203,
+      "column": 16,
+      "counts": [
+        15,
+        3
+      ]
+    }
+  ],
+  "javascript": [
+    {
+      "file": "src/node_json.js",
+      "line": 4,
+      "column": 9,
+      "type": "cond-expr",
+      "counts": [
+        14,
+        1
+      ]
+    },
+    {
+      "file": "src/node_stream_consumers.js",
+      "line": 14,
+      "column": 44,
+      "type": "cond-expr",
+      "counts": [
+        6,
+        7
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 2,
+      "column": 60,
+      "type": "cond-expr",
+      "counts": [
+        1,
+        9
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 2,
+      "column": 60,
+      "type": "binary-expr",
+      "counts": [
+        10,
+        9,
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 4,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        8
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 5,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 7,
+      "column": 18,
+      "type": "binary-expr",
+      "counts": [
+        7,
+        5
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 7,
+      "column": 72,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 7,
+      "column": 72,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        5
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 8,
+      "column": 42,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 9,
+      "column": 40,
+      "type": "if",
+      "counts": [
+        1,
+        6
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 13,
+      "column": 17,
+      "type": "binary-expr",
+      "counts": [
+        8,
+        7
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 14,
+      "column": 45,
+      "type": "cond-expr",
+      "counts": [
+        5,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 14,
+      "column": 45,
+      "type": "binary-expr",
+      "counts": [
+        7,
+        5
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 15,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        3,
+        5
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 15,
+      "column": 25,
+      "type": "cond-expr",
+      "counts": [
+        1,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 19,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        11
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 19,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        12,
+        3
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 20,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        9
+      ]
+    },
+    {
+      "file": "src/node_console_table.js",
+      "line": 20,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        11,
+        10
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 3,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        3,
+        68
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 3,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        71,
+        70
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 8,
+      "column": 9,
+      "type": "cond-expr",
+      "counts": [
+        26,
+        11
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 8,
+      "column": 9,
+      "type": "binary-expr",
+      "counts": [
+        37,
+        36
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 12,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        1,
+        39
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 12,
+      "column": 8,
+      "type": "binary-expr",
+      "counts": [
+        40,
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 16,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        43
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 18,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        41,
+        1
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 21,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        1,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 21,
+      "column": 8,
+      "type": "binary-expr",
+      "counts": [
+        3,
+        1
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 24,
+      "column": 29,
+      "type": "default-arg",
+      "counts": [
+        29
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 25,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        33
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 26,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        3,
+        30
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 26,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        33,
+        32,
+        31
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 29,
+      "column": 39,
+      "type": "default-arg",
+      "counts": [
+        37
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 30,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        37
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 32,
+      "column": 81,
+      "type": "binary-expr",
+      "counts": [
+        34,
+        7
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 33,
+      "column": 78,
+      "type": "binary-expr",
+      "counts": [
+        34,
+        33
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 39,
+      "column": 15,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 45,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        5
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 45,
+      "column": 98,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 48,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        3,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 54,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        42
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 64,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 65,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        1,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 65,
+      "column": 8,
+      "type": "binary-expr",
+      "counts": [
+        3,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 69,
+      "column": 8,
+      "type": "default-arg",
+      "counts": [
+        3
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 69,
+      "column": 64,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        4
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 70,
+      "column": 13,
+      "type": "default-arg",
+      "counts": [
+        3
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 70,
+      "column": 34,
+      "type": "if",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 71,
+      "column": 19,
+      "type": "if",
+      "counts": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 74,
+      "column": 7,
+      "type": "default-arg",
+      "counts": [
+        3
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 74,
+      "column": 48,
+      "type": "if",
+      "counts": [
+        2,
+        4
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 75,
+      "column": 10,
+      "type": "default-arg",
+      "counts": [
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 76,
+      "column": 10,
+      "type": "default-arg",
+      "counts": [
+        3
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 79,
+      "column": 12,
+      "type": "if",
+      "counts": [
+        3,
+        2
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 79,
+      "column": 16,
+      "type": "binary-expr",
+      "counts": [
+        5,
+        4
+      ]
+    },
+    {
+      "file": "src/node_console.js",
+      "line": 79,
+      "column": 39,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 3,
+      "column": 66,
+      "type": "binary-expr",
+      "counts": [
+        302,
+        300
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 4,
+      "column": 16,
+      "type": "binary-expr",
+      "counts": [
+        302,
+        300
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 4,
+      "column": 64,
+      "type": "binary-expr",
+      "counts": [
+        302,
+        300
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 5,
+      "column": 21,
+      "type": "binary-expr",
+      "counts": [
+        302,
+        300
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 5,
+      "column": 70,
+      "type": "binary-expr",
+      "counts": [
+        302,
+        299
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 8,
+      "column": 14,
+      "type": "binary-expr",
+      "counts": [
+        9,
+        2
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 8,
+      "column": 52,
+      "type": "binary-expr",
+      "counts": [
+        9,
+        2
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 8,
+      "column": 81,
+      "type": "binary-expr",
+      "counts": [
+        9,
+        8
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 9,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        7
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 9,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        9,
+        8
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 13,
+      "column": 14,
+      "type": "default-arg",
+      "counts": [
+        294
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 16,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        1,
+        301
+      ]
+    },
+    {
+      "file": "src/node_http_agent.js",
+      "line": 21,
+      "column": 10,
+      "type": "default-arg",
+      "counts": [
+        1
+      ]
+    },
+    {
+      "file": "src/node_http.js",
+      "line": 377,
+      "column": 23,
+      "type": "cond-expr",
+      "counts": [
+        21,
+        20
+      ]
+    },
+    {
+      "file": "src/node_http.js",
+      "line": 378,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        40
+      ]
+    },
+    {
+      "file": "src/node_http.js",
+      "line": 378,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        41,
+        24
+      ]
+    },
+    {
+      "file": "src/node_http.js",
+      "line": 379,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        39
+      ]
+    },
+    {
+      "file": "src/node_http.js",
+      "line": 379,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        40,
+        23
+      ]
+    },
+    {
+      "file": "src/node_tcp.js",
+      "line": 100,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        104
+      ]
+    },
+    {
+      "file": "src/node_tcp.js",
+      "line": 100,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        105,
+        19
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 83,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        14,
+        9
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 84,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        7
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 85,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        6
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 89,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        12,
+        6
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 97,
+      "column": 19,
+      "type": "binary-expr",
+      "counts": [
+        7,
+        6
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 98,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        6
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 100,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        5
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 104,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        31
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 104,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        33,
+        32,
+        32
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 105,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        25
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 110,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        26
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 110,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        27,
+        3
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 111,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        25
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 111,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        26,
+        3
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 114,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        5
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 115,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        3,
+        2
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 115,
+      "column": 31,
+      "type": "binary-expr",
+      "counts": [
+        5,
+        4
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 118,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        18,
+        4
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 119,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 123,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        15,
+        3
+      ]
+    },
+    {
+      "file": "src/node_vm.js",
+      "line": 140,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        16
+      ]
+    }
+  ],
+  "summary": {
+    "rust": {
+      "covered": 40,
+      "total": 40,
+      "percent": 100
+    },
+    "javascript": {
+      "covered": 194,
+      "total": 194,
+      "percent": 100
+    }
+  },
+  "missed": [],
+  "unmeasuredJavaScript": []
+}

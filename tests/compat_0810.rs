@@ -345,3 +345,33 @@ module.exports = () => new Promise((resolve,reject) => {{
         assert!(request.starts_with("GET /ping HTTP/1.1\r\n"), "{request}");
     }
 }
+
+#[test]
+fn native_profile_console_and_json_use_native_process_and_parser() {
+    let p = Project::new("native-console-json-audit");
+    p.file("value.json", "{\"ok\":true}");
+    p.file("one.test.cjs", r#"
+const {Console}=require('node:console');
+const {Writable}=require('node:stream');
+test('native Console uses live process hooks',()=>{
+ const out=[],warnings=[];const stream=new Writable({write(c,e,cb){out.push(c.toString());cb();}});stream.isTTY=true;
+ const c=new Console(stream);const previous=process.emitWarning,term=process.env.TERM;
+ try{process.emitWarning=x=>warnings.push(x);c.countReset();c.timeLog();c.timeEnd();c.time();c.time();c.timeEnd();process.env.TERM='dumb';c.clear();process.env.TERM='xterm';c.clear();}
+ finally{process.emitWarning=previous;if(term===undefined)delete process.env.TERM;else process.env.TERM=term;}
+ expect(warnings.length).toBe(4);expect(out.join('')).toContain('\x1b[1;1H\x1b[0J');
+});
+test('VM rejects invalid extension entries without a V8 abort',()=>{
+ const vm=require('node:vm');
+ for(const value of [null,42,'text']) expect(()=>vm.compileFunction('return 42',[],{contextExtensions:[value]})).toThrow(TypeError);
+});
+test('native JSON parser is not a guest spy',()=>{
+ const parse=JSON.parse;let data;
+ try{JSON.parse=()=>{throw new Error('guest parser');};data=require('./value.json');}
+ finally{JSON.parse=parse;}
+ expect(data).toEqual({ok:true});
+});
+"#);
+    let run = turbo_test(&p.dir, &["--jobs", "1", "--reporter", "json"], &[]);
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 3, "{}", run.all());
+}

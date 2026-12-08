@@ -1,3 +1,4 @@
+/* __TT_NODE_JSON__ */
 // Minimal test runtime injected before a test module loads.
 // PLACEHOLDER for the real @vitest/* framework, which gets baked into the V8 snapshot
 // at M3 (compatible-by-construction). This M1 version exists only to run the
@@ -4514,6 +4515,8 @@ const __worker_threads = {
   isMarkedAsUntransferable: (o) => o !== null && (typeof o === 'object' || typeof o === 'function') && __untransferable.has(o),
 };
 /* __TT_NODE_CONSUMERS__ */
+/* __TT_NODE_CONSOLE_TABLE__ */
+/* __TT_NODE_CONSOLE__ */
 globalThis.__nodeBuiltins = {
   fs: __fs,
   'node:fs': __fs,

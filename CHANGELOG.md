@@ -9,15 +9,19 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Changed
 
-- Pin the turbo-dom 0.8.10 candidate at `8b289ba3608647944352126b790a7029a88b4839`;
+- Pin the turbo-dom 0.8.10 candidate at `7873428e034465408afdc7105e313dd96e2aedb3`;
   use revision-checked local source overrides during release testing.
 
 ### Fixed
 
-- Preserve JSON values in native package bundles so nested JSON arrays remain arrays.
+- Preserve JSON values and own `__proto__` keys in native package bundles, and keep
+  real-module reset identities and outer virtual mock state across Jest isolation.
 - Keep HTTP and HTTPS Agent keepAlive options and compile VM functions with a real
-  import referrer, allowing native dynamic imports to resolve dependencies.
+  import referrer, allowing native dynamic imports to resolve dependencies. Match VM
+  cache/options/context behavior, callback attributes, constructor state, validation
+  order and filenames. Honor Agent defaults, idle cleanup and effective request ports.
 - Expose supported crypto names, stream consumers and Console module entry points.
+  Preserve mixed string/byte decoding, Console formatting, stream errors and large tables.
 - Add Unix stream transport and HTTP socketPath clients for local daemon connections.
 - Make incomplete static Jest moduleNameMapper warnings explicit and document limits.
 
@@ -32,6 +36,10 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Tests
 
+- Compare 112 executable probes against real Jest 30.5.2 on Node. Four adversarial
+  review/fix rounds and the broad suite added further regressions. The audit diff
+  against `a8b4c2b` has 42/42 Rust and 228/228 JavaScript branch outcomes covered;
+  run `python3 tests/branch_coverage/run.py` and see `docs/evidence/jest-node-parity-v0.8.10.json`.
 - Reproduce and guard #482–#487 with real ci-info and file-type dependencies,
   Unix sockets, HTTP socketPath, global hook exit failures and mapper warnings.
 - Full acceptance remains blocked by the local DOM RC rejecting UTF-16LE and
