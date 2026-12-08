@@ -9,6 +9,12 @@ VM dynamic imports, stream consumers, Console module aliases, supported crypto
 algorithm lists, and byte Fast API paths. Full acceptance is blocked by the local
 DOM RC rejecting legacy TextDecoder labels; see `tests/data/compat-0810/dom-decoder.test.cjs`.
 
+**Vitest 5.1.2 parity:** the [current sweep](docs/VITEST-5.1.2-PARITY-AUDIT.md)
+finds behavior gaps, including false passes for unawaited asynchronous assertions and
+poll callbacks that finish after their timeout. A plain Vitest `globalSetup` path can
+be ignored, leaving its errors unreported; `provide`/`inject` also differ. The newer
+reference pin is not a full Vitest 5 support claim. Review the measured gaps before relying on equivalent CI results.
+
 **Version 0.8.9** bumps the turbo-dom family to 0.8.9 (DOM-env drag, mouse
 offset/layer coords, trusted text-control editing, keyboard selection/caret and focus
 navigation, and a faster layout shape cache), fixes ZIP stream cancellation and
@@ -38,15 +44,17 @@ built-ins are runner implementations, not a complete Node runtime. DOM files act
 supported backend built-ins on first use while retaining their DOM.
 
 Node 18+ is required for the npm launcher. Prebuilt targets are macOS arm64, Linux
-x64/arm64 (glibc), and Windows x64. Alpine/musl is not a prebuilt target.
+x64/arm64 (glibc), and Windows x64. Alpine/musl is not a prebuilt target. Repository
+oracle tests use Node 26 and Vitest's own development requirements; the launcher floor
+is separate from the oracle floor.
 
-## New in 0.8.8
+## Release highlights
 
-| Area | Release-branch changes |
+| Area | Current release-branch scope |
 | --- | --- |
 | Affected tests | `--changed [ref]`, Git-free `--since-last-run`, transitive/setup/alias inputs and Vite plugin watch-file collection with conservative fallbacks. |
-| Jest compatibility | Explicit configs, Jest regex/root file discovery and async ESM global hooks, mock/virtual-module identity, ESM mocks, teardown/assertion order, fake jobs, async errors and source locations. Vitest retains its own contracts. |
-| Node APIs | Loopback HTTP and Request bodies, MD5/HMAC/bounded PBKDF2, EC keys, callable/async streams, shell `exec`, URL and filesystem APIs. |
+| Jest compatibility | Static config/discovery, failing setup/teardown exits, real-module resets and virtual mock isolation, native ESM mocks, teardown/assertion order and fake jobs. The 0.8.10 audit adds paired JSON, VM, Console, consumers and Agent controls. |
+| Node APIs | Loopback TCP/HTTP, Node HTTPS clients, Unix stream sockets and HTTP `socketPath`, stream consumers, Console, supported crypto discovery, callable/async streams and bounded filesystem/process APIs. |
 | Imports and VM | Dynamic-import top-level await, hoisted mock import origins, mocked namespace shape, resolver-aware last-run history and mixed Node/DOM VM controls. |
 | Native addons | Opt-in NAN bridge with callbacks, Promises, bounded reentry, object/reference operations, package subpaths, ESM selection and Windows transport. Safe Node-API GC finalizers and late-error reporting. |
 | DOM and painting | Native document streams, V8 158/Fast API integration and opt-in static DOM-to-PNG capture, included in standard builds. |
@@ -91,10 +99,22 @@ Existing Jest tests can use `jest`, `@jest/globals`, supported Jest config, mock
 lifecycle hooks. Jest and Vitest retain separate contracts for teardown, fake jobs,
 module mocking and error reports. Native ESM mocks use `jest.unstable_mockModule()`.
 An explicit `--config` selects hooks, setup, aliases and runtime settings together; global
-hooks support dynamic ESM imports and top-level await.
+hooks support dynamic ESM imports and top-level await. Missing function exports, thrown
+errors and rejected promises in Jest global hooks fail the run. Static mapper spreads, computed
+entries and helper-built values are not evaluated; incomplete mappings emit a warning.
 
-See [Node/Jest support, limits and tested contracts](docs/JEST-AND-NODE.md). It does not claim complete Jest,
+The [0.8.10 Jest/Node audit](docs/evidence/jest-node-parity-v0.8.10.json) records
+112 paired probes against Jest 30.5.2 on Node 26.11.0. This covers the named contracts,
+not every Jest or Node API. See [Node/Jest support, limits and tested contracts](docs/JEST-AND-NODE.md). It does not claim complete Jest,
 Node, database-driver or third-party transformer compatibility.
+
+### Jest `moduleNameMapper` limits
+
+The config reader reads literal string keys and targets from config text. It does not
+execute helper calls, object spreads, or computed mapper values. An incomplete mapper
+prints a `WARNING: incomplete moduleNameMapper` message. Write every mapping as a literal
+entry to apply it. TypeScript `compilerOptions.paths` resolve separately, so a working
+TypeScript alias does not prove a computed Jest mapping was applied. See issue #486.
 
 ## Native addons
 
@@ -154,12 +174,12 @@ See [supported inputs, errors and before/after React capture](docs/DOM-RASTER.md
 ## Compatibility notes
 
 The DOM is a native implementation with tested compatibility boundaries. Node networking
-is bounded to the documented loopback transports. Arbitrary Vite transform plugins and
-all upstream runtime APIs are not supported. CSS imports do not supply raster fixture CSS.
+has documented TCP/HTTP/HTTPS and Unix-socket limits, including no per-Agent keepalive
+pools. Arbitrary Vite transform plugins and all upstream runtime APIs are not supported. CSS imports do not supply raster fixture CSS.
 Unsupported static captures fail explicitly.
 
 Read [Node/DOM limits](docs/JEST-AND-NODE.md#compatibility-notes), the
-[API matrix](vitest.compat.md), and the [release notes](docs/RELEASE-NOTES-v0.8.8.md)
+[API matrix](vitest.compat.md), and the [current changelog](CHANGELOG.md#0810--local-release-candidate)
 before moving a suite that depends on specialized runtime behavior.
 
 ## Validation and performance
@@ -167,6 +187,13 @@ before moving a suite that depends on specialized runtime behavior.
 [JIT measurements](docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md) describe CPU/latency tradeoffs, and
 [older benchmarks](docs/BENCHMARKS-history.md) stay labeled by version and workload. These are
 historical receipts, not proof for every later pin.
+
+The [0.8.10 Jest audit receipt](docs/evidence/jest-node-parity-v0.8.10.json) records
+1,701 passing Rust checks and one upstream DOM TextDecoder failure. Its 100% changed-production
+branch result applies to that audit diff, not the whole-project Linux coverage gate.
+The [Vitest 5.1.2 parity audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) is a separate
+findings report, not a claim that those gaps are fixed. Older Vitest oracles retain their
+recorded version and scope.
 
 Vitest run-error policy: unhandled errors exit 1 by default. To retain diagnostics
 but allow an otherwise passing run, set
@@ -176,23 +203,15 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The release candidate pins turbo-dom 0.8.10 at `8b289ba3608647944352126b790a7029a88b4839`
+The release candidate pins turbo-dom 0.8.10 at `7873428e034465408afdc7105e313dd96e2aedb3`
 with revision-checked local overrides from `scripts/agent/prepare-local-dom.py`. V8 stays 158. Source builds
 use the matching verified SDK and that exact producer checkout. Prepare the local
 crate overrides with `python3 scripts/agent/prepare-local-dom.py --producer ../turbo-dom`. See [building and quality gates](docs/BUILDING.md)
 and [release procedure](RELEASING.md).
-Rust coverage keeps the configured 0.8.9 Linux floor at **99.75%**; Rust/JS complexity stays **≤7**.
+Rust coverage keeps the configured Linux floor at **99.75%** (`tarpaulin.toml`); Rust/JS complexity stays **≤7**.
 
 [Agent workflow](docs/AGENTS.md). [Usage guide](docs/USAGE.md).
 
 ## License
 
 MIT
-
-### Jest `moduleNameMapper` limits
-
-The config reader reads literal string keys and targets from config text. It does not
-execute helper calls, object spreads, or computed mapper values. An incomplete mapper
-prints a `WARNING: incomplete moduleNameMapper` message. Write every mapping as a literal
-entry to apply it. TypeScript `compilerOptions.paths` resolve separately, so a working
-TypeScript alias does not prove a computed Jest mapping was applied. See issue #486.

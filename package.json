@@ -86,7 +86,7 @@
     "jsdom": "31.0.1",
     "mongodb-memory-server-core": "11.4.0",
     "typescript": "^5.9.3",
-    "vitest": "5.1.0",
+    "vitest": "5.1.2",
     "vue": "3.5.45"
   }
 }

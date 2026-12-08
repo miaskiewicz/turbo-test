@@ -1,0 +1,18 @@
+import * as V from 'vitest';
+import {probe,assertion,error} from './probe.js';
+const {expect,vi}=V;
+probe('assert.throw-empty-string',()=>assertion(()=>expect(()=>{throw Error('boom');}).toThrow('')));
+probe('assert.strict-sparse-arrays',()=>[assertion(()=>expect([,]).toEqual([undefined])),assertion(()=>expect([,]).toStrictEqual([undefined]))]);
+probe('assert.error-cause',()=>[assertion(()=>expect(new Error('x',{cause:1})).toEqual(new Error('x',{cause:2}))),assertion(()=>expect(new Error('x',{cause:1})).toEqual(new Error('x',{cause:1})))]);
+probe('assert.schema-synchronous',()=>{const schema={'~standard':{version:1,vendor:'audit',validate:value=>typeof value==='number'?{value}:{issues:[{message:'number'}]}}};return [assertion(()=>expect(3).toEqual(expect.schemaMatching(schema))),assertion(()=>expect('3').toEqual(expect.schemaMatching(schema)))];});
+probe('assert.custom-asymmetric',()=>{expect.extend({toBeAuditEven:value=>({pass:value%2===0,message:()=> 'not even'})});return [assertion(()=>expect(4).toBeAuditEven()),assertion(()=>expect({n:4}).toEqual({n:expect.toBeAuditEven()}))];});
+probe('assert.createExpect-local-count',context=>{const local=V.createExpect(context.task);local(1).toBe(1);return {count:local.getState().assertionCalls,different:local!==expect};});
+probe('assert.poll-signal',async()=>{let kind;await expect.poll(({signal})=>{kind=signal instanceof AbortSignal;return 42;},{timeout:100,interval:1}).toBe(42);return kind;});
+probe('assert.poll-pending-deadline',async()=>{let signal;const failed=await error(()=>expect.poll(context=>{signal=context.signal;return new Promise(()=>{});},{timeout:25,interval:1}).toBe(1));return {failed:failed!==null,aborted:signal?.aborted};});
+probe('assert.poll-eventual',async()=>{let calls=0;await expect.poll(()=>++calls,{interval:1,timeout:100}).toBeGreaterThan(2);return calls;});
+probe('assert.poll-async-matcher',async()=>{expect.extend({async toBeAsyncAudit(value){await Promise.resolve();return {pass:value===42,message:()=> 'not42'};}});await expect.poll(()=>42,{interval:1,timeout:100}).toBeAsyncAudit();return true;});
+probe('assert.map-set-deep',()=>[assertion(()=>expect(new Map([[{x:1},{n:2}]])).toEqual(new Map([[{x:1},{n:2}]]))),assertion(()=>expect(new Set([{x:1}])).toEqual(new Set([{x:1}])))]);
+probe('assert.subset-symbol',()=>{const key=Symbol.for('audit');return assertion(()=>expect({[key]:42,x:1}).toMatchObject({[key]:42}));});
+probe('assert.promise-error-identity',async()=>{const e=Error('same');await expect(Promise.reject(e)).rejects.toBe(e);return true;});
+probe('assert.soft-api',()=>typeof expect.soft);
+probe('assert.poll-late-callback-deadline',async()=>({rejected:await error(()=>expect.poll(()=>new Promise(resolve=>setTimeout(()=>resolve(42),40)),{timeout:10,interval:1}).toBe(42))!==null}));

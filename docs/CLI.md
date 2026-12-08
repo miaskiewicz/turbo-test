@@ -1,7 +1,8 @@
 # CLI, coverage, types and integrations
 
-[Back to README](../README.md). Details for the 0.8.8 release candidate; see the
-[release notes](RELEASE-NOTES-v0.8.8.md) for changes and validation scope.
+[Back to README](../README.md). Current scope: the 0.8.10 local release candidate. See the
+[changelog](../CHANGELOG.md#0810--local-release-candidate) and
+[Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
 ## Coverage
 

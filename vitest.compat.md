@@ -1,4 +1,4 @@
-# Vitest and Node compatibility — v0.8.8 release candidate
+# Vitest, Jest and Node compatibility — v0.8.10 release candidate
 
 This index describes supported areas and explicit boundaries. It does not claim complete
 Vitest, Jest, Node, Vite-plugin or browser compatibility. The candidate is not yet published.
@@ -10,7 +10,7 @@ they are not current support claims.
 | Area | Current scope |
 | --- | --- |
 | Discovery and selection | Project include/exclude patterns, path/name filters, shards, `--changed [ref]` and Git-free `--since-last-run`. Missing inputs and incomplete watch graphs trigger conservative reruns. |
-| Configuration | Supported static Vitest/Vite and Jest fields. `--config` selects environments, setup phases, global hooks, aliases and runtime flags together. Arbitrary computed config expressions are not evaluated. |
+| Configuration | `--config` selects supported static Vitest/Vite or Jest settings, including environments, setup files, aliases and runtime flags. Jest global hooks have focused tests; Vitest `globalSetup` and `provide`/`inject` have confirmed gaps below. Arbitrary computed expressions are not evaluated. |
 | Reporters | Native default/verbose/dot/JSON/JUnit/TAP and output-file forms; see [CLI details](docs/CLI.md). |
 | Coverage | Native V8 line/function coverage and derived statement/branch reports, configured thresholds and supported report formats. This is separate from the Rust coverage gate. |
 | Watch/browser modes | Leading watch/dev tokens are run aliases, not an interactive watch server. No Vitest browser UI or full browser-mode implementation. |
@@ -29,26 +29,41 @@ and import metadata. Global callbacks receive the documented selection/worker me
 not every normalized upstream configuration field.
 
 See [Node/Jest support and tested Jest contracts](docs/JEST-AND-NODE.md).
-These tested contracts do not establish full upstream parity.
+The [0.8.10 Jest/Node audit](docs/evidence/jest-node-parity-v0.8.10.json) adds 112
+paired probes against Jest 30.5.2 on Node 26.11.0. Vitest 5.1.2 is a newer parity
+reference, not proof of support for all Vitest 5 behavior. Older Vitest oracles remain
+scoped to their recorded versions. These contracts do not establish full upstream parity.
+
+The [Vitest 5.1.2 audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) records current mismatches,
+not completed fixes. Confirmed gaps include unawaited asynchronous assertions and late
+`expect.poll` callbacks incorrectly passing, the old `clearMocks: false` default,
+missing newer lifecycle/mock APIs, class-mock prototype behavior and scoped fixtures.
+
+Config/hook parity is framework-specific. In the measured Node and jsdom cases, a plain
+Vitest `globalSetup: './setup.js'` is ignored, so thrown setup errors and nonfunction
+exports incorrectly allow the test body to run and the process to exit zero. Vitest
+`provide: { answer: 42 }` with `inject('answer')` also fails its reference control.
+The passing Jest global-hook tests do not establish support for these Vitest paths.
 
 ## Node built-in modules
 
 | Area | Current scope |
 | --- | --- |
-| Crypto | Native SHA-1/SHA-256 hashes/HMAC and bounded PBKDF2-SHA1/SHA256. Sync/callback Node PBKDF2 and WebCrypto raw PBKDF2 import/deriveBits; keypair/EC/PKCS8 forms have their documented limits. Other WebCrypto derivation hashes and deriveKey remain unsupported. |
-| Streams | Real in-memory lifecycle, pipeline/finished and supported compression/socket streams. Stream, Readable, Writable, Duplex and Transform support legacy callable constructors and modern subclasses. This is not every Node stream API. |
+| Crypto | Native MD5/SHA-1/SHA-256 hashes/HMAC and bounded PBKDF2 variants; supported cipher/hash/curve discovery, keypair/EC/PKCS8 and WebCrypto forms. Enumeration lists supported operations; other algorithms and derivation forms retain documented limits. |
+| Streams and Console | Real in-memory lifecycle, pipeline/finished, `stream/consumers`, stream-backed `Console`, and supported compression/socket streams. Stream constructors support legacy calls and modern subclasses. These are bounded Node surfaces. |
 | Filesystem | Native sync, callback and promise forms, private temporary paths, supported descriptors/handles, copies, globbing and watching. Advanced options remain limited. |
-| Networking | Bounded real loopback TCP/HTTP, fetch and large/binary bodies. General TLS/remote networking, Unix-domain socket clients and arbitrary custom HTTP agents are not established by this surface. |
+| Networking | Bounded loopback TCP/HTTP, Node HTTPS clients, Unix-domain streams and HTTP `socketPath` on Unix. Standard HTTP/HTTPS Agent options, callable construction, default ports and socket cleanup are supported; per-Agent pools/queues and custom connection hooks remain unsupported. `fetch` retains separate limits. |
 | Processes | Supported synchronous processes and owned Unix async spawn/exec forms with lifecycle/stdio limits. No complete process API claim. |
 | Compression | Real native buffer/stream compression, including supported zlib and Brotli formats/options. |
-| VM | Native V8 contexts with separate globals and supported Script/compileFunction/Promise behavior. Advanced upstream VM options remain bounded. |
+| VM | Native V8 contexts, Script syntax checks and `compileFunction` with context extensions, parsing contexts, cached data and dynamic import callbacks/attributes. Contextual constructors transfer sandbox state. Advanced upstream options remain bounded. |
 | Workers | Main-thread metadata and supported MessagePorts. `worker_threads.Worker` remains unsupported. |
 | Other modules | Buffer, URL, path, util, assert, events, timers and other supported fields are documented in the Node guide. Importable module names do not imply all operations work. |
 
 The earlier tracker incorrectly called all networking, processes and compression load-time
 stubs and said VM contexts always throw. Those statements no longer describe this release.
-Known e2e fixture gaps such as crypto cipher enumeration and `stream/consumers` are not
-silently treated as implemented. Selected packages can use the existing opt-in Node bridge;
+The 0.8.10 candidate implements supported crypto enumeration and `stream/consumers`;
+their focused tests do not establish full downstream package compatibility. Selected
+packages can use the existing opt-in Node bridge;
 its bounded references and value/callback restrictions are not a general Node fallback.
 
 See [the current Node guide and limits](docs/JEST-AND-NODE.md),
@@ -65,6 +80,11 @@ See [DOM capture](docs/DOM-RASTER.md) and [compatibility notes](docs/JEST-AND-NO
 
 ## Validation
 
-[Measurement receipts](docs/RELEASE-NOTES-v0.8.8.md) identify their tested source, inventory
-and qualifications. Historical passes do not prove every later build, dependency pin or
-new consumer suite.
+The [current Jest/Node receipt](docs/evidence/jest-node-parity-v0.8.10.json) identifies
+its source, dependency revision and probe inventory. Its changed-production branch coverage
+is separate from the pending full Linux release gate. The frozen full suite still has the
+upstream DOM UTF-16LE TextDecoder failure, also isolated by
+`tests/data/compat-0810/dom-decoder.test.cjs`.
+
+[Older measurement receipts](docs/RELEASE-NOTES-v0.8.8.md) retain their tested source and
+qualifications. Historical passes do not prove every later pin or consumer suite.

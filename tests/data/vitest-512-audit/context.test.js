@@ -1,0 +1,11 @@
+import * as V from 'vitest';
+import {probe,record} from './probe.js';
+probe('context.signal',context=>({type:typeof context.signal,signal:context.signal instanceof AbortSignal,aborted:context.signal.aborted}));
+probe('context.meta-and-hooks',context=>({task:typeof context.task,meta:typeof context.task.meta,onFinished:typeof context.onTestFinished,onFailed:typeof context.onTestFailed,annotate:typeof context.annotate,bench:typeof context.bench}));
+probe('context.tags',context=>context.task.tags||[]);
+probe('context.annotate',async context=>{await context.annotate('audit note');return context.task.annotations.map(({message,type})=>({message,type}));});
+const extended=V.test.extend({base:async({},use)=>{await use(20);},double:async({base},use)=>{await use(base*2);}});
+extended('fixture.dependency',({double})=>record('fixture.dependency',double));
+const scoped=V.test.extend({value:[async({},use)=>{await use(42);},{scope:'file'}]});
+scoped('fixture.file-scope',({value})=>record('fixture.file-scope',value));
+V.test.for([{id:'alpha'},{id:'beta'}])('title string $id',({id},context)=>record('title.'+id,context.task.name));

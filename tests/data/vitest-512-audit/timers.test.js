@@ -1,0 +1,12 @@
+import {vi} from 'vitest';
+import {probe,error} from './probe.js';
+probe('timer.order-same-deadline',()=>{vi.useFakeTimers();const log=[];setTimeout(()=>log.push(1),10);setTimeout(()=>log.push(2),10);vi.advanceTimersByTime(10);return log;});
+probe('timer.async-microtasks',async()=>{vi.useFakeTimers();const log=[];setTimeout(()=>{log.push('timer');Promise.resolve().then(()=>log.push('promise'));},5);await vi.advanceTimersByTimeAsync(5);return log;});
+probe('timer.next-frame',()=>{vi.useFakeTimers({now:0});let fired=false;const raf=globalThis.requestAnimationFrame;if(!raf)return {available:false};raf(()=>{fired=true;});vi.advanceTimersToNextFrame();return {available:true,fired,now:Date.now()};});
+probe('timer.toNotFake-date',()=>{vi.useFakeTimers({now:123,toNotFake:['Date']});return Date.now()===123;});
+probe('timer.temporal',()=>{vi.useFakeTimers({now:123});return {available:typeof Temporal!=='undefined',time:typeof Temporal==='undefined'?null:Temporal.Now.instant().epochMilliseconds};});
+probe('timer.setSystemTime',()=>{vi.setSystemTime(123);const now=Date.now();vi.useRealTimers();return now;});
+probe('timer.runOnlyPending',()=>{vi.useFakeTimers();let n=0;setTimeout(function next(){n++;if(n<3)setTimeout(next,1);},1);vi.runOnlyPendingTimers();return {n,pending:vi.getTimerCount()};});
+probe('timer.waitUntil',async()=>{let n=0;return await vi.waitUntil(()=>++n>2?'ok':false,{interval:1,timeout:100});});
+probe('timer.queueMicrotask',()=>{vi.useFakeTimers({toFake:['queueMicrotask']});const log=[];queueMicrotask(()=>log.push('micro'));const before=log.length;vi.runAllTicks();return {before,log};});
+probe('timer.invalid-now',()=>error(()=>vi.setSystemTime('not-a-date')));

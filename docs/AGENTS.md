@@ -1,13 +1,15 @@
 # Agent workflow
 
 Start with the [README](../README.md) and [build guide](BUILDING.md).
-The 0.8.9 branch is in development; 0.8.8 is published.
+The 0.8.10 release branch is a local release candidate. Confirm registry/tag state
+before publication; branch inclusion is not a publication receipt.
 Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run
 
-The release uses published DOM 0.8.8 crates and the published V8 158 fork.
-A prepared local DOM checkout is only needed for explicit dependency development.
+The current RC uses a reviewed DOM 0.8.10 source pin and the V8 158 fork.
+Prepare the exact clean producer checkout and generated overrides for the local lock graph;
+SDK restoration and dependency source preparation are separate steps.
 Follow [source preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).
 The build script preserves explicit `RUSTY_V8_*` inputs; it does not guess an SDK archive.
 
@@ -36,7 +38,7 @@ Ordinary tests do no raster capture/layout/painting. The bridge adds process/cal
 ## Checks and measurements
 
 Run the [configured gates](BUILDING.md#gates-and-ci). Rust source coverage is a Linux
-LLVM/tarpaulin gate at **99.80%**; passing local tests or Windows tests is not proof of
+LLVM/tarpaulin gate at **99.75%**; passing local tests or Windows tests is not proof of
 coverage. Both Rust/JS complexity limits are **7**, with no allow-list. Add real behavior
 assertions and keep the floor/exclusions unchanged.
 
@@ -50,7 +52,7 @@ work before timing; the older helper’s load-average threshold is not proof of 
 
 Prepare all DOM overrides together with `scripts/agent/prepare-local-dom.py`; never edit
 Cargo’s global Git cache. Preserve unrelated user configuration. The old pin-drop helper
-is not the 0.8.8 registry migration procedure: direct exact-version requirements and
+is not a complete registry migration procedure: direct exact-version requirements and
 local overrides must be handled together. Follow [RELEASING.md](../RELEASING.md) after the
 required packages are actually published.
 

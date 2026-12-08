@@ -5,6 +5,13 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+### Documentation and test references
+
+- Use Vitest 5.1.2 as the current parity reference. Retain executable Node/jsdom
+  probes and a ranked gap ledger; the measured Vitest gaps remain open.
+- Refresh README, compatibility and build guides against the 0.8.10 RC, keeping
+  tested Jest contracts separate from newer Vitest findings and historical oracles.
+
 ## [0.8.10] — Local release candidate
 
 ### Changed

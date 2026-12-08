@@ -1,7 +1,8 @@
 # Source builds and development
 
-[Back to README](../README.md). Details for the 0.8.8 release candidate; see the
-[release notes](RELEASE-NOTES-v0.8.8.md) for changes and validation scope.
+[Back to README](../README.md). Current scope: the 0.8.10 local release candidate. See the
+[changelog](../CHANGELOG.md#0810--local-release-candidate) and
+[Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
 ## Where it sits: turbo-dom is the shared base
 
@@ -16,11 +17,28 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-layout` | HTML/CSS layout | turbo-html2pdf, turbo-surf |
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
-The v0.8.8 candidate resolves the published turbo-dom, layout, browser-env and raster
-0.8.8 crates, turbo-dom-tiny-skia 0.11.4 and turbo-dom-v8 158.0.0 (V8 15.8.62.31).
-No generated source directory or Cargo path/Git patch is required. The published V8
-fork requires its matching checksum-pinned SDK inputs explicitly. Restore the permanent
-SDK using the helper from immutable turbo-dom release source `82d00da4e3a320aa9a18325f610c13a4fc233db2`:
+The 0.8.10 candidate uses the reviewed turbo-dom, layout, browser-env and raster
+0.8.10 source graph at `7873428e034465408afdc7105e313dd96e2aedb3`. `Cargo.toml`
+records Git patches; the current local lock graph is built with revision-checked source
+overrides. It is not the earlier 0.8.8 registry-only graph.
+
+Prepare a clean checkout of that exact producer revision and its generated source crates:
+
+```sh
+git clone https://github.com/miaskiewicz/turbo-dom /tmp/turbo-test-dom-rc
+git -C /tmp/turbo-test-dom-rc checkout 7873428e034465408afdc7105e313dd96e2aedb3
+python3 scripts/agent/prepare-local-dom.py \
+  --producer /tmp/turbo-test-dom-rc --prepare --download
+```
+
+The helper verifies the checkout and generated source identity before writing its own
+`.cargo/config.toml`. It refuses to overwrite user-managed Cargo configuration; preserve
+unrelated settings. A dirty producer checkout does not prove the manifest's pinned source.
+
+V8 remains turbo-dom-v8 158.0.0 (V8 15.8.62.31), with matching checksum-pinned SDK
+inputs supplied explicitly. The SDK metadata/tools checkout below is separate from the
+reviewed DOM dependency checkout. Restore the permanent SDK from immutable tools revision
+`82d00da4e3a320aa9a18325f610c13a4fc233db2`:
 
 ```sh
 git clone https://github.com/miaskiewicz/turbo-dom /tmp/turbo-dom-sdk-source
@@ -34,8 +52,10 @@ set +a
 ```
 
 For Ubuntu 22.04 x64, use the baseline source build below. The helper verifies the permanent bundle and both file hashes before printing the four
-SDK environment values. This checkout supplies only release metadata/tools, not Cargo
-dependencies. CI uses `.github/actions/release-sdk` for the same restore.
+SDK environment values. This SDK-tools checkout supplies release metadata/tools, not
+the DOM dependency overrides. `.github/actions/release-sdk` performs this SDK restore;
+it does not itself prepare the reviewed DOM overrides. Those are a separate requirement
+for the current RC graph.
 
 ### Linux x64 on Ubuntu 22.04
 
@@ -83,8 +103,9 @@ build and fresh verification; it never silently accepts new SDK output hashes.
 The completed SDK is saved before runner tests, so an unrelated test failure does not
 force another V8 build. Every runner still compiles/links and runs the full tests,
 GLIBC 2.35 guard, one-V8 guard and normalized crate-package verification. The existing
-120-minute build limit and coverage floor are unchanged. Release PRs run all four
-platforms directly; a duplicate manual workflow is unnecessary.
+120-minute build limit and coverage floor are unchanged. Manual and tag CI runs include
+all four platforms. The current workflow adds macOS to PR builds only for the legacy
+`release/0.8.8` head; an ordinary `release/0.8.10` PR does not establish macOS acceptance.
 
 Use the locked graph and confirm it links one V8:
 
@@ -97,11 +118,16 @@ Internal builds may reuse independently verified `RUSTY_V8_ARCHIVE`,
 `RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH` and
 `RUSTY_V8_SRC_BINDING_SHA256` inputs. Those local overrides do not prove a clean
 portable install; release CI and normalized-package checks remain required.
-The old `prepare-local-dom.py` helper is for reviewed pre-publication graphs,
-not this registry graph. Remove only its generated overrides before building;
-preserve unrelated Cargo settings. Historical benchmark receipts retain their
-recorded graph and are not new measurements of the registry candidate.
+The reviewed DOM source overrides above are required for this local RC graph. Switching
+to a registry-only graph is a later release step after the required producer crates are
+published; keep that separate from SDK restoration. Historical benchmark receipts retain
+their recorded graph and are not new measurements of this candidate.
 See [the release procedure](../RELEASING.md) before tagging or publishing.
+
+The recorded 0.8.10 full run still has one upstream DOM UTF-16LE TextDecoder failure.
+The [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) records the source
+and test inventory. Its 100% changed-production branch result does not replace the full
+Linux release coverage gate or cross-platform acceptance.
 
 ## How it works
 
@@ -109,13 +135,16 @@ See [the release procedure](../RELEASING.md) before tagging or publishing.
   cached on disk.
 - **DOM** — [turbo-dom](https://crates.io/crates/turbo-dom)'s native `rtdom` (html5ever parser),
   bound directly to V8 by the turbo-dom-browser-env crate.
-- **Mocks** — `vi.mock` (sync + async factories), hoisting, `vi.spyOn`, `vi.fn`, `vi.hoisted`,
-  `importActual`, jest-dom matchers — all supported.
+- **Mocks** — supported forms of `vi.mock` (sync/async factories), hoisting, `vi.spyOn`,
+  `vi.fn`, `vi.hoisted`, `importActual` and jest-dom matchers. Exact contracts and
+  version limits are in [the compatibility guide](JEST-AND-NODE.md).
 - **Parallelism** — work-stealing across `--jobs` workers; duration-aware slowest-first ordering.
 
 ## Requirements
 
-`node >= 18`. Prebuilt binaries ship for macOS arm64, Linux x64 and arm64 (glibc) and Windows
+The npm launcher supports `node >= 18`. Repository development uses Node 26 for its
+Jest/Node oracles. Vitest 5.1.2 itself requires Node `^22.12.0 || ^24.0.0 || >=26.0.0`;
+the launcher floor is not the oracle/development floor. Prebuilt binaries ship for macOS arm64, Linux x64 and arm64 (glibc) and Windows
 x64. musl (Alpine) is not built — the prebuilt V8 is glibc-only; `cli.js` prints build-from-source
 instructions (`cargo build --release` in this repo, with a Rust toolchain) on platforms without a
 binary.
@@ -132,7 +161,7 @@ npm ci
 cargo test --locked          # unit + CLI integration tests
 npm test                     # node --test test/*.mjs (CLI compat + tsc type checks)
 npm run test:vue-oracle       # real @vitejs/plugin-vue / Vitest component controls
-cargo tarpaulin              # line-coverage gate (tarpaulin.toml, fail-under = 99.80)
+cargo tarpaulin              # line-coverage gate (tarpaulin.toml, fail-under = 99.75)
 cargo fmt --check            # CI job `lint`, with:
 cargo clippy --all-targets -- -D warnings
 npm run complexity:rust      # CI job `complexity / rust (cc <= 7)` (needs cc-check, below)
@@ -156,14 +185,15 @@ publish packages; `v*` tag publishing remains enabled.
 
 - **Pull requests** (`.github/workflows/ci.yml`): the `build` job builds and runs the Rust tests on
   ubuntu (x64, arm64) and Windows x64, plus the smoke test, the CLI compatibility/type tests and
-  the native DOM compatibility fixtures on linux x64. Release PRs from `release/0.8.8`,
-  manual runs and `v*` tag pushes also run aarch64-apple-darwin; ordinary PRs omit it.
+  the native DOM compatibility fixtures on linux x64. The workflow currently includes
+  aarch64-apple-darwin for the legacy `release/0.8.8` PR head, manual runs and `v*` tag
+  pushes; other PR heads, including `release/0.8.10`, omit it.
 - **Windows experimental — nonblocking.** The separate `windows-experimental.yml`
   workflow installs dependencies, builds the runner and runs locked Rust tests on
   Windows, including platform path fixtures. Its actual results are informational;
   it does not weaken the existing release binary matrix.
 - **Coverage — blocking.** `coverage` (ubuntu) runs `cargo tarpaulin` (Llvm engine) and fails
-  below `fail-under = 99.80` line coverage. Subprocess runs of the instrumented binaries are
+  below `fail-under = 99.75` line coverage. Subprocess runs of the instrumented binaries are
   attributed through `tarpaulin.toml`'s `objects`; the `#[path]` unit-test modules are excluded.
 - **Lint — blocking.** `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`;
   `npm-lockfile` checks the lock under npm 10 and 11.
@@ -178,6 +208,7 @@ publish packages; `v*` tag publishing remains enabled.
   ```
 
   JS uses oxlint's `complexity` rule (`oxlint@1.87.0` via npx; `.oxlintrc.complexity.json`) over
-  `cli.js`, `index.js` and `src/runtime.js`.
+  the entry points, runtime/backend fragments and helper scripts listed by the
+  `complexity:js` script in `package.json`.
 - **Release** (`v*` tag): `release-guard` (no `[patch]`, no git sources, versions equal the tag),
   then the npm and crates.io publish jobs ([RELEASING.md](../RELEASING.md)).
