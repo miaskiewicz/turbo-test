@@ -1,13 +1,15 @@
 # Five-consumer 0.8.10 study protocol
 
-Status: all five full suites pass on reviewed DOM `811f2d01` plus the unchanged reviewed
-runner frame fix: 92,050 passed, zero failed, six existing skipped. See [the final runtime
-correctness receipt](correctness-dom811f-final.json). Build and one-V8 checks passed with the
-same reviewed SDK. Plain B is frozen at release commit
-`76ded63bfa1a4917d175366621fbc6365947b832`. The [complete version comparison](sanity-811f-final.md)
-records ten valid cohorts (80/80 measured runs, ten full warmups). All correctness checks
-pass. Warm DOM wall medians are slower; root cause remains unproven. The earlier
-[partial checkpoint](sanity-811f-partial.md) remains historical, not the current status.
+Status: all five full suites pass on reviewed DOM `62e5ae81` plus the unchanged reviewed
+runner frame fix: 92,050 passed, zero failed, six existing skipped. See [the fresh runtime
+correctness receipt](correctness-dom62e5-final.json) and [the website source-refresh note](source-refresh-dom62e5.md).
+Build and one-V8 checks pass with the same reviewed SDK. The new ordinary control is
+validated; independent trials will share this producer on both sides. The [complete version
+comparison](sanity-811f-final.md) retains ten valid cohorts (80/80 measured runs, ten warmups)
+on its original `811f2d01` producer and source `76ded63bfa1a4917d175366621fbc6365947b832`.
+It is historical for that graph, not timing proof for62e5. Warm DOM wall medians were slower;
+root cause remains unproven, with unrelated host activity disclosed. The earlier
+[partial checkpoint](sanity-811f-partial.md) remains historical.
 
 Earlier [a2e](correctness-doma2e-final.json) and [0fe](correctness-dom0fe-raf.json) receipts
 stay source-bound. All five [Inspector-enabled profiles](five-a2e-diagnostic.md) and
@@ -16,8 +18,8 @@ predecessor. They retain their original source labels. The runner files targeted
 are unchanged; the final producer's traversal/bootstrap/codec/helper changes are distinct.
 The [five measured Astra proposals](astra-five-proposals.md) include first-touch,
 recent-config and small-copy losses. Five independent local trial branches now have
-source/test drafts off the frozen control. They are not yet built, tested or measured;
-no experimental application win is claimed.
+source/test drafts. Pure source checks and reference fixtures have passed; full native
+and five-consumer trial gates remain pending. No experimental application win is claimed.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
 
@@ -53,12 +55,15 @@ reports remain retained beside the reviewed comparison. This does not change tes
 
 ## Balanced timing blocks
 
-The first study uses A = verified published 0.8.9 and B = the ordinary 0.8.10 build
-from reviewed DOM `811f2d01`, after the full correctness check above. The exact binary
-and source patch are recorded in its receipt; freeze its equivalent release commit
-before measurement. No experimental change enters B.
-Every later experiment uses A = that same frozen ordinary 0.8.10 build and B = one independent
-candidate branch based on its release commit. Diagnostic profiler builds never enter timing.
+The completed first study used A = verified published 0.8.9 and B = ordinary 0.8.10
+with DOM `811f2d01`, tied to [its own correctness proof](correctness-dom811f-final.json).
+Its exact source/binary/cache inputs stay frozen. No experimental change entered that B.
+
+The new ordinary DOM `62e5ae81` control has [fresh five-consumer correctness](correctness-dom62e5-final.json)
+and a [verified current website snapshot](source-refresh-dom62e5.md). Later independent
+experiments use A = that new ordinary build and B = one patch with the same producer and
+source snapshot on both sides. Retain the old811f controls and results separately; never
+mix graphs or label the old version study as new62e5 timings. Diagnostic builds never enter timing.
 
 Each repository gets two separate blocks, each in exact order `A B B A B A A B`:
 

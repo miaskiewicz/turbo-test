@@ -26,7 +26,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Changed
 
-- Pin the turbo-dom 0.8.10 candidate at `811f2d01d0ccbc0ff5c7ef2119f4df9ae5b99f6f`;
+- Pin the turbo-dom 0.8.10 candidate at `62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3`;
   use revision-checked local source overrides during release testing.
 
 ### Fixed
