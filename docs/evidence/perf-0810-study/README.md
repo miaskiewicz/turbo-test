@@ -4,9 +4,10 @@ Status: all five full suites pass on reviewed DOM `811f2d01` plus the unchanged 
 runner frame fix: 92,050 passed, zero failed, six existing skipped. See [the final runtime
 correctness receipt](correctness-dom811f-final.json). Build and one-V8 checks passed with the
 same reviewed SDK. Plain B is frozen at release commit
-`76ded63bfa1a4917d175366621fbc6365947b832`. The [partial version comparison](sanity-811f-partial.md)
-records three completed valid cohorts (24/80 measured runs). It is paused after UI cold
-for upstream coverage validation, before UI warmup. No final five-repository verdict exists.
+`76ded63bfa1a4917d175366621fbc6365947b832`. The [complete version comparison](sanity-811f-final.md)
+records ten valid cohorts (80/80 measured runs, ten full warmups). All correctness checks
+pass. Warm DOM wall medians are slower; root cause remains unproven. The earlier
+[partial checkpoint](sanity-811f-partial.md) remains historical, not the current status.
 
 Earlier [a2e](correctness-doma2e-final.json) and [0fe](correctness-dom0fe-raf.json) receipts
 stay source-bound. All five [Inspector-enabled profiles](five-a2e-diagnostic.md) and
