@@ -15,7 +15,9 @@ stay source-bound. All five [Inspector-enabled profiles](five-a2e-diagnostic.md)
 predecessor. They retain their original source labels. The runner files targeted by Astra
 are unchanged; the final producer's traversal/bootstrap/codec/helper changes are distinct.
 The [five measured Astra proposals](astra-five-proposals.md) include first-touch,
-recent-config and small-copy losses. No trial branch or application A/B win is claimed.
+recent-config and small-copy losses. Five independent local trial branches now have
+source/test drafts off the frozen control. They are not yet built, tested or measured;
+no experimental application win is claimed.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
 

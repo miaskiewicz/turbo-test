@@ -42,10 +42,15 @@ Warm B is slower in all four DOM repositories, including 15 of their 16 neighbor
 pairs. That repeated pattern deserves investigation; this single block does not identify
 a causal function or rule out host scheduling, build provenance and measurement effects.
 
-Local heavy builds/profiles were coordinated away from timing. The scheduled upstream
-coverage pause occurred after UI cold, without stopping a native run; the remaining
-blocks resumed after upstream drained and the observed OS scan finished. Ordinary desktop
-activity still exists. Per-run resource/load records remain in the raw directories.
+Own and upstream heavy builds/profiles were coordinated away from timing. The scheduled
+coverage pause occurred after UI cold, without stopping a native run. Blocks resumed after
+upstream drained and the observed OS scan finished. The host was still not idle: the
+[pre-block interval snapshots](sanity-811f-host-checkpoints.json) include unrelated VM, Node,
+Docker and MongoDB work. Immediately before resume, the two-second sample records VM
+99.41%, Node 68.22% and MongoDB 29.24% on a one-core scale. These are checkpoint samples,
+not continuous monitoring or proof those loads persisted through every run. Per-run host
+load and lifetime-average process snapshots are retained; they cannot establish causal
+attribution or exact concurrent CPU occupancy throughout each invocation.
 
 ## Follow-up and source boundaries
 

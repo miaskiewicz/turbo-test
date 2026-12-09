@@ -937,5 +937,7 @@
   "raw_log": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/sanity-v089-v0810-811f-resumed.log",
   "cold_policy": "Fresh runner cache and duration-history TMPDIR per run; fixed installed dependencies; OS page cache not flushed",
   "warm_policy": "One complete warmup per side; independent populated cache and TMPDIR per side",
-  "causal_attribution": "Not established; source candidates and host/build effects require controlled follow-up"
+  "causal_attribution": "Not established; source candidates and host/build effects require controlled follow-up",
+  "host_checkpoint_receipt": "sanity-811f-host-checkpoints.json",
+  "host_limit": "Own/upstream heavy jobs coordinated off; unrelated VM/Node/Docker/MongoDB activity in pre-block snapshots. Not idle-host or continuous-background-monitoring proof."
 }
