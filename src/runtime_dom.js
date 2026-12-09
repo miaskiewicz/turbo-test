@@ -217,7 +217,7 @@ if (typeof globalThis.MutationObserver === 'undefined') {
   globalThis.MutationObserver = class MutationObserver { constructor(cb) { this._cb = cb; } observe() {} disconnect() {} takeRecords() { return []; } };
 }
 if (typeof globalThis.requestAnimationFrame === 'undefined') {
-  globalThis.requestAnimationFrame = (cb) => globalThis.setTimeout(() => cb(0), 0);
+  globalThis.requestAnimationFrame = (cb) => globalThis.setTimeout(() => cb(globalThis.performance.now()), 16);
   globalThis.cancelAnimationFrame = (id) => globalThis.clearTimeout(id);
 }
 

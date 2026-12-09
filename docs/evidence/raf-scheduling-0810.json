@@ -1,0 +1,23 @@
+{
+  "scope": "New runtime_dom animation-frame change only; previous runner branch receipts remain revision-bound",
+  "source": "src/runtime_dom.js",
+  "sourceSha256": "6b94b4d68adf2ce1de39dab33ae839c41767de4ad70f31a18a4b33ab3bd362e5",
+  "changedLine": 219,
+  "branches": [
+    {
+      "line": 219,
+      "type": "if",
+      "counts": [
+        3,
+        1
+      ]
+    }
+  ],
+  "summary": {
+    "covered": 2,
+    "total": 2
+  },
+  "command": "node --require ./.local-work/app-perf-0810/raf-coverage-hook.cjs --test test/runtime-payloads.test.mjs",
+  "rawDirectory": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/raf-coverage",
+  "notes": "Istanbul source instrumentation in isolated Node VM payload controls; unchanged product source. Native fresh/reuse and original consumer regression runs are separate evidence."
+}

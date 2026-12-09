@@ -18,7 +18,7 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
 The 0.8.10 candidate uses the reviewed turbo-dom, layout, browser-env and raster
-0.8.10 source graph at `f63f0a9e6cf20bf69580ebb76103ede010f35ee5`. `Cargo.toml`
+0.8.10 source graph at `0fe318373fdde9770679f50c0aef04b6fecf2e43`. `Cargo.toml`
 records Git patches; the current local lock graph is built with revision-checked source
 overrides. It is not the earlier 0.8.8 registry-only graph.
 
@@ -26,7 +26,7 @@ Prepare a clean checkout of that exact producer revision and its generated sourc
 
 ```sh
 git clone https://github.com/miaskiewicz/turbo-dom /tmp/turbo-test-dom-rc
-git -C /tmp/turbo-test-dom-rc checkout f63f0a9e6cf20bf69580ebb76103ede010f35ee5
+git -C /tmp/turbo-test-dom-rc checkout 0fe318373fdde9770679f50c0aef04b6fecf2e43
 python3 scripts/agent/prepare-local-dom.py \
   --producer /tmp/turbo-test-dom-rc --prepare --download
 ```

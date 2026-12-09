@@ -183,3 +183,28 @@ test('TCP accepts a socket retired in the same native batch without touching its
  assert.deepEqual(Array.from(transfer.events),['connection','readable','error','close']);
  assert.equal(transfer.hadError,true);assert.equal(transfer.code,'ECONNRESET');assert.equal(transfer.message,'accepted native reset');assert.deepEqual(rejected,[]);
 });
+
+test('DOM fallback frames advance time and do not starve a positive timer',()=>{
+ const context=commonContext();vm.runInContext(read('runtime_dom.js'),context);
+ const result=vm.runInContext(`(()=>{
+  const timestamps=[];let stopped=false;let handle;
+  const frame=time=>{timestamps.push(time);if(!stopped&&timestamps.length<200)handle=requestAnimationFrame(frame);};
+  handle=requestAnimationFrame(frame);
+  setTimeout(()=>{stopped=true;cancelAnimationFrame(handle);},50);
+  for(let turn=0;turn<300&&!stopped;turn++)__stepMacro();
+  return {stopped,timestamps};
+ })()`,context);
+ assert.equal(result.stopped,true);
+ assert.ok(result.timestamps.length>0&&result.timestamps.length<200);
+ assert.ok(result.timestamps[0]>0);
+ assert.ok(Array.from(result.timestamps).every((time,index,all)=>Number.isFinite(time)&&(index===0||time>all[index-1])));
+});
+
+test('DOM fallback cancellation works and existing host frame APIs keep their identity',()=>{
+ const context=commonContext();vm.runInContext(read('runtime_dom.js'),context);
+ assert.equal(vm.runInContext('let calls=0;const handle=requestAnimationFrame(()=>calls++);cancelAnimationFrame(handle);__stepMacro();calls',context),0);
+ const host=commonContext();const request=()=>123;const cancel=()=>{};
+ host.requestAnimationFrame=request;host.cancelAnimationFrame=cancel;
+ vm.runInContext(read('runtime_dom.js'),host);
+ assert.equal(host.requestAnimationFrame,request);assert.equal(host.cancelAnimationFrame,cancel);
+});

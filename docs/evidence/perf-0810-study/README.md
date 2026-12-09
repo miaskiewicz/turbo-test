@@ -1,0 +1,90 @@
+# Five-consumer 0.8.10 study protocol
+
+Status: all five full suites pass on DOM `0fe31837` plus the runner frame fix:
+92,050 passed, zero failed, six existing skipped. See [the source-bound correctness receipt](correctness-dom0fe-raf.json).
+The final DOM metrics follow-up pin still needs consumer verification. No application timing
+comparison or final five-app hotspot capture has run.
+The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
+
+## Workloads and correctness
+
+Use the complete configured own-source workload in each repository, with four workers.
+The published 0.8.9 baseline passes the following inventory. Existing skipped tests remain
+visible; missing files, new skips, failed cases, changed counts and changed inputs invalidate a run.
+
+| Repository | Environment | Files | Passed | Existing skipped |
+| --- | --- | ---: | ---: | ---: |
+| payroll-app | Native DOM | 2413 | 39396 | 1 |
+| ui-design-components | Native DOM | 486 | 7551 | 0 |
+| website-global | Native DOM | 140 | 2007 | 5 |
+| standalone-chat-app | Native DOM | 68 | 785 | 0 |
+| flux-apis | Node, Jest compatibility | 1758 | 42311 | 0 |
+
+Website's separate Node helper suite also has ten passing tests. Chat runs from a
+byte-identical tracked-source copy with its original config and dependency tree; this
+avoids saved nested worktrees being mistaken for the application's own tests.
+Flux uses its existing libxmljs2 bridge with Node 26.11.0 / ABI 147. Dependencies are not
+rebuilt or replaced in the consumers. All runs use CI snapshot rules, NODE_ENV=test and TZ=UTC.
+
+Freeze source/config/test inventories, binary hashes, DOM/V8 provenance, Node bridge,
+installed dependencies and worker count. Compare per-file identities and statuses as well
+as totals. Keep complete original reports. Three reviewed Flux files have generated UUID
+or Error-stack display titles: only the UUIDv4 tokens and anonymous runtime stack offsets
+are normalized in the study comparison, with source bytes, title text and statuses otherwise
+strict. Two reviewed payroll files serialize an ApiError's creation-time timestamp in
+parameterized titles. Only that ISO `timestamp` field is normalized there; error details,
+effective dates, title text and statuses stay strict. Original strict-check stops and raw
+reports remain retained beside the reviewed comparison. This does not change tests or assertions.
+
+## Balanced timing blocks
+
+The first study uses A = verified published 0.8.9 and B = the frozen ordinary 0.8.10 build.
+Every later experiment uses A = that same frozen ordinary 0.8.10 build and B = one independent
+candidate branch based on its release commit. Diagnostic profiler builds never enter timing.
+
+Each repository gets two separate blocks, each in exact order `A B B A B A A B`:
+
+- Runner-cold: every invocation has a new transform-cache directory and new short TMPDIR,
+  including empty duration history. No measured invocation reuses either side's prior cache.
+- Warm: each side gets one full unmeasured warmup, then reuses its own independent populated
+  transform cache and TMPDIR for the eight measured invocations.
+
+Installed dependencies stay fixed and the OS page cache is not flushed. Runner-cold does
+not measure npm installation or claim a fresh VM/filesystem cache. It tracks runner cache
+cost relevant to fresh CI jobs; dependency installation requires a separate study.
+
+Record every run's external wall, user/system CPU, maximum RSS, faults and switches,
+source/binary hashes and host load. Do not overlap timing with builds, profiles or other
+heavy jobs. Retain unfavorable runs; never trim out a failure or substitute a new sample.
+Report cold and warm separately, per repository, with all four A and four B measurements.
+A point estimate of at least 1% less wall time, or neutral wall with lower CPU, is a candidate
+win. Inspect variation and repeat borderline/noisy blocks before accepting a claim.
+Correctness changes invalidate a speed claim.
+
+## Profiles and five independent trials
+
+After correctness passes, use [the reusable native/V8/resource workflow](../../PERFORMANCE-PROFILING.md)
+on all five full workloads. Save compact reports and interpretation here, with exact source,
+SDK, build and raw-artifact paths. Sampled JavaScript time is not measured native CPU;
+process-tree RSS can double-count shared pages. Retain unknown symbols and missing samples.
+
+Give the user-requested Astra agent those actual reports, frozen source/binary manifests
+and a 20-minute deadline. Require exactly five independent source-backed proposals and
+behavior-checked microbenchmarks with raw controls, sample order and checksums. A microbench
+shows potential, not an application win.
+
+Implement each proposal on its own branch from the frozen release control. Use TDD and
+verify changed production branches before adversarial review. Run all five correctness
+suites for each branch, then the same cold/warm timing blocks against the unchanged plain
+0.8.10 binary. Retain rejected trials and their raw evidence. Do not change tests, isolation,
+mock defaults, teardown, coverage or fallback behavior to improve a result.
+
+## Durable raw work
+
+Raw task files, manifests, checkpoint reports, source-bound input inventories and the
+correctness/timing driver live at:
+`/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810`.
+Diagnostic consumer copies and profiler captures live under:
+`/Users/grzegorz/.local/share/turbo-test/app-perf-0810`.
+These are persistent paths. Commit final compact app reports and conclusions here when
+valid captures and timing blocks exist; the protocol is not a result receipt.

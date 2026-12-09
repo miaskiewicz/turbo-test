@@ -118,3 +118,6 @@ update and exercise both fresh/reused Node and DOM capture paths before trusting
 The 0.8.10 tooling [coverage receipt](evidence/perf-tooling-0810/README.md) records
 100% statement/branch coverage for the four Python modules at their exact source hashes.
 It is separate from application timing and Rust/JS runner coverage.
+
+The [five-consumer 0.8.10 study protocol](evidence/perf-0810-study/README.md) fixes
+the cold/warm blocks, baseline, correctness gate and five-trial acceptance process.

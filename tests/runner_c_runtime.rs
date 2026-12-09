@@ -1283,3 +1283,19 @@ fn an_invalid_zero_delay_timers_env_is_ignored_with_a_warning() {
         r.all()
     );
 }
+
+#[test]
+fn dom_animation_frames_advance_and_cancel_in_fresh_and_reused_contexts() {
+    for isolate in [true, false] {
+        let p = Project::new("dom-animation-frames");
+        p.file("package.json", r#"{"type":"module"}"#);
+        p.file(
+            "vitest.config.ts",
+            &format!("export default {{ test: {{ environment: 'jsdom', isolate: {isolate} }} }};"),
+        );
+        for name in ["a.test.js", "b.test.js"] {
+            p.file(name, include_str!("data/dom-animation-frame.test.js"));
+        }
+        assert_passes(&turbo_test(&p.dir, &[], &[("TURBO_JOBS", "1")]), 4);
+    }
+}
