@@ -133,6 +133,21 @@ class SavedProfiles(unittest.TestCase):
             self.assertEqual(value['report_path'],str(artifact))
             self.assertEqual(value['results']['files'][0]['tests'],[((),'works','passed')])
 
+    def test_old_declared_report_cannot_mask_a_missing_new_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory);output=project/'capture';artifact=project/'report.json'
+            old={'success':True,'numPassedTests':1,'numFailedTests':0,'numFailedTestSuites':0,'testResults':[]}
+            artifact.write_text(json.dumps(old))
+            class Process:
+                def wait(self):return 0
+            def spawn(command,**kwargs):
+                Path(command[command.index('-o')+1]).write_text('real 1.0\nuser 0.8\nsys 0.1\n')
+                return Process()
+            with patch.object(capture.subprocess,'Popen',side_effect=spawn):
+                with self.assertRaises(FileNotFoundError):
+                    capture.execute(['native','--outputFile','report.json'],project,{},output,False)
+            self.assertEqual(json.loads((output/'preexisting-report.json').read_text()),old)
+
     def test_source_patch_rejects_changed_or_ambiguous_code(self):
         self.assertEqual(overlay.replace('before marker after','marker','hook'),'before hook after')
         for source in ['before after','marker marker']:

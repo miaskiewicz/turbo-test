@@ -54,7 +54,9 @@ It verifies source/binary hashes and exact per-file test identities/statuses bef
 capture data. No test failure, missing file or compensating pass/fail count is ignored.
 
 When runner arguments declare `--outputFile`, capture reads that exact JSON artifact; stdout
-may contain only its status message. It does not scrape mixed output for a passing report.
+may contain only its status message. An existing declared report is preserved as
+`preexisting-report.json` and removed from the declared path before each run, so an old
+pass cannot stand in for missing new output. It does not scrape mixed output for a passing report.
 Full test titles are the default comparison identity. If a parameterized test embeds random
 UUIDs or runtime-specific Error stacks in its title, use `--declaration-file path/to/test.ts`
 for that reviewed file only. This compares declaration order, suite ancestry and status,
@@ -106,9 +108,13 @@ Do not overlap timed comparisons with builds, profiles or other heavy test runs.
 ## Check the profiling tool
 
 ```sh
-python3 -B -m unittest discover -s scripts/perf -p test_profile.py
+python3 -B -m unittest discover -s scripts/perf -p 'test_*.py'
 ```
 
 These tests cover attribution, malformed/incomplete captures, resource units, per-file
 correctness and dependency drift. The source hook recipe fails if runner structure changes;
 update and exercise both fresh/reused Node and DOM capture paths before trusting a new recipe.
+
+The 0.8.10 tooling [coverage receipt](evidence/perf-tooling-0810/README.md) records
+100% statement/branch coverage for the four Python modules at their exact source hashes.
+It is separate from application timing and Rust/JS runner coverage.

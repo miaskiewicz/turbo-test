@@ -99,10 +99,12 @@ def supervise(process,directory):
 
 def execute(command,project,env,directory,sample,identity='title',declaration_files=()):
     directory.mkdir(parents=True,exist_ok=False)
+    artifact=report_path(command,project,directory)
+    if artifact!=directory/'stdout.json' and artifact.exists():
+        shutil.copy2(artifact,directory/'preexisting-report.json');artifact.unlink()
     with (directory/'stdout.json').open('w') as out,(directory/'stderr.log').open('w') as err:
         child=subprocess.Popen(['/usr/bin/time','-lp','-o',str(directory/'resources.txt'),*command],cwd=project,env=env,stdout=out,stderr=err)
         code=supervise(child,directory) if sample else child.wait()
-    artifact=report_path(command,project,directory)
     report=json.loads(artifact.read_text())
     value={'exit':code,'passed':passed(code,report),'metrics':resources(directory/'resources.txt'),'results':results(report,project,identity,declaration_files),'report_path':str(artifact)}
     write(directory/'result.json',value)

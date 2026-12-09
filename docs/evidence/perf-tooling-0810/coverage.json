@@ -1,0 +1,615 @@
+{
+  "scope": "Python reusable profiling tooling only; not Rust/JS runner coverage or an application performance result",
+  "tests": 38,
+  "coverage_version": "7.13.5",
+  "python": "3.15.2",
+  "command": "python3 -B -m coverage run --branch --timid --include='scripts/perf/*.py' -m unittest discover -s scripts/perf -p 'test_*.py'",
+  "raw_coverage_json": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-tool-coverage.json",
+  "files": {
+    "scripts/perf/profile.py": {
+      "sha256": "475e2fa1893005b95592406500fa43c25c38ef8dc99908a577421c068b801742",
+      "summary": {
+        "covered_lines": 74,
+        "num_statements": 74,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 26,
+        "num_partial_branches": 0,
+        "covered_branches": 26,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      },
+      "executed_branches": [
+        [
+          21,
+          22
+        ],
+        [
+          21,
+          26
+        ],
+        [
+          22,
+          21
+        ],
+        [
+          22,
+          23
+        ],
+        [
+          24,
+          -19
+        ],
+        [
+          24,
+          25
+        ],
+        [
+          31,
+          -29
+        ],
+        [
+          31,
+          32
+        ],
+        [
+          33,
+          -29
+        ],
+        [
+          33,
+          34
+        ],
+        [
+          42,
+          43
+        ],
+        [
+          42,
+          48
+        ],
+        [
+          46,
+          42
+        ],
+        [
+          46,
+          47
+        ],
+        [
+          49,
+          -29
+        ],
+        [
+          49,
+          50
+        ],
+        [
+          52,
+          -29
+        ],
+        [
+          52,
+          53
+        ],
+        [
+          76,
+          77
+        ],
+        [
+          76,
+          78
+        ],
+        [
+          78,
+          -58
+        ],
+        [
+          78,
+          79
+        ],
+        [
+          79,
+          -58
+        ],
+        [
+          79,
+          81
+        ],
+        [
+          82,
+          83
+        ],
+        [
+          82,
+          84
+        ]
+      ]
+    },
+    "scripts/perf/profile_analyze.py": {
+      "sha256": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe",
+      "summary": {
+        "covered_lines": 68,
+        "num_statements": 68,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 28,
+        "num_partial_branches": 0,
+        "covered_branches": 28,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      },
+      "executed_branches": [
+        [
+          24,
+          25
+        ],
+        [
+          24,
+          32
+        ],
+        [
+          26,
+          27
+        ],
+        [
+          26,
+          28
+        ],
+        [
+          29,
+          24
+        ],
+        [
+          29,
+          30
+        ],
+        [
+          33,
+          34
+        ],
+        [
+          33,
+          36
+        ],
+        [
+          42,
+          43
+        ],
+        [
+          42,
+          59
+        ],
+        [
+          44,
+          -40
+        ],
+        [
+          44,
+          45
+        ],
+        [
+          47,
+          -40
+        ],
+        [
+          47,
+          48
+        ],
+        [
+          50,
+          51
+        ],
+        [
+          50,
+          58
+        ],
+        [
+          54,
+          50
+        ],
+        [
+          54,
+          55
+        ],
+        [
+          55,
+          -40
+        ],
+        [
+          55,
+          56
+        ],
+        [
+          59,
+          -59
+        ],
+        [
+          59,
+          60
+        ],
+        [
+          67,
+          68
+        ],
+        [
+          67,
+          70
+        ],
+        [
+          68,
+          67
+        ],
+        [
+          68,
+          69
+        ],
+        [
+          78,
+          79
+        ],
+        [
+          78,
+          81
+        ]
+      ]
+    },
+    "scripts/perf/profile_capture.py": {
+      "sha256": "ff0c27a7dc484ed1643f94ca14468be13016c516b429ebd8cb33a965ab6d2330",
+      "summary": {
+        "covered_lines": 144,
+        "num_statements": 144,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 60,
+        "num_partial_branches": 0,
+        "covered_branches": 60,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      },
+      "executed_branches": [
+        [
+          25,
+          -23
+        ],
+        [
+          25,
+          26
+        ],
+        [
+          27,
+          28
+        ],
+        [
+          27,
+          29
+        ],
+        [
+          34,
+          35
+        ],
+        [
+          34,
+          38
+        ],
+        [
+          36,
+          34
+        ],
+        [
+          36,
+          37
+        ],
+        [
+          43,
+          44
+        ],
+        [
+          43,
+          49
+        ],
+        [
+          44,
+          45
+        ],
+        [
+          44,
+          47
+        ],
+        [
+          45,
+          -42
+        ],
+        [
+          45,
+          46
+        ],
+        [
+          47,
+          43
+        ],
+        [
+          47,
+          48
+        ],
+        [
+          54,
+          55
+        ],
+        [
+          54,
+          61
+        ],
+        [
+          56,
+          57
+        ],
+        [
+          56,
+          59
+        ],
+        [
+          70,
+          71
+        ],
+        [
+          70,
+          73
+        ],
+        [
+          76,
+          77
+        ],
+        [
+          76,
+          78
+        ],
+        [
+          84,
+          -82
+        ],
+        [
+          84,
+          85
+        ],
+        [
+          91,
+          92
+        ],
+        [
+          91,
+          96
+        ],
+        [
+          93,
+          94
+        ],
+        [
+          93,
+          95
+        ],
+        [
+          103,
+          104
+        ],
+        [
+          103,
+          105
+        ],
+        [
+          116,
+          117
+        ],
+        [
+          116,
+          120
+        ],
+        [
+          118,
+          -114
+        ],
+        [
+          118,
+          119
+        ],
+        [
+          120,
+          -114
+        ],
+        [
+          120,
+          121
+        ],
+        [
+          131,
+          -130
+        ],
+        [
+          131,
+          132
+        ],
+        [
+          135,
+          -130
+        ],
+        [
+          135,
+          136
+        ],
+        [
+          142,
+          -130
+        ],
+        [
+          142,
+          143
+        ],
+        [
+          144,
+          -130
+        ],
+        [
+          144,
+          145
+        ],
+        [
+          153,
+          -130
+        ],
+        [
+          153,
+          154
+        ],
+        [
+          154,
+          -130
+        ],
+        [
+          154,
+          155
+        ],
+        [
+          155,
+          -130
+        ],
+        [
+          155,
+          156
+        ],
+        [
+          156,
+          157
+        ],
+        [
+          156,
+          158
+        ],
+        [
+          162,
+          163
+        ],
+        [
+          162,
+          170
+        ],
+        [
+          169,
+          -130
+        ],
+        [
+          169,
+          170
+        ],
+        [
+          171,
+          172
+        ],
+        [
+          171,
+          173
+        ]
+      ]
+    },
+    "scripts/perf/profile_overlay.py": {
+      "sha256": "5618c41038704b05ace7b0f49b1804fd1989dd161cb3d1f76b92a0d8e80194d1",
+      "summary": {
+        "covered_lines": 63,
+        "num_statements": 63,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 14,
+        "num_partial_branches": 0,
+        "covered_branches": 14,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      },
+      "executed_branches": [
+        [
+          13,
+          14
+        ],
+        [
+          13,
+          15
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          21,
+          30
+        ],
+        [
+          23,
+          24
+        ],
+        [
+          23,
+          26
+        ],
+        [
+          24,
+          -18
+        ],
+        [
+          24,
+          25
+        ],
+        [
+          26,
+          27
+        ],
+        [
+          26,
+          28
+        ],
+        [
+          93,
+          94
+        ],
+        [
+          93,
+          95
+        ],
+        [
+          102,
+          103
+        ],
+        [
+          102,
+          104
+        ]
+      ]
+    },
+    "scripts/perf/test_profile.py": {
+      "sha256": "b5739aa05563b9393c3995e27d1ad66c5b9214b4d31012bdf99daef1c21cfd05"
+    },
+    "scripts/perf/test_capture.py": {
+      "sha256": "f51b7c9794b70b6590207d0e1fe4b6356f42159ade7238b14f4b196e651b7b94"
+    },
+    "scripts/perf/test_profile_commands.py": {
+      "sha256": "4d5bf3902bab052d1418bed92d0a8a39bfa6346387c81e7858c47f8d7ec242b2"
+    }
+  }
+}
