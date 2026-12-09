@@ -3,8 +3,9 @@
 Status: all five full suites pass on reviewed DOM `62e5ae81` plus the unchanged reviewed
 runner frame fix: 92,050 passed, zero failed, six existing skipped. See [the fresh runtime
 correctness receipt](correctness-dom62e5-final.json) and [the website source-refresh note](source-refresh-dom62e5.md).
-Build and one-V8 checks pass with the same reviewed SDK. The new ordinary control is
-validated; independent trials will share this producer on both sides. The [complete version
+Build and one-V8 checks pass with the same reviewed SDK. The [new ordinary control](control-dom62e5.json) is
+frozen at source `0a381fb68046edd3133ced0bad80a5360556faa1`; independent trials share
+this producer on both sides. The [complete version
 comparison](sanity-811f-final.md) retains ten valid cohorts (80/80 measured runs, ten warmups)
 on its original `811f2d01` producer and source `76ded63bfa1a4917d175366621fbc6365947b832`.
 It is historical for that graph, not timing proof for62e5. Warm DOM wall medians were slower;
