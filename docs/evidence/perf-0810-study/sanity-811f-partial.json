@@ -1,0 +1,612 @@
+{
+  "scope": "Partial version sanity: three of ten balanced cohorts complete. Not a final five-repo verdict or experiment acceptance.",
+  "complete": false,
+  "measured_runs_complete": 24,
+  "total_measured_runs_planned": 80,
+  "all_completed_cohorts_valid": true,
+  "pause": "Planned after complete UI cold block for upstream local coverage; active native runs were not interrupted. UI warm not started.",
+  "order": "ABBABAAB",
+  "jobs": 4,
+  "A": {
+    "version": "0.8.9",
+    "binary_sha256": "50db8716677d68e713643740fc40f19467bf35bd2e9de2c25a894af72be4be6d",
+    "manifest": ".local-work/app-perf-0810/variants/release-0.8.9.json"
+  },
+  "B": {
+    "version": "0.8.10",
+    "binary_sha256": "fdbedcb1b28dd1392a30cda82b64b191b9ace6c8aee602ec1740ad82106de439",
+    "release_commit": "76ded63bfa1a4917d175366621fbc6365947b832",
+    "dom_revision": "811f2d01d0ccbc0ff5c7ef2119f4df9ae5b99f6f",
+    "manifest": ".local-work/app-perf-0810/variants/standard-0.8.10-811f.json"
+  },
+  "remaining": [
+    "ui-design-components warm",
+    "website-global cold+warm",
+    "standalone-chat-app cold+warm",
+    "flux-apis cold+warm"
+  ],
+  "cohorts": [
+    {
+      "repo": "payroll-app",
+      "cohort": "runner-cold",
+      "order": "ABBABAAB",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 90.815,
+            "cpu_seconds": 432.375,
+            "maximum resident set size": 2068922368.0
+          },
+          "B": {
+            "real_seconds": 94.24,
+            "cpu_seconds": 446.66999999999996,
+            "maximum resident set size": 2119835648.0
+          }
+        },
+        "wall_improvement_percent": -3.7714034025216003,
+        "cpu_reduction_percent": -3.3061578490893195,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "runs": [
+        {
+          "run": 1,
+          "side": "A",
+          "wall_seconds": 135.26,
+          "cpu_seconds": 634.69,
+          "max_rss_mib": 1988.2,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 2,
+          "side": "B",
+          "wall_seconds": 108.01,
+          "cpu_seconds": 508.75,
+          "max_rss_mib": 2018.0,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 3,
+          "side": "B",
+          "wall_seconds": 96.6,
+          "cpu_seconds": 458.15,
+          "max_rss_mib": 2025.2,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 4,
+          "side": "A",
+          "wall_seconds": 90.03,
+          "cpu_seconds": 428.01,
+          "max_rss_mib": 1957.9,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 5,
+          "side": "B",
+          "wall_seconds": 90.61,
+          "cpu_seconds": 429.87,
+          "max_rss_mib": 2052.0,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 6,
+          "side": "A",
+          "wall_seconds": 90.17,
+          "cpu_seconds": 429.09000000000003,
+          "max_rss_mib": 1893.8,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 7,
+          "side": "A",
+          "wall_seconds": 91.46,
+          "cpu_seconds": 435.65999999999997,
+          "max_rss_mib": 2094.2,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 8,
+          "side": "B",
+          "wall_seconds": 91.88,
+          "cpu_seconds": 435.19,
+          "max_rss_mib": 1936.1,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 39397,
+            "numPassedTests": 39396,
+            "numFailedTests": 0,
+            "numPendingTests": 1,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 8660,
+            "numPassedTestSuites": 8660,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        }
+      ],
+      "raw_comparison": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/comparison.json",
+      "note": "One balanced block; all samples retained. Fixed installed dependencies, unflushed OS cache. Not a five-repo or experimental-branch verdict.",
+      "means": {
+        "A": {
+          "wall_seconds": 101.72999999999999,
+          "cpu_seconds": 481.8625
+        },
+        "B": {
+          "wall_seconds": 96.775,
+          "cpu_seconds": 457.99
+        }
+      }
+    },
+    {
+      "repo": "payroll-app",
+      "cohort": "warm",
+      "valid": true,
+      "order": "ABBABAAB",
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 92.35,
+            "cpu_seconds": 443.805,
+            "maximum resident set size": 2244370432.0
+          },
+          "B": {
+            "real_seconds": 102.61500000000001,
+            "cpu_seconds": 487.41499999999996,
+            "maximum resident set size": 2162024448.0
+          }
+        },
+        "wall_improvement_percent": -11.115322144017338,
+        "cpu_reduction_percent": -9.826387715325424,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 82.56,
+          "cpu_seconds": 398.22,
+          "max_rss_mib": 2132.9375
+        },
+        {
+          "side": "B",
+          "wall_seconds": 115.4,
+          "cpu_seconds": 528.26,
+          "max_rss_mib": 2177.71875
+        },
+        {
+          "side": "B",
+          "wall_seconds": 96.75,
+          "cpu_seconds": 458.62,
+          "max_rss_mib": 2022.484375
+        },
+        {
+          "side": "A",
+          "wall_seconds": 91.45,
+          "cpu_seconds": 435.91,
+          "max_rss_mib": 2037.828125
+        },
+        {
+          "side": "B",
+          "wall_seconds": 106.72,
+          "cpu_seconds": 508.81,
+          "max_rss_mib": 2011.3125
+        },
+        {
+          "side": "A",
+          "wall_seconds": 93.25,
+          "cpu_seconds": 451.7,
+          "max_rss_mib": 2176.546875
+        },
+        {
+          "side": "A",
+          "wall_seconds": 97.84,
+          "cpu_seconds": 469.04999999999995,
+          "max_rss_mib": 2147.859375
+        },
+        {
+          "side": "B",
+          "wall_seconds": 98.51,
+          "cpu_seconds": 466.02,
+          "max_rss_mib": 2101.25
+        }
+      ],
+      "raw_comparison": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/comparison.json",
+      "driver_verified_frozen_results": true,
+      "note": "One balanced block, all samples retained. No experimental branch verdict.",
+      "means": {
+        "A": {
+          "wall_seconds": 91.275,
+          "cpu_seconds": 438.72
+        },
+        "B": {
+          "wall_seconds": 104.345,
+          "cpu_seconds": 490.4275
+        }
+      }
+    },
+    {
+      "repo": "ui-design-components",
+      "cohort": "runner-cold",
+      "valid": true,
+      "order": "ABBABAAB",
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 94.13,
+            "cpu_seconds": 900.3900000000001,
+            "maximum resident set size": 1270898688.0
+          },
+          "B": {
+            "real_seconds": 97.225,
+            "cpu_seconds": 919.76,
+            "maximum resident set size": 1276387328.0
+          }
+        },
+        "wall_improvement_percent": -3.288005949219164,
+        "cpu_reduction_percent": -2.1512899965570265,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "runs": [
+        {
+          "run": 1,
+          "side": "A",
+          "wall_seconds": 128.09,
+          "cpu_seconds": 1143.1399999999999,
+          "max_rss_mib": 1211.140625,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 2,
+          "side": "B",
+          "wall_seconds": 106.97,
+          "cpu_seconds": 1006.89,
+          "max_rss_mib": 1216.203125,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 3,
+          "side": "B",
+          "wall_seconds": 94.04,
+          "cpu_seconds": 891.86,
+          "max_rss_mib": 1218.3125,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 4,
+          "side": "A",
+          "wall_seconds": 90.82,
+          "cpu_seconds": 873.47,
+          "max_rss_mib": 1212.90625,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 5,
+          "side": "B",
+          "wall_seconds": 98.29,
+          "cpu_seconds": 927.7,
+          "max_rss_mib": 1242.6875,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 6,
+          "side": "A",
+          "wall_seconds": 93.43,
+          "cpu_seconds": 893.71,
+          "max_rss_mib": 1217.390625,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 7,
+          "side": "A",
+          "wall_seconds": 94.83,
+          "cpu_seconds": 907.07,
+          "max_rss_mib": 1183.9375,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        {
+          "run": 8,
+          "side": "B",
+          "wall_seconds": 96.16,
+          "cpu_seconds": 911.82,
+          "max_rss_mib": 1183.546875,
+          "passed": true,
+          "inputs_unchanged": true,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        }
+      ],
+      "raw_comparison": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/comparison.json",
+      "note": "One balanced block, all samples retained. Paused after complete block for upstream local coverage. No experiment verdict.",
+      "means": {
+        "A": {
+          "wall_seconds": 101.7925,
+          "cpu_seconds": 954.3475
+        },
+        "B": {
+          "wall_seconds": 98.86500000000001,
+          "cpu_seconds": 934.5675
+        }
+      }
+    }
+  ],
+  "cold_cache_checks": [
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/00-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/e1e94125b2dbcd46cdb1",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-e1e94125b2dbcd46cdb1",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/01-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/bc93c8b895825098e2d0",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-bc93c8b895825098e2d0",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/02-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/5f07d225b8d7135af54b",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-5f07d225b8d7135af54b",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/03-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/415548fe951eb9861662",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-415548fe951eb9861662",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/04-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/44957db5a7bc4ed544d1",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-44957db5a7bc4ed544d1",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/05-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/776a0a4883a8055f78d5",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-776a0a4883a8055f78d5",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/06-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/bc98a6ba8be53a67fffc",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-bc98a6ba8be53a67fffc",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/07-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/9da77d21ed49dc4da53b",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-9da77d21ed49dc4da53b",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/00-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/96903763102332899eb6",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-96903763102332899eb6",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/01-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/4482e8a8634cfb1d25de",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-4482e8a8634cfb1d25de",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/02-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/ffdf5305378183461003",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-ffdf5305378183461003",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/03-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/b432c64e6e23556f4caa",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-b432c64e6e23556f4caa",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/04-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/46d19a7be52789300502",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-46d19a7be52789300502",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/05-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/e094b04f482b8580219f",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-e094b04f482b8580219f",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/06-A",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/cbc5bbbe62332a918223",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-cbc5bbbe62332a918223",
+      "build_cache_tag": "0.8.9-77c52436c1b1fa43"
+    },
+    {
+      "run": ".local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/07-B",
+      "cache": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/ab-caches/e91960be547c91fa081a",
+      "tmp": "/Users/grzegorz/.local/share/tt5/ab-e91960be547c91fa081a",
+      "build_cache_tag": "0.8.10-fd8fede5f22824c1"
+    }
+  ],
+  "limits": "Runner-cold only: fixed installed dependencies; OS page cache not flushed. Early cold values change mean vs median direction. No samples excluded; noise needs review before a firm regression or speed claim."
+}

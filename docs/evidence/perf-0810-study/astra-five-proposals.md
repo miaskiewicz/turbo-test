@@ -1,5 +1,10 @@
 # Five runner performance experiments
 
+Current user coverage policy: test every branch before timing; require 100% changed
+production branch coverage only for experiments selected to merge, before review and merge.
+The report below retains the agent's earlier instruction in its release-decision section.
+Raw measurements and the original JSON remain unchanged.
+
 Provisional release runner 8d1131a0, DOM a2e18dde, unchanged V8 158. Five complete warmups/captures matched per-file controls: 4,865 files, 92,050 passed, 6 existing skips. Structural profiles only. No final release A/B or per-branch app A/B has been run here.
 
 Frozen executable SHA-256 `e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d`. Exact binary, SDK, source hashes and absolute raw capture paths are recorded in [report.json](astra-five-proposals.json).

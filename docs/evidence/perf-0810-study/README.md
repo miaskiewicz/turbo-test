@@ -3,8 +3,10 @@
 Status: all five full suites pass on reviewed DOM `811f2d01` plus the unchanged reviewed
 runner frame fix: 92,050 passed, zero failed, six existing skipped. See [the final runtime
 correctness receipt](correctness-dom811f-final.json). Build and one-V8 checks passed with the
-same reviewed SDK. This plain build will be frozen for A/B after its release commit and a
-quiet-host check. No application timing comparison has run.
+same reviewed SDK. Plain B is frozen at release commit
+`76ded63bfa1a4917d175366621fbc6365947b832`. The [partial version comparison](sanity-811f-partial.md)
+records three completed valid cohorts (24/80 measured runs). It is paused after UI cold
+for upstream coverage validation, before UI warmup. No final five-repository verdict exists.
 
 Earlier [a2e](correctness-doma2e-final.json) and [0fe](correctness-dom0fe-raf.json) receipts
 stay source-bound. All five [Inspector-enabled profiles](five-a2e-diagnostic.md) and
@@ -88,11 +90,14 @@ and a 20-minute deadline. Require exactly five independent source-backed proposa
 behavior-checked microbenchmarks with raw controls, sample order and checksums. A microbench
 shows potential, not an application win.
 
-Implement each proposal on its own branch from the frozen release control. Use TDD and
-verify changed production branches before adversarial review. Run all five correctness
-suites for each branch, then the same cold/warm timing blocks against the unchanged plain
-0.8.10 binary. Retain rejected trials and their raw evidence. Do not change tests, isolation,
-mock defaults, teardown, coverage or fallback behavior to improve a result.
+After the version comparison finishes, implement each proposal on its own branch from
+the frozen release control. Use TDD and pass all five correctness suites for all five
+branches before experimental timing. Then run the same cold/warm blocks against the
+unchanged plain 0.8.10 binary. The user clarified that 100% changed-production-branch
+coverage is required only for candidates selected to merge, before their review/fix
+rounds and merge. Rejected trials do not need that coverage gate. Retain every trial
+and its raw evidence. Do not change tests, isolation, mock defaults, teardown, coverage
+floors or fallback behavior to improve a result.
 
 ## Durable raw work
 
