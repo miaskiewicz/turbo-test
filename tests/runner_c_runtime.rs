@@ -1296,6 +1296,6 @@ fn dom_animation_frames_advance_and_cancel_in_fresh_and_reused_contexts() {
         for name in ["a.test.js", "b.test.js"] {
             p.file(name, include_str!("data/dom-animation-frame.test.js"));
         }
-        assert_passes(&turbo_test(&p.dir, &[], &[("TURBO_JOBS", "1")]), 4);
+        assert_passes(&turbo_test(&p.dir, &[], &[("TURBO_JOBS", "1")]), 8);
     }
 }

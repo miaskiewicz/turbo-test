@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 it('recursive animation frames leave room for a later timer', async () => {
   const timestamps = [];
@@ -25,4 +25,41 @@ it('cancelled animation frames do not invoke their callbacks', async () => {
   cancelAnimationFrame(handle);
   await new Promise(resolve => setTimeout(resolve, 50));
   expect(calls).toBe(0);
+});
+
+it('validates frame callbacks and preserves their window and clock', async () => {
+  for (const invalid of [undefined, null, 1, {}, 'callback']) {
+    expect(() => requestAnimationFrame(invalid)).toThrow(TypeError);
+  }
+  const originalNow = performance.now;
+  let receiver;
+  let timestamp;
+  try {
+    timestamp = await new Promise(resolve => {
+      requestAnimationFrame(function (time) {
+        receiver = this;
+        performance.now = originalNow;
+        resolve(time);
+      });
+      performance.now = () => { throw new Error('page replaced the clock'); };
+    });
+  } finally {
+    performance.now = originalNow;
+  }
+  expect(receiver).toBe(globalThis);
+  expect(timestamp).toBeGreaterThan(0);
+});
+
+it('frame timestamps follow the fake performance clock', () => {
+  vi.useFakeTimers();
+  vi.advanceTimersByTime(5);
+  try {
+    let timestamp;
+    requestAnimationFrame(time => { timestamp = time; });
+    performance.now = () => { throw new Error('page replaced the fake clock'); };
+    vi.advanceTimersToNextFrame();
+    expect(timestamp).toBe(16);
+  } finally {
+    vi.useRealTimers();
+  }
 });

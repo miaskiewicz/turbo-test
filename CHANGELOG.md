@@ -26,7 +26,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Changed
 
-- Pin the turbo-dom 0.8.10 candidate at `0fe318373fdde9770679f50c0aef04b6fecf2e43`;
+- Pin the turbo-dom 0.8.10 candidate at `a2e18dde1bfc430445618099b38295047f68c680`;
   use revision-checked local source overrides during release testing.
 
 ### Fixed
@@ -34,6 +34,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Advance fallback animation frames with a frame deadline and performance timestamp,
   preventing repeated resize/frame work from starving later DOM timers. Preserve
   host-provided frame APIs and the separate Node zero-delay timer setting.
+- Validate frame callbacks at registration, keep their window receiver and captured
+  clock, and preserve fake-performance timestamps and next-frame boundaries after
+  partial fake-clock ticks.
 
 - Preserve JSON values and own `__proto__` keys in native package bundles, and keep
   real-module reset identities and outer virtual mock state across Jest isolation.

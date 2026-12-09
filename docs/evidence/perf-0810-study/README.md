@@ -1,10 +1,12 @@
 # Five-consumer 0.8.10 study protocol
 
-Status: all five full suites pass on DOM `0fe31837` plus the runner frame fix:
-92,050 passed, zero failed, six existing skipped. See [the source-bound correctness receipt](correctness-dom0fe-raf.json).
-The final DOM metrics follow-up pin still needs consumer verification. No application timing
-comparison or final five-app hotspot capture has run.
+Status: all five full suites pass on DOM `a2e18dde` plus the reviewed runner frame fix:
+92,050 passed, zero failed, six existing skipped. See [the final source-bound correctness receipt](correctness-doma2e-final.json).
+The earlier [0fe receipt](correctness-dom0fe-raf.json) is retained separately.
+No application timing comparison or final five-app hotspot capture has run. Upstream
+traversal follow-ups and a quiet host must be coordinated before freezing timing controls.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
+The frame change has [two scoped adversarial review passes](frame-reviews.md).
 
 ## Workloads and correctness
 

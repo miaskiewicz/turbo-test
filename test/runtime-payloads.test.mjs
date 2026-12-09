@@ -208,3 +208,67 @@ test('DOM fallback cancellation works and existing host frame APIs keep their id
  vm.runInContext(read('runtime_dom.js'),host);
  assert.equal(host.requestAnimationFrame,request);assert.equal(host.cancelAnimationFrame,cancel);
 });
+
+test('DOM fallback frames validate callbacks when requested',()=>{
+ const context=commonContext();vm.runInContext(read('runtime_dom.js'),context);
+ for(const value of ['undefined','null','1','{}','"callback"']) {
+  assert.throws(()=>vm.runInContext(`requestAnimationFrame(${value})`,context),{name:'TypeError'});
+ }
+});
+
+test('DOM fallback frame callbacks use the window and a captured clock',()=>{
+ const context=commonContext();vm.runInContext(read('runtime_dom.js'),context);
+ const result=vm.runInContext(`(()=>{
+  let result;
+  requestAnimationFrame(function(time){'use strict';result={receiver:this===globalThis,time};});
+  performance.now=()=>{throw Error('page replaced the clock');};
+  __stepMacro();
+  return result;
+ })()`,context);
+ assert.ok(result,'frame must still run after the page changes performance.now');
+ assert.equal(result.receiver,true);assert.ok(result.time>0);
+});
+
+test('DOM fallback frame timestamps follow fake performance without reading page overrides',()=>{
+ const context=commonContext();vm.runInContext(read('runtime_dom.js'),context);
+ const time=vm.runInContext(`(()=>{
+  vi.useFakeTimers();let seen;
+  requestAnimationFrame(value=>{seen=value;});
+  performance.now=()=>{throw Error('page replaced the fake clock');};
+  vi.advanceTimersByTime(16);vi.useRealTimers();return seen;
+ })()`,context);
+ assert.equal(time,16);
+});
+
+test('DOM fallback frames keep the real clock when only timer callbacks are faked',()=>{
+ const context=commonContext();vm.runInContext('performance.now=()=>123',context);
+ vm.runInContext(read('runtime_dom.js'),context);
+ const time=vm.runInContext(`(()=>{
+  vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});let seen;
+  requestAnimationFrame(value=>{seen=value;});
+  performance.now=()=>{throw Error('page replaced the real clock');};
+  vi.advanceTimersByTime(16);vi.useRealTimers();return seen;
+ })()`,context);
+ assert.equal(time,123);
+});
+
+test('DOM fallback fake frames use the next frame boundary after partial ticks',()=>{
+ const context=commonContext();vm.runInContext(read('runtime_dom.js'),context);
+ const time=vm.runInContext(`(()=>{
+  vi.useFakeTimers();vi.advanceTimersByTime(5);let seen;
+  requestAnimationFrame(value=>{seen=value;});
+  vi.advanceTimersToNextFrame();vi.useRealTimers();return seen;
+ })()`,context);
+ assert.equal(time,16);
+});
+
+test('DOM fallback frames stay on the real timer queue when only performance is faked',()=>{
+ const context=commonContext();vm.runInContext(read('runtime_dom.js'),context);
+ const result=vm.runInContext(`(()=>{
+  vi.useFakeTimers({toFake:['performance']});let seen;
+  requestAnimationFrame(value=>{seen=value;});
+  const fakeTimers=vi.getTimerCount();__stepMacro();vi.useRealTimers();
+  return {seen,fakeTimers};
+ })()`,context);
+ assert.equal(result.fakeTimers,0);assert.equal(result.seen,0);
+});

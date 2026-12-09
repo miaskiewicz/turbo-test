@@ -207,7 +207,7 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The release candidate pins turbo-dom 0.8.10 at `0fe318373fdde9770679f50c0aef04b6fecf2e43`
+The release candidate pins turbo-dom 0.8.10 at `a2e18dde1bfc430445618099b38295047f68c680`
 with revision-checked local overrides from `scripts/agent/prepare-local-dom.py`. V8 stays 158. Source builds
 use the matching verified SDK and that exact producer checkout. Prepare the local
 crate overrides with `python3 scripts/agent/prepare-local-dom.py --producer ../turbo-dom`. See [building and quality gates](docs/BUILDING.md)

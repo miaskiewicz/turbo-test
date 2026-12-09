@@ -217,7 +217,26 @@ if (typeof globalThis.MutationObserver === 'undefined') {
   globalThis.MutationObserver = class MutationObserver { constructor(cb) { this._cb = cb; } observe() {} disconnect() {} takeRecords() { return []; } };
 }
 if (typeof globalThis.requestAnimationFrame === 'undefined') {
-  globalThis.requestAnimationFrame = (cb) => globalThis.setTimeout(() => cb(globalThis.performance.now()), 16);
+  const frameClock = globalThis.performance.now.bind(globalThis.performance);
+  const frameFakeClock = __fakeHrtime;
+  const frameApply = Reflect.apply;
+  const FrameTypeError = TypeError;
+  const frameTimestamp = () => {
+    if (__loop.fake && __loop.faked.has('performance')) {
+      const [seconds, nanos] = frameFakeClock();
+      return seconds * 1000 + nanos / 1e6;
+    }
+    return frameClock();
+  };
+  const frameDelay = () => {
+    if (!__loop.fake || !__loop.faked.has('setTimeout')) return 16;
+    const since = __loop.systemTime + __loop.fnow - __loop.epoch0;
+    return 16 - (((since % 16) + 16) % 16);
+  };
+  globalThis.requestAnimationFrame = (cb) => {
+    if (typeof cb !== 'function') throw new FrameTypeError('The callback must be a function');
+    return globalThis.setTimeout(() => frameApply(cb, globalThis, [frameTimestamp()]), frameDelay());
+  };
   globalThis.cancelAnimationFrame = (id) => globalThis.clearTimeout(id);
 }
 
