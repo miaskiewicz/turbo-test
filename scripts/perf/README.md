@@ -1,8 +1,12 @@
 # turbo-test perf harness (`scripts/perf/`)
 
-One tool — `harness.sh` — for benchmarking and A/B-testing perf experiments on
-real consumer suites (e.g. `../payroll-app`, `../ui-design-components`). Built
-during the v0.2.x perf spike; kept in-repo so future agents can reuse it.
+Use [`profile.py`](profile.py) for saved native/V8 CPU profiles and process-tree resources.
+See the [reusable profiling guide](../../docs/PERFORMANCE-PROFILING.md) for exact source/SDK
+preparation, capture commands, compact committed reports and limits. Diagnostic builds are
+never A/B timing controls.
+
+`harness.sh` is the older benchmark helper for real consumer suites. Its `profile` mode is
+native-only; its historical measurements below retain their original scope.
 
 ## Quick start
 ```sh
@@ -118,5 +122,6 @@ Smaller combinable wins: GC (~6%, tune V8 heap flags via `TURBO_V8_FLAGS=--max-s
 malloc (~6%, pool the per-node V8 wrapper allocations in the binding's `browser_env.rs`, now in turbo-dom-browser-env).
 
 ## Files
-- `harness.sh` — the tool (canonical).
+- `profile.py` — reusable native/V8/resource capture and saved report analysis.
+- `harness.sh` — legacy environment A/B benchmark helper.
 - `bench.sh`, `bench-ab.sh` — thin back-compat shims forwarding to `harness.sh`.

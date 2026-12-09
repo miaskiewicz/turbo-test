@@ -64,6 +64,13 @@ A release where these disagree is a bug. Bump both in the same commit.
   the limit). Every new or changed function stays <= 7: split it, never raise the limit, never
   add an allow-list or a lint-disable comment.
 
+## Performance profiles
+
+Follow [PERFORMANCE-PROFILING.md](docs/PERFORMANCE-PROFILING.md) and
+[scripts/perf/README.md](scripts/perf/README.md). Use the saved native/V8/resource workflow,
+keep its diagnostic builds out of A/B timings, and retain source/SDK/input provenance.
+Commit compact profile JSON and Markdown findings; keep raw captures at a recorded durable path.
+
 ## Where the DOM and V8 live
 
 - The in-memory Node stream implementation is `src/node_streams.js`, expanded into the

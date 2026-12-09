@@ -188,6 +188,9 @@ before moving a suite that depends on specialized runtime behavior.
 [older benchmarks](docs/BENCHMARKS-history.md) stay labeled by version and workload. These are
 historical receipts, not proof for every later pin.
 
+For new CPU/resource studies, use the [reusable hotspot workflow](docs/PERFORMANCE-PROFILING.md).
+Save source-bound compact reports and retain raw captures; diagnostic profiling is separate from A/B timing.
+
 The preceding [0.8.10 Jest audit receipt](docs/evidence/jest-node-parity-v0.8.10.json)
 records 1,701 passing Rust checks and one upstream DOM TextDecoder failure at its recorded
 producer revision. Its changed-production branch result applies to that audit diff,

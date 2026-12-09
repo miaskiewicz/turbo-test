@@ -48,6 +48,11 @@ comparison. Record wall and child CPU time, both orderings and background load. 
 cold/warm cohorts or discard runs because the result is unfavorable. Coordinate heavy
 work before timing; the older helper’s load-average threshold is not proof of idle CPUs.
 
+Use [the reusable profiling workflow](PERFORMANCE-PROFILING.md) for native/V8 stacks
+and process-tree resources. Keep diagnostic captures separate from ordinary A/B timings.
+Commit compact JSON and Markdown findings under `docs/evidence/perf-<label>/`; retain raw
+profiles at a recorded persistent location. Recapture for a changed source/dependency graph.
+
 ## Dependencies and release safety
 
 Prepare all DOM overrides together with `scripts/agent/prepare-local-dom.py`; never edit

@@ -14,6 +14,14 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Refresh README, compatibility and build guides against the 0.8.10 RC, keeping
   tested Jest contracts separate from newer Vitest findings and historical oracles.
 
+### Developer tooling
+
+- Add reusable native/V8 CPU and process-tree resource capture with isolated,
+  source/SDK-bound diagnostic builds and compact saved reports. Keep profiling
+  overhead separate from ordinary A/B timing decisions.
+- Document capture/reanalysis in the root agent guide and performance guide;
+  run the profiling parser/provenance tests in CI.
+
 ## [0.8.10] — Local release candidate
 
 ### Changed
