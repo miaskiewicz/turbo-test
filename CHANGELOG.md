@@ -8,7 +8,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 ### Documentation and test references
 
 - Use Vitest 5.1.2 as the current parity reference. Retain executable Node/jsdom
-  probes and a ranked gap ledger; the measured Vitest gaps remain open.
+  probes and a ranked gap ledger. Retain the original red baseline; scoped fixes
+  match paired checks and have two completed adversarial review/fix rounds. See
+  [current fixes and validation](docs/VITEST-5.1.2-FIXES.md) for their own receipts.
 - Refresh README, compatibility and build guides against the 0.8.10 RC, keeping
   tested Jest contracts separate from newer Vitest findings and historical oracles.
 
@@ -16,7 +18,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Changed
 
-- Pin the turbo-dom 0.8.10 candidate at `7873428e034465408afdc7105e313dd96e2aedb3`;
+- Pin the turbo-dom 0.8.10 candidate at `f63f0a9e6cf20bf69580ebb76103ede010f35ee5`;
   use revision-checked local source overrides during release testing.
 
 ### Fixed
@@ -32,12 +34,28 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Add Unix stream transport and HTTP socketPath clients for local daemon connections.
 - Make incomplete static Jest moduleNameMapper warnings explicit and document limits.
 
+### Vitest 5.1.2 compatibility
+
+- Fix assertion awaiting, hard poll deadlines/cancellation and required/local/soft
+  assertions so concurrent tests retain their own counts, names and snapshots.
+- Add lazy scoped/auto/injected fixtures, override validation, around hooks,
+  conditional mock behavior, class/graph mocks and Temporal exclusions.
+- Honor supported literal global setup/provide and project config paths; add real
+  embedded Tinybench execution, benchmark matchers and artifact attachments.
+- Retain the original red audit and v4 oracles. The new batch matches 580 paired
+  API/benchmark/flow comparisons and has two adversarial review/fix rounds,
+  116/116 Rust and 556/556 JavaScript changed branch outcomes. See
+  [fixes and validation](docs/VITEST-5.1.2-FIXES.md) for precise scope and limits.
+- Cache fixture-resource scans per collection epoch to avoid repeated traversal of
+  deep suites; invalidate on scope changes and file reset. A 300-suite cost guard
+  and five fresh/reused-worker queue traces protect performance and ordering.
+
 ### Performance
 
 - Use V8 byte Fast API calls for integer accessors, Buffer comparisons, ASCII
   encodeInto and the native byte leaf of Node deep equality. Shared buffers,
   unsupported values and on-heap output hazards retain the existing JS path.
-  The fixed byte/assertion fixture used 30.8% less median child CPU across both
+  The earlier fixed byte/assertion fixture run used 30.8% less median child CPU across both
   run orders, with separate warmed caches. This is a microbenchmark, not an app
   speed claim; see `docs/evidence/byte-fast-api-v0.8.10.json`.
 

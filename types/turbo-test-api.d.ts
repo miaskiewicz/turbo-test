@@ -22,6 +22,7 @@ export interface TestContext {
   readonly task: any;
   readonly signal: AbortSignal;
   readonly expect: ExpectStatic;
+  readonly bench: BenchmarkFactory;
   readonly skip: (note?: string) => void;
   readonly annotate: (...args: any[]) => any;
   readonly onTestFailed: (fn: (ctx: TestContext) => any, timeout?: number) => void;
@@ -38,7 +39,6 @@ export interface TestOptions {
   retry?: number;
   repeats?: number;
   concurrent?: boolean;
-  sequential?: boolean;
 }
 
 // `it.each` typing — lifted verbatim from vitest (`@vitest/runner`'s `ExtractEachCallbackArgs` /
@@ -106,11 +106,14 @@ export interface FailingAPI {
 
 export interface TestAPI {
   (name: string, fn?: TestFunction, timeout?: number | TestOptions): void;
+  (name: string, options: TestOptions, fn: TestFunction): void;
+  extend<T extends object>(fixtures: FixtureDefinitions<T>): ExtendedTestAPI<T>;
+  scoped(fixtures: Record<string,unknown>): void;
+  override(fixtures: Record<string,unknown>): void;
   only: TestAPI;
   skip: TestAPI;
   todo: (name: string, fn?: TestFunction) => void;
   concurrent: TestAPI;
-  sequential: TestAPI;
   fails: TestAPI;
   failing: FailingAPI;
   each: TestEachFunction;
@@ -124,11 +127,11 @@ export interface TestAPI {
 
 export interface SuiteAPI {
   (name: string, fn: () => any): void;
+  (name: string, options: TestOptions, fn: () => any): void;
   only: SuiteAPI;
   skip: SuiteAPI;
   todo: (name: string) => void;
   concurrent: SuiteAPI;
-  sequential: SuiteAPI;
   each: TestEachFunction;
   for: SuiteForFunction;
   // Conditional variants (vitest 4.1.12): `describe.runIf(cond)(name, fn)` runs the describe
@@ -165,9 +168,13 @@ export type JestMockContext<TArgs extends any[] = any[], TReturn = any> =
 // vitest-4 generic form: the type parameter is the mocked function's *signature*, not an args
 // tuple. `vi.fn<(a: string) => number>()` and `Mock<(a: string) => number>` both work; the no-arg
 // default keeps a bare `Mock` usable.
-export interface Mock<T extends (...args: any[]) => any = (...args: any[]) => any, TMode extends 'vitest' | 'jest' = 'vitest'> {
-  (...args: Parameters<T>): ReturnType<T>;
-  mock: TMode extends 'jest' ? JestMockContext<Parameters<T>, ReturnType<T>> : MockContext<Parameters<T>, ReturnType<T>>;
+export type Procedure = ((...args: any[]) => any) | (new (...args: any[]) => any);
+export type MockArgs<T extends Procedure> = T extends new (...args: infer A) => any ? A : T extends (...args: infer A) => any ? A : never;
+export type MockReturn<T extends Procedure> = T extends new (...args: any[]) => infer R ? R : T extends (...args: any[]) => infer R ? R : never;
+export type Mock<T extends Procedure = (...args: any[]) => any, TMode extends 'vitest' | 'jest' = 'vitest'> = MockInstance<T,TMode> &
+  (T extends new (...args: any[]) => any ? {new (...args: MockArgs<T>): MockReturn<T>} : {(...args: MockArgs<T>): MockReturn<T>});
+export interface MockInstance<T extends Procedure = (...args: any[]) => any, TMode extends 'vitest' | 'jest' = 'vitest'> {
+  mock: TMode extends 'jest' ? JestMockContext<MockArgs<T>, MockReturn<T>> : MockContext<MockArgs<T>, MockReturn<T>>;
   getMockName(): string;
   mockName(name: string): this;
   mockClear(): this;
@@ -176,10 +183,10 @@ export interface Mock<T extends (...args: any[]) => any = (...args: any[]) => an
   mockImplementation(fn: T): this;
   mockImplementationOnce(fn: T): this;
   mockReturnThis(): this;
-  mockReturnValue(value: ReturnType<T>): this;
-  mockReturnValueOnce(value: ReturnType<T>): this;
-  mockResolvedValue(value: Awaited<ReturnType<T>>): this;
-  mockResolvedValueOnce(value: Awaited<ReturnType<T>>): this;
+  mockReturnValue(value: MockReturn<T>): this;
+  mockReturnValueOnce(value: MockReturn<T>): this;
+  mockResolvedValue(value: Awaited<MockReturn<T>>): this;
+  mockResolvedValueOnce(value: Awaited<MockReturn<T>>): this;
   mockRejectedValue(value: any): this;
   mockRejectedValueOnce(value: any): this;
   mockThrow(value: any): this;
@@ -191,8 +198,9 @@ export interface Mock<T extends (...args: any[]) => any = (...args: any[]) => an
     : TMode extends 'jest' ? void : this;
 }
 
-export interface JestMock<T extends (...args: any[]) => any = (...args: any[]) => any> extends Mock<T, 'jest'> {
-  whenCalledWith(...matchers: Parameters<T>): JestMock<T>;
+export interface JestMock<T extends (...args: any[]) => any = (...args: any[]) => any> extends MockInstance<T, 'jest'> {
+  (...args: Parameters<T>): ReturnType<T>;
+  whenCalledWith(...matchers: MockArgs<T>): JestMock<T>;
 }
 export type JestMockedFunction<T extends (...args: any[]) => any> = JestMock<T> & T;
 export type JestMockedObject<T> = {
@@ -293,12 +301,14 @@ export interface ExpectStatic {
   closeTo(expected: number, precision?: number): any;
   schemaMatching(schema: any): any;
   toBeOneOf(expected: any[] | Set<any>): any;
+  toBeFasterThan(expected: BenchmarkBaseline, options?: {delta?: number}): any;
+  toBeSlowerThan(expected: BenchmarkBaseline, options?: {delta?: number}): any;
   toSatisfy(predicate: (value: any) => boolean, message?: string): any;
   addEqualityTesters(testers: Array<(this: { equals: (...args: any[]) => boolean }, a: any, b: any, customTesters: any[]) => boolean | undefined>): void;
   unreachable(message?: string): never;
   // each matcher re-runs `fn` until it passes or `timeout` (1000 ms) runs out, every `interval`
   // (50 ms); the matchers return promises that must be awaited
-  poll(fn: () => any, options?: { interval?: number; timeout?: number; message?: string }): Assertion;
+  poll(fn: (context: {signal: AbortSignal}) => any, options?: { interval?: number; timeout?: number; message?: string }): Assertion;
   addSnapshotSerializer(plugin: SnapshotSerializer): void;
   getState(): Record<string, any>;
   setState(state: Record<string, any>): void;
@@ -311,7 +321,9 @@ export interface ExpectStatic {
     closeTo(expected: number, precision?: number): any;
     schemaMatching(schema: any): any;
     toBeOneOf(expected: any[] | Set<any>): any;
-    toSatisfy(predicate: (value: any) => boolean, message?: string): any;
+    toBeFasterThan(expected: BenchmarkBaseline, options?: {delta?: number}): any;
+  toBeSlowerThan(expected: BenchmarkBaseline, options?: {delta?: number}): any;
+  toSatisfy(predicate: (value: any) => boolean, message?: string): any;
   };
 }
 
@@ -409,8 +421,11 @@ export type AssertType = <T>(value: T) => void;
 // ---- vi / jest controller --------------------------------------------------------------------
 
 export interface ViAPI {
+  isWhenChain(value: object): value is WhenChain<unknown>;
+  when<T extends Procedure>(mock: Mock<T>, options?: {onUnmatched?: 'throw' | 'passthrough' | ((...args: MockArgs<T>) => unknown)}): WhenChain<MockReturn<T>>;
   fn(): Mock;
-  fn<T extends (...args: any[]) => any>(impl?: T): Mock<T>;
+  fn<T extends Procedure>(impl?: T): Mock<T>;
+  spyOn<T, K extends keyof T>(obj: T, method: K): T[K] extends Procedure ? Mock<T[K]> : Mock;
   spyOn(obj: any, method: any, accessType?: 'get' | 'set'): Mock;
   // async factory: `importOriginal<T>()` returns the real module typed as T
   // (`vi.mock('x', async (importOriginal) => ({ ...await importOriginal<typeof X>() }))`).
@@ -541,4 +556,39 @@ export interface JestAPI extends Omit<ViAPI, JestTimerKeys | 'fn' | 'spyOn' | 'm
   autoMockOn(): JestAPI;
   autoMockOff(): JestAPI;
   onGenerateMock(factory: (exports: any) => any): JestAPI;
+}
+
+// Vitest 5 context fixtures and around hooks.
+export type FixtureOptions = {scope?: 'test' | 'file' | 'worker'; auto?: boolean; injected?: boolean};
+export type FixtureDefinitions<T extends object> = {[K in keyof T]: T[K] | ((context: TestContext & T, use: (value: T[K]) => Promise<void>) => unknown) | [T[K] | ((context: TestContext & T, use: (value: T[K]) => Promise<void>) => unknown), FixtureOptions]};
+export interface ExtendedTestAPI<T extends object> extends TestAPI {
+  (name: string, fn: (context: TestContext & T) => unknown, timeout?: number | TestOptions): void;
+  (name: string, options: TestOptions, fn: (context: TestContext & T) => unknown): void;
+  scoped(fixtures: Partial<FixtureDefinitions<T>>): void;
+  override(fixtures: Partial<FixtureDefinitions<T>>): void;
+}
+export type AroundHook = (fn: (run: () => Promise<void>, context: TestContext) => unknown, timeout?: number) => void;
+export interface WhenChain<T = unknown> {
+  calledWith(...args: any[]): WhenActions<T>;
+  [Symbol.dispose](): void;
+}
+export interface WhenActions<T> extends WhenChain<T> {
+  thenReturn(value: T, options?: {times?: number}): this;
+  thenReturnOnce(value: T): this;
+  thenResolve(value: Awaited<T>, options?: {times?: number}): this;
+  thenResolveOnce(value: Awaited<T>): this;
+  thenReject(value: unknown, options?: {times?: number}): this;
+  thenRejectOnce(value: unknown): this;
+  thenThrow(value: unknown, options?: {times?: number}): this;
+  thenThrowOnce(value: unknown): this;
+}
+export interface TestArtifact {type: string; location?: {file: string; line: number; column: number}; attachments?: Array<{body?: string | Uint8Array; path?: string; bodyEncoding?: string; contentType?: string}>; [key: string]: unknown}
+export type BenchmarkResult = import('./tinybench').TaskResultCompleted & {name: string};
+export type BenchmarkBaseline = Pick<BenchmarkResult, 'latency' | 'throughput' | 'period' | 'totalTime'>;
+export interface BenchmarkRegistration<T extends BenchmarkBaseline = BenchmarkResult> {name: string; fn?: import('./tinybench').Fn; fnOpts?: import('./tinybench').FnOptions; run(options?: import('./tinybench').BenchOptions): Promise<T>}
+export interface BenchmarkFactory {
+  (name: string | Function, fn: import('./tinybench').Fn): BenchmarkRegistration;
+  (name: string | Function, options: import('./tinybench').FnOptions & {writeResult?: string; perProject?: boolean}, fn: import('./tinybench').Fn): BenchmarkRegistration;
+  from(name: string | Function, source: string | (() => BenchmarkBaseline | Promise<BenchmarkBaseline>)): BenchmarkRegistration<BenchmarkBaseline>;
+  compare(...args: Array<BenchmarkRegistration<BenchmarkBaseline> | import('./tinybench').BenchOptions>): Promise<{get(name: string): BenchmarkResult | BenchmarkBaseline}>;
 }

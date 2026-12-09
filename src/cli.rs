@@ -517,7 +517,7 @@ pub struct Engine<'a> {
     /// Panic recovery: leak the dead isolate's registry handles.
     pub forget_registry: &'a (dyn Fn() + Sync),
     /// End-of-worker teardown of the persistent isolate (no-op without reuse).
-    pub end_worker: &'a (dyn Fn() + Sync),
+    pub end_worker: &'a (dyn Fn() -> Result<(), String> + Sync),
 }
 
 impl Engine<'static> {
@@ -528,7 +528,7 @@ impl Engine<'static> {
             run_fresh: &runner::run_test_file_fresh,
             reuse_enabled: &runner::is_reuse_enabled,
             forget_registry: &runner::forget_registry,
-            end_worker: &runner::end_worker_reuse,
+            end_worker: &runner::finish_worker,
         }
     }
 }
@@ -745,6 +745,7 @@ fn run_files_reporting(
                 let (cursor, results, failed_total, ready) =
                     (&cursor, &results, &failed_total, &ready);
                 s.spawn(move || {
+                    let mut last_file = None;
                     loop {
                         if bail > 0 && failed_total.load(Ordering::Relaxed) >= bail {
                             break;
@@ -754,6 +755,7 @@ fn run_files_reporting(
                             break;
                         }
                         let idx = order[i];
+                        last_file = Some(idx);
                         let file = &files[idx];
                         runner::set_worker_slot(pool, i);
                         let t = Instant::now();
@@ -769,7 +771,9 @@ fn run_files_reporting(
                         record_file_result(results, ready, checkpointing, fr);
                     }
                     // reuse path: tear down this worker's persistent isolate cleanly (no-op otherwise)
-                    (engine.end_worker)();
+                    if let Err(error) = (engine.end_worker)() {
+                        record_worker_cleanup_error(results, ready, last_file, error);
+                    }
                 })
             })
             .collect();
@@ -786,6 +790,27 @@ fn run_files_reporting(
     let (mut res, _) = results.into_inner().unwrap();
     res.sort_by_key(|r| r.idx);
     res
+}
+
+fn record_worker_cleanup_error(
+    results: &Mutex<(Vec<FileResult>, bool)>,
+    ready: &Condvar,
+    last: Option<usize>,
+    error: String,
+) {
+    let mut state = results.lock().unwrap();
+    // A worker with no test context cannot own fixtures. Never turn a broken engine hook green.
+    let last =
+        last.unwrap_or_else(|| panic!("Worker cleanup failed without a test context: {error}"));
+    let result = state
+        .0
+        .iter_mut()
+        .find(|result| result.idx == last)
+        .expect("worker cleanup keeps its last test result");
+    result.failed_file = true;
+    result.file_message = error.clone();
+    result.unhandled_errors.push(error);
+    ready.notify_one();
 }
 
 fn record_file_result(
@@ -2148,43 +2173,35 @@ pub fn run(opts: Options) -> i32 {
         &files,
         std::env::var_os("TURBO_ROOT").map(PathBuf::from).as_deref(),
     );
-    // one context for globalSetup and globalTeardown, made only when the project has either
-    let mut globals = None;
-    crate::run_history::begin(Path::new(""));
-    crate::run_history::capture_project_inputs(&history_root);
-    if let Some(path) = std::env::var_os("TURBO_TRACK_FORCED_CONFIG") {
-        crate::run_history::capture_with_imports(Path::new(&path));
+    let projects = match runner::vitest_projects() {
+        Ok(projects) => projects,
+        Err(error) => {
+            eprintln!("{error}");
+            return 1;
+        }
+    };
+    let mut all_files = Vec::new();
+    let mut res = Vec::new();
+    let mut teardown_failed = false;
+    for project in &projects {
+        runner::activate_vitest_project(project);
+        let result = execute_project(&opts, &files, &names, &order, jobs, start_ms, &history_root);
+        let (mut results, failed) = match result {
+            Ok(result) => result,
+            Err(code) => return code,
+        };
+        results
+            .iter_mut()
+            .for_each(|result| result.idx += all_files.len());
+        all_files.extend(files.iter().cloned());
+        res.extend(results);
+        teardown_failed |= failed;
     }
-    if let Some(code) = run_jest_global_script(&mut globals, "globalSetup") {
-        return code;
-    }
-    let mut global_dependencies = crate::run_history::finish();
-    let vite_start = std::time::SystemTime::now();
-    let checkpoint = JsonCheckpoint::new(&opts, &files, start_ms);
-    let mut res = run_files_reporting(
-        &Engine::v8(),
+    let files = all_files;
+    let names = display_names(
         &files,
-        &names,
-        &order,
-        jobs,
-        opts.bail,
-        checkpoint,
+        std::env::var_os("TURBO_ROOT").map(PathBuf::from).as_deref(),
     );
-    let (vite_dependencies, vite_failed) =
-        collect_vite_inputs(&history_root, &files, &res, vite_start);
-    merge_vite_inputs(&files, &mut res, &vite_dependencies);
-    crate::run_history::begin(Path::new(""));
-    let teardown_failed = run_jest_global_script(&mut globals, "globalTeardown").is_some();
-    merge_run_inputs(&mut global_dependencies, crate::run_history::finish());
-    record_run_dependencies(
-        &history_root,
-        &files,
-        &mut res,
-        global_dependencies,
-        &opts,
-        vite_failed || teardown_failed,
-    );
-    drop(globals);
     let wall_ms = wall.elapsed().as_secs_f64() * 1000.0;
 
     let t = tally(&res);
@@ -2201,6 +2218,57 @@ pub fn run(opts: Options) -> i32 {
     eprint!("{unhandled}");
     code.max(i32::from(teardown_failed))
         .max(unhandled_exit_code(&opts, &files, !unhandled.is_empty()))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute_project(
+    opts: &Options,
+    files: &[PathBuf],
+    names: &[PathBuf],
+    order: &[usize],
+    jobs: usize,
+    start_ms: f64,
+    history_root: &Path,
+) -> Result<(Vec<FileResult>, bool), i32> {
+    std::env::remove_var("TURBO_VITEST_PROVIDED");
+    // one context for globalSetup and globalTeardown, made only when the project has either
+    let mut globals = None;
+    crate::run_history::begin(Path::new(""));
+    crate::run_history::capture_project_inputs(history_root);
+    if let Some(path) = std::env::var_os("TURBO_TRACK_FORCED_CONFIG") {
+        crate::run_history::capture_with_imports(Path::new(&path));
+    }
+    if let Some(code) = run_jest_global_script(&mut globals, "globalSetup") {
+        return Err(code);
+    }
+    let mut global_dependencies = crate::run_history::finish();
+    let vite_start = std::time::SystemTime::now();
+    let checkpoint = JsonCheckpoint::new(opts, files, start_ms);
+    let mut res = run_files_reporting(
+        &Engine::v8(),
+        files,
+        names,
+        order,
+        jobs,
+        opts.bail,
+        checkpoint,
+    );
+    let (vite_dependencies, vite_failed) =
+        collect_vite_inputs(history_root, files, &res, vite_start);
+    merge_vite_inputs(files, &mut res, &vite_dependencies);
+    crate::run_history::begin(Path::new(""));
+    let teardown_failed = run_jest_global_script(&mut globals, "globalTeardown").is_some();
+    merge_run_inputs(&mut global_dependencies, crate::run_history::finish());
+    record_run_dependencies(
+        history_root,
+        files,
+        &mut res,
+        global_dependencies,
+        opts,
+        vite_failed || teardown_failed,
+    );
+    drop(globals);
+    Ok((res, teardown_failed))
 }
 
 fn unhandled_exit_code(opts: &Options, files: &[PathBuf], has_errors: bool) -> i32 {
@@ -2355,6 +2423,9 @@ fn record_run_dependencies(
 /// Returns `Some(1)` when the script fails (for globalSetup: abort the run).
 fn run_jest_global_script(globals: &mut Option<runner::JestGlobalRealm>, key: &str) -> Option<i32> {
     let cwd = std::env::current_dir().unwrap_or_default();
+    if runner::jest_global_scripts(&cwd).is_none() {
+        return run_vitest_global_script(globals, key, &cwd);
+    }
     let scripts = runner::jest_global_scripts(&cwd)?;
     let path = if key == "globalSetup" {
         scripts.setup
@@ -2368,6 +2439,29 @@ fn run_jest_global_script(globals: &mut Option<runner::JestGlobalRealm>, key: &s
         return Some(1);
     }
     None
+}
+
+fn run_vitest_global_script(
+    globals: &mut Option<runner::JestGlobalRealm>,
+    key: &str,
+    cwd: &Path,
+) -> Option<i32> {
+    let paths = runner::vitest_global_scripts(cwd);
+    if paths.is_empty() {
+        return None;
+    }
+    let realm = globals.get_or_insert_with(runner::JestGlobalRealm::default);
+    let result = if key == "globalSetup" {
+        paths
+            .iter()
+            .try_for_each(|path| realm.run_vitest(Some(path), cwd))
+    } else {
+        realm.run_vitest(None, cwd)
+    };
+    result.err().map(|error| {
+        eprintln!("{key} failed: {error}");
+        1
+    })
 }
 
 /// Apply `opts`'s side effects (warnings, env, coverage, allowOnly). Returns `Some(code)` when

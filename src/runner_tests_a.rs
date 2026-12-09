@@ -780,7 +780,7 @@ fn runtime_config_reads_fake_timers_and_the_mock_switches() {
             "test: { fakeTimers: { now: 1, toFake: ['Date'] }, restoreMocks: true, clearMocks: false, unstubGlobals:true }"
         )
         .as_deref(),
-        Some("{ fakeTimers: { now: 1, toFake: ['Date'] }, restoreMocks: true, unstubGlobals: true }")
+        Some("{ fakeTimers: { now: 1, toFake: ['Date'] }, clearMocks: false, restoreMocks: true, unstubGlobals: true }")
     );
     assert_eq!(
         runtime_config_literal("mockReset: true, unstubEnvs: true, fakeTimers: defaults")
@@ -2457,8 +2457,8 @@ fn unhandled_opt_out_is_vitest_config_only_and_requires_true() {
         Some("{ dangerouslyIgnoreUnhandledErrors: true }")
     );
     assert_eq!(
-        runtime_config_literal("test: { dangerouslyIgnoreUnhandledErrors: false }"),
-        None
+        runtime_config_literal("test: { dangerouslyIgnoreUnhandledErrors: false }").as_deref(),
+        Some("{ dangerouslyIgnoreUnhandledErrors: false }")
     );
     assert_eq!(
         jest_runtime_config_literal("dangerouslyIgnoreUnhandledErrors: true", None),

@@ -1,0 +1,772 @@
+{
+  "binary_sha256": "39ee2e31a1641444012bde030e53872c707078e1c6d9ca574fcea8f44a78a640",
+  "fixture_sha256": "a7b9f6043c0c70db417dedea58cc320a937c175c3696b0d0889fb6fa2a989ca2",
+  "source_sha256": "ed5efa52848363e01bf65d2c2515735e1173190fe7db82cc2e3481ff0f7c6aa8",
+  "dom_revision": "f63f0a9e6cf20bf69580ebb76103ede010f35ee5",
+  "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "cpu_count": 18,
+  "sdk_archive_sha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+  "sdk_binding_sha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+  "workers": 1,
+  "cache_policy": "separate mode caches, one warmup each, never cleared",
+  "control": "TURBO_FAST_BYTES=0 or1; same optimized executable and fixed byte/assertion fixture",
+  "warmups": [
+    {
+      "mode": 0,
+      "wall_seconds": 1.1331224590539932,
+      "child_cpu_seconds": 0.4110539999999999,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          5.00439453125,
+          6.6552734375,
+          6.14990234375
+        ],
+        "processes": [
+          {
+            "cpu_percent": 42.0,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 7.6,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 4.3,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 4.1,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 4.0,
+            "name": "codex"
+          },
+          {
+            "cpu_percent": 3.8,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 3.5,
+            "name": "Codex (Aperitif Renderer)"
+          },
+          {
+            "cpu_percent": 2.8,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 2.3,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.6,
+            "name": "syspolicyd"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "amfid"
+          },
+          {
+            "cpu_percent": 0.5,
+            "name": "claude"
+          },
+          {
+            "cpu_percent": 0.4,
+            "name": "mDNSResponder"
+          },
+          {
+            "cpu_percent": 0.4,
+            "name": "Codex (Aperitif)"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "node"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 1,
+      "wall_seconds": 0.21152645803522319,
+      "child_cpu_seconds": 0.24997299999999995,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          5.00439453125,
+          6.6552734375,
+          6.14990234375
+        ],
+        "processes": [
+          {
+            "cpu_percent": 23.7,
+            "name": "XprotectService"
+          },
+          {
+            "cpu_percent": 6.0,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 4.3,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 3.9,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.6,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 2.2,
+            "name": "syspolicyd"
+          },
+          {
+            "cpu_percent": 2.0,
+            "name": "codex"
+          },
+          {
+            "cpu_percent": 1.9,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.7,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "docker"
+          },
+          {
+            "cpu_percent": 0.2,
+            "name": "docker"
+          },
+          {
+            "cpu_percent": 0.2,
+            "name": "trustd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "powerd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "clocksyncd"
+          }
+        ]
+      }
+    }
+  ],
+  "runs": [
+    {
+      "mode": 0,
+      "wall_seconds": 0.29194945795461535,
+      "child_cpu_seconds": 0.3327120000000001,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          5.00439453125,
+          6.6552734375,
+          6.14990234375
+        ],
+        "processes": [
+          {
+            "cpu_percent": 8.8,
+            "name": "XprotectService"
+          },
+          {
+            "cpu_percent": 6.3,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 4.7,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.7,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 2.4,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 2.0,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 1.5,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.3,
+            "name": "claude"
+          },
+          {
+            "cpu_percent": 1.0,
+            "name": "codex"
+          },
+          {
+            "cpu_percent": 0.9,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 0.7,
+            "name": "syspolicyd"
+          },
+          {
+            "cpu_percent": 0.4,
+            "name": "fseventsd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "powerd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "clocksyncd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "ControlCenter"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 1,
+      "wall_seconds": 0.17385575000662357,
+      "child_cpu_seconds": 0.21169699999999997,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          5.00439453125,
+          6.6552734375,
+          6.14990234375
+        ],
+        "processes": [
+          {
+            "cpu_percent": 13.8,
+            "name": "mds_stores"
+          },
+          {
+            "cpu_percent": 13.7,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 6.6,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 3.6,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 3.4,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.3,
+            "name": "XprotectService"
+          },
+          {
+            "cpu_percent": 1.8,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.3,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 1.1,
+            "name": "mds"
+          },
+          {
+            "cpu_percent": 1.0,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 0.9,
+            "name": "launchd"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "com.docker.backend"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "Google Chrome"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "Google Chrome Helper (Aperitif Renderer)"
+          },
+          {
+            "cpu_percent": 0.5,
+            "name": "opendirectoryd"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 1,
+      "wall_seconds": 0.174779458087869,
+      "child_cpu_seconds": 0.21244499999999997,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          5.00439453125,
+          6.6552734375,
+          6.14990234375
+        ],
+        "processes": [
+          {
+            "cpu_percent": 13.6,
+            "name": "mdworker_shared"
+          },
+          {
+            "cpu_percent": 9.2,
+            "name": "mds_stores"
+          },
+          {
+            "cpu_percent": 6.8,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 6.4,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 5.5,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.4,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 1.9,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.8,
+            "name": "mdworker_shared"
+          },
+          {
+            "cpu_percent": 1.3,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 1.2,
+            "name": "XprotectService"
+          },
+          {
+            "cpu_percent": 1.0,
+            "name": "mds"
+          },
+          {
+            "cpu_percent": 1.0,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "launchd"
+          },
+          {
+            "cpu_percent": 0.5,
+            "name": "Google Chrome"
+          },
+          {
+            "cpu_percent": 0.4,
+            "name": "com.docker.backend"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 0,
+      "wall_seconds": 0.29163687501568347,
+      "child_cpu_seconds": 0.3332860000000001,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          5.00439453125,
+          6.6552734375,
+          6.14990234375
+        ],
+        "processes": [
+          {
+            "cpu_percent": 6.3,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 5.0,
+            "name": "mdworker_shared"
+          },
+          {
+            "cpu_percent": 4.0,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.7,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 3.4,
+            "name": "mds_stores"
+          },
+          {
+            "cpu_percent": 3.4,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 1.8,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.2,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 0.7,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "mdworker_shared"
+          },
+          {
+            "cpu_percent": 0.4,
+            "name": "XprotectService"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "mds"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "com.docker.backend"
+          },
+          {
+            "cpu_percent": 0.2,
+            "name": "launchd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "fseventsd"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 0,
+      "wall_seconds": 0.2959124579792842,
+      "child_cpu_seconds": 0.33649199999999985,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          6.205078125,
+          6.87646484375,
+          6.23095703125
+        ],
+        "processes": [
+          {
+            "cpu_percent": 13.1,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 6.5,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 3.9,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.7,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 1.8,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.7,
+            "name": "mdworker_shared"
+          },
+          {
+            "cpu_percent": 1.2,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 1.1,
+            "name": "mds_stores"
+          },
+          {
+            "cpu_percent": 0.8,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 0.7,
+            "name": "codex"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "com.docker.backend"
+          },
+          {
+            "cpu_percent": 0.2,
+            "name": "mdworker_shared"
+          },
+          {
+            "cpu_percent": 0.2,
+            "name": "Google Chrome"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "fseventsd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "powerd"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 1,
+      "wall_seconds": 0.17453187494538724,
+      "child_cpu_seconds": 0.21130300000000024,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          6.205078125,
+          6.87646484375,
+          6.23095703125
+        ],
+        "processes": [
+          {
+            "cpu_percent": 21.5,
+            "name": "Docker Desktop Helper (Renderer)"
+          },
+          {
+            "cpu_percent": 10.7,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 6.8,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 3.9,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.7,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 2.0,
+            "name": "com.docker.backend"
+          },
+          {
+            "cpu_percent": 1.9,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.3,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 0.9,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 0.8,
+            "name": "searchpartyd"
+          },
+          {
+            "cpu_percent": 0.5,
+            "name": "Google Chrome"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "logd"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "Google Chrome"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "ChatGPT"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "Docker Desktop"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 1,
+      "wall_seconds": 0.17575225001201034,
+      "child_cpu_seconds": 0.2125180000000001,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          6.205078125,
+          6.87646484375,
+          6.23095703125
+        ],
+        "processes": [
+          {
+            "cpu_percent": 7.9,
+            "name": "Docker Desktop Helper (Renderer)"
+          },
+          {
+            "cpu_percent": 6.3,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 5.5,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 5.3,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.4,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 2.0,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.2,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 1.0,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "com.docker.backend"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "Google Chrome"
+          },
+          {
+            "cpu_percent": 0.2,
+            "name": "searchpartyd"
+          },
+          {
+            "cpu_percent": 0.2,
+            "name": "Google Chrome Helper (Aperitif Renderer)"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "logd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "powerd"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "clocksyncd"
+          }
+        ]
+      }
+    },
+    {
+      "mode": 0,
+      "wall_seconds": 0.2913639999460429,
+      "child_cpu_seconds": 0.3320850000000002,
+      "passed": 3,
+      "host_before": {
+        "load_average": [
+          6.205078125,
+          6.87646484375,
+          6.23095703125
+        ],
+        "processes": [
+          {
+            "cpu_percent": 6.4,
+            "name": "WindowServer"
+          },
+          {
+            "cpu_percent": 4.9,
+            "name": "Docker Desktop Helper (Renderer)"
+          },
+          {
+            "cpu_percent": 4.4,
+            "name": "WallpaperAerialsExtension"
+          },
+          {
+            "cpu_percent": 3.6,
+            "name": "MacInCallService"
+          },
+          {
+            "cpu_percent": 3.5,
+            "name": "com.apple.Virtualization.VirtualMachine"
+          },
+          {
+            "cpu_percent": 2.0,
+            "name": "VTDecoderXPCService"
+          },
+          {
+            "cpu_percent": 1.9,
+            "name": "Python"
+          },
+          {
+            "cpu_percent": 1.3,
+            "name": "AppleCentauriAlpha"
+          },
+          {
+            "cpu_percent": 0.7,
+            "name": "Codex (Aperitif)"
+          },
+          {
+            "cpu_percent": 0.6,
+            "name": "ChatGPT"
+          },
+          {
+            "cpu_percent": 0.4,
+            "name": "com.docker.backend"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "Codex (Aperitif Renderer)"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "codex"
+          },
+          {
+            "cpu_percent": 0.3,
+            "name": "Google Chrome"
+          },
+          {
+            "cpu_percent": 0.1,
+            "name": "logd"
+          }
+        ]
+      }
+    }
+  ],
+  "median_child_cpu_seconds": {
+    "0": 0.3329990000000001,
+    "1": 0.21207099999999995
+  },
+  "cpu_reduction_percent": 36.31482376823958
+}

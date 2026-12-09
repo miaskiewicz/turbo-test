@@ -10,3 +10,7 @@ probe('timer.runOnlyPending',()=>{vi.useFakeTimers();let n=0;setTimeout(function
 probe('timer.waitUntil',async()=>{let n=0;return await vi.waitUntil(()=>++n>2?'ok':false,{interval:1,timeout:100});});
 probe('timer.queueMicrotask',()=>{vi.useFakeTimers({toFake:['queueMicrotask']});const log=[];queueMicrotask(()=>log.push('micro'));const before=log.length;vi.runAllTicks();return {before,log};});
 probe('timer.invalid-now',()=>error(()=>vi.setSystemTime('not-a-date')));
+probe('timer.temporal-all-methods',()=>{vi.useFakeTimers({now:123});return [Temporal.Now.instant().epochMilliseconds,Temporal.Now.zonedDateTimeISO('UTC').epochMilliseconds,Temporal.Now.plainDateTimeISO('UTC').toString(),Temporal.Now.plainDateISO('UTC').toString(),Temporal.Now.plainTimeISO('UTC').toString(),Temporal.Now.zonedDateTimeISO().epochMilliseconds];});
+probe('timer.temporal-unavailable',()=>{vi.stubGlobal('Temporal',undefined);vi.useFakeTimers({now:123});return Date.now();});
+probe('timer.explicit-date-not-faked',()=>{vi.useFakeTimers({now:123,toFake:['setTimeout']});vi.setSystemTime(456);return Date.now()===456;});
+probe('timer.temporal-not-faked',()=>{const original=Temporal.Now.instant;vi.useFakeTimers({now:123,toNotFake:['Temporal']});vi.setSystemTime(456);return Temporal.Now.instant===original;});

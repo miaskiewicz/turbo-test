@@ -232,7 +232,7 @@ fn restore_setup_mocks(scope: &mut v8::PinScope) {
 /// Zero-config speed mode: reuse the worker's isolate across files (like vitest `isolate:false`).
 /// Reads the decision cached by reuse_decision() (set at the top of run_test_file); false until then.
 fn reuse_isolate_enabled() -> bool {
-    REUSE_DECISION.get().copied().unwrap_or(false)
+    REUSE_DECISION.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// Whether the CURRENT file runs on the reuse path (the persistent isolate). Under the reuse
@@ -671,7 +671,7 @@ fn compat_override() -> Option<bool> {
 /// Whether `entry` is governed by a jest config: walking up, a jest config (file or package.json
 /// block) found before any vitest config (the rule `runtime_config_for` reads configs by).
 fn jest_config_governs(entry: &Path) -> bool {
-    if let Some(config) = selected_run_config() {
+    if let Some(config) = selected_run_config_for(entry) {
         return config.jest;
     }
     for d in entry.ancestors().skip(1) {
@@ -686,7 +686,7 @@ fn jest_config_governs(entry: &Path) -> bool {
 }
 
 fn cjs_first_project_uncached(entry: &Path) -> bool {
-    if let Some(config) = selected_run_config() {
+    if let Some(config) = selected_run_config_for(entry) {
         return config.jest && jest_cjs_first(&config.text);
     }
     let mut dir = entry.parent();
@@ -1700,7 +1700,7 @@ fn forced_env(s: &str) -> Option<String> {
 }
 
 fn configured_environment(entry: &Path) -> Option<String> {
-    if let Some(config) = selected_run_config() {
+    if let Some(config) = selected_run_config_for(entry) {
         return if config.jest {
             Some(
                 crate::launcher::jest_environment_value(&config.text)
@@ -1846,21 +1846,21 @@ fn source_mentions_dom(s: &str) -> bool {
 /// semantics) — node_modules barrels evaluate once, not per file. The env var TURBO_REUSE_ISOLATE
 /// forces it on regardless; TURBO_NO_REUSE forces it off.
 fn vitest_isolate_false(entry: &Path) -> bool {
+    if let Some(config) = selected_run_config_for(entry) {
+        return *config
+            .reuse
+            .get_or_init(|| !config.jest && isolate_false_config(&config.text));
+    }
+    discovered_isolate_false(entry)
+}
+fn discovered_isolate_false(entry: &Path) -> bool {
     let mut dir = entry.parent();
     while let Some(d) = dir {
         // any vitest config variant the project uses (dev/ci/coverage/shard commonly set isolate)
         let variants = ["vitest.config.dev.ts", "vitest.config.ci.ts"];
         for cfg in VITEST_CONFIG_FILES.iter().chain(&variants) {
             if let Ok(s) = std::fs::read_to_string(d.join(cfg)) {
-                // strip `//` line comments first — a doc comment mentioning "isolate: false"
-                // must not be mistaken for the real setting.
-                let code: String = s
-                    .lines()
-                    .map(|l| l.split("//").next().unwrap_or(""))
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                let flat: String = code.chars().filter(|c| !c.is_whitespace()).collect();
-                if strip_pool_options(&flat).contains("isolate:false") {
+                if isolate_false_config(&s) {
                     return true;
                 }
             }
@@ -1874,44 +1874,33 @@ fn vitest_isolate_false(entry: &Path) -> bool {
     false
 }
 
-/// `flat` (a whitespace-free config) without its `poolOptions:{...}` blocks: vitest 4 removed
-/// `test.poolOptions` (it only logs a deprecation) and keeps `isolate: true`, so an `isolate`
-/// inside one is not the project's setting (turbo-test#215).
-fn strip_pool_options(flat: &str) -> String {
-    let mut out = String::with_capacity(flat.len());
-    let mut rest = flat;
-    while let Some(at) = rest.find("poolOptions:{") {
-        out.push_str(&rest[..at]);
-        let body = &rest[at + "poolOptions:".len()..];
-        let mut depth = 0usize;
-        let end = body
-            .char_indices()
-            .find_map(|(i, c)| {
-                match c {
-                    '{' => depth += 1,
-                    '}' => depth -= 1,
-                    _ => {}
-                }
-                (depth == 0).then_some(i + 1)
-            })
-            .unwrap_or(body.len());
-        rest = &body[end..];
-    }
-    out.push_str(rest);
-    out
-}
-
-static REUSE_DECISION: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-
-/// The reuse decision for this run, computed once from env + the project's vitest config.
-/// Called at the top of run_test_file (which has the entry path); cached for every later call.
-fn reuse_decision(entry: &Path) -> bool {
-    *REUSE_DECISION.get_or_init(|| {
-        if std::env::var("TURBO_NO_REUSE").is_ok() {
-            return false;
-        }
-        std::env::var("TURBO_REUSE_ISOLATE").is_ok() || vitest_isolate_false(entry)
+fn isolate_false_config(source: &str) -> bool {
+    let Some(test) = config_object_literal(source, "test") else {
+        return false;
+    };
+    let source = format!("({test})");
+    let allocator = oxc_allocator::Allocator::default();
+    let Ok(expression) =
+        oxc_parser::Parser::new(&allocator, &source, oxc_span::SourceType::ts()).parse_expression()
+    else {
+        return false;
+    };
+    let object = project_test_object(&expression).expect("parsed object literal retains its kind");
+    object.properties.iter().filter_map(|property|property.as_property()).any(|property| {
+        property.key.static_name().as_deref()==Some("isolate") && matches!(property.value.without_parentheses(),oxc_ast::ast::Expression::BooleanLiteral(value) if !value.value)
     })
+}
+static REUSE_DECISION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn reuse_decision(entry: &Path) -> bool {
+    let value = configured_reuse_decision(entry);
+    REUSE_DECISION.store(value, std::sync::atomic::Ordering::Relaxed);
+    value
+}
+fn configured_reuse_decision(entry: &Path) -> bool {
+    if std::env::var("TURBO_NO_REUSE").is_ok() {
+        return false;
+    }
+    std::env::var("TURBO_REUSE_ISOLATE").is_ok() || vitest_isolate_false(entry)
 }
 
 /// Find the project's vitest setupFiles (registers jest-dom matchers etc.) by parsing the
@@ -1972,7 +1961,7 @@ fn vitest_setup_files(entry: &Path) -> Vec<PathBuf> {
 
 pub(crate) fn dependency_setup_files(entry: &Path) -> Vec<PathBuf> {
     let mut files = vitest_setup_files(entry);
-    if let Some(config) = selected_run_config() {
+    if let Some(config) = selected_run_config_for(entry) {
         if config.jest {
             let _ = jest_setup_files_from(&config.dir, &config.text);
             files.extend(JEST_EARLY_SETUP.with(|early| early.borrow().clone()));
@@ -1997,7 +1986,7 @@ pub(crate) fn dependency_setup_files(entry: &Path) -> Vec<PathBuf> {
 use crate::launcher::VITEST_CONFIG_FILES;
 
 fn vitest_setup_files_uncached(entry: &Path) -> Vec<PathBuf> {
-    if let Some(config) = selected_run_config() {
+    if let Some(config) = selected_run_config_for(entry) {
         return if config.jest {
             jest_setup_files_from(&config.dir, &config.text).unwrap_or_default()
         } else {
@@ -2122,7 +2111,7 @@ fn vitest_runtime_config_uncached(start: &Path) -> Option<String> {
 /// The runtime literal for files under `start`: the nearest config's settings, and the
 /// zeroDelayTimers env switch (what the CLI flag sets) with or without a config file.
 fn runtime_config_for(start: &Path, env: Option<&str>) -> Option<String> {
-    if let Some(config) = selected_run_config() {
+    if let Some(config) = selected_run_config_for(start) {
         return if config.jest {
             jest_runtime_config_literal(&config.text, env)
         } else {
@@ -2214,10 +2203,20 @@ fn runtime_config_literal(s: &str) -> Option<String> {
     runtime_config_literal_with(s, None)
 }
 
+fn runtime_config_project_name(source: &str, parts: &mut Vec<String>) {
+    for key in ["name", "attachmentsDir", "root"] {
+        if let Some(value) = config_string_value(source, key) {
+            parts.push(format!("{key}:{}", json_string(&value)));
+        }
+    }
+}
 fn runtime_config_literal_with(s: &str, env: Option<&str>) -> Option<String> {
     let mut parts = Vec::new();
-    if let Some(ft) = config_object_literal(s, "fakeTimers") {
-        parts.push(format!("fakeTimers: {ft}"));
+    runtime_config_project_name(s, &mut parts);
+    for key in ["fakeTimers", "expect", "provide", "benchmark"] {
+        if let Some(value) = config_object_literal(s, key) {
+            parts.push(format!("{key}: {value}"));
+        }
     }
     for key in [
         "clearMocks",
@@ -2229,6 +2228,8 @@ fn runtime_config_literal_with(s: &str, env: Option<&str>) -> Option<String> {
     ] {
         if config_is_true(s, key) {
             parts.push(format!("{key}: true"));
+        } else if config_is_false(s, key) {
+            parts.push(format!("{key}: false"));
         }
     }
     if let Some(on) = zero_delay_timers_from(env, s) {
@@ -2650,6 +2651,8 @@ struct RunConfig {
     dir: PathBuf,
     text: String,
     jest: bool,
+    allow_nested_jest: bool,
+    reuse: std::sync::OnceLock<bool>,
 }
 
 static GLOBAL_SELECTION: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
@@ -2663,13 +2666,26 @@ pub(crate) fn configure_run_config(env: &[(&str, String)]) -> Result<(), String>
         let metadata = parse_global_selection(value)?;
         let _ = GLOBAL_SELECTION.set(metadata);
     }
+    if let Some((_, dir)) = env.iter().find(|(key, _)| *key == "TURBO_RUN_CONFIG_EMPTY") {
+        let _ = SELECTED_RUN_CONFIG.set(Arc::new(RunConfig {
+            dir: dir.into(),
+            text: String::new(),
+            jest: false,
+            allow_nested_jest: true,
+            reuse: std::sync::OnceLock::new(),
+        }));
+        return Ok(());
+    }
     let Some((_, path)) = env.iter().find(|(key, _)| *key == "TURBO_RUN_CONFIG") else {
         return Ok(());
     };
     let jest = env
         .iter()
         .any(|(key, value)| *key == "TURBO_RUN_CONFIG_KIND" && value == "jest");
-    let config = load_run_config(Path::new(path), jest)?;
+    let mut config = load_run_config(Path::new(path), jest)?;
+    config.allow_nested_jest = env
+        .iter()
+        .any(|(key, value)| *key == "TURBO_RUN_CONFIG_NESTED_JEST" && value == "1");
     let _ = SELECTED_RUN_CONFIG.set(Arc::new(config));
     Ok(())
 }
@@ -2694,15 +2710,176 @@ fn load_run_config(path: &Path, jest: bool) -> Result<RunConfig, String> {
         dir: path.parent().unwrap_or(Path::new(".")).to_path_buf(),
         text,
         jest,
+        allow_nested_jest: false,
+        reuse: std::sync::OnceLock::new(),
     })
 }
 
+static ACTIVE_PROJECT: std::sync::RwLock<Option<Arc<RunConfig>>> = std::sync::RwLock::new(None);
+
 fn selected_run_config() -> Option<Arc<RunConfig>> {
-    SELECTED_RUN_CONFIG.get().map(Arc::clone)
+    ACTIVE_PROJECT
+        .read()
+        .expect("project config lock")
+        .clone()
+        .or_else(|| SELECTED_RUN_CONFIG.get().map(Arc::clone))
+}
+
+fn selected_run_config_for(start: &Path) -> Option<Arc<RunConfig>> {
+    selected_run_config().map(|config| run_config_for_start(config, start))
+}
+fn run_config_for_start(config: Arc<RunConfig>, start: &Path) -> Arc<RunConfig> {
+    if !config.allow_nested_jest {
+        return config;
+    }
+    for dir in start
+        .ancestors()
+        .take_while(|dir| dir.starts_with(&config.dir))
+    {
+        if let Some(text) = jest_config_text(dir) {
+            return Arc::new(RunConfig {
+                dir: dir.to_path_buf(),
+                text,
+                jest: true,
+                allow_nested_jest: false,
+                reuse: std::sync::OnceLock::new(),
+            });
+        }
+    }
+    config
+}
+
+#[derive(Clone)]
+pub(crate) struct VitestProject(Option<Arc<RunConfig>>);
+pub(crate) fn activate_vitest_project(project: &VitestProject) {
+    *ACTIVE_PROJECT.write().expect("project config lock") = project.0.clone();
+}
+pub(crate) fn vitest_projects() -> Result<Vec<VitestProject>, String> {
+    let Some(config) = SELECTED_RUN_CONFIG.get().filter(|config| !config.jest) else {
+        return Ok(vec![VitestProject(None)]);
+    };
+    let Some(test) = config_object_literal(&config.text, "test") else {
+        return Ok(vec![VitestProject(None)]);
+    };
+    parse_vitest_projects(config, &test)
+}
+fn project_fields(
+    object: &oxc_ast::ast::ObjectExpression<'_>,
+    source: &str,
+) -> Result<std::collections::BTreeMap<String, String>, String> {
+    use oxc_span::GetSpan;
+    object
+        .properties
+        .iter()
+        .map(|property| {
+            let property = property
+                .as_property()
+                .ok_or("Project config spreads must be resolved before use")?;
+            let name = property
+                .key
+                .static_name()
+                .ok_or("Project config keys must be static")?
+                .to_string();
+            let span = property.value.span();
+            Ok((
+                name,
+                source[span.start as usize..span.end as usize].to_string(),
+            ))
+        })
+        .collect()
+}
+fn project_test_object<'a>(
+    expression: &'a oxc_ast::ast::Expression<'a>,
+) -> Result<&'a oxc_ast::ast::ObjectExpression<'a>, String> {
+    match expression.without_parentheses() {
+        oxc_ast::ast::Expression::ObjectExpression(object) => Ok(object),
+        _ => Err("Inline project config must be an object literal".into()),
+    }
+}
+fn parse_vitest_projects(
+    config: &Arc<RunConfig>,
+    test: &str,
+) -> Result<Vec<VitestProject>, String> {
+    let allocator = oxc_allocator::Allocator::default();
+    let source = format!("({test})");
+    let parsed = oxc_parser::Parser::new(&allocator, &source, oxc_span::SourceType::ts())
+        .parse_expression()
+        .map_err(|errors| format!("Invalid project config: {errors:?}"))?;
+    let object = project_test_object(&parsed)?;
+    let Some(projects) = object
+        .properties
+        .iter()
+        .filter_map(|property| property.as_property())
+        .find(|property| property.key.static_name().as_deref() == Some("projects"))
+    else {
+        return Ok(vec![VitestProject(None)]);
+    };
+    let oxc_ast::ast::Expression::ArrayExpression(projects) = projects.value.without_parentheses()
+    else {
+        return Err("test.projects must be an array".into());
+    };
+    projects
+        .elements
+        .iter()
+        .map(|element| {
+            let expression = element
+                .as_expression()
+                .ok_or("Project entries cannot be spreads or holes")?;
+            inline_vitest_project(config, object, expression, &source)
+        })
+        .collect()
+}
+fn inherited_project_fields(
+    root: &oxc_ast::ast::ObjectExpression<'_>,
+    fields: &std::collections::BTreeMap<String, String>,
+    source: &str,
+) -> Result<std::collections::BTreeMap<String, String>, String> {
+    if fields.get("extends").is_some_and(|value| value == "false") {
+        Ok(std::collections::BTreeMap::new())
+    } else {
+        project_fields(root, source)
+    }
+}
+fn replace_project_test_config(config: &RunConfig, fields: &str) -> String {
+    let replacement = format!("{{{fields}}}");
+    let test = config_object_literal(&config.text, "test")
+        .expect("inline projects come from a test object literal");
+    config.text.replacen(&test, &replacement, 1)
+}
+fn inline_vitest_project(
+    config: &Arc<RunConfig>,
+    root: &oxc_ast::ast::ObjectExpression<'_>,
+    expression: &oxc_ast::ast::Expression<'_>,
+    source: &str,
+) -> Result<VitestProject, String> {
+    let object = project_test_object(expression)?;
+    let fields = project_fields(object, source)?;
+    let mut test = inherited_project_fields(root, &fields, source)?;
+    test.remove("projects");
+    if let Some(value) = object
+        .properties
+        .iter()
+        .filter_map(|property| property.as_property())
+        .find(|property| property.key.static_name().as_deref() == Some("test"))
+    {
+        test.extend(project_fields(project_test_object(&value.value)?, source)?);
+    }
+    let fields = test
+        .into_iter()
+        .map(|(key, value)| format!("{}:{value}", json_string(&key)))
+        .collect::<Vec<_>>()
+        .join(",");
+    Ok(VitestProject(Some(Arc::new(RunConfig {
+        dir: config.dir.clone(),
+        text: replace_project_test_config(config, &fields),
+        jest: false,
+        allow_nested_jest: false,
+        reuse: std::sync::OnceLock::new(),
+    }))))
 }
 
 fn nearest_jest_config(start: &Path) -> Option<Arc<RunConfig>> {
-    if let Some(config) = selected_run_config() {
+    if let Some(config) = selected_run_config_for(start) {
         return config.jest.then_some(config);
     }
     for dir in start.ancestors() {
@@ -2717,6 +2894,8 @@ fn nearest_jest_config(start: &Path) -> Option<Arc<RunConfig>> {
                 dir: dir.to_path_buf(),
                 text,
                 jest: true,
+                allow_nested_jest: false,
+                reuse: std::sync::OnceLock::new(),
             }));
         }
     }
@@ -2748,6 +2927,35 @@ pub fn jest_global_scripts(cwd: &Path) -> Option<JestGlobalScripts> {
         teardown: resolve("globalTeardown"),
         root_dir,
     })
+}
+
+/// Vitest global setup modules, in configured order. Missing files must fail the run.
+pub fn vitest_global_scripts(cwd: &Path) -> Vec<PathBuf> {
+    let config = selected_run_config()
+        .filter(|config| !config.jest)
+        .or_else(|| {
+            VITEST_CONFIG_FILES.iter().find_map(|name| {
+                let path = cwd.join(name);
+                let text = std::fs::read_to_string(path).ok()?;
+                Some(Arc::new(RunConfig {
+                    dir: cwd.to_path_buf(),
+                    text,
+                    jest: false,
+                    allow_nested_jest: false,
+                    reuse: std::sync::OnceLock::new(),
+                }))
+            })
+        });
+    let Some(config) = config else {
+        return Vec::new();
+    };
+    let paths = config_string_value(&config.text, "globalSetup")
+        .map(|path| vec![path])
+        .unwrap_or_else(|| config_string_list(&config.text, "globalSetup"));
+    paths
+        .into_iter()
+        .map(|path| normalize_path(&config.dir.join(path)))
+        .collect()
 }
 
 /// A jest config path value: `<rootDir>/…`, absolute, rootDir-relative, or a module name.
@@ -3158,6 +3366,9 @@ fn balance_parens(bytes: &[u8], i: usize) -> usize {
 /// the entry dir. This is how hoisted entry mocks work with bundling.
 fn run_entry_mocks(scope: &mut v8::PinScope, entry: &Path) -> Result<(), String> {
     let src = std::fs::read_to_string(entry).unwrap_or_default();
+    if !jest_config_governs(entry) {
+        crate::vitest_hoist::validate(entry, &src)?;
+    }
     let dir = entry.parent().unwrap_or(Path::new("."));
     // The dir the entry's runtime vi.mock / vi.doMock calls resolve from when the module has no
     // __ttDir (ESM graph): its hoisted calls' prepass keys (runtime.js __ttPrepassMocks) and
@@ -10099,6 +10310,11 @@ fn populate_vitest_builtin_object(
         ("afterAll", "afterAll"),
         ("onTestFinished", "onTestFinished"),
         ("onTestFailed", "onTestFailed"),
+        ("createExpect", "__ttCreateExpect"),
+        ("recordArtifact", "__ttRecordArtifact"),
+        ("aroundEach", "__ttAroundEach"),
+        ("aroundAll", "__ttAroundAll"),
+        ("inject", "__ttInject"),
         ("assert", "__ttVitestAssert"),
         ("chai", "__ttVitestChai"),
         ("should", "__ttVitestShould"),
@@ -11379,6 +11595,68 @@ fn native_write(
     }
 }
 
+// Tinybench runs inside V8, so its Node engine floor does not constrain npm consumers.
+const TINYBENCH_SOURCE: &str = include_str!("../node_modules/tinybench/dist/index.js");
+fn benchmark_factory_source() -> &'static str {
+    static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SOURCE.get_or_init(|| {
+        let cjs = crate::esm_cjs::emit_with(
+            Path::new("<turbo-test:tinybench>.js"), TINYBENCH_SOURCE, false,
+        ).expect("pinned Tinybench module lowers to CommonJS");
+        format!("(function(EventTarget,globalThis){{const module={{exports:{{}}}};const exports=module.exports;\n{cjs}\nreturn module.exports;}})")
+    })
+}
+fn benchmark_host<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    event: v8::Local<'s, v8::Value>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let global = scope.get_current_context().global(scope);
+    let host = v8::Object::new(scope);
+    host.set_prototype(scope, global.into())?;
+    let key = v8::String::new(scope, "Event")?;
+    host.create_data_property(scope, key.into(), event)?;
+    Some(host)
+}
+fn compile_benchmark_engine<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    source: &str,
+    target: v8::Local<'s, v8::Value>,
+    event: v8::Local<'s, v8::Value>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let global = scope.get_current_context().global(scope);
+    let host = benchmark_host(scope, event)?;
+    let code = v8::String::new(scope, source)?;
+    let name = v8::String::new(scope, "<turbo-test:tinybench>")?;
+    let origin = script_origin(scope, name);
+    let factory = v8::Script::compile(scope, code, Some(&origin))?.run(scope)?;
+    let factory =
+        v8::Local::<v8::Function>::try_from(factory).expect("benchmark factory expression");
+    factory.call(scope, global.into(), &[target, host.into()])
+}
+
+fn native_load_benchmark_engine(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "__ttBenchmarkEngine").expect("short engine cache key");
+    if let Some(engine) = global
+        .get(scope, key.into())
+        .filter(|value| value.is_object())
+    {
+        rv.set(engine);
+        return;
+    }
+    let target = v8::Local::new(scope, args.get(0));
+    let event = v8::Local::new(scope, args.get(1));
+    if let Some(engine) = compile_benchmark_engine(scope, benchmark_factory_source(), target, event)
+    {
+        global.define_own_property(scope, key.into(), engine, v8::PropertyAttribute::DONT_ENUM);
+        rv.set(engine);
+    }
+}
+
 /// native `__ttCallSite()`: the original `[line, column]` of the innermost stack frame in the test
 /// file (location.rs), or `undefined` — where the runtime's `test(...)` was called from.
 fn native_call_site(
@@ -11598,6 +11876,12 @@ fn install_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     bind_fn(scope, global, "log", native_log);
     bind_fn(scope, global, "__ttWrite", native_write);
     bind_fn(scope, global, "__ttCallSite", native_call_site);
+    bind_fn(
+        scope,
+        global,
+        "__ttLoadBenchmarkEngine",
+        native_load_benchmark_engine,
+    );
     bind_fn(scope, global, "__nativeRequire", native_require);
     bind_fn(scope, global, "__ttRegBundled", native_reg_bundled);
     bind_fn(scope, global, "__ttRegisterMock", native_register_mock);
@@ -13681,6 +13965,7 @@ fn prepare_reused_context(
     global: v8::Local<v8::Object>,
     first_file: bool,
 ) {
+    run_js(scope, "globalThis.__ttReuseWorker=true;");
     if first_file {
         install_natives(scope, global);
     } else {
@@ -13917,9 +14202,52 @@ fn run_test_file_reused(entry_abs: &Path, plan: &EntryPlan) -> Result<TestReport
         )
     });
     if recycle {
-        end_worker_reuse();
+        let cleanup = finish_worker();
+        return outcome.and_then(|report| cleanup.map(|()| report));
     }
     outcome
+}
+
+/// Await worker fixture cleanup before dropping the persistent context.
+pub fn finish_worker() -> Result<(), String> {
+    let result = finish_worker_fixtures();
+    end_worker_reuse();
+    result
+}
+fn finish_worker_fixtures() -> Result<(), String> {
+    REUSE_ISO.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        let Some(isolate) = slot.as_mut() else {
+            return Ok(());
+        };
+        v8::scope!(let scope,isolate);
+        let context = REUSE_CTX.with(|cell| {
+            cell.borrow()
+                .as_ref()
+                .map(|value| v8::Local::new(scope, value))
+        });
+        let Some(context) = context else {
+            return Ok(());
+        };
+        let scope = &mut v8::ContextScope::new(scope, context);
+        await_worker_fixtures(scope)
+    })
+}
+fn await_worker_fixtures(scope: &mut v8::PinScope) -> Result<(), String> {
+    let tc = std::pin::pin!(v8::TryCatch::new(scope));
+    let tc = &mut tc.init();
+    let code = v8::String::new(tc, "globalThis.__ttFinishWorkerFixtures()")
+        .ok_or("worker cleanup source")?;
+    let result = v8::Script::compile(tc, code, None).and_then(|script| script.run(tc));
+    let global = tc.get_current_context().global(tc);
+    let result = result.ok_or_else(|| {
+        caught_message(tc, "Worker fixture teardown failed")
+            .unwrap_or_else(|| "Worker fixture cleanup did not return".into())
+    })?;
+    let promise = v8::Local::<v8::Promise>::try_from(result)
+        .map_err(|_| "Worker fixture cleanup must return a promise".to_string())?;
+    run_event_loop(tc, global, promise, 100_000)?;
+    caught_message(tc, "Worker fixture teardown failed").map_or(Ok(()), Err)
 }
 
 /// End-of-worker cleanup for the reuse path: drop registry Globals + the context while the
@@ -14045,6 +14373,18 @@ impl JestGlobalRealm {
         export_process_env(scope, &env_before);
         result
     }
+    /// Vitest keeps setup exports and returned teardown functions in the parent realm.
+    pub fn run_vitest(&mut self, path: Option<&Path>, root_dir: &Path) -> Result<(), String> {
+        let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
+        let isolate = &mut self.isolate;
+        v8::scope!(let scope, isolate);
+        let context = v8::Local::new(scope, &self.context);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let env_before = process_env_keys(scope);
+        let result = invoke_vitest_global(scope, path, root_dir);
+        export_process_env(scope, &env_before);
+        result
+    }
 }
 
 /// The realm's module registry (one require cache for setup and teardown, as Node's) lives in
@@ -14065,6 +14405,68 @@ fn load_global_script(scope: &mut v8::PinScope, abs: &Path) -> Result<(), String
     }
     tc.perform_microtask_checkpoint();
     Ok(())
+}
+
+fn load_vitest_global(
+    scope: &mut v8::PinScope,
+    path: Option<&Path>,
+) -> Result<Option<PathBuf>, String> {
+    let abs =
+        path.map(|path| crate::canon::canonicalize(path).unwrap_or_else(|_| path.to_path_buf()));
+    if let Some(abs) = &abs {
+        set_project_cwd(scope, abs);
+        CJS_FIRST_RESOLUTION.with(|value| value.set(true));
+        set_custom_resolve_options(abs);
+        load_global_script(scope, abs)?;
+    }
+    Ok(abs)
+}
+
+fn vitest_global_exports<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    abs: Option<PathBuf>,
+) -> v8::Local<'s, v8::Value> {
+    let exports = abs
+        .and_then(|abs| REGISTRY.with(|registry| registry.borrow().cjs_exports.get(&abs).cloned()));
+    exports
+        .map(|exports| v8::Local::new(scope, exports))
+        .unwrap_or_else(|| v8::undefined(scope).into())
+}
+
+fn vitest_global_function<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    global: v8::Local<'s, v8::Object>,
+) -> Result<v8::Local<'s, v8::Function>, String> {
+    let key = v8::String::new(scope, "__ttVitestGlobalInvoke").ok_or("global setup key")?;
+    global
+        .get(scope, key.into())
+        .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
+        .ok_or_else(|| "global setup function missing".into())
+}
+
+fn invoke_vitest_global(
+    scope: &mut v8::PinScope,
+    path: Option<&Path>,
+    root: &Path,
+) -> Result<(), String> {
+    let abs = load_vitest_global(scope, path)?;
+    let tc = std::pin::pin!(v8::TryCatch::new(scope));
+    let tc = &mut tc.init();
+    let global = tc.get_current_context().global(tc);
+    let function = vitest_global_function(tc, global)?;
+    let exports = vitest_global_exports(tc, abs);
+    let root = v8::String::new(tc, &root.to_string_lossy()).ok_or("global setup root")?;
+    let teardown = v8::Boolean::new(tc, path.is_none());
+    let ret = function.call(tc, global.into(), &[exports, root.into(), teardown.into()]);
+    tc.perform_microtask_checkpoint();
+    let ret = ret.ok_or_else(|| {
+        caught_message(tc, "Vitest globalSetup failed")
+            .unwrap_or_else(|| "Vitest global setup did not return".into())
+    })?;
+    let promise = v8::Local::<v8::Promise>::try_from(ret)
+        .map_err(|_| "Vitest global setup must return a promise".to_string())?;
+    run_event_loop(tc, global, promise, 100_000)?;
+    caught_message(tc, "Vitest globalSetup failed").map_or(Ok(()), Err)
 }
 
 fn process_env_keys(scope: &mut v8::PinScope) -> Vec<String> {

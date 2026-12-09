@@ -43,3 +43,11 @@ export declare const onTestFailed: TestContext['onTestFailed'];
 export declare const assert: any;
 export declare const chai: any;
 export declare const should: any;
+
+export declare const aroundEach: import('./turbo-test-api').AroundHook;
+export declare const aroundAll: import('./turbo-test-api').AroundHook;
+export declare function createExpect(task?: TestContext['task']): ExpectStatic;
+export declare function recordArtifact<T extends import('./turbo-test-api').TestArtifact>(task: TestContext['task'], artifact: T): Promise<T>;
+export interface ProvidedContext {}
+export declare function inject<K extends keyof ProvidedContext>(key: K): ProvidedContext[K];
+export declare function inject<T = unknown>(key: string): T;

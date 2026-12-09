@@ -177,6 +177,8 @@ fn extract_quoted(s: &str) -> Vec<String> {
 struct Config {
     dir: PathBuf,
     text: String,
+    // Virtual Jest discovery configs have no source file; find_config always has one.
+    source: Option<PathBuf>,
 }
 
 /// Locate a vitest/vite config: with `forced` (a `-c/--config` path) use that exact file (its dir
@@ -186,19 +188,15 @@ fn find_config(start_dir: &Path, forced: Option<&Path>) -> Option<Config> {
         let p = std::path::absolute(f).unwrap_or_else(|_| f.to_path_buf());
         let text = std::fs::read_to_string(&p).ok()?;
         let dir = p.parent().unwrap_or(Path::new(".")).to_path_buf();
-        return Some(Config { dir, text });
+        return Some(Config {
+            dir,
+            text,
+            source: Some(p),
+        });
     }
-    let mut dir = start_dir.to_path_buf();
-    loop {
-        match config_in_dir(&dir) {
-            ConfigScan::Found(c) => return Some(c),
-            ConfigScan::Unreadable => return None,
-            ConfigScan::Missing => {}
-        }
-        match dir.parent() {
-            Some(parent) if parent != dir => dir = parent.to_path_buf(),
-            _ => return None,
-        }
+    match config_in_dir(start_dir) {
+        ConfigScan::Found(config) => Some(config),
+        ConfigScan::Unreadable | ConfigScan::Missing => None,
     }
 }
 
@@ -217,6 +215,7 @@ fn config_in_dir(dir: &Path) -> ConfigScan {
                 Ok(text) => ConfigScan::Found(Config {
                     dir: dir.to_path_buf(),
                     text,
+                    source: Some(p),
                 }),
                 Err(_) => ConfigScan::Unreadable,
             };
@@ -324,6 +323,9 @@ fn directory_environment(directory: &Path) -> Option<Option<String>> {
 }
 fn forced_jest_default(path: &Path, text: &str) -> Option<String> {
     let name = path.file_name()?.to_str()?;
+    if VITEST_CONFIG_FILES.contains(&name) {
+        return None;
+    }
     let clean = strip_comments(text);
     let is_jest = [
         "testEnvironment",
@@ -1392,15 +1394,35 @@ fn discover(cwd: &Path, forced_config: Option<&Path>) -> Vec<PathBuf> {
     discover_checked(cwd, forced_config).expect("valid discovery config")
 }
 
+#[cfg(test)]
 fn discover_checked(cwd: &Path, forced_config: Option<&Path>) -> Result<Vec<PathBuf>, String> {
-    let jest_config = discovery_jest_config(cwd, forced_config);
+    discover_checked_mode(cwd, forced_config, false)
+}
+fn discover_checked_mode(
+    cwd: &Path,
+    forced_config: Option<&Path>,
+    benchmark: bool,
+) -> Result<Vec<PathBuf>, String> {
+    let jest_config = (!benchmark)
+        .then(|| discovery_jest_config(cwd, forced_config))
+        .flatten();
     let pats = jest_config
         .is_none()
         .then(|| vitest_patterns(cwd, forced_config))
         .flatten();
     let jest = jest_config.as_ref().map(JestDiscovery::new).transpose()?;
     let base = pats.as_ref().map_or(cwd, |p| p.root.as_path());
-    let include = pats.as_ref().and_then(|p| p.include.as_deref());
+    let benchmark_globs = find_config(cwd, forced_config)
+        .and_then(|config| scan_braced(&config.text, "benchmark"))
+        .and_then(|block| scan_string_array(&block, "include"))
+        .unwrap_or_else(|| {
+            vec!["**/*.{bench,benchmark}.{js,ts,jsx,tsx,mjs,cjs,mts,cts}".to_string()]
+        });
+    let include = if benchmark {
+        Some(benchmark_globs.as_slice())
+    } else {
+        pats.as_ref().and_then(|p| p.include.as_deref())
+    };
     let exclude = pats
         .as_ref()
         .and_then(|p| p.exclude.clone())
@@ -1467,6 +1489,7 @@ fn discovery_jest_config(cwd: &Path, forced: Option<&Path>) -> Option<Config> {
     Some(Config {
         dir: cwd.to_path_buf(),
         text: jest_config_text_in(cwd)?,
+        source: None,
     })
 }
 
@@ -1802,7 +1825,7 @@ fn absolute_in(cwd: &Path, p: &Path) -> PathBuf {
 
 /// vitest commands turbo-test does not implement: running the suite for them would do something
 /// the user did not ask for (turbo-test#427).
-const UNSUPPORTED_COMMANDS: [&str; 6] = ["related", "bench", "init", "doctor", "list", "complete"];
+const UNSUPPORTED_COMMANDS: [&str; 5] = ["related", "init", "doctor", "list", "complete"];
 
 /// The `--help` text, shaped like vitest's (`vitest/<version>`, `Usage:`, `Commands:`,
 /// `Options:`), listing the flags turbo-test acts on.
@@ -1812,6 +1835,7 @@ Usage:
 
 Commands:
   run [...filters]      Run the test files once (turbo-test always runs once)
+  bench [...filters]    Run benchmark files with the test-context bench API
   watch [...filters]    Same as run: turbo-test has no watch mode
   dev [...filters]      Same as run
   [...filters]          Run the test files whose path contains a filter
@@ -1906,6 +1930,13 @@ pub fn prepare(raw: Vec<String>) -> Vec<String> {
     }
 }
 
+fn forced_config_error(path: Option<&Path>) -> Option<String> {
+    let path = path?;
+    std::fs::read_to_string(path)
+        .err()
+        .map(|error| format!("Cannot load config {}: {error}", path.display()))
+}
+
 fn strip_run_subcommand(raw: &mut Vec<String>) {
     if raw
         .first()
@@ -1922,6 +1953,11 @@ pub fn plan(mut raw: Vec<String>, proc_cwd: &Path) -> Plan {
     let mut messages: Vec<String> = Vec::new();
     // Accept-and-strip a leading vitest subcommand (`run`/`watch`/`dev`) — turbo-test is always a
     // single run; letting it reach the runner would look like a phantom test-file path.
+    let benchmark = raw.first().is_some_and(|arg| arg == "bench");
+    if benchmark {
+        raw.remove(0);
+        env.push(("TURBO_BENCH", "1".into()));
+    }
     strip_run_subcommand(&mut raw);
 
     let mut opts = Opts {
@@ -1952,13 +1988,37 @@ pub fn plan(mut raw: Vec<String>, proc_cwd: &Path) -> Plan {
         .as_ref()
         .map(|f| absolute_in(proc_cwd, Path::new(f)));
 
+    plan_files(
+        opts, proc_cwd, cwd, forced, forward, files, env, messages, benchmark,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn plan_files(
+    opts: Opts,
+    proc_cwd: &Path,
+    cwd: PathBuf,
+    forced: Option<PathBuf>,
+    mut forward: Vec<String>,
+    files: Vec<String>,
+    mut env: Vec<(&'static str, String)>,
+    mut messages: Vec<String>,
+    benchmark: bool,
+) -> Plan {
+    if let Some(error) = forced_config_error(forced.as_deref()) {
+        return Plan {
+            env,
+            messages: vec![error],
+            outcome: Err(1),
+        };
+    }
     config_env(&opts, proc_cwd, &cwd, forced.as_deref(), &mut env);
     config_forward(&cwd, forced.as_deref(), &mut forward);
 
     // Resolve the test file set: the discovered files, named relative to the process cwd as
     // vitest's (root-relative) names. Positional arguments are filters, as vitest's: the
     // discovered files whose root-relative path contains one (directories and file paths alike).
-    let discovered = match discover_checked(&cwd, forced.as_deref()) {
+    let discovered = match discover_checked_mode(&cwd, forced.as_deref(), benchmark) {
         Ok(files) => files,
         Err(error) => {
             messages.push(format!("turbo-test: {error}"));
@@ -2348,20 +2408,30 @@ fn push_global_selection(
 }
 
 fn push_selected_config(cwd: &Path, forced: Option<&Path>, env: &mut Vec<(&'static str, String)>) {
-    let Some(path) = forced else { return };
     let Some(config) = find_config(cwd, forced) else {
+        if !cwd
+            .ancestors()
+            .any(|dir| jest_config_text_in(dir).is_some())
+        {
+            env.push(("TURBO_RUN_CONFIG_EMPTY", cwd.to_string_lossy().into_owned()));
+        }
         return;
     };
-    let kind = if forced_jest_default(path, &config.text).is_some() {
+    let path = config.source.expect("find_config retains its source path");
+    let kind = if forced_jest_default(&path, &config.text).is_some() {
         "jest"
     } else {
         "vitest"
     };
     env.push((
         "TURBO_RUN_CONFIG",
-        absolute_in(cwd, path).to_string_lossy().into_owned(),
+        absolute_in(cwd, &path).to_string_lossy().into_owned(),
     ));
     env.push(("TURBO_RUN_CONFIG_KIND", kind.into()));
+    env.push((
+        "TURBO_RUN_CONFIG_NESTED_JEST",
+        u8::from(forced.is_none()).to_string(),
+    ));
 }
 
 // Keep the exported environment for launcher compatibility, but distinguish an implicit

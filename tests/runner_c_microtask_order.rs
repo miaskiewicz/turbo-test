@@ -1,9 +1,9 @@
-//! Microtask interleaving between hooks and tests (turbo-test#251): vitest 4.1.12 awaits each
+//! Microtask interleaving between hooks and tests (turbo-test#251): Vitest 5.1.2 awaits each
 //! phase (beforeAll / beforeEach / test / afterEach / afterAll, onTestFinished, beforeEach and
 //! beforeAll cleanups, retries, it.fails, nested and skipped describes) through a fixed async
 //! chain, so a microtask chain queued in one phase settles at a fixed point of the next ones.
 //! Each probe in `tests/data/microtask-order` logs that order; `<probe>.vitest.json` is the log
-//! recorded from real vitest 4.1.12 + jsdom 27.4.0 (the same with `isolate: false`). `gap` logs,
+//! recorded from real Vitest 5.1.2 + jsdom 31.0.1 (the same with `isolate: false`). `gap` logs,
 //! at each phase start, how many microtask turns passed since the previous phase started; `shapes`
 //! the same across describe / skipped-test boundaries, `edge` across async and throwing hooks,
 //! ctx.skip, onTestFailed, thenables and it.each (its failing tests fail the run).
@@ -16,27 +16,27 @@ const PROBES: [(&str, &str, &str); 5] = [
     (
         "order",
         include_str!("data/microtask-order/order.test.js"),
-        include_str!("data/microtask-order/order.vitest.json"),
+        include_str!("data/microtask-order/order.vitest-5.1.2.json"),
     ),
     (
         "deep",
         include_str!("data/microtask-order/deep.test.js"),
-        include_str!("data/microtask-order/deep.vitest.json"),
+        include_str!("data/microtask-order/deep.vitest-5.1.2.json"),
     ),
     (
         "gap",
         include_str!("data/microtask-order/gap.test.js"),
-        include_str!("data/microtask-order/gap.vitest.json"),
+        include_str!("data/microtask-order/gap.vitest-5.1.2.json"),
     ),
     (
         "shapes",
         include_str!("data/microtask-order/shapes.test.js"),
-        include_str!("data/microtask-order/shapes.vitest.json"),
+        include_str!("data/microtask-order/shapes.vitest-5.1.2.json"),
     ),
     (
         "edge",
         include_str!("data/microtask-order/edge.test.js"),
-        include_str!("data/microtask-order/edge.vitest.json"),
+        include_str!("data/microtask-order/edge.vitest-5.1.2.json"),
     ),
 ];
 

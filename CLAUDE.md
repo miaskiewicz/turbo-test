@@ -36,7 +36,7 @@ A release where these disagree is a bug. Bump both in the same commit.
   module they test) and CLI integration tests (`tests/*.rs`, helper `tests/common/mod.rs`:
   throwaway projects outside the repo, isolated TMPDIR/TURBO_CACHE_DIR, spawning the real
   binary). Integration tests and the path/V8-sensitive unit modules are `cfg(unix)`.
-- `cargo tarpaulin` (reads `tarpaulin.toml`: Llvm engine, `target/cov`, `fail-under = 99.80`)
+- `cargo tarpaulin` (reads `tarpaulin.toml`: Llvm engine, `target/cov`, `fail-under = 99.75`)
   is the CI `coverage` gate. New code needs behaviour-asserting tests (happy path + edge
   cases) that keep every line covered; never add coverage-only no-op tests. Use the latest
   Linux artifact to identify missed lines; older counts in historical comments are not
@@ -45,7 +45,7 @@ A release where these disagree is a bug. Bump both in the same commit.
   code is unchanged. Validate the fresh build, single-V8 graph, relevant runtime
   regressions and app correctness instead. Keep earlier coverage/timing evidence tied
   to its actual source revision. Rerun coverage for runner code changes or a specific
-  coverage-related concern; the 99.80% floor and CI/release requirements stay unchanged.
+  coverage-related concern; the 99.75% floor and CI/release requirements stay unchanged.
 - CI detection (snapshot update mode `none` on CI) is std-env's `isCI`: `src/ci.rs` over the
   provider table `src/ci_providers.json`. When vitest's std-env changes, re-check the table with
   `node scripts/check-ci-detection.mjs <dir with vitest installed>` (0 mismatches). The test
@@ -74,10 +74,11 @@ A release where these disagree is a bug. Bump both in the same commit.
   `turbo_dom_browser_env::browser_env::{install, enabled, reset, flush_ownership}`. Fix DOM behaviour there.
 - V8 is turbo-dom's rusty_v8 fork `turbo-dom-v8` (aliased `v8`). No V8 source is vendored
   here. `bash scripts/check-single-v8.sh` must pass (one turbo-dom-v8, no v8/v8x/turbo-surf-v8).
-- Published DOM 0.8.8 crates and `turbo-dom-v8` 158.0.0 come from the registry.
-  Use their matching checksum-verified SDK; no temporary Git/local dependency patches
-  are needed. Follow [RELEASING.md](RELEASING.md) for publication. The tag's
-  `release-guard` requires a registry-only lockfile.
+- The 0.8.10 RC uses the reviewed DOM revision in `Cargo.toml` and revision-checked local
+  overrides prepared by `scripts/agent/prepare-local-dom.py`. Follow
+  [BUILDING.md](docs/BUILDING.md) for source and matching checksum-verified SDK preparation.
+  Registry-only publication is a separate migration in [RELEASING.md](RELEASING.md);
+  the tag's `release-guard` requires a registry-only lockfile.
 
 ## Coverage CLI (v0.2.3+)
 `--coverage` `--coverage-dir DIR` `--coverage-thresholds lines=,functions=,branches=,statements=`

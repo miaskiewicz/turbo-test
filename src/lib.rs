@@ -81,3 +81,5 @@ pub(crate) mod unhandled;
 pub(crate) mod unix_socket;
 
 mod fast_bytes;
+
+mod vitest_hoist;

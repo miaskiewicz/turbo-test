@@ -66,7 +66,7 @@ fn vi_and_mock_members_are_vitests() {
     assert_eq!(r.code, Some(0), "{}", r.all());
     let got = read(&p, "tt.json");
     let want: Value =
-        serde_json::from_str(include_str!("data/vi_surface/members.vitest.json")).unwrap();
+        serde_json::from_str(include_str!("data/vi_surface/members.vitest-5.1.2.json")).unwrap();
     let mut diff = Vec::new();
     for k in ["vi", "fn", "fnMock", "spy", "getSpy"] {
         let (w, g) = (set(&want[k]), set(&got[k]));

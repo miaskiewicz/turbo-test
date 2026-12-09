@@ -159,11 +159,12 @@ Invalid patterns and nonliteral pattern values fail before setup. `testRegex` an
 nonempty `testMatch` cannot be combined. Without an explicit Jest config, a discovered
 Vitest config keeps priority. See [Jest/Node scope](JEST-AND-NODE.md).
 
-The [Vitest 5.1.2 audit](VITEST-5.1.2-PARITY-AUDIT.md) confirms that a plain Vitest
-`globalSetup: './setup.js'` is ignored in the measured Node/jsdom cases: thrown errors
-and nonfunction exports do not prevent the body from running or the process from
-exiting zero. The `provide`/`inject` control also differs from Vitest. The Jest hook
-regressions do not validate those Vitest settings.
+The [Vitest 5.1.2 audit](VITEST-5.1.2-PARITY-AUDIT.md) preserves the earlier red baseline:
+a plain Vitest `globalSetup` path was ignored and `provide`/`inject` differed. The release
+fixes have separate green Vitest controls for literal setup paths, setup/export errors,
+returned cleanup, static `provide` and values supplied through `project.provide()`. This
+is not an inference from Jest hooks. See [current fixes and validation](VITEST-5.1.2-FIXES.md) for coverage and review receipts.
+These scoped results do not replace broader release gates or extend support to arbitrary computed config.
 
 ## Plugins & aliases
 

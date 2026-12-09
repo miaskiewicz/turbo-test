@@ -1,0 +1,173 @@
+{
+  "version": "0.8.10 RC",
+  "reference": {
+    "vitest": "5.1.2",
+    "node": "26.11.0",
+    "jsdom": "31.0.1",
+    "profiles": [
+      "node",
+      "jsdom"
+    ]
+  },
+  "base_commit": "559ba474560c7bcfbd87442350197df588cfbb4f",
+  "dom_revision": "f63f0a9e6cf20bf69580ebb76103ede010f35ee5",
+  "scope": "26 red-baseline finding families plus paired adjacent regression controls; not full upstream parity",
+  "production_source_sha256": {
+    "cli.js": "289ce9fc6b31f9eae7cee1f952c74b1f944cfe5fd873daff6c76436e82061c19",
+    "src/cli.rs": "f06bd0414448d77a23576e3db99ea801de147f63714f2e07c9c6ad01a27c1387",
+    "src/launcher.rs": "588d3956e1c7f8cbf1d254814b9ce8454ed39df625a84cf019d329ecda741401",
+    "src/lib.rs": "bf83c977df235d8753a6bb37f27ae9bc4f0edaaa59b9082e277589afa7f7f3b3",
+    "src/location.rs": "f6b02b1e718ce1c4944ffcf91123619503d6752e5d8db313d03f3a9c49b5e1e1",
+    "src/runner.rs": "378a85aa0196af06c299e69fc09f6e6fd100583a0d14f17d212cb3ca7d154205",
+    "src/runtime.js": "5b9b9cdd5ee740b2c507ae4cc563fd1015077744c583d7b133c2dedb731fb9e0",
+    "src/runtime_sources.rs": "45d03eadb7e959c575d07934205313a84aee96940ec639ffe7b22abc702a5bca",
+    "src/vitest_bench.js": "15a0deef741603155bae9a88f9648763488f4363116a5a1d6daccba33d5cfdeb",
+    "src/vitest_fixtures.js": "f677e2c04585cbfd3e80ac3c6222c19d07704b867e2d65bc9c17205ab1354300",
+    "src/vitest_hoist.rs": "098eef3cc45ae2a79fa7a0d463cf5290edbea941aa9a04b42f02e382031d04b1",
+    "src/vitest_v5.js": "527fbb2fc37557caea67de0620be2e75878c0d53297432280f3344319013de14"
+  },
+  "paired": {
+    "api": 288,
+    "benchmark": 48,
+    "flow": 244,
+    "matching": 580,
+    "different": 0,
+    "receipt": "vitest-5.1.2-final-paired.json"
+  },
+  "changed_branch_coverage": {
+    "rust": {
+      "covered": 116,
+      "total": 116,
+      "percent": 100
+    },
+    "javascript": {
+      "covered": 556,
+      "total": 556,
+      "percent": 100
+    },
+    "receipt": "vitest-5.1.2-changed-branches.json",
+    "no_exclusions": true,
+    "launcher": "cli.js MIME resolver line adds no branch; scope extended over identical measured runtime source hashes"
+  },
+  "native_full": {
+    "targets": 223,
+    "passed": 1719,
+    "failed": 1,
+    "ignored": 0,
+    "command": "cargo test --locked --no-fail-fast",
+    "exit": 101,
+    "source_manifest_sha256": "5f9469e3f4125f1877b9a8198955cdc4b55bd9520ac4f25fa1758df4d31084ab",
+    "scope_note": "Broad run precedes removal of an unused JS default owner argument; final affected instrumented gate covers the final source and the added legacy Jest context unit.",
+    "binary_sha256": "540f80d1db0412a5d21b1de119e2c357b91804f72e4047f549bcc13f590ca411",
+    "production_source_sha256": {
+      "src/cli.rs": "f06bd0414448d77a23576e3db99ea801de147f63714f2e07c9c6ad01a27c1387",
+      "src/launcher.rs": "588d3956e1c7f8cbf1d254814b9ce8454ed39df625a84cf019d329ecda741401",
+      "src/lib.rs": "bf83c977df235d8753a6bb37f27ae9bc4f0edaaa59b9082e277589afa7f7f3b3",
+      "src/location.rs": "f6b02b1e718ce1c4944ffcf91123619503d6752e5d8db313d03f3a9c49b5e1e1",
+      "src/runner.rs": "378a85aa0196af06c299e69fc09f6e6fd100583a0d14f17d212cb3ca7d154205",
+      "src/runtime.js": "5b9b9cdd5ee740b2c507ae4cc563fd1015077744c583d7b133c2dedb731fb9e0",
+      "src/runtime_sources.rs": "45d03eadb7e959c575d07934205313a84aee96940ec639ffe7b22abc702a5bca",
+      "src/vitest_bench.js": "15a0deef741603155bae9a88f9648763488f4363116a5a1d6daccba33d5cfdeb",
+      "src/vitest_fixtures.js": "f677e2c04585cbfd3e80ac3c6222c19d07704b867e2d65bc9c17205ab1354300",
+      "src/vitest_hoist.rs": "098eef3cc45ae2a79fa7a0d463cf5290edbea941aa9a04b42f02e382031d04b1",
+      "src/vitest_v5.js": "abbf369290dd925c3accb17a875a8ffd56ddd292b77aa498ba939307f20bc0d5"
+    }
+  },
+  "final_affected_native": {
+    "targets": 18,
+    "passed": 968,
+    "failed": 0,
+    "ignored": 0,
+    "command": "python3 tests/branch_coverage/run.py --base 559ba47 --work <durable external work directory>",
+    "exit": 0
+  },
+  "package_tests": {
+    "passed": 217,
+    "skipped": 2,
+    "reason": "platform-specific skips",
+    "failed": 0
+  },
+  "source_checks": {
+    "clippy_all_targets_D_warnings": "pass",
+    "rust_complexity_max7": "pass",
+    "javascript_complexity_max7": "pass",
+    "rustfmt": "pass",
+    "public_types": "pass",
+    "single_v8": "pass",
+    "reviewed_producer_and_sdk_source_identity": "pass",
+    "manifest_versions": "0.8.10 in all five roots",
+    "local_doc_links": 108
+  },
+  "reviews": [
+    {
+      "round": 1,
+      "prerequisite_branches": {
+        "rust": [
+          116,
+          116
+        ],
+        "javascript": [
+          475,
+          475
+        ]
+      },
+      "findings": [
+        "lazy benchmark constructor isolation and Node event brands",
+        "fixture inherited scope/auto and override validation",
+        "ownerless asynchronous assertion tracking"
+      ],
+      "post_fix_branches": {
+        "rust": [
+          116,
+          116
+        ],
+        "javascript": [
+          505,
+          505
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "findings": [
+        "concurrent local expect counts, names, snapshots, polling, soft failures and promise ownership",
+        "quadratic nested-suite fixture-resource scans"
+      ],
+      "tdd": "12 initial concurrent-state gaps plus4 later snapshot/marker gaps; fixed300-suite operation-count test failed before memoization; all paired boundaries now match",
+      "post_fix_branches": {
+        "rust": {
+          "covered": 116,
+          "total": 116,
+          "percent": 100
+        },
+        "javascript": {
+          "covered": 556,
+          "total": 556,
+          "percent": 100
+        }
+      }
+    }
+  ],
+  "performance": {
+    "receipt": "byte-fast-api-v0.8.10-vitest-final.json",
+    "control": "same optimized executable; TURBO_FAST_BYTES=0 versus1; fixed three-test Node byte/assertion fixture; independent warmed caches, both orders, all8measured runs retained",
+    "median_child_cpu_reduction_percent": 36.31482376823958,
+    "limit": "local microbenchmark; background host samples retained; no idle-host or application-speed claim"
+  },
+  "remaining_release_gates": [
+    {
+      "name": "DOM legacy decoder",
+      "test": "runner_c_matchers::file_reader_events_encoding_and_abort_are_jsdoms",
+      "error": "Failed to construct 'TextDecoder': The encoding label provided ('utf-16le') is invalid.",
+      "repro": "tests/data/compat-0810/dom-decoder.test.cjs",
+      "also_rejected": "windows-1252",
+      "owner": "turbo-dom; independent of the fixed #616 Fast API reads; no runner workaround"
+    },
+    {
+      "name": "whole-project Linux Rust coverage",
+      "required_floor_percent": 99.75,
+      "status": "not established by this macOS changed-branch gate"
+    }
+  ],
+  "publication": "No PR, tag or package publication; release branch push is separate."
+}

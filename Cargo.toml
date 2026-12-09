@@ -112,7 +112,7 @@ lto = "thin"
 codegen-units = 1
 
 [patch.crates-io]
-turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "7873428e034465408afdc7105e313dd96e2aedb3" }
-turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "7873428e034465408afdc7105e313dd96e2aedb3" }
-turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "7873428e034465408afdc7105e313dd96e2aedb3" }
-turbo-dom-raster = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "7873428e034465408afdc7105e313dd96e2aedb3" }
+turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "f63f0a9e6cf20bf69580ebb76103ede010f35ee5" }
+turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "f63f0a9e6cf20bf69580ebb76103ede010f35ee5" }
+turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "f63f0a9e6cf20bf69580ebb76103ede010f35ee5" }
+turbo-dom-raster = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "f63f0a9e6cf20bf69580ebb76103ede010f35ee5" }

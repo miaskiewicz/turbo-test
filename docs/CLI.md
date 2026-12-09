@@ -144,6 +144,29 @@ keeps them eligible for the next run; the CLI prints a warning. This helper load
 configuration and runs its plugin hooks, so those hooks have the same side effects they have
 when Vite transforms modules.
 
+## Benchmarks
+
+`npx turbo-test bench` runs `*.bench.*` and `*.benchmark.*` files. Positional
+filters narrow those files. Ordinary `*.test.*` files stay out of benchmark runs,
+including projects with a neighboring Jest config. The command uses the Vitest 5
+**test-context** benchmark API:
+
+```js
+import { test, expect } from 'vitest';
+
+test('work', async ({ bench }) => {
+  const result = await bench('sum', () => 1 + 1).run({
+    time: 100, iterations: 10, warmup: false,
+  });
+  expect(result.state).toBe('completed');
+});
+```
+
+The native binary embeds Tinybench 6.2.3; consumers need no separate Tinybench
+runtime package. Paired checks cover measured runs, comparisons, baselines and
+custom providers. Wider benchmark acceptance and performance claims need separate
+measurements. This does not claim support for every upstream benchmarking mode.
+
 ## Programmatic
 
 ```js
@@ -174,14 +197,14 @@ composition is not implemented yet, so coverage runs that load an SFC fail expli
 than attributing generated render code to incorrect source positions. The standalone compiler
 oracle can be checked with `npm run test:vue-oracle` when developing this repository.
 
-## TypeScript types (drop the `vitest` devDependency)
+## TypeScript types (bundled subset)
 
 turbo-test injects `describe` / `it` / `test` / `expect` / `vi` / `jest` and the hook functions as
 globals at run time, and resolves `import … from 'vitest'` (and `'@jest/globals'`) from its own
-runtime. To make `tsc --noEmit` type-check that surface **without** keeping `vitest` (or
-`@types/jest`) in `devDependencies` purely for types, turbo-test ships its own `.d.ts` bundle:
+runtime. For the declaration-covered subset, `tsc --noEmit` can use turbo-test's own `.d.ts` bundle
+without retaining `vitest` or `@types/jest` purely for types:
 
-- **`@miaskiewicz/turbo-test/globals`** — ambient globals; the drop-in for `types: ["vitest/globals"]`.
+- **`@miaskiewicz/turbo-test/globals`** — ambient globals for the covered subset.
 - **`types/vitest.d.ts`** — the `vitest` module surface (for `import … from 'vitest'`).
 - **`types/jest-globals.d.ts`** — the `@jest/globals` module surface (for `import … from '@jest/globals'`).
 
@@ -200,8 +223,11 @@ resolve to the shipped shims instead of `node_modules`:
 }
 ```
 
-> **Subset, by design.** These are a pragmatic vitest/jest-**compatible** subset — matcher and mock
-> signatures widen arguments to `any`, so real test code type-checks and no *false* errors are
-> introduced, at the cost of some of the precise matcher-argument inference upstream `vitest` gives
-> you. If you need the exact upstream types, keep `vitest` as a **types-only** devDependency instead
-> (it never has to be in the runtime path).
+> **Subset, by design.** These declarations widen some matcher/mock arguments to `any`;
+> they do not guarantee that every upstream call has precise inference. The current type
+> guard covers the new named exports, conditional mocks, class constructors, extended
+> fixtures, options overloads, polling callback context and benchmark shapes in
+> `types/typetests/vitest-five.test-d.ts`. Runtime probes and declaration tests are separate
+> evidence, and neither establishes the entire upstream type surface. Keep matching
+> upstream Vitest types when your suite needs declarations outside the bundled subset;
+> turbo-test still uses its own runtime.

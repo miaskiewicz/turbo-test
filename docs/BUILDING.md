@@ -18,7 +18,7 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
 The 0.8.10 candidate uses the reviewed turbo-dom, layout, browser-env and raster
-0.8.10 source graph at `7873428e034465408afdc7105e313dd96e2aedb3`. `Cargo.toml`
+0.8.10 source graph at `f63f0a9e6cf20bf69580ebb76103ede010f35ee5`. `Cargo.toml`
 records Git patches; the current local lock graph is built with revision-checked source
 overrides. It is not the earlier 0.8.8 registry-only graph.
 
@@ -26,7 +26,7 @@ Prepare a clean checkout of that exact producer revision and its generated sourc
 
 ```sh
 git clone https://github.com/miaskiewicz/turbo-dom /tmp/turbo-test-dom-rc
-git -C /tmp/turbo-test-dom-rc checkout 7873428e034465408afdc7105e313dd96e2aedb3
+git -C /tmp/turbo-test-dom-rc checkout f63f0a9e6cf20bf69580ebb76103ede010f35ee5
 python3 scripts/agent/prepare-local-dom.py \
   --producer /tmp/turbo-test-dom-rc --prepare --download
 ```
@@ -124,10 +124,12 @@ published; keep that separate from SDK restoration. Historical benchmark receipt
 their recorded graph and are not new measurements of this candidate.
 See [the release procedure](../RELEASING.md) before tagging or publishing.
 
-The recorded 0.8.10 full run still has one upstream DOM UTF-16LE TextDecoder failure.
-The [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) records the source
-and test inventory. Its 100% changed-production branch result does not replace the full
-Linux release coverage gate or cross-platform acceptance.
+The current Vitest batch records 1,719 passing broad native checks and one upstream
+DOM UTF-16LE TextDecoder failure. Its final affected gate passes 968 checks; see
+[current fixes and validation](VITEST-5.1.2-FIXES.md) for precise source and branch scope.
+The earlier [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) retains
+its own source/test inventory. Neither changed-branch result replaces the full Linux
+release coverage gate or cross-platform acceptance.
 
 ## How it works
 
@@ -212,3 +214,8 @@ publish packages; `v*` tag publishing remains enabled.
   `complexity:js` script in `package.json`.
 - **Release** (`v*` tag): `release-guard` (no `[patch]`, no git sources, versions equal the tag),
   then the npm and crates.io publish jobs ([RELEASING.md](../RELEASING.md)).
+
+The native benchmark engine embeds the pinned Tinybench 6.2.3 source at build time.
+`npm ci` supplies that development build input. Consumers do not load Tinybench through
+Node; the published package keeps its Node 18 installation floor. Its license and
+bundled benchmark type declarations ship with the package.

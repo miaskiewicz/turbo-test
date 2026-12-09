@@ -8,16 +8,17 @@ npx turbo-test
 npx turbo-test src/button.test.tsx --jobs 4
 ```
 
-The 0.8.8 branch is a release candidate, not a published version. Read the
-[README](../README.md) for the short overview and the
-[release notes](RELEASE-NOTES-v0.8.8.md) for changes.
+The 0.8.10 branch is a local release candidate; the command above installs the
+registry's published package, not unpublished RC fixes. Read the [README](../README.md)
+for current status and the [changelog](../CHANGELOG.md#0810--local-release-candidate)
+for branch changes. See [Vitest fixes and validation](VITEST-5.1.2-FIXES.md) for the newer batch.
 
 | Task | Guide |
 | --- | --- |
 | Discovery, changed tests, reports and coverage | [CLI reference](CLI.md) |
 | Aliases, environment switches, isolation and heap settings | [Configuration](CONFIGURATION.md) |
 | Jest configuration, built-ins and compatibility limits | [Jest and Node](JEST-AND-NODE.md), [API matrix](../vitest.compat.md) |
-| Globals and explicit-import TypeScript types | [Types](CLI.md#typescript-types-drop-the-vitest-devdependency) |
+| Globals and explicit-import TypeScript types | [Types](CLI.md#typescript-types-bundled-subset) |
 | Vue SFC tests | [Vue](CLI.md#vue-3-single-file-components) |
 | Static DOM-to-PNG captures | [Raster](DOM-RASTER.md) |
 | Legacy NAN addons | [Bridge setup](LEGACY-ADDON-BRIDGE.md) |

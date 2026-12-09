@@ -6,7 +6,7 @@ const scope=JSON.parse(fs.readFileSync(scopePath,'utf8'));
 const coverage=createCoverageMap({});
 for(const name of fs.readdirSync(jsDirectory).filter(name=>name.endsWith('.json')))coverage.merge(JSON.parse(fs.readFileSync(path.join(jsDirectory,name),'utf8')));
 const changed=(name,start,end)=>scope.files[name]?.some(([a,b])=>start<=b && end>=a);
-const report={base:scope.base,productionFiles:Object.keys(scope.files),rust:[],javascript:[]};
+const report={base:scope.base,sourceHashes:scope.sourceHashes,productionFiles:Object.keys(scope.files),rust:[],javascript:[]};
 const rust=JSON.parse(fs.readFileSync(rustPath,'utf8'));
 if(!rust.data?.length) throw new Error('Empty Rust coverage export');
 const rustBranches=new Map();
@@ -26,13 +26,13 @@ for(const file of coverage.files()) {
  const data=coverage.fileCoverageFor(file).toJSON();
  for(const [id,branch] of Object.entries(data.branchMap)) {
   if(!changed(name,branch.loc.start.line,branch.loc.end.line))continue;
-  report.javascript.push({file:name,line:branch.loc.start.line,column:branch.loc.start.column,type:branch.type,counts:data.b[id]});
+  report.javascript.push({file:name,line:scope.javascriptLineMaps?.[name]?.[branch.loc.start.line] ?? branch.loc.start.line,parserLine:branch.loc.start.line,column:branch.loc.start.column,type:branch.type,counts:data.b[id]});
  }
 }
 const summarize=items=>{const counts=items.flatMap(item=>item.counts);return {covered:counts.filter(n=>n>0).length,total:counts.length,percent:counts.length?100*counts.filter(n=>n>0).length/counts.length:100};};
 report.summary={rust:summarize(report.rust),javascript:summarize(report.javascript)};
 report.missed=[...report.rust,...report.javascript].filter(item=>item.counts.some(n=>n===0));
-const missing=Object.keys(scope.files).filter(name=>name.endsWith('.js') && scope.javascriptBranches[name]>0 && !coverage.files().some(file=>path.relative(scope.root,file)===name));
+const missing=Object.keys(scope.files).filter(name=>/\.c?js$/.test(name) && scope.javascriptBranches[name]>0 && !coverage.files().some(file=>path.relative(scope.root,file)===name));
 report.unmeasuredJavaScript=missing;
 fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report.summary,null,2));

@@ -90,8 +90,8 @@ describe('mocks', () => {
     vi.resetModules();
     vi.doMock('./src/other', () => ({ o: 'do-mock' }));
     expect((await import('./src/other')).o).toBe('do-mock');
-    vi.unmock('./src/other');
-    vi.unmock('./src/never-existed');
+    vi.doUnmock('./src/other');
+    vi.doUnmock('./src/never-existed');
     expect((await import('./src/other')).o).toBe('real-o');
   });
 });

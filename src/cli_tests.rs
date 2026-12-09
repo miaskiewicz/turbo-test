@@ -653,6 +653,7 @@ impl Script {
         };
         let end = || {
             self.ends.fetch_add(1, Ordering::SeqCst);
+            Ok(())
         };
         f(&Engine {
             run: &run,
@@ -1014,6 +1015,7 @@ fn worker_pool_runs_everything_sorted_by_index() {
     let ends = AtomicUsize::new(0);
     let end = || {
         ends.fetch_add(1, Ordering::SeqCst);
+        Ok(())
     };
     let e = Engine {
         run: &by_name,
@@ -1047,7 +1049,7 @@ fn bail_stops_pulling_new_files() {
     let e = Engine {
         run: &run,
         reuse_enabled: &|| false,
-        end_worker: &|| {},
+        end_worker: &|| Ok(()),
         ..Engine::v8()
     };
     // bail 2, one worker, slow-first order 2,0,1,3: pass1, fail1 (x3 retries), fail2 → stop
@@ -2003,4 +2005,27 @@ fn run_error_opt_out_changes_only_the_run_error_exit_contribution() {
         assert_eq!(contribution, expected);
         assert_eq!(1.max(contribution), 1);
     }
+}
+
+#[test]
+fn worker_cleanup_failure_keeps_test_results_and_fails_the_file() {
+    let files = vec![PathBuf::from("pass1")];
+    let engine = Engine {
+        run: &by_name,
+        reuse_enabled: &|| false,
+        end_worker: &|| Err("cleanup sentinel".into()),
+        ..Engine::v8()
+    };
+    let results = run_files(&engine, &files, &files, &[0], 1, 0);
+    assert_eq!(results.len(), 1);
+    assert!(results[0].failed_file);
+    assert_eq!(results[0].passed, 1);
+    assert_eq!(results[0].unhandled_errors, ["cleanup sentinel"]);
+}
+
+#[test]
+#[should_panic(expected = "Worker cleanup failed without a test context")]
+fn cleanup_errors_without_a_context_cannot_silently_pass() {
+    let state = Mutex::new((Vec::<FileResult>::new(), false));
+    record_worker_cleanup_error(&state, &Condvar::new(), None, "broken engine".into());
 }

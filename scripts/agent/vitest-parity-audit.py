@@ -31,22 +31,24 @@ def main():
     parser.add_argument('--binary',type=Path,default=ROOT/'target/debug/turbo-test')
     parser.add_argument('--profiles',nargs='+',default=['node','jsdom'])
     parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--benchmark',action='store_true')
     args=parser.parse_args()
-    env=os.environ.copy();env['TURBO_CHAI']=str(ROOT/'node_modules/chai/index.js')
-    report={'vitest':json.loads((ROOT/'node_modules/vitest/package.json').read_text())['version'],
+    env=os.environ.copy();env['NO_COLOR']='1';env.pop('FORCE_COLOR',None);env.pop('FORCE_TTY',None);env['TURBO_CHAI']=str(ROOT/'node_modules/chai/index.js')
+    report={'comparison_environment':{'NO_COLOR':'1','FORCE_COLOR':None,'FORCE_TTY':None},'vitest':json.loads((ROOT/'node_modules/vitest/package.json').read_text())['version'],
             'node':subprocess.check_output(['node','--version'],text=True).strip(),
-            'turbo_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-            'binary_sha256':hashlib.sha256(args.binary.read_bytes()).hexdigest(),'profiles':{}}
+            'turbo_commit':env.get('TT_PARITY_SOURCE_COMMIT') or subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+            'binary_sha256':hashlib.sha256(args.binary.read_bytes()).hexdigest(),'excluded_invalid_probes':[{'name':'isWhenChain export','reason':'Internal helper, not a Vitest 5.1.2 public export; executable reference rejected the invented API.'}],'profiles':{}}
     for profile in args.profiles:
         work=args.work/profile;work.mkdir(parents=True,exist_ok=True)
         modules=work/'node_modules'
         if not modules.exists():modules.symlink_to(ROOT/'node_modules',target_is_directory=True)
         for path in FIXTURE.iterdir():
             if path.is_file():shutil.copy2(path,work/path.name)
+        if args.benchmark:shutil.copy2(FIXTURE/'benchmark.fixture.js',work/'audit.bench.js')
         (work/'package.json').write_text('{"type":"module"}')
         (work/'vitest.config.mjs').write_text("export default {test:{environment:"+json.dumps(profile)+",globals:false,maxWorkers:1,fileParallelism:false,isolate:true,testTimeout:2000}};")
         for name in ['expected.json','observed.ndjson','errors.ndjson','vitest.json','turbo.json']:(work/name).unlink(missing_ok=True)
-        code,wall=run(['node',str(ROOT/'node_modules/vitest/vitest.mjs'),'run','--reporter=json','--outputFile=vitest.json'],work,env,work/'vitest.log')
+        code,wall=run(['node',str(ROOT/'node_modules/vitest/vitest.mjs'),*(['bench','--run'] if args.benchmark else ['run']),'--reporter=json','--outputFile=vitest.json'],work,env,work/'vitest.log')
         reference=rows(work/'observed.ndjson');reference_errors=rows(work/'errors.ndjson')
         if code:
             print('Invalid reference:',profile);print((work/'vitest.log').read_text()[-16000:])
@@ -63,7 +65,10 @@ def main():
         (work/'expected.json').write_text(json.dumps(expected,indent=2)+'\n')
         (work/'observed.ndjson').unlink();(work/'errors.ndjson').unlink(missing_ok=True)
         child=env.copy();child['TURBO_CACHE_DIR']=str(work/'cache')
-        turbo_code,turbo_wall=run([str(args.binary.resolve()),'--compat','vitest','--environment',profile,'--jobs','1','--reporter','json','--outputFile','turbo.json'],work,child,work/'turbo.log')
+        if profile=='jsdom':
+            for variable,package in [('TURBO_MIME','mime')]:
+                child[variable]=subprocess.check_output(['node','-p','require.resolve('+json.dumps(package)+')'],cwd=ROOT,text=True).strip()
+        turbo_code,turbo_wall=run([str(args.binary.resolve()),*(['bench'] if args.benchmark else []),'--compat','vitest','--environment',profile,'--jobs','1','--reporter','json','--outputFile','turbo.json'],work,child,work/'turbo.log')
         actual={row['name']:row['actual'] for row in rows(work/'observed.ndjson')};errors={row['name']:row['error'] for row in rows(work/'errors.ndjson')}
         mismatches=[]
         for name,value in expected.items():

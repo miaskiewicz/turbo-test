@@ -10,7 +10,7 @@ they are not current support claims.
 | Area | Current scope |
 | --- | --- |
 | Discovery and selection | Project include/exclude patterns, path/name filters, shards, `--changed [ref]` and Git-free `--since-last-run`. Missing inputs and incomplete watch graphs trigger conservative reruns. |
-| Configuration | `--config` selects supported static Vitest/Vite or Jest settings, including environments, setup files, aliases and runtime flags. Jest global hooks have focused tests; Vitest `globalSetup` and `provide`/`inject` have confirmed gaps below. Arbitrary computed expressions are not evaluated. |
+| Configuration | `--config` selects supported static Vitest/Vite or Jest settings, including environments, setup files, aliases and runtime flags. Jest and Vitest global hooks have separate paired controls; current Vitest fixes cover literal `globalSetup` paths and `provide`/`inject`. Arbitrary computed expressions are not evaluated. |
 | Reporters | Native default/verbose/dot/JSON/JUnit/TAP and output-file forms; see [CLI details](docs/CLI.md). |
 | Coverage | Native V8 line/function coverage and derived statement/branch reports, configured thresholds and supported report formats. This is separate from the Rust coverage gate. |
 | Watch/browser modes | Leading watch/dev tokens are run aliases, not an interactive watch server. No Vitest browser UI or full browser-mode implementation. |
@@ -34,16 +34,18 @@ paired probes against Jest 30.5.2 on Node 26.11.0. Vitest 5.1.2 is a newer parit
 reference, not proof of support for all Vitest 5 behavior. Older Vitest oracles remain
 scoped to their recorded versions. These contracts do not establish full upstream parity.
 
-The [Vitest 5.1.2 audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) records current mismatches,
-not completed fixes. Confirmed gaps include unawaited asynchronous assertions and late
-`expect.poll` callbacks incorrectly passing, the old `clearMocks: false` default,
-missing newer lifecycle/mock APIs, class-mock prototype behavior and scoped fixtures.
+The [Vitest 5.1.2 audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) preserves the red baseline,
+including false passes for unawaited assertions/late polling and missing mock, fixture
+and config behavior. The release fixes have matching scoped API,
+benchmark and runner controls in Node and jsdom. Two adversarial review/fix rounds
+are complete; see [current fixes and validation](docs/VITEST-5.1.2-FIXES.md).
+This is not a complete Vitest 5 compatibility claim.
 
-Config/hook parity is framework-specific. In the measured Node and jsdom cases, a plain
-Vitest `globalSetup: './setup.js'` is ignored, so thrown setup errors and nonfunction
-exports incorrectly allow the test body to run and the process to exit zero. Vitest
-`provide: { answer: 42 }` with `inject('answer')` also fails its reference control.
-The passing Jest global-hook tests do not establish support for these Vitest paths.
+Config/hook parity is framework-specific. Current Vitest controls cover setup errors,
+nonfunction exports, returned cleanup, named setup/teardown, static `provide` and
+`inject`, and setup-provided rich values. These use the separate Vitest path, not
+an inference from passing Jest hooks. Arbitrary computed configuration remains outside
+the static reader's scope.
 
 ## Node built-in modules
 
@@ -80,10 +82,10 @@ See [DOM capture](docs/DOM-RASTER.md) and [compatibility notes](docs/JEST-AND-NO
 
 ## Validation
 
-The [current Jest/Node receipt](docs/evidence/jest-node-parity-v0.8.10.json) identifies
+The [preceding Jest/Node receipt](docs/evidence/jest-node-parity-v0.8.10.json) identifies
 its source, dependency revision and probe inventory. Its changed-production branch coverage
-is separate from the pending full Linux release gate. The frozen full suite still has the
-upstream DOM UTF-16LE TextDecoder failure, also isolated by
+is separate from later Vitest fixes and the pending full Linux release gate. That recorded
+full suite had the upstream DOM UTF-16LE TextDecoder failure, also isolated by
 `tests/data/compat-0810/dom-decoder.test.cjs`.
 
 [Older measurement receipts](docs/RELEASE-NOTES-v0.8.8.md) retain their tested source and

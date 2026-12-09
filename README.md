@@ -9,11 +9,11 @@ VM dynamic imports, stream consumers, Console module aliases, supported crypto
 algorithm lists, and byte Fast API paths. Full acceptance is blocked by the local
 DOM RC rejecting legacy TextDecoder labels; see `tests/data/compat-0810/dom-decoder.test.cjs`.
 
-**Vitest 5.1.2 parity:** the [current sweep](docs/VITEST-5.1.2-PARITY-AUDIT.md)
-finds behavior gaps, including false passes for unawaited asynchronous assertions and
-poll callbacks that finish after their timeout. A plain Vitest `globalSetup` path can
-be ignored, leaving its errors unreported; `provide`/`inject` also differ. The newer
-reference pin is not a full Vitest 5 support claim. Review the measured gaps before relying on equivalent CI results.
+**Vitest 5.1.2 parity:** the [audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) preserves the
+red baseline. The release work adds fixes for assertion awaiting, polling deadlines,
+mock/fixture APIs and Vitest config lifecycle. Scoped paired API, benchmark and runner
+checks match in Node and jsdom. Two adversarial review/fix rounds are complete; see
+[current fixes and validation](docs/VITEST-5.1.2-FIXES.md). This is not full Vitest 5 support.
 
 **Version 0.8.9** bumps the turbo-dom family to 0.8.9 (DOM-env drag, mouse
 offset/layer coords, trusted text-control editing, keyboard selection/caret and focus
@@ -188,12 +188,13 @@ before moving a suite that depends on specialized runtime behavior.
 [older benchmarks](docs/BENCHMARKS-history.md) stay labeled by version and workload. These are
 historical receipts, not proof for every later pin.
 
-The [0.8.10 Jest audit receipt](docs/evidence/jest-node-parity-v0.8.10.json) records
-1,701 passing Rust checks and one upstream DOM TextDecoder failure. Its 100% changed-production
-branch result applies to that audit diff, not the whole-project Linux coverage gate.
-The [Vitest 5.1.2 parity audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) is a separate
-findings report, not a claim that those gaps are fixed. Older Vitest oracles retain their
-recorded version and scope.
+The preceding [0.8.10 Jest audit receipt](docs/evidence/jest-node-parity-v0.8.10.json)
+records 1,701 passing Rust checks and one upstream DOM TextDecoder failure at its recorded
+producer revision. Its changed-production branch result applies to that audit diff,
+not the later Vitest worktree or whole-project Linux coverage gate. The
+[Vitest 5.1.2 audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) remains the original red baseline;
+see [current fixes and validation](docs/VITEST-5.1.2-FIXES.md) for the later batch. Older Vitest oracles
+retain their recorded version and scope.
 
 Vitest run-error policy: unhandled errors exit 1 by default. To retain diagnostics
 but allow an otherwise passing run, set
@@ -203,7 +204,7 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The release candidate pins turbo-dom 0.8.10 at `7873428e034465408afdc7105e313dd96e2aedb3`
+The release candidate pins turbo-dom 0.8.10 at `f63f0a9e6cf20bf69580ebb76103ede010f35ee5`
 with revision-checked local overrides from `scripts/agent/prepare-local-dom.py`. V8 stays 158. Source builds
 use the matching verified SDK and that exact producer checkout. Prepare the local
 crate overrides with `python3 scripts/agent/prepare-local-dom.py --producer ../turbo-dom`. See [building and quality gates](docs/BUILDING.md)

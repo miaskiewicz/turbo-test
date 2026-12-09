@@ -222,11 +222,13 @@ the compile filename in syntax errors and contextual execution.
 ## Tested Jest contracts
 
 Jest support is experimental and targets concrete contracts, checked against Jest 30.5.2
-on Node 26.11.0, plus framework-specific Vitest controls. The 0.8.10
+on Node 26.11.0, plus framework-specific Vitest controls. The preceding 0.8.10
 [audit receipt](evidence/jest-node-parity-v0.8.10.json) records 112 paired probes, four
 adversarial review/fix rounds and the final changed-production branch gate. This is distinct
 from full-release acceptance: the recorded broad run retains one upstream DOM TextDecoder
-failure, and Linux whole-project coverage remains pending. These results do not establish
+failure at its recorded producer revision. That branch result does not cover the later
+Vitest changes; see [their separate fix and review receipts](VITEST-5.1.2-FIXES.md).
+Linux whole-project release coverage remains a separate required gate. These results do not establish
 complete compatibility with every transformer, runner extension or Jest version. Each area has a native regression suite:
 
 | Area | Contract | Native regression |
@@ -254,12 +256,11 @@ not used to broaden expected results. These are targeted contracts, not a claim 
 Jest parity.
 
 Vitest controls remain version-specific. The separate [Vitest 5.1.2 audit](VITEST-5.1.2-PARITY-AUDIT.md)
-confirms newer mismatches, including unawaited asynchronous assertions and late polling
-callbacks incorrectly passing, and different default mock clearing. It also confirms
-that a plain Vitest `globalSetup` path is ignored in measured Node/jsdom cases, while
-`provide`/`inject` fails its reference control. Jest hook tests do not establish Vitest
-config/hook parity. These findings do not invalidate the named Jest controls or establish
-that the Vitest gaps are fixed.
+retains the original red baseline. Current release fixes match scoped paired controls
+for assertion awaiting/polling, mock and fixture behavior, plus literal Vitest setup and
+provided-context paths. Jest hook tests remain separate evidence; they do not establish
+Vitest config/hook parity. Two adversarial review/fix rounds are complete; see
+[current fixes and validation](VITEST-5.1.2-FIXES.md) for the later batch.
 
 ## Compatibility notes
 
@@ -269,7 +270,7 @@ for every corresponding public Node API.
 
 - Native HTML `document.write` streams support created documents and iframe documents.
   They reject scripts in browsing-context streams and reject template/custom-element markup.
-  Fragment-stream APIs have separate template and sanitization behavior; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/7873428e034465408afdc7105e313dd96e2aedb3/docs/DOCUMENT-STREAMS.md).
+  Fragment-stream APIs have separate template and sanitization behavior; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/f63f0a9e6cf20bf69580ebb76103ede010f35ee5/docs/DOCUMENT-STREAMS.md).
 
 - The experimental legacy native-addon bridge runs selected NAN addons in a separate Node
   process for compatibility. It is off by default and is not needed for most backend tests

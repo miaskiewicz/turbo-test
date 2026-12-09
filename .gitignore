@@ -60,3 +60,6 @@ Thumbs.db
 
 # Public certificate used by the trust-store parser test (no private key).
 !tests/data/https-089/ca.pem
+
+# Persistent local task checkpoints and SDKs.
+/.local-work/

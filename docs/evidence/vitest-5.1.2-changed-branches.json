@@ -1,0 +1,3575 @@
+{
+  "base": "559ba47",
+  "sourceHashes": {
+    "cli.js": "289ce9fc6b31f9eae7cee1f952c74b1f944cfe5fd873daff6c76436e82061c19",
+    "src/cli.rs": "f06bd0414448d77a23576e3db99ea801de147f63714f2e07c9c6ad01a27c1387",
+    "src/launcher.rs": "588d3956e1c7f8cbf1d254814b9ce8454ed39df625a84cf019d329ecda741401",
+    "src/lib.rs": "bf83c977df235d8753a6bb37f27ae9bc4f0edaaa59b9082e277589afa7f7f3b3",
+    "src/location.rs": "f6b02b1e718ce1c4944ffcf91123619503d6752e5d8db313d03f3a9c49b5e1e1",
+    "src/runner.rs": "378a85aa0196af06c299e69fc09f6e6fd100583a0d14f17d212cb3ca7d154205",
+    "src/runtime.js": "5b9b9cdd5ee740b2c507ae4cc563fd1015077744c583d7b133c2dedb731fb9e0",
+    "src/runtime_sources.rs": "45d03eadb7e959c575d07934205313a84aee96940ec639ffe7b22abc702a5bca",
+    "src/vitest_bench.js": "15a0deef741603155bae9a88f9648763488f4363116a5a1d6daccba33d5cfdeb",
+    "src/vitest_fixtures.js": "f677e2c04585cbfd3e80ac3c6222c19d07704b867e2d65bc9c17205ab1354300",
+    "src/vitest_hoist.rs": "098eef3cc45ae2a79fa7a0d463cf5290edbea941aa9a04b42f02e382031d04b1",
+    "src/vitest_v5.js": "527fbb2fc37557caea67de0620be2e75878c0d53297432280f3344319013de14"
+  },
+  "productionFiles": [
+    "cli.js",
+    "src/cli.rs",
+    "src/launcher.rs",
+    "src/lib.rs",
+    "src/location.rs",
+    "src/runner.rs",
+    "src/runtime.js",
+    "src/runtime_sources.rs",
+    "src/vitest_bench.js",
+    "src/vitest_fixtures.js",
+    "src/vitest_hoist.rs",
+    "src/vitest_v5.js"
+  ],
+  "rust": [
+    {
+      "file": "src/cli.rs",
+      "line": 2426,
+      "column": 8,
+      "counts": [
+        720,
+        199
+      ]
+    },
+    {
+      "file": "src/cli.rs",
+      "line": 2450,
+      "column": 8,
+      "counts": [
+        692,
+        28
+      ]
+    },
+    {
+      "file": "src/cli.rs",
+      "line": 2454,
+      "column": 21,
+      "counts": [
+        18,
+        10
+      ]
+    },
+    {
+      "file": "src/cli.rs",
+      "line": 774,
+      "column": 28,
+      "counts": [
+        3,
+        455
+      ]
+    },
+    {
+      "file": "src/launcher.rs",
+      "line": 2008,
+      "column": 12,
+      "counts": [
+        3,
+        595
+      ]
+    },
+    {
+      "file": "src/launcher.rs",
+      "line": 326,
+      "column": 8,
+      "counts": [
+        360,
+        56
+      ]
+    },
+    {
+      "file": "src/launcher.rs",
+      "line": 2412,
+      "column": 12,
+      "counts": [
+        95,
+        122
+      ]
+    },
+    {
+      "file": "src/launcher.rs",
+      "line": 2421,
+      "column": 19,
+      "counts": [
+        12,
+        366
+      ]
+    },
+    {
+      "file": "src/launcher.rs",
+      "line": 1421,
+      "column": 22,
+      "counts": [
+        15,
+        594
+      ]
+    },
+    {
+      "file": "src/launcher.rs",
+      "line": 1957,
+      "column": 8,
+      "counts": [
+        15,
+        583
+      ]
+    },
+    {
+      "file": "src/location.rs",
+      "line": 171,
+      "column": 21,
+      "counts": [
+        8,
+        573
+      ]
+    },
+    {
+      "file": "src/location.rs",
+      "line": 172,
+      "column": 20,
+      "counts": [
+        4,
+        569
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2688,
+      "column": 29,
+      "counts": [
+        344,
+        737
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1890,
+      "column": 9,
+      "counts": [
+        18,
+        1107
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1890,
+      "column": 164,
+      "counts": [
+        13,
+        5
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1852,
+      "column": 29,
+      "counts": [
+        350,
+        7
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 14220,
+      "column": 13,
+      "counts": [
+        11,
+        442
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 14229,
+      "column": 13,
+      "counts": [
+        9,
+        2
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 3369,
+      "column": 8,
+      "counts": [
+        478,
+        132
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2758,
+      "column": 9,
+      "counts": [
+        358,
+        105
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2761,
+      "column": 9,
+      "counts": [
+        307,
+        51
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 14419,
+      "column": 12,
+      "counts": [
+        18,
+        12
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2114,
+      "column": 12,
+      "counts": [
+        717,
+        192
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 674,
+      "column": 12,
+      "counts": [
+        645,
+        238
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2882,
+      "column": 12,
+      "counts": [
+        1737,
+        779
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2669,
+      "column": 12,
+      "counts": [
+        47,
+        459
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1878,
+      "column": 9,
+      "counts": [
+        312,
+        51
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1883,
+      "column": 9,
+      "counts": [
+        311,
+        1
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2732,
+      "column": 8,
+      "counts": [
+        258,
+        4906
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2739,
+      "column": 16,
+      "counts": [
+        25,
+        6843
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1849,
+      "column": 12,
+      "counts": [
+        448,
+        125
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2859,
+      "column": 12,
+      "counts": [
+        18,
+        1
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2809,
+      "column": 9,
+      "counts": [
+        18,
+        300
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2817,
+      "column": 9,
+      "counts": [
+        17,
+        1
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2949,
+      "column": 9,
+      "counts": [
+        720,
+        1
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1703,
+      "column": 12,
+      "counts": [
+        776,
+        446
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1964,
+      "column": 12,
+      "counts": [
+        98,
+        75
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1863,
+      "column": 20,
+      "counts": [
+        7,
+        3
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2837,
+      "column": 8,
+      "counts": [
+        3,
+        16
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1900,
+      "column": 8,
+      "counts": [
+        4,
+        570
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1903,
+      "column": 5,
+      "counts": [
+        8,
+        562
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 689,
+      "column": 12,
+      "counts": [
+        365,
+        166
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2217,
+      "column": 16,
+      "counts": [
+        51,
+        3613
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2231,
+      "column": 19,
+      "counts": [
+        6,
+        5479
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 2208,
+      "column": 16,
+      "counts": [
+        30,
+        2718
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 1989,
+      "column": 12,
+      "counts": [
+        374,
+        130
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 11644,
+      "column": 12,
+      "counts": [
+        28,
+        5
+      ]
+    },
+    {
+      "file": "src/runner.rs",
+      "line": 11653,
+      "column": 12,
+      "counts": [
+        4,
+        1
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 31,
+      "column": 16,
+      "counts": [
+        5,
+        2270
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 33,
+      "column": 23,
+      "counts": [
+        1791,
+        479
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 43,
+      "column": 32,
+      "counts": [
+        574,
+        9
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 48,
+      "column": 50,
+      "counts": [
+        2,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 49,
+      "column": 28,
+      "counts": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 65,
+      "column": 9,
+      "counts": [
+        5081,
+        4230
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 59,
+      "column": 9,
+      "counts": [
+        5,
+        1
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 62,
+      "column": 5,
+      "counts": [
+        3,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 73,
+      "column": 12,
+      "counts": [
+        27,
+        9284
+      ]
+    },
+    {
+      "file": "src/vitest_hoist.rs",
+      "line": 73,
+      "column": 29,
+      "counts": [
+        20,
+        7
+      ]
+    }
+  ],
+  "javascript": [
+    {
+      "file": "src/runtime.js",
+      "line": 599,
+      "parserLine": 599,
+      "column": 19,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        20
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 599,
+      "parserLine": 599,
+      "column": 19,
+      "type": "binary-expr",
+      "counts": [
+        24,
+        4
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 600,
+      "parserLine": 600,
+      "column": 27,
+      "type": "binary-expr",
+      "counts": [
+        24,
+        20
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 622,
+      "parserLine": 622,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        18,
+        6
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 5865,
+      "parserLine": 5867,
+      "column": 32,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        8
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 5887,
+      "parserLine": 5889,
+      "column": 34,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 5906,
+      "parserLine": 5908,
+      "column": 32,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        30
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6058,
+      "parserLine": 6060,
+      "column": 47,
+      "type": "binary-expr",
+      "counts": [
+        94,
+        72
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6170,
+      "parserLine": 6172,
+      "column": 8,
+      "type": "binary-expr",
+      "counts": [
+        94,
+        88
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6191,
+      "parserLine": 6193,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        360,
+        8
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6195,
+      "parserLine": 6197,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        401220
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6195,
+      "parserLine": 6197,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        401222,
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6377,
+      "parserLine": 6379,
+      "column": 28,
+      "type": "cond-expr",
+      "counts": [
+        22,
+        140
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6377,
+      "parserLine": 6379,
+      "column": 28,
+      "type": "binary-expr",
+      "counts": [
+        162,
+        28
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6379,
+      "parserLine": 6381,
+      "column": 34,
+      "type": "binary-expr",
+      "counts": [
+        162,
+        144
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6565,
+      "parserLine": 6567,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        147
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6568,
+      "parserLine": 6570,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        5,
+        291
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6568,
+      "parserLine": 6570,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        296,
+        291
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6569,
+      "parserLine": 6571,
+      "column": 38,
+      "type": "binary-expr",
+      "counts": [
+        291,
+        193
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6571,
+      "parserLine": 6573,
+      "column": 70,
+      "type": "binary-expr",
+      "counts": [
+        155,
+        126
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6574,
+      "parserLine": 6576,
+      "column": 21,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        2
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6637,
+      "parserLine": 6639,
+      "column": 24,
+      "type": "binary-expr",
+      "counts": [
+        7,
+        5
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6717,
+      "parserLine": 6719,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        32
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6717,
+      "parserLine": 6719,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        40,
+        8
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6721,
+      "parserLine": 6723,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        38
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6725,
+      "parserLine": 6727,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        4,
+        52
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6737,
+      "parserLine": 6739,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        76,
+        6
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6737,
+      "parserLine": 6739,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        82,
+        6,
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6738,
+      "parserLine": 6740,
+      "column": 35,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        4
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6738,
+      "parserLine": 6740,
+      "column": 136,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6742,
+      "parserLine": 6744,
+      "column": 9,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        6
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6744,
+      "parserLine": 6746,
+      "column": 37,
+      "type": "default-arg",
+      "counts": [
+        18
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6745,
+      "parserLine": 6747,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        80
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6746,
+      "parserLine": 6748,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        10,
+        70
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6747,
+      "parserLine": 6749,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        20,
+        50
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6748,
+      "parserLine": 6750,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        42
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6751,
+      "parserLine": 6753,
+      "column": 42,
+      "type": "binary-expr",
+      "counts": [
+        126,
+        84,
+        82
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6754,
+      "parserLine": 6756,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        4,
+        6
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6755,
+      "parserLine": 6757,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6755,
+      "parserLine": 6757,
+      "column": 8,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        4
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6761,
+      "parserLine": 6763,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        24
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6768,
+      "parserLine": 6770,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        40
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6769,
+      "parserLine": 6771,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        36
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6770,
+      "parserLine": 6772,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        16,
+        20
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 6771,
+      "parserLine": 6773,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        18
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 7755,
+      "parserLine": 7757,
+      "column": 35,
+      "type": "cond-expr",
+      "counts": [
+        16,
+        18
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 7755,
+      "parserLine": 7757,
+      "column": 35,
+      "type": "binary-expr",
+      "counts": [
+        34,
+        16
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10464,
+      "parserLine": 10466,
+      "column": 19,
+      "type": "cond-expr",
+      "counts": [
+        119,
+        359
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10464,
+      "parserLine": 10466,
+      "column": 62,
+      "type": "binary-expr",
+      "counts": [
+        359,
+        343
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10465,
+      "parserLine": 10467,
+      "column": 164,
+      "type": "binary-expr",
+      "counts": [
+        478,
+        462
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10539,
+      "parserLine": 10541,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        35,
+        5
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10539,
+      "parserLine": 10541,
+      "column": 30,
+      "type": "cond-expr",
+      "counts": [
+        1,
+        34
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10688,
+      "parserLine": 10690,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        8,
+        841
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10738,
+      "parserLine": 10740,
+      "column": 53,
+      "type": "cond-expr",
+      "counts": [
+        361,
+        946
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10742,
+      "parserLine": 10744,
+      "column": 34,
+      "type": "cond-expr",
+      "counts": [
+        45,
+        564
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10744,
+      "parserLine": 10746,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        564,
+        562,
+        562,
+        562
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10744,
+      "parserLine": 10746,
+      "column": 44,
+      "type": "binary-expr",
+      "counts": [
+        562,
+        13
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10854,
+      "parserLine": 10856,
+      "column": 25,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        1293
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10854,
+      "parserLine": 10856,
+      "column": 25,
+      "type": "binary-expr",
+      "counts": [
+        1297,
+        936
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10903,
+      "parserLine": 10905,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        1215
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10903,
+      "parserLine": 10905,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        1219,
+        18
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10906,
+      "parserLine": 10908,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        1207
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10906,
+      "parserLine": 10908,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        1215,
+        8
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10952,
+      "parserLine": 10954,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        866,
+        359
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10959,
+      "parserLine": 10961,
+      "column": 35,
+      "type": "binary-expr",
+      "counts": [
+        1460,
+        1448
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10960,
+      "parserLine": 10962,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1287,
+        10
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10975,
+      "parserLine": 10977,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        77,
+        1209
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10988,
+      "parserLine": 10990,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        77,
+        1218
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10991,
+      "parserLine": 10993,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        934,
+        361
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10994,
+      "parserLine": 10996,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1115,
+        180
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 10994,
+      "parserLine": 10996,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        1295,
+        1143,
+        1138
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11208,
+      "parserLine": 11210,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        556
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11215,
+      "parserLine": 11217,
+      "column": 41,
+      "type": "binary-expr",
+      "counts": [
+        550,
+        477
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11216,
+      "parserLine": 11218,
+      "column": 48,
+      "type": "binary-expr",
+      "counts": [
+        71,
+        65
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11218,
+      "parserLine": 11220,
+      "column": 12,
+      "type": "binary-expr",
+      "counts": [
+        1757,
+        1554
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11221,
+      "parserLine": 11223,
+      "column": 16,
+      "type": "cond-expr",
+      "counts": [
+        1280,
+        1287
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11222,
+      "parserLine": 11224,
+      "column": 10,
+      "type": "binary-expr",
+      "counts": [
+        2567,
+        1889
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11229,
+      "parserLine": 11231,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        676,
+        477
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11233,
+      "parserLine": 11235,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        485,
+        71
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11233,
+      "parserLine": 11235,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        556,
+        550
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11239,
+      "parserLine": 11241,
+      "column": 6,
+      "type": "if",
+      "counts": [
+        6,
+        65
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11243,
+      "parserLine": 11245,
+      "column": 6,
+      "type": "if",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11245,
+      "parserLine": 11247,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        65,
+        6
+      ]
+    },
+    {
+      "file": "src/runtime.js",
+      "line": 11348,
+      "parserLine": 11350,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        12,
+        538
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 3,
+      "parserLine": 3,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        20,
+        54
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 3,
+      "parserLine": 3,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        74,
+        62
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 7,
+      "parserLine": 7,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        8,
+        46
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 9,
+      "parserLine": 9,
+      "column": 6,
+      "type": "if",
+      "counts": [
+        6,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 14,
+      "parserLine": 14,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        46,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 19,
+      "parserLine": 19,
+      "column": 2,
+      "type": "switch",
+      "counts": [
+        4,
+        4,
+        4,
+        54
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 27,
+      "parserLine": 27,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        22
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 28,
+      "parserLine": 28,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 33,
+      "parserLine": 33,
+      "column": 46,
+      "type": "binary-expr",
+      "counts": [
+        80,
+        14
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 39,
+      "parserLine": 39,
+      "column": 34,
+      "type": "default-arg",
+      "counts": [
+        28
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 39,
+      "parserLine": 39,
+      "column": 84,
+      "type": "binary-expr",
+      "counts": [
+        50,
+        32
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 45,
+      "parserLine": 45,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        60
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 45,
+      "parserLine": 45,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        64,
+        62
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 48,
+      "parserLine": 48,
+      "column": 22,
+      "type": "default-arg",
+      "counts": [
+        54
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 49,
+      "parserLine": 49,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        56
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 53,
+      "parserLine": 53,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        24,
+        66
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 60,
+      "parserLine": 60,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        52,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 65,
+      "parserLine": 65,
+      "column": 52,
+      "type": "binary-expr",
+      "counts": [
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 68,
+      "parserLine": 68,
+      "column": 42,
+      "type": "binary-expr",
+      "counts": [
+        64,
+        56,
+        24
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 70,
+      "parserLine": 70,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 70,
+      "parserLine": 70,
+      "column": 39,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 71,
+      "parserLine": 71,
+      "column": 9,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 75,
+      "parserLine": 75,
+      "column": 14,
+      "type": "cond-expr",
+      "counts": [
+        6,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 76,
+      "parserLine": 76,
+      "column": 13,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 77,
+      "parserLine": 77,
+      "column": 20,
+      "type": "binary-expr",
+      "counts": [
+        16,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 78,
+      "parserLine": 78,
+      "column": 109,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 82,
+      "parserLine": 82,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 88,
+      "parserLine": 88,
+      "column": 43,
+      "type": "binary-expr",
+      "counts": [
+        18,
+        16
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 89,
+      "parserLine": 89,
+      "column": 22,
+      "type": "binary-expr",
+      "counts": [
+        20,
+        18
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 95,
+      "parserLine": 95,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 110,
+      "parserLine": 110,
+      "column": 9,
+      "type": "binary-expr",
+      "counts": [
+        401670,
+        401608
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 112,
+      "parserLine": 112,
+      "column": 41,
+      "type": "binary-expr",
+      "counts": [
+        402266,
+        687
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 114,
+      "parserLine": 114,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        32,
+        1187
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 120,
+      "parserLine": 120,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        86
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 122,
+      "parserLine": 122,
+      "column": 13,
+      "type": "binary-expr",
+      "counts": [
+        90,
+        88
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 123,
+      "parserLine": 123,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        88
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 125,
+      "parserLine": 125,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        84
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 125,
+      "parserLine": 125,
+      "column": 46,
+      "type": "binary-expr",
+      "counts": [
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 129,
+      "parserLine": 129,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1295,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 137,
+      "parserLine": 137,
+      "column": 52,
+      "type": "binary-expr",
+      "counts": [
+        54,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 142,
+      "parserLine": 142,
+      "column": 64,
+      "type": "binary-expr",
+      "counts": [
+        52,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 160,
+      "parserLine": 160,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        20,
+        26
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 164,
+      "parserLine": 164,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 169,
+      "parserLine": 169,
+      "column": 49,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 181,
+      "parserLine": 181,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 181,
+      "parserLine": 181,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        18,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 185,
+      "parserLine": 185,
+      "column": 9,
+      "type": "cond-expr",
+      "counts": [
+        6,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 188,
+      "parserLine": 188,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        22
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 189,
+      "parserLine": 189,
+      "column": 14,
+      "type": "binary-expr",
+      "counts": [
+        22,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 190,
+      "parserLine": 190,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 194,
+      "parserLine": 194,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 194,
+      "parserLine": 194,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        22,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 195,
+      "parserLine": 195,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        16
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 196,
+      "parserLine": 196,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 199,
+      "parserLine": 199,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        10,
+        26
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 209,
+      "parserLine": 209,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        18
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 209,
+      "parserLine": 209,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        20,
+        14
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 210,
+      "parserLine": 210,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        16
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 210,
+      "parserLine": 210,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        18,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 211,
+      "parserLine": 211,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        14
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 211,
+      "parserLine": 211,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        16,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 214,
+      "parserLine": 214,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 214,
+      "parserLine": 214,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        22,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 219,
+      "parserLine": 219,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 220,
+      "parserLine": 220,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 223,
+      "parserLine": 223,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        30
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 223,
+      "parserLine": 223,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        34,
+        32
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 227,
+      "parserLine": 227,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        22,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 229,
+      "parserLine": 229,
+      "column": 47,
+      "type": "binary-expr",
+      "counts": [
+        14,
+        10,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 231,
+      "parserLine": 231,
+      "column": 41,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 234,
+      "parserLine": 234,
+      "column": 37,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 238,
+      "parserLine": 238,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 244,
+      "parserLine": 244,
+      "column": 18,
+      "type": "binary-expr",
+      "counts": [
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 246,
+      "parserLine": 246,
+      "column": 25,
+      "type": "binary-expr",
+      "counts": [
+        4,
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 249,
+      "parserLine": 249,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        14,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 254,
+      "parserLine": 254,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        20,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 256,
+      "parserLine": 256,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        18
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 258,
+      "parserLine": 258,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 268,
+      "parserLine": 268,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 268,
+      "parserLine": 268,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        8,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 270,
+      "parserLine": 270,
+      "column": 33,
+      "type": "default-arg",
+      "counts": [
+        361
+      ]
+    },
+    {
+      "file": "src/vitest_v5.js",
+      "line": 272,
+      "parserLine": 272,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        1219
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 7,
+      "parserLine": 7,
+      "column": 44,
+      "type": "cond-expr",
+      "counts": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 7,
+      "parserLine": 7,
+      "column": 89,
+      "type": "cond-expr",
+      "counts": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 10,
+      "parserLine": 10,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        77
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 13,
+      "parserLine": 13,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        43,
+        12
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 14,
+      "parserLine": 14,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        41
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 17,
+      "parserLine": 17,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 19,
+      "parserLine": 19,
+      "column": 22,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 19,
+      "parserLine": 19,
+      "column": 22,
+      "type": "binary-expr",
+      "counts": [
+        10,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 19,
+      "parserLine": 19,
+      "column": 75,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 21,
+      "parserLine": 21,
+      "column": 37,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        59
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 21,
+      "parserLine": 21,
+      "column": 63,
+      "type": "binary-expr",
+      "counts": [
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 25,
+      "parserLine": 25,
+      "column": 17,
+      "type": "cond-expr",
+      "counts": [
+        10,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 25,
+      "parserLine": 25,
+      "column": 51,
+      "type": "binary-expr",
+      "counts": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 29,
+      "parserLine": 29,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 33,
+      "parserLine": 33,
+      "column": 15,
+      "type": "binary-expr",
+      "counts": [
+        41,
+        29
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 34,
+      "parserLine": 34,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        12,
+        29
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 46,
+      "parserLine": 46,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        27
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 47,
+      "parserLine": 47,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        25
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 49,
+      "parserLine": 49,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        25
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 53,
+      "parserLine": 53,
+      "column": 44,
+      "type": "cond-expr",
+      "counts": [
+        8,
+        29
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 55,
+      "parserLine": 55,
+      "column": 49,
+      "type": "default-arg",
+      "counts": [
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 58,
+      "parserLine": 58,
+      "column": 37,
+      "type": "binary-expr",
+      "counts": [
+        33,
+        33
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 61,
+      "parserLine": 61,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 66,
+      "parserLine": 66,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        25,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 67,
+      "parserLine": 67,
+      "column": 67,
+      "type": "binary-expr",
+      "counts": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 82,
+      "parserLine": 82,
+      "column": 6,
+      "type": "if",
+      "counts": [
+        4,
+        25
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 92,
+      "parserLine": 92,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 93,
+      "parserLine": 93,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 106,
+      "parserLine": 106,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        65
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 114,
+      "parserLine": 114,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 115,
+      "parserLine": 115,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 116,
+      "parserLine": 116,
+      "column": 59,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 125,
+      "parserLine": 125,
+      "column": 20,
+      "type": "if",
+      "counts": [
+        2,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 129,
+      "parserLine": 129,
+      "column": 9,
+      "type": "cond-expr",
+      "counts": [
+        6,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 129,
+      "parserLine": 129,
+      "column": 9,
+      "type": "binary-expr",
+      "counts": [
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 132,
+      "parserLine": 132,
+      "column": 9,
+      "type": "binary-expr",
+      "counts": [
+        180,
+        180,
+        172,
+        168
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 135,
+      "parserLine": 135,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 135,
+      "parserLine": 135,
+      "column": 26,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 136,
+      "parserLine": 136,
+      "column": 9,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 139,
+      "parserLine": 139,
+      "column": 18,
+      "type": "cond-expr",
+      "counts": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 140,
+      "parserLine": 140,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        16
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 140,
+      "parserLine": 140,
+      "column": 65,
+      "type": "cond-expr",
+      "counts": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 141,
+      "parserLine": 141,
+      "column": 16,
+      "type": "cond-expr",
+      "counts": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 147,
+      "parserLine": 147,
+      "column": 36,
+      "type": "cond-expr",
+      "counts": [
+        4,
+        16
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 151,
+      "parserLine": 151,
+      "column": 14,
+      "type": "binary-expr",
+      "counts": [
+        96,
+        64
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 152,
+      "parserLine": 152,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        12,
+        84
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 153,
+      "parserLine": 153,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        4,
+        80
+      ]
+    },
+    {
+      "file": "src/vitest_bench.js",
+      "line": 155,
+      "parserLine": 155,
+      "column": 13,
+      "type": "cond-expr",
+      "counts": [
+        40,
+        40
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 12,
+      "parserLine": 12,
+      "column": 9,
+      "type": "binary-expr",
+      "counts": [
+        213,
+        110,
+        110
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 15,
+      "parserLine": 15,
+      "column": 9,
+      "type": "binary-expr",
+      "counts": [
+        110,
+        110,
+        110
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 18,
+      "parserLine": 18,
+      "column": 42,
+      "type": "cond-expr",
+      "counts": [
+        84,
+        85
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 19,
+      "parserLine": 19,
+      "column": 12,
+      "type": "cond-expr",
+      "counts": [
+        84,
+        85
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 20,
+      "parserLine": 20,
+      "column": 14,
+      "type": "binary-expr",
+      "counts": [
+        169,
+        93
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 21,
+      "parserLine": 21,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        163
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 22,
+      "parserLine": 22,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        157
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 22,
+      "parserLine": 22,
+      "column": 30,
+      "type": "binary-expr",
+      "counts": [
+        6,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 26,
+      "parserLine": 26,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        46,
+        361
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 26,
+      "parserLine": 26,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        407,
+        407
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 28,
+      "parserLine": 28,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        123,
+        238
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 29,
+      "parserLine": 29,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        123,
+        238
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 34,
+      "parserLine": 34,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        10,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 35,
+      "parserLine": 35,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        10
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 39,
+      "parserLine": 39,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        121,
+        32
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 40,
+      "parserLine": 40,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        18,
+        14
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 49,
+      "parserLine": 49,
+      "column": 17,
+      "type": "binary-expr",
+      "counts": [
+        12,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 50,
+      "parserLine": 50,
+      "column": 18,
+      "type": "cond-expr",
+      "counts": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 50,
+      "parserLine": 50,
+      "column": 18,
+      "type": "binary-expr",
+      "counts": [
+        12,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 54,
+      "parserLine": 54,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        26,
+        783
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 55,
+      "parserLine": 55,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        781
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 60,
+      "parserLine": 60,
+      "column": 16,
+      "type": "cond-expr",
+      "counts": [
+        32,
+        121
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 63,
+      "parserLine": 63,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        12,
+        135
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 63,
+      "parserLine": 63,
+      "column": 8,
+      "type": "binary-expr",
+      "counts": [
+        147,
+        14
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 72,
+      "parserLine": 72,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        43,
+        223
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 75,
+      "parserLine": 75,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        99,
+        124
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 75,
+      "parserLine": 75,
+      "column": 6,
+      "type": "binary-expr",
+      "counts": [
+        223,
+        223,
+        136
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 84,
+      "parserLine": 84,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        6
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 85,
+      "parserLine": 85,
+      "column": 9,
+      "type": "if",
+      "counts": [
+        2,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 90,
+      "parserLine": 90,
+      "column": 50,
+      "type": "binary-expr",
+      "counts": [
+        717,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 95,
+      "parserLine": 95,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        845
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 96,
+      "parserLine": 96,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        843
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 97,
+      "parserLine": 97,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        126,
+        717
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 98,
+      "parserLine": 98,
+      "column": 6,
+      "type": "if",
+      "counts": [
+        124,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 101,
+      "parserLine": 101,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        715
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 109,
+      "parserLine": 109,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        58,
+        61
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 115,
+      "parserLine": 115,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        16,
+        8
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 116,
+      "parserLine": 116,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 119,
+      "parserLine": 119,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        8,
+        81
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 120,
+      "parserLine": 120,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        24,
+        57
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 123,
+      "parserLine": 123,
+      "column": 43,
+      "type": "default-arg",
+      "counts": [
+        81
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 125,
+      "parserLine": 125,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        91
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 126,
+      "parserLine": 126,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        89
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 128,
+      "parserLine": 128,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        73,
+        16
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 143,
+      "parserLine": 143,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        26,
+        47
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 150,
+      "parserLine": 150,
+      "column": 6,
+      "type": "if",
+      "counts": [
+        1,
+        39
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 153,
+      "parserLine": 153,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        2,
+        34
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 158,
+      "parserLine": 158,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        2,
+        26
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 160,
+      "parserLine": 160,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        20
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 163,
+      "parserLine": 163,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        1222,
+        73
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 165,
+      "parserLine": 165,
+      "column": 4,
+      "type": "if",
+      "counts": [
+        1218,
+        4
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 168,
+      "parserLine": 168,
+      "column": 12,
+      "type": "binary-expr",
+      "counts": [
+        77,
+        71
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 172,
+      "parserLine": 172,
+      "column": 57,
+      "type": "if",
+      "counts": [
+        12,
+        166
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 182,
+      "parserLine": 182,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        11,
+        143
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 182,
+      "parserLine": 182,
+      "column": 106,
+      "type": "binary-expr",
+      "counts": [
+        13,
+        2
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 194,
+      "parserLine": 194,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        6,
+        18
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 205,
+      "parserLine": 205,
+      "column": 29,
+      "type": "if",
+      "counts": [
+        2,
+        14
+      ]
+    },
+    {
+      "file": "src/vitest_fixtures.js",
+      "line": 207,
+      "parserLine": 207,
+      "column": 6,
+      "type": "if",
+      "counts": [
+        4,
+        8
+      ]
+    }
+  ],
+  "summary": {
+    "rust": {
+      "covered": 116,
+      "total": 116,
+      "percent": 100
+    },
+    "javascript": {
+      "covered": 556,
+      "total": 556,
+      "percent": 100
+    }
+  },
+  "missed": [],
+  "unmeasuredJavaScript": []
+}

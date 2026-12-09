@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure changed Rust and JavaScript branch outcomes in a temporary source overlay."""
+"""Measure changed Rust and JavaScript branch outcomes in an isolated source overlay."""
 import argparse
 import json
 import os
@@ -8,14 +8,14 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-SUITES = ['jest_node_audit', 'jest_virtual_lifecycle', 'compat_0810', 'jest_global_setup', 'vm_compat_084',
+SUITES = ['affected_runs', 'runner_c_microtask_order', 'runner_c_expect_surface', 'runner_c_vitest_gaps', 'unhandled_rejections', 'jest_custom_resolve', 'cli_help_427', 'vitest_v5_parity', 'jest_node_audit', 'jest_virtual_lifecycle', 'compat_0810', 'jest_global_setup', 'vm_compat_084',
           'vm_script_compile_084', 'tcp_compat_084', 'http_compat_084', 'https_client_089']
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', default='a8b4c2b2dee39220ba60016173a17f019a722634')
-    parser.add_argument('--work', type=Path, default=Path('/private/tmp/turbo-test-jest-branch'))
+    parser.add_argument('--work', type=Path, default=Path.home()/'.local/share/turbo-test/branch-coverage')
     args = parser.parse_args()
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -26,7 +26,7 @@ def main():
         directory.mkdir()
     subprocess.run(['node', str(ROOT/'tests/branch_coverage/prepare.cjs'), str(source), args.base], check=True)
     env = os.environ.copy()
-    env.update(RUSTC_BOOTSTRAP='1', RUSTFLAGS='-C instrument-coverage -Z coverage-options=branch',
+    env.update(TT_PARITY_SOURCE_COMMIT=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), RUSTC_BOOTSTRAP='1', RUSTFLAGS='-C instrument-coverage -Z coverage-options=branch',
                LLVM_PROFILE_FILE=str(profiles/'%m-%p.profraw'),
                TT_BRANCH_COVERAGE_DIR=str(javascript), CARGO_TARGET_DIR=str(ROOT/'target/jest-branch'))
     command = ['cargo', 'test', '--locked', '--offline', '--manifest-path', str(source/'Cargo.toml'), '--lib']
