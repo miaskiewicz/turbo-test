@@ -1,0 +1,1349 @@
+{
+  "metadata": {
+    "controller_sources_sha256": {
+      "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+      "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+    },
+    "build": {
+      "base_commit": "8d1131a0ebdd4d20fa916efaaa31567a39f07e60",
+      "archive_sha256": "c6cec45da26ad7bf7bda9424196a3f61a4afa014cb201bafb043d39b80047c0c",
+      "recipe_sha256": "5618c41038704b05ace7b0f49b1804fd1989dd161cb3d1f76b92a0d8e80194d1",
+      "diagnostic_only": true,
+      "dependency_input_sha256": {
+        "Cargo.toml": "991050bec705733aab42d50fabb142b41aded764bb7949d5ab6368bc6fc66d8a",
+        "Cargo.lock": "76d0b17f767b3fd50bf337ebbd338c5dabe03a19e93bd708ff6a368f945b6a05",
+        "package.json": "88c4b265bc9465acd62545249d8baeaa93239c56ebd44d36dbd302728831f94d",
+        "package-lock.json": "5a3eb7c8ae69f8aaf3a59cc02dac7b327b21491cde17a0a5eec7c5b9ce78d2c9"
+      },
+      "note": "Inspector CPU sampling overlay; never use for A/B timing decisions",
+      "binary": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/profile-a2e-8d1131a",
+      "binary_sha256": "3efb2775d312fbdd6e1b1c8bcbf2021573dddaf9a70f355087f76a109144cce1",
+      "build_command": [
+        "cargo",
+        "build",
+        "--locked",
+        "--manifest-path",
+        "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/profile-a2e/source/Cargo.toml",
+        "--target-dir",
+        "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-target-a2e",
+        "--message-format=json",
+        "--release"
+      ],
+      "build_log": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/profile-a2e/source.build.log",
+      "sdk_inputs": {
+        "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+        "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+      }
+    },
+    "diagnostic_only": true,
+    "project": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app",
+    "source_project": "/Users/grzegorz/github-flux/standalone-chat-app",
+    "source_sha256": "690945485c61011896a61d3d6a3594d8d6a55c272738c6b6675a7958d41c38d4",
+    "binary_sha256": "3efb2775d312fbdd6e1b1c8bcbf2021573dddaf9a70f355087f76a109144cce1",
+    "command": [
+      "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/profile-a2e-8d1131a",
+      "--jobs",
+      "4",
+      "--reporter",
+      "json",
+      "--environment",
+      "jsdom"
+    ],
+    "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "identity_policy": {
+      "default": "title",
+      "declaration_files": []
+    },
+    "cache_policy": "one full warmup; separate persistent cache",
+    "environment": {
+      "NO_COLOR": "1",
+      "CI": "1",
+      "NODE_ENV": "test",
+      "TZ": "UTC",
+      "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+      "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+      "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+      "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+      "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/validated-a2e-8d1131a/standalone-chat-app"
+    },
+    "source_commit": "37313b6c22b460b01d6532be80b1d72e9195f2c4",
+    "source_tracked_status": "",
+    "inputs_unchanged": true,
+    "results_unchanged": true,
+    "javascript_entries_complete": true
+  },
+  "correctness": {
+    "warmup_counts": {
+      "numTotalTests": 785,
+      "numPassedTests": 785,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "numTotalTestSuites": 176,
+      "numPassedTestSuites": 176,
+      "numFailedTestSuites": 0,
+      "success": true
+    },
+    "capture_counts": {
+      "numTotalTests": 785,
+      "numPassedTests": 785,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "numTotalTestSuites": 176,
+      "numPassedTestSuites": 176,
+      "numFailedTestSuites": 0,
+      "success": true
+    },
+    "passed": true
+  },
+  "observed_profile_metrics": {
+    "real_seconds": 16.27,
+    "user_seconds": 16.18,
+    "sys_seconds": 2.64,
+    "maximum resident set size": 774291456,
+    "average shared memory size": 0,
+    "average unshared data size": 0,
+    "average unshared stack size": 0,
+    "page reclaims": 143302,
+    "page faults": 0,
+    "swaps": 0,
+    "block input operations": 0,
+    "block output operations": 0,
+    "messages sent": 0,
+    "messages received": 0,
+    "signals received": 13312,
+    "voluntary context switches": 2873,
+    "involuntary context switches": 136339,
+    "instructions retired": 91326303211,
+    "cycles elapsed": 49683425639,
+    "peak memory footprint": 782991512,
+    "cpu_seconds": 18.82
+  },
+  "native": {
+    "valid": true,
+    "chunks": 1,
+    "invalid_chunks": [],
+    "collapsed_samples": 96165,
+    "exclusive_buckets": {
+      "wait": 81769,
+      "unclassified": 7217,
+      "native_dom": 878,
+      "memory": 1115,
+      "v8_parse_compile": 1629,
+      "properties_ic": 1602,
+      "gc": 528,
+      "js_execution": 1415,
+      "filesystem": 12
+    },
+    "top_symbols": [
+      [
+        "__psynch_cvwait  (in libsystem_kernel.dylib)",
+        77608
+      ],
+      [
+        "__ulock_wait  (in libsystem_kernel.dylib)",
+        4142
+      ],
+      [
+        "_sigtramp  (in libsystem_platform.dylib)",
+        543
+      ],
+      [
+        "__open  (in libsystem_kernel.dylib)",
+        347
+      ],
+      [
+        "v8::internal::Script::GetPositionInfoInternal<v8::internal::Tagged<v8::internal::FixedArray>>(v8::internal::Tagged<v8::internal::FixedArray> const&, int, v8::internal::Script::PositionInfo*, v8::internal::PerThreadAssertScopeEmpty<false, (v8::internal::PerThreadAssertType)1, (v8::internal::PerThreadAssertType)2> const&) const  (in profile-a2e-8d1131a)",
+        298
+      ],
+      [
+        "_RNvNtNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env13dom_ownership13reconcile_all  (in profile-a2e-8d1131a)",
+        295
+      ],
+      [
+        "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+        294
+      ],
+      [
+        "__pthread_kill  (in libsystem_kernel.dylib)",
+        261
+      ],
+      [
+        "_xzm_free_main  (in libsystem_malloc.dylib)",
+        261
+      ],
+      [
+        "v8::internal::CalculateLineEndsImpl<unsigned short>(v8::base::SmallVector<int, 32ul, std::__Cr::allocator<int>>*, v8::base::Vector<unsigned short const>, bool)  (in profile-a2e-8d1131a)",
+        251
+      ],
+      [
+        "v8::internal::Scanner::Next()  (in profile-a2e-8d1131a)",
+        250
+      ],
+      [
+        "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in profile-a2e-8d1131a)",
+        241
+      ],
+      [
+        "Builtins_LoadICGenericBaseline  (in profile-a2e-8d1131a)",
+        235
+      ],
+      [
+        "Builtins_KeyedLoadIC_Megamorphic  (in profile-a2e-8d1131a)",
+        210
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in profile-a2e-8d1131a)",
+        201
+      ],
+      [
+        "v8::internal::InstructionStreamMap::FindEntry(unsigned long, unsigned long*)  (in profile-a2e-8d1131a)",
+        159
+      ],
+      [
+        "_platform_memmove  (in libsystem_platform.dylib)",
+        146
+      ],
+      [
+        "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in profile-a2e-8d1131a)",
+        140
+      ],
+      [
+        "_platform_memset  (in libsystem_platform.dylib)",
+        113
+      ],
+      [
+        "v8::internal::StringCharacterStream::CountUtf8Bytes(unsigned int)  (in profile-a2e-8d1131a)",
+        110
+      ],
+      [
+        "v8::internal::StringCharacterStream::WriteUtf8Bytes(unsigned int, char*, unsigned long)  (in profile-a2e-8d1131a)",
+        93
+      ],
+      [
+        "_tlv_get_addr  (in libdyld.dylib)",
+        90
+      ],
+      [
+        "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in profile-a2e-8d1131a)",
+        90
+      ],
+      [
+        "__rename  (in libsystem_kernel.dylib)",
+        87
+      ],
+      [
+        "v8::internal::AstValueFactory::GetString(unsigned int, bool, v8::base::Vector<unsigned char const>)  (in profile-a2e-8d1131a)",
+        86
+      ],
+      [
+        "Builtins_CallFunction_ReceiverIsAny  (in profile-a2e-8d1131a)",
+        83
+      ],
+      [
+        "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+        80
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadVariableRawData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in profile-a2e-8d1131a)",
+        79
+      ],
+      [
+        "Builtins_KeyedStoreIC_Megamorphic  (in profile-a2e-8d1131a)",
+        78
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in profile-a2e-8d1131a)",
+        78
+      ],
+      [
+        "v8::internal::CodeEntry::GetSourcePosition(int) const  (in profile-a2e-8d1131a)",
+        76
+      ],
+      [
+        "Builtins_LoadIC_Megamorphic  (in profile-a2e-8d1131a)",
+        75
+      ],
+      [
+        "v8::internal::SourcePositionTable::SetPosition(int, v8::internal::LineAndColumn, int)  (in profile-a2e-8d1131a)",
+        73
+      ],
+      [
+        "Builtins_ObjectPrototypeHasOwnProperty  (in profile-a2e-8d1131a)",
+        72
+      ],
+      [
+        "Builtins_StrictEqual_Generic_Baseline  (in profile-a2e-8d1131a)",
+        69
+      ],
+      [
+        "v8::internal::SourcePositionTableIterator::Advance()  (in profile-a2e-8d1131a)",
+        68
+      ],
+      [
+        "v8::internal::HashTable<v8::internal::NameDictionary, v8::internal::NameDictionaryShape>::Rehash(v8::internal::Tagged<v8::internal::NameDictionary>)  (in profile-a2e-8d1131a)",
+        67
+      ],
+      [
+        "Builtins_CallFunction_ReceiverIsNullOrUndefined  (in profile-a2e-8d1131a)",
+        61
+      ],
+      [
+        "v8::internal::CalculateLineEndsImpl<unsigned char>(v8::base::SmallVector<int, 32ul, std::__Cr::allocator<int>>*, v8::base::Vector<unsigned char const>, bool)  (in profile-a2e-8d1131a)",
+        61
+      ],
+      [
+        "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in profile-a2e-8d1131a)",
+        61
+      ],
+      [
+        "v8::internal::HeapObjectIterator::Next()  (in profile-a2e-8d1131a)",
+        60
+      ],
+      [
+        "__getattrlist  (in libsystem_kernel.dylib)",
+        58
+      ],
+      [
+        "_RINvNvXs16_NtCscKVJTmmnph5_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env21dom_accessor_dispatchE7mapping0uB1A_EB2p_  (in profile-a2e-8d1131a)",
+        57
+      ],
+      [
+        "v8::internal::ProfilerListener::CodeCreateEvent(v8::internal::LogEventListener::CodeTag, v8::internal::DirectHandle<v8::internal::AbstractCode>, v8::internal::DirectHandle<v8::internal::SharedFunctionInfo>, v8::internal::DirectHandle<v8::internal::Name>, int, int)  (in profile-a2e-8d1131a)",
+        57
+      ],
+      [
+        "mach_absolute_time  (in libsystem_kernel.dylib)",
+        56
+      ],
+      [
+        "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in profile-a2e-8d1131a)",
+        56
+      ],
+      [
+        "v8::internal::StringTable::TryLookupKey<v8::internal::InternalizedStringKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::InternalizedStringKey*)  (in profile-a2e-8d1131a)",
+        56
+      ],
+      [
+        "v8::internal::LookupIterator::Start<false>()  (in profile-a2e-8d1131a)",
+        55
+      ],
+      [
+        "v8::internal::PropertyKey::PropertyKey<v8::internal::Object, v8::internal::DirectHandle>(v8::internal::Isolate*, T0<T>, bool*)  (in profile-a2e-8d1131a)",
+        54
+      ],
+      [
+        "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in profile-a2e-8d1131a)",
+        54
+      ],
+      [
+        "v8::internal::LookupIterator::LookupIterator(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::DirectHandle<v8::internal::Name>, unsigned long, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::LookupIterator::Configuration)  (in profile-a2e-8d1131a)",
+        53
+      ],
+      [
+        "v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePage*)  (in profile-a2e-8d1131a)",
+        53
+      ],
+      [
+        "v8::internal::TransitionArray::BinarySearchName(v8::internal::Tagged<v8::internal::Name>, int*)  (in profile-a2e-8d1131a)",
+        53
+      ],
+      [
+        "_RNvNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env12tagged_owner  (in profile-a2e-8d1131a)",
+        52
+      ],
+      [
+        "stat  (in libsystem_kernel.dylib)",
+        52
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::WriteHeapPointer<v8::internal::SlotAccessorForHeapObject>(v8::internal::SlotAccessorForHeapObject, v8::internal::DirectHandle<v8::internal::HeapObject>, v8::internal::Deserializer<v8::internal::Isolate>::ReferenceDescriptor, v8::internal::WriteBarrierMode)  (in profile-a2e-8d1131a)",
+        51
+      ],
+      [
+        "v8::internal::StringTable::TryLookupKey<v8::internal::SequentialStringKey<unsigned char>, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::SequentialStringKey<unsigned char>*)  (in profile-a2e-8d1131a)",
+        51
+      ],
+      [
+        "Builtins_CallFunction_ReceiverIsNotNullOrUndefined  (in profile-a2e-8d1131a)",
+        50
+      ],
+      [
+        "pthread_kill  (in libsystem_pthread.dylib)",
+        49
+      ],
+      [
+        "v8::internal::String::SlowEqualsNonThinSameLength(unsigned int, v8::internal::Tagged<v8::internal::String>, v8::internal::SharedStringAccessGuardIfNeeded const&) const  (in profile-a2e-8d1131a)",
+        49
+      ]
+    ],
+    "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+  },
+  "resources": {
+    "valid": true,
+    "sample_count": 15,
+    "peak_sum_rss_kib": 737712,
+    "peak_individual_rss_kib_by_name": {
+      "time": 1264,
+      "profile-a2e-8d1131a": 736448
+    },
+    "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+  },
+  "javascript": {
+    "profile_count": 68,
+    "sample_count": 12905,
+    "negative_deltas": 1,
+    "self": [
+      {
+        "url": "",
+        "function": "req",
+        "line_zero_based": 8129,
+        "sampled_microseconds": 6212087
+      },
+      {
+        "url": "",
+        "function": "(idle)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 6064260
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": -1,
+        "sampled_microseconds": 3781566
+      },
+      {
+        "url": "",
+        "function": "(garbage collector)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 2176566
+      },
+      {
+        "url": "",
+        "function": "__ns.projectNativeNode",
+        "line_zero_based": 7515,
+        "sampled_microseconds": 1798521
+      },
+      {
+        "url": "",
+        "function": "importActual",
+        "line_zero_based": 11084,
+        "sampled_microseconds": 1117889
+      },
+      {
+        "url": "",
+        "function": "get style",
+        "line_zero_based": -1,
+        "sampled_microseconds": 965519
+      },
+      {
+        "url": "",
+        "function": "(program)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 886409
+      },
+      {
+        "url": "",
+        "function": "setAttribute",
+        "line_zero_based": -1,
+        "sampled_microseconds": 872748
+      },
+      {
+        "url": "",
+        "function": "appendChild",
+        "line_zero_based": -1,
+        "sampled_microseconds": 819528
+      },
+      {
+        "url": "",
+        "function": "addEventListener",
+        "line_zero_based": -1,
+        "sampled_microseconds": 816250
+      },
+      {
+        "url": "",
+        "function": "bezierCurveTo",
+        "line_zero_based": -1,
+        "sampled_microseconds": 740675
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 117,
+        "sampled_microseconds": 643209
+      },
+      {
+        "url": "",
+        "function": "add",
+        "line_zero_based": 33,
+        "sampled_microseconds": 614098
+      },
+      {
+        "url": "",
+        "function": "createElement",
+        "line_zero_based": -1,
+        "sampled_microseconds": 487210
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7073,
+        "sampled_microseconds": 478648
+      },
+      {
+        "url": "",
+        "function": "__getCollectionRecord",
+        "line_zero_based": -1,
+        "sampled_microseconds": 379941
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "setValueForProperty",
+        "line_zero_based": 589,
+        "sampled_microseconds": 337106
+      },
+      {
+        "url": "",
+        "function": "createElement",
+        "line_zero_based": 6162,
+        "sampled_microseconds": 313379
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "renderWithHooks",
+        "line_zero_based": 10796,
+        "sampled_microseconds": 302561
+      },
+      {
+        "url": "",
+        "function": "matches",
+        "line_zero_based": -1,
+        "sampled_microseconds": 298154
+      },
+      {
+        "url": "",
+        "function": "__nativeNamedObject",
+        "line_zero_based": -1,
+        "sampled_microseconds": 277307
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/aria-query/lib/index.js",
+        "function": "_loop",
+        "line_zero_based": 333,
+        "sampled_microseconds": 251823
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@emotion/styled/dist/emotion-styled.browser.development.cjs.mjs",
+        "function": "",
+        "line_zero_based": 283,
+        "sampled_microseconds": 243033
+      },
+      {
+        "url": "",
+        "function": "getAttribute",
+        "line_zero_based": -1,
+        "sampled_microseconds": 236825
+      },
+      {
+        "url": "",
+        "function": "set textContent",
+        "line_zero_based": -1,
+        "sampled_microseconds": 209762
+      },
+      {
+        "url": "",
+        "function": "$call",
+        "line_zero_based": 8,
+        "sampled_microseconds": 192484
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react/jsx-runtime.js",
+        "function": "ReactElement",
+        "line_zero_based": 543,
+        "sampled_microseconds": 188071
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react/index.js",
+        "function": "ReactElement",
+        "line_zero_based": 390,
+        "sampled_microseconds": 186426
+      },
+      {
+        "url": "",
+        "function": "__noteInlineHandler",
+        "line_zero_based": -1,
+        "sampled_microseconds": 175895
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7384,
+        "sampled_microseconds": 164361
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "",
+        "line_zero_based": 37,
+        "sampled_microseconds": 160634
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "serialize",
+        "line_zero_based": 904,
+        "sampled_microseconds": 159165
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@mui/system/esm/index.js",
+        "function": "processStyleVariants",
+        "line_zero_based": 2034,
+        "sampled_microseconds": 158044
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react/index.js",
+        "function": "createElement",
+        "line_zero_based": 426,
+        "sampled_microseconds": 158001
+      },
+      {
+        "url": "",
+        "function": "get namespaceURI",
+        "line_zero_based": -1,
+        "sampled_microseconds": 148929
+      },
+      {
+        "url": "",
+        "function": "live",
+        "line_zero_based": 194,
+        "sampled_microseconds": 144126
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@emotion/serialize/dist/emotion-serialize.development.cjs.mjs",
+        "function": "handleInterpolation",
+        "line_zero_based": 98,
+        "sampled_microseconds": 141909
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@emotion/react/dist/emotion-react.browser.development.cjs.mjs",
+        "function": "",
+        "line_zero_based": 639,
+        "sampled_microseconds": 140514
+      },
+      {
+        "url": "",
+        "function": "get attributes",
+        "line_zero_based": -1,
+        "sampled_microseconds": 136637
+      },
+      {
+        "url": "",
+        "function": "__cssShorthandNative",
+        "line_zero_based": -1,
+        "sampled_microseconds": 136367
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@mui/system/esm/styleFunctionSx/index.js",
+        "function": "",
+        "line_zero_based": 1282,
+        "sampled_microseconds": 135637
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "setInitialDOMProperties",
+        "line_zero_based": 6732,
+        "sampled_microseconds": 134941
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react/jsx-runtime.js",
+        "function": "checkPropTypes",
+        "line_zero_based": 404,
+        "sampled_microseconds": 134534
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react/jsx-runtime.js",
+        "function": "jsxDEV",
+        "line_zero_based": 579,
+        "sampled_microseconds": 129040
+      },
+      {
+        "url": "",
+        "function": "__mutationObserverNative",
+        "line_zero_based": -1,
+        "sampled_microseconds": 122350
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "appendInitialChild",
+        "line_zero_based": 7701,
+        "sampled_microseconds": 121315
+      },
+      {
+        "url": "",
+        "function": "insertBefore",
+        "line_zero_based": -1,
+        "sampled_microseconds": 121124
+      },
+      {
+        "url": "",
+        "function": "__parseCssNative",
+        "line_zero_based": -1,
+        "sampled_microseconds": 121091
+      },
+      {
+        "url": "",
+        "function": "cssDeclaration",
+        "line_zero_based": 3810,
+        "sampled_microseconds": 121076
+      },
+      {
+        "url": "",
+        "function": "run",
+        "line_zero_based": 15400,
+        "sampled_microseconds": 118468
+      },
+      {
+        "url": "",
+        "function": "set",
+        "line_zero_based": 168,
+        "sampled_microseconds": 114009
+      },
+      {
+        "url": "",
+        "function": "createTextNode",
+        "line_zero_based": -1,
+        "sampled_microseconds": 113319
+      },
+      {
+        "url": "",
+        "function": "flatten",
+        "line_zero_based": 67,
+        "sampled_microseconds": 109158
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/aria-query/lib/index.js",
+        "function": "",
+        "line_zero_based": 325,
+        "sampled_microseconds": 108740
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "setTextContent",
+        "line_zero_based": 1679,
+        "sampled_microseconds": 108656
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "updateFiberProps",
+        "line_zero_based": 8189,
+        "sampled_microseconds": 108067
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@mui/system/esm/index.js",
+        "function": "processStyle",
+        "line_zero_based": 2014,
+        "sampled_microseconds": 107462
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@emotion/utils/dist/emotion-utils.browser.cjs.mjs",
+        "function": "getRegisteredStyles",
+        "line_zero_based": 27,
+        "sampled_microseconds": 105685
+      },
+      {
+        "url": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/test/setup.ts",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 104902
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@mui/material/esm/index.js",
+        "function": "__copyProps",
+        "line_zero_based": 6,
+        "sampled_microseconds": 104801
+      },
+      {
+        "url": "",
+        "function": "removeChild",
+        "line_zero_based": -1,
+        "sampled_microseconds": 103319
+      },
+      {
+        "url": "",
+        "function": "get localName",
+        "line_zero_based": -1,
+        "sampled_microseconds": 102204
+      },
+      {
+        "url": "",
+        "function": "list",
+        "line_zero_based": 28,
+        "sampled_microseconds": 101273
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 9516,
+        "sampled_microseconds": 98706
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "createElement",
+        "line_zero_based": 6790,
+        "sampled_microseconds": 98017
+      },
+      {
+        "url": "",
+        "function": "computeStyleFresh",
+        "line_zero_based": 2573,
+        "sampled_microseconds": 97697
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@emotion/sheet/dist/emotion-sheet.development.cjs.mjs",
+        "function": "createStyleElement",
+        "line_zero_based": 36,
+        "sampled_microseconds": 97344
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "diffProperties",
+        "line_zero_based": 6924,
+        "sampled_microseconds": 95829
+      },
+      {
+        "url": "",
+        "function": "__runTestSetup",
+        "line_zero_based": 15049,
+        "sampled_microseconds": 95572
+      }
+    ],
+    "inclusive": [
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "commitMutationEffectsOnFiber",
+        "line_zero_based": 16793,
+        "sampled_microseconds": 67202021
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "recursivelyTraverseMutationEffects",
+        "line_zero_based": 16770,
+        "sampled_microseconds": 64462015
+      },
+      {
+        "url": "",
+        "function": "(root)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 59089557
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14859,
+        "sampled_microseconds": 40775517
+      },
+      {
+        "url": "",
+        "function": "req",
+        "line_zero_based": 8129,
+        "sampled_microseconds": 34256154
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": -1,
+        "sampled_microseconds": 31141518
+      },
+      {
+        "url": "",
+        "function": "__vtSettle",
+        "line_zero_based": 14594,
+        "sampled_microseconds": 28023696
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14595,
+        "sampled_microseconds": 28007351
+      },
+      {
+        "url": "",
+        "function": "bezierCurveTo",
+        "line_zero_based": -1,
+        "sampled_microseconds": 22475533
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@mui/material/esm/index.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 18405262
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "performConcurrentWorkOnRoot",
+        "line_zero_based": 17725,
+        "sampled_microseconds": 16501351
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14565,
+        "sampled_microseconds": 15079105
+      },
+      {
+        "url": "",
+        "function": "run",
+        "line_zero_based": 14566,
+        "sampled_microseconds": 15054072
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "renderRootSync",
+        "line_zero_based": 18159,
+        "sampled_microseconds": 15051927
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "workLoopSync",
+        "line_zero_based": 18201,
+        "sampled_microseconds": 15000118
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "performUnitOfWork",
+        "line_zero_based": 18258,
+        "sampled_microseconds": 14995960
+      },
+      {
+        "url": "",
+        "function": "__vtLimit",
+        "line_zero_based": 14590,
+        "sampled_microseconds": 14565536
+      },
+      {
+        "url": "",
+        "function": "__runAttemptLifecycle",
+        "line_zero_based": 14930,
+        "sampled_microseconds": 14439999
+      },
+      {
+        "url": "",
+        "function": "__runBody",
+        "line_zero_based": 14901,
+        "sampled_microseconds": 13650771
+      },
+      {
+        "url": "",
+        "function": "__runTestBody",
+        "line_zero_based": 14826,
+        "sampled_microseconds": 13623420
+      },
+      {
+        "url": "",
+        "function": "body",
+        "line_zero_based": 14848,
+        "sampled_microseconds": 13578440
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 11306169
+      },
+      {
+        "url": "",
+        "function": "globalThis.__stepMacro",
+        "line_zero_based": 997,
+        "sampled_microseconds": 11015962
+      },
+      {
+        "url": "",
+        "function": "__loop.stepMacro",
+        "line_zero_based": 544,
+        "sampled_microseconds": 11002940
+      },
+      {
+        "url": "",
+        "function": "__fireMacroTimer",
+        "line_zero_based": 532,
+        "sampled_microseconds": 10979524
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 681,
+        "sampled_microseconds": 10915569
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/scheduler/index.js",
+        "function": "performWorkUntilDeadline",
+        "line_zero_based": 382,
+        "sampled_microseconds": 10900586
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/scheduler/index.js",
+        "function": "workLoop",
+        "line_zero_based": 193,
+        "sampled_microseconds": 10891667
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/scheduler/index.js",
+        "function": "flushWork",
+        "line_zero_based": 164,
+        "sampled_microseconds": 10891667
+      },
+      {
+        "url": "",
+        "function": "computeStyleSnapshot",
+        "line_zero_based": 1791,
+        "sampled_microseconds": 10579371
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 454,
+        "sampled_microseconds": 10434829
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react/index.js",
+        "function": "act",
+        "line_zero_based": 1563,
+        "sampled_microseconds": 10428603
+      },
+      {
+        "url": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/test/setup.ts",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 8903913
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "render",
+        "line_zero_based": 248,
+        "sampled_microseconds": 8757880
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react/index.js",
+        "function": "flushActQueue",
+        "line_zero_based": 1674,
+        "sampled_microseconds": 8346792
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "commitRoot",
+        "line_zero_based": 18337,
+        "sampled_microseconds": 8266046
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "commitRootImpl",
+        "line_zero_based": 18350,
+        "sampled_microseconds": 8244364
+      },
+      {
+        "url": "",
+        "function": "computeStyleSnapshotRun",
+        "line_zero_based": 1629,
+        "sampled_microseconds": 8150763
+      },
+      {
+        "url": "",
+        "function": "computeStyleFresh",
+        "line_zero_based": 2573,
+        "sampled_microseconds": 8134751
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "completeUnitOfWork",
+        "line_zero_based": 18278,
+        "sampled_microseconds": 7604642
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/pretty-format/build/index.js",
+        "function": "printPlugin",
+        "line_zero_based": 154,
+        "sampled_microseconds": 7582850
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "serialize",
+        "line_zero_based": 904,
+        "sampled_microseconds": 7562777
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "completeWork",
+        "line_zero_based": 15332,
+        "sampled_microseconds": 7530096
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "beginWork$1",
+        "line_zero_based": 18815,
+        "sampled_microseconds": 7281122
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "beginWork",
+        "line_zero_based": 15018,
+        "sampled_microseconds": 7135229
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/test-utils.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 7009902
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "flushSyncCallbacks",
+        "line_zero_based": 8461,
+        "sampled_microseconds": 6876595
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "performSyncWorkOnRoot",
+        "line_zero_based": 17928,
+        "sampled_microseconds": 6872618
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "printChildren",
+        "line_zero_based": 853,
+        "sampled_microseconds": 6527115
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/pretty-format/build/index.js",
+        "function": "printer",
+        "line_zero_based": 185,
+        "sampled_microseconds": 6522361
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 853,
+        "sampled_microseconds": 6522361
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 6477660
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "renderWithHooks",
+        "line_zero_based": 10796,
+        "sampled_microseconds": 6089269
+      },
+      {
+        "url": "",
+        "function": "(idle)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 6064260
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 5681676
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "renderRoot",
+        "line_zero_based": 210,
+        "sampled_microseconds": 5673467
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 13,
+        "sampled_microseconds": 5670153
+      },
+      {
+        "url": "",
+        "function": "computedEffectTransform",
+        "line_zero_based": 2278,
+        "sampled_microseconds": 5442148
+      },
+      {
+        "url": "",
+        "function": "computedEffectTokenSource",
+        "line_zero_based": 2261,
+        "sampled_microseconds": 5433931
+      },
+      {
+        "url": "",
+        "function": "parentStyle",
+        "line_zero_based": 2578,
+        "sampled_microseconds": 5413592
+      },
+      {
+        "url": "",
+        "function": "computedEffectParentSource",
+        "line_zero_based": 2256,
+        "sampled_microseconds": 5390549
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "updateForwardRef",
+        "line_zero_based": 13537,
+        "sampled_microseconds": 5337298
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "finishConcurrentRender",
+        "line_zero_based": 17821,
+        "sampled_microseconds": 5183076
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1285,
+        "sampled_microseconds": 4655467
+      },
+      {
+        "url": "",
+        "function": "computeStyle",
+        "line_zero_based": 372,
+        "sampled_microseconds": 4501441
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/jest-dom/dist/index.mjs",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 4487783
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/react-dom/index.js",
+        "function": "commitHookEffectListMount",
+        "line_zero_based": 16002,
+        "sampled_microseconds": 4469113
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "fireEvent.<computed>",
+        "line_zero_based": 2039,
+        "sampled_microseconds": 4331961
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/standalone-chat-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "fireEvent.<computed>",
+        "line_zero_based": 367,
+        "sampled_microseconds": 4331961
+      },
+      {
+        "url": "",
+        "function": "define.value.make",
+        "line_zero_based": 11,
+        "sampled_microseconds": 4301489
+      }
+    ],
+    "limits": "Diagnostic Inspector sampling build. Sampled time is not measured native CPU or an uninstrumented performance result.",
+    "missing_entries": [],
+    "extra_entries": [],
+    "largest_sampled_files": [
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/admin/page.test.tsx",
+        "sample_count": 2647,
+        "sampled_microseconds": 11119322
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/admin/EmailRulesTab.test.tsx",
+        "sample_count": 1546,
+        "sampled_microseconds": 7762195
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/admin/UsersTab.test.tsx",
+        "sample_count": 1402,
+        "sampled_microseconds": 7170448
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/chat/FeedbackDialog.test.tsx",
+        "sample_count": 1312,
+        "sampled_microseconds": 7019488
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/home/HRChatbot.test.tsx",
+        "sample_count": 458,
+        "sampled_microseconds": 1815362
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/theme.test.ts",
+        "sample_count": 128,
+        "sampled_microseconds": 754502
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/chat/ChatHeading.test.tsx",
+        "sample_count": 196,
+        "sampled_microseconds": 734462
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/middleware.test.ts",
+        "sample_count": 129,
+        "sampled_microseconds": 698747
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/not-found.test.tsx",
+        "sample_count": 126,
+        "sampled_microseconds": 696324
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/layouts/gradientHelpers.test.ts",
+        "sample_count": 161,
+        "sampled_microseconds": 696262
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/auth/LoginForm.test.tsx",
+        "sample_count": 162,
+        "sampled_microseconds": 672500
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/page.test.tsx",
+        "sample_count": 177,
+        "sampled_microseconds": 672484
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/(auth)/auth/verify/page.test.tsx",
+        "sample_count": 148,
+        "sampled_microseconds": 665196
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/layouts/AnimatedGradientBackground.test.tsx",
+        "sample_count": 138,
+        "sampled_microseconds": 663799
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/chat/NavLanguageSwitcher.test.tsx",
+        "sample_count": 148,
+        "sampled_microseconds": 653545
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/auth/useMagicLinkHandler.test.ts",
+        "sample_count": 130,
+        "sampled_microseconds": 626474
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/(auth)/login/page.test.tsx",
+        "sample_count": 131,
+        "sampled_microseconds": 610173
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/FontLoader.test.tsx",
+        "sample_count": 119,
+        "sampled_microseconds": 577965
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/app/providers/auth-redirect-provider.test.tsx",
+        "sample_count": 127,
+        "sampled_microseconds": 576879
+      },
+      {
+        "entry": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app/src/components/auth/LanguageSwitcher.test.tsx",
+        "sample_count": 140,
+        "sampled_microseconds": 556211
+      }
+    ]
+  },
+  "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/standalone-chat-app",
+  "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+}

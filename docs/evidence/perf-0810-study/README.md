@@ -5,9 +5,10 @@ Status: all five full suites pass on DOM `a2e18dde` plus the reviewed runner fra
 The earlier [0fe receipt](correctness-dom0fe-raf.json) is retained separately.
 This a2e build proves consumer correctness; it is not the final A/B candidate. No application
 timing comparison has run. Wait for one coalesced upstream runtime head and a quiet host,
-then freeze the ordinary timing control and validate its exact graph. The full payroll
-diagnostic capture is complete; the other four profiles are paused while upstream gates run.
-See [the source-bound payroll findings](payroll-a2e-diagnostic.md).
+then freeze the ordinary timing control and validate its exact graph. All five full diagnostic
+captures are complete and match standard per-file results: 4,865 V8 profiles, 92,050 passed,
+six existing skips. See [the source-bound five-workload findings](five-a2e-diagnostic.md).
+Ordinary-binary native controls are running separately to check Inspector attribution.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
 

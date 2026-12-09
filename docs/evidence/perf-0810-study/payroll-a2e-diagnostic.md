@@ -3,7 +3,8 @@
 This is a full-workload structural profile of the already validated consumer graph,
 not an A/B result or the final release candidate. The [compact report](payroll-a2e-diagnostic.json)
 records the exact runner, producer dependency inputs, SDK, binary and consumer hashes.
-Other four consumer profiles remain pending. A later source change does not inherit this receipt.
+The [other four consumer profiles](five-a2e-diagnostic.md) are now complete too.
+A later source change does not inherit this receipt.
 
 ## Correctness and retained evidence
 
@@ -64,7 +65,6 @@ were about 24/18/13 and 21/27/25. Sampling and host contention affect the captur
 values cannot be used to claim a speed win, regression, or ordinary release resource cost.
 Native attach misses some startup. Child Node JavaScript is outside the runner Inspector.
 
-Next collect the remaining four diagnostic workloads and ordinary-binary native controls,
-then map repeated hot frames to exact source. Give the complete data to the requested
+Next finish ordinary-binary native controls and map repeated hot frames to exact source. Give the complete data to the requested
 20-minute Astra review. Each proposal still needs behavior-checked microbenchmarks, TDD,
 full consumer correctness and separate cold/warm balanced A/B blocks on a quiet host.

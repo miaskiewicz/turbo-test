@@ -1,0 +1,1349 @@
+{
+  "metadata": {
+    "controller_sources_sha256": {
+      "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+      "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+    },
+    "build": {
+      "base_commit": "8d1131a0ebdd4d20fa916efaaa31567a39f07e60",
+      "archive_sha256": "c6cec45da26ad7bf7bda9424196a3f61a4afa014cb201bafb043d39b80047c0c",
+      "recipe_sha256": "5618c41038704b05ace7b0f49b1804fd1989dd161cb3d1f76b92a0d8e80194d1",
+      "diagnostic_only": true,
+      "dependency_input_sha256": {
+        "Cargo.toml": "991050bec705733aab42d50fabb142b41aded764bb7949d5ab6368bc6fc66d8a",
+        "Cargo.lock": "76d0b17f767b3fd50bf337ebbd338c5dabe03a19e93bd708ff6a368f945b6a05",
+        "package.json": "88c4b265bc9465acd62545249d8baeaa93239c56ebd44d36dbd302728831f94d",
+        "package-lock.json": "5a3eb7c8ae69f8aaf3a59cc02dac7b327b21491cde17a0a5eec7c5b9ce78d2c9"
+      },
+      "note": "Inspector CPU sampling overlay; never use for A/B timing decisions",
+      "binary": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/profile-a2e-8d1131a",
+      "binary_sha256": "3efb2775d312fbdd6e1b1c8bcbf2021573dddaf9a70f355087f76a109144cce1",
+      "build_command": [
+        "cargo",
+        "build",
+        "--locked",
+        "--manifest-path",
+        "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/profile-a2e/source/Cargo.toml",
+        "--target-dir",
+        "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-target-a2e",
+        "--message-format=json",
+        "--release"
+      ],
+      "build_log": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/profile-a2e/source.build.log",
+      "sdk_inputs": {
+        "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+        "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+      }
+    },
+    "diagnostic_only": true,
+    "project": "/Users/grzegorz/github-flux/website-global",
+    "source_project": "/Users/grzegorz/github-flux/website-global",
+    "source_sha256": "8dc838249a77e01651c6de55b24fd373899d95fc5fb575c77571d5eed8bd8f49",
+    "binary_sha256": "3efb2775d312fbdd6e1b1c8bcbf2021573dddaf9a70f355087f76a109144cce1",
+    "command": [
+      "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/profile-a2e-8d1131a",
+      "--jobs",
+      "4",
+      "--reporter",
+      "json",
+      "--environment",
+      "jsdom"
+    ],
+    "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "identity_policy": {
+      "default": "title",
+      "declaration_files": []
+    },
+    "cache_policy": "one full warmup; separate persistent cache",
+    "environment": {
+      "NO_COLOR": "1",
+      "CI": "1",
+      "NODE_ENV": "test",
+      "TZ": "UTC",
+      "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+      "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+      "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+      "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+      "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/validated-a2e-8d1131a/website-global"
+    },
+    "source_commit": "5b43f00f095e2f9f4cbcbe252035a8c20f9d1c15",
+    "source_tracked_status": " M apps/cms/next-env.d.ts\n M apps/cms/src/seed/assets/home-payroll-flow-de-de.png\n M apps/cms/src/seed/assets/home-payroll-flow-en.png\n M apps/cms/src/seed/assets/home-payroll-flow-es-es.png\n M apps/cms/src/seed/assets/home-payroll-flow-es-mx.png\n M apps/cms/src/seed/assets/home-payroll-flow-fr-fr.png\n M apps/cms/src/seed/assets/home-payroll-flow-it-it.png\n M apps/cms/src/seed/assets/home-payroll-flow-nl-nl.png\n M apps/cms/src/seed/assets/home-payroll-flow-pl-pl.png\n M apps/cms/src/seed/assets/home-payroll-flow-pt-br.png\n M apps/cms/src/seed/assets/home-payroll-flow-pt-pt.png\n M apps/cms/src/seed/assets/segment-banks-de-de.png\n M apps/cms/src/seed/assets/segment-banks-en.png\n M apps/cms/src/seed/assets/segment-banks-es-es.png\n M apps/cms/src/seed/assets/segment-banks-es-mx.png\n M apps/cms/src/seed/assets/segment-banks-fr-fr.png\n M apps/cms/src/seed/assets/segment-banks-it-it.png\n M apps/cms/src/seed/assets/segment-banks-nl-nl.png\n M apps/cms/src/seed/assets/segment-banks-pl-pl.png\n M apps/cms/src/seed/assets/segment-banks-pt-br.png\n M apps/cms/src/seed/assets/segment-banks-pt-pt.png\n M apps/cms/src/seed/assets/segment-eor-de-de.png\n M apps/cms/src/seed/assets/segment-eor-en.png\n M apps/cms/src/seed/assets/segment-eor-es-es.png\n M apps/cms/src/seed/assets/segment-eor-es-mx.png\n M apps/cms/src/seed/assets/segment-eor-fr-fr.png\n M apps/cms/src/seed/assets/segment-eor-it-it.png\n M apps/cms/src/seed/assets/segment-eor-nl-nl.png\n M apps/cms/src/seed/assets/segment-eor-pl-pl.png\n M apps/cms/src/seed/assets/segment-eor-pt-br.png\n M apps/cms/src/seed/assets/segment-eor-pt-pt.png\n M apps/cms/src/seed/pages/home-br.ts\n M apps/cms/src/seed/pages/home-de.ts\n M apps/cms/src/seed/pages/home-en.ts\n M apps/cms/src/seed/pages/home-es-es.ts\n M apps/cms/src/seed/pages/home-es.ts\n M apps/cms/src/seed/pages/home-fr.ts\n M apps/cms/src/seed/pages/home-it.ts\n M apps/cms/src/seed/pages/home-nl.ts\n M apps/cms/src/seed/pages/home-pl.ts\n M apps/cms/src/seed/pages/home-pt.ts\n M apps/web/next-env.d.ts\n",
+    "inputs_unchanged": true,
+    "results_unchanged": true,
+    "javascript_entries_complete": true
+  },
+  "correctness": {
+    "warmup_counts": {
+      "numTotalTests": 2012,
+      "numPassedTests": 2007,
+      "numFailedTests": 0,
+      "numPendingTests": 5,
+      "numTodoTests": 0,
+      "numTotalTestSuites": 527,
+      "numPassedTestSuites": 527,
+      "numFailedTestSuites": 0,
+      "success": true
+    },
+    "capture_counts": {
+      "numTotalTests": 2012,
+      "numPassedTests": 2007,
+      "numFailedTests": 0,
+      "numPendingTests": 5,
+      "numTodoTests": 0,
+      "numTotalTestSuites": 527,
+      "numPassedTestSuites": 527,
+      "numFailedTestSuites": 0,
+      "success": true
+    },
+    "passed": true
+  },
+  "observed_profile_metrics": {
+    "real_seconds": 16.27,
+    "user_seconds": 25.28,
+    "sys_seconds": 3.1,
+    "maximum resident set size": 942391296,
+    "average shared memory size": 0,
+    "average unshared data size": 0,
+    "average unshared stack size": 0,
+    "page reclaims": 234662,
+    "page faults": 0,
+    "swaps": 0,
+    "block input operations": 0,
+    "block output operations": 0,
+    "messages sent": 0,
+    "messages received": 0,
+    "signals received": 22256,
+    "voluntary context switches": 5376,
+    "involuntary context switches": 124565,
+    "instructions retired": 220165098632,
+    "cycles elapsed": 94426108770,
+    "peak memory footprint": 902284528,
+    "cpu_seconds": 28.380000000000003
+  },
+  "native": {
+    "valid": true,
+    "chunks": 1,
+    "invalid_chunks": [],
+    "collapsed_samples": 98780,
+    "exclusive_buckets": {
+      "wait": 81588,
+      "unclassified": 10539,
+      "memory": 1441,
+      "native_dom": 943,
+      "v8_parse_compile": 1198,
+      "properties_ic": 1223,
+      "gc": 759,
+      "js_execution": 1079,
+      "filesystem": 10
+    },
+    "top_symbols": [
+      [
+        "__psynch_cvwait  (in libsystem_kernel.dylib)",
+        77395
+      ],
+      [
+        "__ulock_wait  (in libsystem_kernel.dylib)",
+        4179
+      ],
+      [
+        "_sigtramp  (in libsystem_platform.dylib)",
+        1820
+      ],
+      [
+        "__pthread_kill  (in libsystem_kernel.dylib)",
+        684
+      ],
+      [
+        "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+        464
+      ],
+      [
+        "v8::internal::Script::GetPositionInfoInternal<v8::internal::Tagged<v8::internal::FixedArray>>(v8::internal::Tagged<v8::internal::FixedArray> const&, int, v8::internal::Script::PositionInfo*, v8::internal::PerThreadAssertScopeEmpty<false, (v8::internal::PerThreadAssertType)1, (v8::internal::PerThreadAssertType)2> const&) const  (in profile-a2e-8d1131a)",
+        349
+      ],
+      [
+        "v8::internal::InstructionStreamMap::FindEntry(unsigned long, unsigned long*)  (in profile-a2e-8d1131a)",
+        341
+      ],
+      [
+        "__open  (in libsystem_kernel.dylib)",
+        318
+      ],
+      [
+        "_xzm_free_main  (in libsystem_malloc.dylib)",
+        308
+      ],
+      [
+        "v8::internal::CalculateLineEndsImpl<unsigned short>(v8::base::SmallVector<int, 32ul, std::__Cr::allocator<int>>*, v8::base::Vector<unsigned short const>, bool)  (in profile-a2e-8d1131a)",
+        264
+      ],
+      [
+        "_RINvNvXs16_NtCscKVJTmmnph5_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env24make_native_dom_functionE7mapping0uB1A_EB2p_  (in profile-a2e-8d1131a)",
+        259
+      ],
+      [
+        "v8::internal::Scanner::Next()  (in profile-a2e-8d1131a)",
+        230
+      ],
+      [
+        "_RNvNtNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env13dom_ownership13reconcile_all  (in profile-a2e-8d1131a)",
+        220
+      ],
+      [
+        "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in profile-a2e-8d1131a)",
+        214
+      ],
+      [
+        "v8::internal::CodeEntry::GetSourcePosition(int) const  (in profile-a2e-8d1131a)",
+        210
+      ],
+      [
+        "_platform_memmove  (in libsystem_platform.dylib)",
+        177
+      ],
+      [
+        "v8::internal::DescriptorArray::SortImpl(int)  (in profile-a2e-8d1131a)",
+        154
+      ],
+      [
+        "mach_absolute_time  (in libsystem_kernel.dylib)",
+        152
+      ],
+      [
+        "Builtins_LoadICGenericBaseline  (in profile-a2e-8d1131a)",
+        141
+      ],
+      [
+        "Builtins_KeyedLoadIC_Megamorphic  (in profile-a2e-8d1131a)",
+        135
+      ],
+      [
+        "v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in profile-a2e-8d1131a)",
+        134
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in profile-a2e-8d1131a)",
+        129
+      ],
+      [
+        "_tlv_get_addr  (in libdyld.dylib)",
+        127
+      ],
+      [
+        "std::__Cr::__tree<std::__Cr::__value_type<unsigned long, v8::internal::InstructionStreamMap::CodeEntryMapInfo>, std::__Cr::__map_value_compare<unsigned long, std::__Cr::pair<unsigned long const, v8::internal::InstructionStreamMap::CodeEntryMapInfo>, std::__Cr::less<unsigned long>>, std::__Cr::allocator<std::__Cr::pair<unsigned long const, v8::internal::InstructionStreamMap::CodeEntryMapInfo>>>::__emplace_multi[abi:sqn240000]<unsigned long&, v8::internal::InstructionStreamMap::CodeEntryMapInfo>(unsigned long&, v8::internal::InstructionStreamMap::CodeEntryMapInfo&&)  (in profile-a2e-8d1131a)",
+        119
+      ],
+      [
+        "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+        116
+      ],
+      [
+        "_platform_memset  (in libsystem_platform.dylib)",
+        109
+      ],
+      [
+        "v8::internal::StringCharacterStream::CountUtf8Bytes(unsigned int)  (in profile-a2e-8d1131a)",
+        98
+      ],
+      [
+        "v8::internal::SourcePositionTable::SetPosition(int, v8::internal::LineAndColumn, int)  (in profile-a2e-8d1131a)",
+        95
+      ],
+      [
+        "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in profile-a2e-8d1131a)",
+        93
+      ],
+      [
+        "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in profile-a2e-8d1131a)",
+        93
+      ],
+      [
+        "v8::internal::CalculateLineEndsImpl<unsigned char>(v8::base::SmallVector<int, 32ul, std::__Cr::allocator<int>>*, v8::base::Vector<unsigned char const>, bool)  (in profile-a2e-8d1131a)",
+        91
+      ],
+      [
+        "v8::internal::StringCharacterStream::WriteUtf8Bytes(unsigned int, char*, unsigned long)  (in profile-a2e-8d1131a)",
+        90
+      ],
+      [
+        "std::__Cr::__tree_balance_after_insert[abi:sqn240000]<std::__Cr::__tree_node_base<void*>*>(std::__Cr::__tree_node_base<void*>*, std::__Cr::__tree_node_base<void*>*)  (in profile-a2e-8d1131a)",
+        89
+      ],
+      [
+        "_RNvXs3_NtNtCsjIpoRzUjyHQ_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCsgBjCnJ4eNt2_21turbo_dom_browser_env  (in profile-a2e-8d1131a)",
+        88
+      ],
+      [
+        "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in profile-a2e-8d1131a)",
+        84
+      ],
+      [
+        "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in profile-a2e-8d1131a)",
+        84
+      ],
+      [
+        "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in profile-a2e-8d1131a)",
+        79
+      ],
+      [
+        "Builtins_KeyedStoreIC_Megamorphic  (in profile-a2e-8d1131a)",
+        77
+      ],
+      [
+        "__munmap  (in libsystem_kernel.dylib)",
+        77
+      ],
+      [
+        "v8::internal::Scavenger::Process(v8::JobDelegate*)  (in profile-a2e-8d1131a)",
+        75
+      ],
+      [
+        "v8::internal::SourcePositionTableIterator::Advance()  (in profile-a2e-8d1131a)",
+        75
+      ],
+      [
+        "v8::internal::OffHeapInstructionStream::TryLookupCode(v8::internal::Isolate*, unsigned long)  (in profile-a2e-8d1131a)",
+        70
+      ],
+      [
+        "Builtins_StrictEqual_Generic_Baseline  (in profile-a2e-8d1131a)",
+        64
+      ],
+      [
+        "v8::internal::AstValueFactory::GetString(unsigned int, bool, v8::base::Vector<unsigned char const>)  (in profile-a2e-8d1131a)",
+        63
+      ],
+      [
+        "v8::internal::ProfilerListener::CodeCreateEvent(v8::internal::LogEventListener::CodeTag, v8::internal::DirectHandle<v8::internal::AbstractCode>, v8::internal::DirectHandle<v8::internal::SharedFunctionInfo>, v8::internal::DirectHandle<v8::internal::Name>, int, int)  (in profile-a2e-8d1131a)",
+        62
+      ],
+      [
+        "v8::internal::StackFrameIteratorForProfiler::ComputeStackFrameType(v8::internal::StackFrame::State*) const  (in profile-a2e-8d1131a)",
+        59
+      ],
+      [
+        "__psynch_cvsignal  (in libsystem_kernel.dylib)",
+        57
+      ],
+      [
+        "std::__Cr::__partition_with_equals_on_right[abi:sqn240000]<std::__Cr::_ClassicAlgPolicy, v8::internal::AtomicSlot, v8::internal::EnumIndexComparator<v8::internal::NameDictionary>&>(v8::internal::AtomicSlot, v8::internal::AtomicSlot, v8::internal::EnumIndexComparator<v8::internal::NameDictionary>&)  (in profile-a2e-8d1131a)",
+        57
+      ],
+      [
+        "v8::internal::CpuSampler::SampleStack(v8::RegisterState const&)  (in profile-a2e-8d1131a)",
+        56
+      ],
+      [
+        "v8::internal::StringHasher::HashSequentialString<unsigned char>(unsigned char const*, unsigned int, v8::internal::HashSeed, bool*)  (in profile-a2e-8d1131a)",
+        56
+      ],
+      [
+        "_RINvNvXs16_NtCscKVJTmmnph5_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env21dom_accessor_dispatchE7mapping0uB1A_EB2p_  (in profile-a2e-8d1131a)",
+        55
+      ],
+      [
+        "_malloc_zone_malloc  (in libsystem_malloc.dylib)",
+        55
+      ],
+      [
+        "v8::internal::JSObject::MigrateToMap(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::JSObject>, v8::internal::DirectHandle<v8::internal::Map>, int)  (in profile-a2e-8d1131a)",
+        54
+      ],
+      [
+        "v8::internal::Factory::NewStringFromTwoByte(unsigned short const*, unsigned int, v8::internal::AllocationType)  (in profile-a2e-8d1131a)",
+        52
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in profile-a2e-8d1131a)",
+        51
+      ],
+      [
+        "read  (in libsystem_kernel.dylib)",
+        50
+      ],
+      [
+        "v8::internal::Factory::AllocateRaw(int, v8::internal::AllocationType, v8::internal::AllocationAlignment, v8::internal::AllocationHint)  (in profile-a2e-8d1131a)",
+        50
+      ],
+      [
+        "__rename  (in libsystem_kernel.dylib)",
+        49
+      ],
+      [
+        "v8::internal::LookupIterator::LookupInSpecialHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in profile-a2e-8d1131a)",
+        49
+      ],
+      [
+        "_free  (in libsystem_malloc.dylib)",
+        48
+      ]
+    ],
+    "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+  },
+  "resources": {
+    "valid": true,
+    "sample_count": 16,
+    "peak_sum_rss_kib": 907072,
+    "peak_individual_rss_kib_by_name": {
+      "time": 1264,
+      "profile-a2e-8d1131a": 905808
+    },
+    "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+  },
+  "javascript": {
+    "profile_count": 140,
+    "sample_count": 23193,
+    "negative_deltas": 2,
+    "self": [
+      {
+        "url": "",
+        "function": "req",
+        "line_zero_based": 8129,
+        "sampled_microseconds": 7117989
+      },
+      {
+        "url": "",
+        "function": "(program)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 4326611
+      },
+      {
+        "url": "",
+        "function": "(idle)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 3642066
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": -1,
+        "sampled_microseconds": 2906012
+      },
+      {
+        "url": "",
+        "function": "(garbage collector)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 2753180
+      },
+      {
+        "url": "",
+        "function": "g.__captureKeyOrder",
+        "line_zero_based": 16,
+        "sampled_microseconds": 2187679
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7073,
+        "sampled_microseconds": 1686532
+      },
+      {
+        "url": "",
+        "function": "__ns.projectNativeNode",
+        "line_zero_based": 7515,
+        "sampled_microseconds": 1130066
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 1069664
+      },
+      {
+        "url": "",
+        "function": "createElement",
+        "line_zero_based": 6162,
+        "sampled_microseconds": 606757
+      },
+      {
+        "url": "",
+        "function": "$call",
+        "line_zero_based": 8,
+        "sampled_microseconds": 574493
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "completeWork",
+        "line_zero_based": 6318,
+        "sampled_microseconds": 520983
+      },
+      {
+        "url": "",
+        "function": "currentSheetGetterStyle",
+        "line_zero_based": 6250,
+        "sampled_microseconds": 503881
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 117,
+        "sampled_microseconds": 485527
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react/index.js",
+        "function": "process.env.NODE_ENV.exports.createElement",
+        "line_zero_based": 633,
+        "sampled_microseconds": 464823
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7384,
+        "sampled_microseconds": 437482
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 100,
+        "sampled_microseconds": 430728
+      },
+      {
+        "url": "",
+        "function": "add",
+        "line_zero_based": 33,
+        "sampled_microseconds": 398255
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react/jsx-runtime.js",
+        "function": "process.env.NODE_ENV.exports.jsx",
+        "line_zero_based": 200,
+        "sampled_microseconds": 385878
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 5,
+        "sampled_microseconds": 381834
+      },
+      {
+        "url": "",
+        "function": "get",
+        "line_zero_based": 168,
+        "sampled_microseconds": 364394
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 3,
+        "sampled_microseconds": 325255
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "setValueForKnownAttribute",
+        "line_zero_based": 1121,
+        "sampled_microseconds": 303682
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7380,
+        "sampled_microseconds": 303181
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "",
+        "line_zero_based": 36,
+        "sampled_microseconds": 277579
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@emotion/sheet/dist/emotion-sheet.development.cjs.mjs",
+        "function": "createStyleElement",
+        "line_zero_based": 36,
+        "sampled_microseconds": 267414
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "runWithFiberInDEV",
+        "line_zero_based": 715,
+        "sampled_microseconds": 264567
+      },
+      {
+        "url": "",
+        "function": "read",
+        "line_zero_based": 159,
+        "sampled_microseconds": 254552
+      },
+      {
+        "url": "",
+        "function": "handlerSetters",
+        "line_zero_based": 65,
+        "sampled_microseconds": 250175
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 6714,
+        "sampled_microseconds": 238791
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 8,
+        "sampled_microseconds": 237175
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "setValueForAttribute",
+        "line_zero_based": 1101,
+        "sampled_microseconds": 231436
+      },
+      {
+        "url": "",
+        "function": "property",
+        "line_zero_based": 27,
+        "sampled_microseconds": 227491
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 9516,
+        "sampled_microseconds": 218641
+      },
+      {
+        "url": "",
+        "function": "member",
+        "line_zero_based": 41,
+        "sampled_microseconds": 208809
+      },
+      {
+        "url": "",
+        "function": "define.value.make",
+        "line_zero_based": 11,
+        "sampled_microseconds": 199713
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "addTrappedEventListener",
+        "line_zero_based": 9745,
+        "sampled_microseconds": 196132
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react/index.js",
+        "function": "ReactElement",
+        "line_zero_based": 142,
+        "sampled_microseconds": 191284
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@emotion/is-prop-valid/dist/emotion-is-prop-valid.cjs.mjs",
+        "function": "",
+        "line_zero_based": 35,
+        "sampled_microseconds": 186213
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react/jsx-runtime.js",
+        "function": "ReactElement",
+        "line_zero_based": 113,
+        "sampled_microseconds": 185087
+      },
+      {
+        "url": "",
+        "function": "g.__setInlineHandler",
+        "line_zero_based": 88,
+        "sampled_microseconds": 183274
+      },
+      {
+        "url": "",
+        "function": "makeExpect",
+        "line_zero_based": 9086,
+        "sampled_microseconds": 182818
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/aria-query/lib/index.js",
+        "function": "_loop",
+        "line_zero_based": 333,
+        "sampled_microseconds": 181519
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@emotion/styled/dist/emotion-styled.browser.development.cjs.mjs",
+        "function": "",
+        "line_zero_based": 283,
+        "sampled_microseconds": 178373
+      },
+      {
+        "url": "",
+        "function": "definitionFor",
+        "line_zero_based": 216,
+        "sampled_microseconds": 176696
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@emotion/sheet/dist/emotion-sheet.development.cjs.mjs",
+        "function": "insert",
+        "line_zero_based": 79,
+        "sampled_microseconds": 172922
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "registerDirectEvent",
+        "line_zero_based": 1059,
+        "sampled_microseconds": 172917
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 110,
+        "sampled_microseconds": 165040
+      },
+      {
+        "url": "",
+        "function": "wget",
+        "line_zero_based": 65,
+        "sampled_microseconds": 154901
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/dom/dist/index.js",
+        "function": "getNodeText",
+        "line_zero_based": 928,
+        "sampled_microseconds": 151776
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 9,
+        "sampled_microseconds": 139655
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@mui/system/index.mjs",
+        "function": "__copyProps",
+        "line_zero_based": 6,
+        "sampled_microseconds": 137152
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 767,
+        "sampled_microseconds": 134428
+      },
+      {
+        "url": "",
+        "function": "htmlInterfaces",
+        "line_zero_based": 609,
+        "sampled_microseconds": 132358
+      },
+      {
+        "url": "",
+        "function": "accessor",
+        "line_zero_based": 56,
+        "sampled_microseconds": 131631
+      },
+      {
+        "url": "",
+        "function": "call",
+        "line_zero_based": 36,
+        "sampled_microseconds": 130098
+      },
+      {
+        "url": "",
+        "function": "computedConnected",
+        "line_zero_based": 1040,
+        "sampled_microseconds": 122878
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "setTextContent",
+        "line_zero_based": 1663,
+        "sampled_microseconds": 122735
+      },
+      {
+        "url": "",
+        "function": "elapsed",
+        "line_zero_based": 348,
+        "sampled_microseconds": 114074
+      },
+      {
+        "url": "",
+        "function": "installProperties",
+        "line_zero_based": 1759,
+        "sampled_microseconds": 107356
+      },
+      {
+        "url": "",
+        "function": "keys",
+        "line_zero_based": 10278,
+        "sampled_microseconds": 107157
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@emotion/hash/dist/emotion-hash.cjs.mjs",
+        "function": "murmur2",
+        "line_zero_based": 37,
+        "sampled_microseconds": 106034
+      },
+      {
+        "url": "",
+        "function": "live",
+        "line_zero_based": 194,
+        "sampled_microseconds": 105756
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "setProp",
+        "line_zero_based": 10068,
+        "sampled_microseconds": 103213
+      },
+      {
+        "url": "",
+        "function": "currentSheetGetter",
+        "line_zero_based": 6264,
+        "sampled_microseconds": 101953
+      },
+      {
+        "url": "",
+        "function": "flatten",
+        "line_zero_based": 67,
+        "sampled_microseconds": 100511
+      },
+      {
+        "url": "",
+        "function": "replace",
+        "line_zero_based": 52,
+        "sampled_microseconds": 99719
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "react_stack_bottom_frame",
+        "line_zero_based": 13930,
+        "sampled_microseconds": 95122
+      },
+      {
+        "url": "",
+        "function": "addMethod",
+        "line_zero_based": 1403,
+        "sampled_microseconds": 94367
+      },
+      {
+        "url": "",
+        "function": "createTask",
+        "line_zero_based": -1,
+        "sampled_microseconds": 93000
+      }
+    ],
+    "inclusive": [
+      {
+        "url": "",
+        "function": "(root)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 60459592
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14859,
+        "sampled_microseconds": 51772856
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "commitMutationEffectsOnFiber",
+        "line_zero_based": 7625,
+        "sampled_microseconds": 49354827
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "recursivelyTraverseMutationEffects",
+        "line_zero_based": 7587,
+        "sampled_microseconds": 47468763
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "commitLayoutEffectOnFiber",
+        "line_zero_based": 7270,
+        "sampled_microseconds": 46417189
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "recursivelyTraverseLayoutEffects",
+        "line_zero_based": 7930,
+        "sampled_microseconds": 45203256
+      },
+      {
+        "url": "",
+        "function": "req",
+        "line_zero_based": 8129,
+        "sampled_microseconds": 39111431
+      },
+      {
+        "url": "",
+        "function": "__vtSettle",
+        "line_zero_based": 14594,
+        "sampled_microseconds": 35190545
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14595,
+        "sampled_microseconds": 35173624
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": -1,
+        "sampled_microseconds": 32146473
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14565,
+        "sampled_microseconds": 18481526
+      },
+      {
+        "url": "",
+        "function": "run",
+        "line_zero_based": 14566,
+        "sampled_microseconds": 18458621
+      },
+      {
+        "url": "",
+        "function": "__vtLimit",
+        "line_zero_based": 14590,
+        "sampled_microseconds": 18056681
+      },
+      {
+        "url": "",
+        "function": "__runAttemptLifecycle",
+        "line_zero_based": 14930,
+        "sampled_microseconds": 18052748
+      },
+      {
+        "url": "",
+        "function": "__runBody",
+        "line_zero_based": 14901,
+        "sampled_microseconds": 17313523
+      },
+      {
+        "url": "",
+        "function": "__runTestBody",
+        "line_zero_based": 14826,
+        "sampled_microseconds": 17291882
+      },
+      {
+        "url": "",
+        "function": "body",
+        "line_zero_based": 14848,
+        "sampled_microseconds": 17235000
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "performWorkOnRoot",
+        "line_zero_based": 8445,
+        "sampled_microseconds": 13803780
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 463,
+        "sampled_microseconds": 13504751
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react/index.js",
+        "function": "process.env.NODE_ENV.exports.act",
+        "line_zero_based": 523,
+        "sampled_microseconds": 13495800
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "runWithFiberInDEV",
+        "line_zero_based": 715,
+        "sampled_microseconds": 12646539
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "render",
+        "line_zero_based": 257,
+        "sampled_microseconds": 12412106
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react/index.js",
+        "function": "flushActQueue",
+        "line_zero_based": 378,
+        "sampled_microseconds": 12346367
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 11203712
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 10824431
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "renderRootSync",
+        "line_zero_based": 8771,
+        "sampled_microseconds": 9490459
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "workLoopSync",
+        "line_zero_based": 8827,
+        "sampled_microseconds": 9460877
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "performUnitOfWork",
+        "line_zero_based": 8930,
+        "sampled_microseconds": 9436917
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "performWorkOnRootViaSchedulerTask",
+        "line_zero_based": 9608,
+        "sampled_microseconds": 9232330
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "renderRoot",
+        "line_zero_based": 219,
+        "sampled_microseconds": 8968534
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/apps/web/src/test/setup.ts",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 8364210
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@mui/material/Box/index.mjs",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 7952319
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@mui/system/index.mjs",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 6682711
+      },
+      {
+        "url": "",
+        "function": "computeStyleSnapshot",
+        "line_zero_based": 1791,
+        "sampled_microseconds": 6305190
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "commitPassiveMountOnFiber",
+        "line_zero_based": 8087,
+        "sampled_microseconds": 6234517
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "recursivelyTraversePassiveMountEffects",
+        "line_zero_based": 8082,
+        "sampled_microseconds": 6014737
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 5899269
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 13,
+        "sampled_microseconds": 5427841
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 5427841
+      },
+      {
+        "url": "",
+        "function": "computeStyleSnapshotRun",
+        "line_zero_based": 1629,
+        "sampled_microseconds": 5188513
+      },
+      {
+        "url": "",
+        "function": "computeStyleFresh",
+        "line_zero_based": 2573,
+        "sampled_microseconds": 5182235
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 50,
+        "sampled_microseconds": 5082639
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "beginWork",
+        "line_zero_based": 6112,
+        "sampled_microseconds": 4997197
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "flushSyncWorkAcrossRoots_impl",
+        "line_zero_based": 9527,
+        "sampled_microseconds": 4598530
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "performSyncWorkOnRoot",
+        "line_zero_based": 9622,
+        "sampled_microseconds": 4598476
+      },
+      {
+        "url": "",
+        "function": "(program)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 4326611
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "completeRoot",
+        "line_zero_based": 9038,
+        "sampled_microseconds": 4281840
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "renderWithHooks",
+        "line_zero_based": 4165,
+        "sampled_microseconds": 4267415
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "commitRoot",
+        "line_zero_based": 9086,
+        "sampled_microseconds": 4266950
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/jest-dom/dist/index.mjs",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 4263821
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "completeUnitOfWork",
+        "line_zero_based": 8988,
+        "sampled_microseconds": 4260185
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "react_stack_bottom_frame",
+        "line_zero_based": 13930,
+        "sampled_microseconds": 4218640
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "fireEvent.<computed>",
+        "line_zero_based": 376,
+        "sampled_microseconds": 4177675
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/dom/dist/index.js",
+        "function": "fireEvent.<computed>",
+        "line_zero_based": 2039,
+        "sampled_microseconds": 4173859
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "eventWrapper",
+        "line_zero_based": 153,
+        "sampled_microseconds": 4109856
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/dom/dist/index.js",
+        "function": "fireEvent",
+        "line_zero_based": 1971,
+        "sampled_microseconds": 4109856
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "completeWork",
+        "line_zero_based": 6318,
+        "sampled_microseconds": 4057631
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1285,
+        "sampled_microseconds": 3749304
+      },
+      {
+        "url": "",
+        "function": "computeStyle",
+        "line_zero_based": 372,
+        "sampled_microseconds": 3702567
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "updateForwardRef",
+        "line_zero_based": 5370,
+        "sampled_microseconds": 3688530
+      },
+      {
+        "url": "",
+        "function": "(idle)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 3642066
+      },
+      {
+        "url": "",
+        "function": "define.value.make",
+        "line_zero_based": 11,
+        "sampled_microseconds": 3552763
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "processRootScheduleInMicrotask",
+        "line_zero_based": 9554,
+        "sampled_microseconds": 3527780
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "",
+        "line_zero_based": 9632,
+        "sampled_microseconds": 3511492
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1303,
+        "sampled_microseconds": 3494205
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1266,
+        "sampled_microseconds": 3493001
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7073,
+        "sampled_microseconds": 3301516
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/@testing-library/react/dist/index.js",
+        "function": "createConcurrentRoot",
+        "line_zero_based": 177,
+        "sampled_microseconds": 3230129
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "process.env.NODE_ENV.exports.createRoot",
+        "line_zero_based": 15599,
+        "sampled_microseconds": 3216429
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/website-global/node_modules/react-dom/client.js",
+        "function": "listenToAllSupportedEvents",
+        "line_zero_based": 9735,
+        "sampled_microseconds": 3089906
+      }
+    ],
+    "limits": "Diagnostic Inspector sampling build. Sampled time is not measured native CPU or an uninstrumented performance result.",
+    "missing_entries": [],
+    "extra_entries": [],
+    "largest_sampled_files": [
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/CalendlyScheduler.test.tsx",
+        "sample_count": 2314,
+        "sampled_microseconds": 5731816
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/PricingLeadGenForm.test.tsx",
+        "sample_count": 1858,
+        "sampled_microseconds": 4921928
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/FormBlock.test.tsx",
+        "sample_count": 1287,
+        "sampled_microseconds": 3362718
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blog/BlogArticleList.test.tsx",
+        "sample_count": 920,
+        "sampled_microseconds": 2496494
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/FeatureVariantBlock.test.tsx",
+        "sample_count": 578,
+        "sampled_microseconds": 1603869
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/HeroBlock.test.tsx",
+        "sample_count": 541,
+        "sampled_microseconds": 1259591
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/BankPayrollWizard/index.test.tsx",
+        "sample_count": 563,
+        "sampled_microseconds": 1138457
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/SplitVariantMobile.test.tsx",
+        "sample_count": 347,
+        "sampled_microseconds": 932070
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/GraphicBlock.test.tsx",
+        "sample_count": 298,
+        "sampled_microseconds": 867569
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/SliderVariant.test.tsx",
+        "sample_count": 306,
+        "sampled_microseconds": 866776
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/FeatureListBlock.test.tsx",
+        "sample_count": 267,
+        "sampled_microseconds": 843610
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blog/BlogCard.test.tsx",
+        "sample_count": 237,
+        "sampled_microseconds": 770467
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/ContactFormBlock.test.tsx",
+        "sample_count": 240,
+        "sampled_microseconds": 727508
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/LogoScrollerBlock.test.tsx",
+        "sample_count": 249,
+        "sampled_microseconds": 700686
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Layout/Footer.test.tsx",
+        "sample_count": 218,
+        "sampled_microseconds": 681692
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/lib/richText.test.tsx",
+        "sample_count": 224,
+        "sampled_microseconds": 634531
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/ArticleListBlock.test.tsx",
+        "sample_count": 285,
+        "sampled_microseconds": 634485
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blog/SearchForm.test.tsx",
+        "sample_count": 238,
+        "sampled_microseconds": 634453
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/GuideCTA.test.tsx",
+        "sample_count": 254,
+        "sampled_microseconds": 632471
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/website-global/apps/web/src/components/Blocks/InternalQuoteBlock.test.tsx",
+        "sample_count": 217,
+        "sampled_microseconds": 628433
+      }
+    ]
+  },
+  "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/website-global",
+  "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+}
