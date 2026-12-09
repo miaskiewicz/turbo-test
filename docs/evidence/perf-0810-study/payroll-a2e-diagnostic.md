@@ -65,6 +65,7 @@ were about 24/18/13 and 21/27/25. Sampling and host contention affect the captur
 values cannot be used to claim a speed win, regression, or ordinary release resource cost.
 Native attach misses some startup. Child Node JavaScript is outside the runner Inspector.
 
-Next finish ordinary-binary native controls and map repeated hot frames to exact source. Give the complete data to the requested
+The [ordinary-binary native controls](five-a2e-native-controls.md) are complete. Next map
+repeated hot frames to exact source. Give the complete data to the requested
 20-minute Astra review. Each proposal still needs behavior-checked microbenchmarks, TDD,
 full consumer correctness and separate cold/warm balanced A/B blocks on a quiet host.

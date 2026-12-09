@@ -8,7 +8,10 @@ timing comparison has run. Wait for one coalesced upstream runtime head and a qu
 then freeze the ordinary timing control and validate its exact graph. All five full diagnostic
 captures are complete and match standard per-file results: 4,865 V8 profiles, 92,050 passed,
 six existing skips. See [the source-bound five-workload findings](five-a2e-diagnostic.md).
-Ordinary-binary native controls are running separately to check Inspector attribution.
+All five [ordinary-binary native controls](five-a2e-native-controls.md) also match the full
+standard results. They check Inspector attribution and retain their own source-bound receipts.
+The requested 20-minute Astra proposal/microbenchmark pass is now in progress; no trial
+branch or application A/B win is claimed.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
 
@@ -67,6 +70,8 @@ Report cold and warm separately, per repository, with all four A and four B meas
 A point estimate of at least 1% less wall time, or neutral wall with lower CPU, is a candidate
 win. Inspect variation and repeat borderline/noisy blocks before accepting a claim.
 Correctness changes invalidate a speed claim.
+The [timing-driver guards](timing-guards.md) bind every run to the saved green workload,
+so agreement between A and B cannot hide shared drift.
 
 ## Profiles and five independent trials
 

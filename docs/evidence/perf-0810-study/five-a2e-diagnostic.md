@@ -4,7 +4,8 @@ These captures identify candidate work on runner `8d1131a0ebdd4d20fa916efaaa3156
 `a2e18dde1bfc430445618099b38295047f68c680`. All five full warmups and captures match
 the ordinary standard per-file test results. They are not final-release A/B receipts.
 The exact graph, SDK, binary, commands, source hashes and raw paths are in each JSON report.
-V8 CPU profiling was enabled during native sampling. Ordinary-binary native controls are pending.
+V8 CPU profiling was enabled during native sampling. All five
+[ordinary-binary native controls](five-a2e-native-controls.md) are now complete too.
 Concurrent upstream checks affect these runs; no speed or production resource claim follows.
 
 | Workload | Files / V8 profiles | Passed | Existing skipped | Report |
@@ -19,7 +20,9 @@ Concurrent upstream checks affect these runs; no speed or production resource cl
 
 Native values below are exclusive leaf sample weights. The non-wait denominator excludes
 only the wait bucket; it retains all unclassified symbols. Classification is a heuristic.
-All-thread wait samples include helper threads, not just main-thread idle. Inspector adds
+All-thread wait samples include helper threads, not just main-thread idle. The filesystem heuristic misses some
+suffixless Darwin symbols such as `__open`; these remain visible in raw unclassified symbols.
+Inspector adds
 compilation, logging and source-position overhead; confirm these paths with ordinary controls.
 
 ### payroll-app
@@ -216,8 +219,9 @@ Native attach misses some startup. Child Node JavaScript is outside the runner I
 Summed process RSS can double-count shared pages; ps CPU percentages are lifetime averages.
 Source drift needs review and, for material runtime changes, new profiles. Preserve old receipts.
 
-Next collect ordinary-binary native controls and complete the final-source cold/warm A/B sanity
-blocks. Then give both controls and these raw reports to the user-requested 20-minute Astra
-review for exactly five independent, behavior-checked microbenchmark proposals. A microbench
+The user-requested 20-minute Astra pass now uses both profile sets on this validated
+provisional source for five independent, behavior-checked microbenchmark proposals.
+Final-source cold/warm A/B sanity blocks remain pending; this reordered analysis makes
+no claim about an application speed result. A microbench
 is only a lead; each branch must pass all five consumer suites and its own cold/warm balanced
 A/B blocks against the unchanged standard before acceptance.
