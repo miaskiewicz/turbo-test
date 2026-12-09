@@ -53,6 +53,15 @@ the runner in successive native chunks and records the runner/child process tree
 It verifies source/binary hashes and exact per-file test identities/statuses before accepting
 capture data. No test failure, missing file or compensating pass/fail count is ignored.
 
+When runner arguments declare `--outputFile`, capture reads that exact JSON artifact; stdout
+may contain only its status message. It does not scrape mixed output for a passing report.
+Full test titles are the default comparison identity. If a parameterized test embeds random
+UUIDs or runtime-specific Error stacks in its title, use `--declaration-file path/to/test.ts`
+for that reviewed file only. This compares declaration order, suite ancestry and status,
+with the same tracked-source hash; complete original titles remain in the raw JSON.
+`--identity declaration` applies that policy to every file and needs an explicit workload
+reason. Neither policy ignores failures, skips, file changes or count drift.
+
 Discovered tests must belong to the source checkout. Saved worktrees and vendored tests can
 match overly broad config globs. Use a clean, byte-identical checkout/copy with its original
 config and dependencies rather than silently dropping failures or weakening tests.

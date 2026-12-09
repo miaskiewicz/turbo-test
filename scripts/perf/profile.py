@@ -67,6 +67,7 @@ def main():
     take.add_argument('--binary',type=Path,required=True);take.add_argument('--output',type=Path,required=True)
     take.add_argument('--cache',type=Path,required=True);take.add_argument('--jobs',type=int,default=4)
     take.add_argument('--environment',choices=['node','jsdom','turbo-dom','happy-dom']);take.add_argument('--compat',choices=['jest','vitest'])
+    take.add_argument('--identity',choices=['title','declaration'],default='title');take.add_argument('--declaration-file',action='append',default=[])
     take.add_argument('--javascript',action='store_true');take.add_argument('--set-env',action='append',default=[])
     take.add_argument('runner_args',nargs=argparse.REMAINDER)
     analyze=commands.add_parser('summarize',help='analyze saved native and Inspector CPU profiles without rerunning tests')

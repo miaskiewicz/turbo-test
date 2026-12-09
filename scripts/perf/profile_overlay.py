@@ -30,23 +30,7 @@ def verify_inputs(current,archived):
     return hashes
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--base',required=True)
-    parser.add_argument('--destination',type=Path,required=True)
-    args=parser.parse_args()
-    dest=args.destination.resolve()
-    if dest==ROOT or ROOT in dest.parents:
-        raise ValueError('Keep diagnostic source overlays outside the repository')
-    dest.mkdir(parents=True,exist_ok=False)
-    archive=dest.parent/(dest.name+'.source.tar')
-    with archive.open('wb') as stream:subprocess.run(['git','archive',args.base],cwd=ROOT,stdout=stream,check=True)
-    with tarfile.open(archive) as tar:tar.extractall(dest,filter='data')
-    dependency_inputs=verify_inputs(ROOT,dest)
-    (dest/'node_modules').symlink_to(ROOT/'node_modules',target_is_directory=True)
-    (dest/'.cargo').mkdir(exist_ok=True)
-    for name in ['config','config.toml']:
-        if (ROOT/'.cargo'/name).exists():shutil.copy2(ROOT/'.cargo'/name,dest/'.cargo'/name)
+def instrument(dest):
     path=dest/'src/coverage.rs';text=path.read_text()
     old='dispatch(&session, br#"{"id":2,"method":"Profiler.startPreciseCoverage","params":{"callCount":true,"detailed":true}}"#);'
     new='''if std::env::var_os("TT_CPU_PROFILE_DIR").is_some() {
@@ -98,6 +82,26 @@ fn dump_cpu_profile(entry: &std::path::Path, json: &str) {
 }
 '''
     path.write_text(text)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--base',required=True)
+    parser.add_argument('--destination',type=Path,required=True)
+    args=parser.parse_args()
+    dest=args.destination.resolve()
+    if dest==ROOT or ROOT in dest.parents:
+        raise ValueError('Keep diagnostic source overlays outside the repository')
+    dest.mkdir(parents=True,exist_ok=False)
+    archive=dest.parent/(dest.name+'.source.tar')
+    with archive.open('wb') as stream:subprocess.run(['git','archive',args.base],cwd=ROOT,stdout=stream,check=True)
+    with tarfile.open(archive) as tar:tar.extractall(dest,filter='data')
+    dependency_inputs=verify_inputs(ROOT,dest)
+    (dest/'node_modules').symlink_to(ROOT/'node_modules',target_is_directory=True)
+    (dest/'.cargo').mkdir(exist_ok=True)
+    for name in ['config','config.toml']:
+        if (ROOT/'.cargo'/name).exists():shutil.copy2(ROOT/'.cargo'/name,dest/'.cargo'/name)
+    instrument(dest)
     import hashlib,json
     (dest/'profile-source.json').write_text(json.dumps({'base_commit':subprocess.check_output(['git','rev-parse',args.base],cwd=ROOT,text=True).strip(),'archive_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'recipe_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'diagnostic_only':True,'dependency_input_sha256':dependency_inputs,'note':'Inspector CPU sampling overlay; never use for A/B timing decisions'},indent=2)+'\n')
     print(dest)

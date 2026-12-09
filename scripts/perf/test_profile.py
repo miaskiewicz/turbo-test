@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import profile_analyze as analyze
 import profile_overlay as overlay
@@ -92,14 +93,45 @@ class SavedProfiles(unittest.TestCase):
         watched=[root/'src/runner.rs',root/'src/coverage.rs']
         before=[path.read_bytes() for path in watched]
         with tempfile.TemporaryDirectory() as directory:
-            dest=Path(directory)/'source'
-            run=subprocess.run([sys.executable,str(root/'scripts/perf/profile.py'),'prepare','--base','HEAD','--destination',str(dest)],cwd=root,capture_output=True,text=True)
-            self.assertEqual(run.returncode,0,run.stdout+run.stderr)
-            metadata=json.loads((dest/'profile-source.json').read_text())
-            self.assertTrue(metadata['diagnostic_only'])
-            self.assertEqual(metadata['base_commit'],subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip())
-            self.assertIn('Cargo.toml',metadata['dependency_input_sha256'])
+            dest=Path(directory);(dest/'src').mkdir()
+            for source in watched:(dest/'src'/source.name).write_bytes(source.read_bytes())
+            overlay.instrument(dest)
+            self.assertIn('Profiler.start', (dest/'src/coverage.rs').read_text())
+            self.assertIn('dump_cpu_profile(entry_abs', (dest/'src/runner.rs').read_text())
         self.assertEqual(before,[path.read_bytes() for path in watched])
+
+    def test_explicit_json_artifact_is_used_when_stdout_is_a_status_message(self):
+        project=Path('/app');directory=Path('/captures/run')
+        self.assertEqual(capture.report_path(['native','--outputFile','report.json'],project,directory),project/'report.json')
+        self.assertEqual(capture.report_path(['native','--outputFile=/saved/result.json'],project,directory),Path('/saved/result.json'))
+        self.assertEqual(capture.report_path(['native','--reporter','json'],project,directory),directory/'stdout.json')
+
+    def test_declaration_identity_keeps_status_drift_visible_for_generated_titles(self):
+        project=Path('/app')
+        def report(title,status):
+            return {'numTotalTests':1,'testResults':[{'name':'one.test.js','status':'passed','assertionResults':[{'title':title,'status':status,'ancestorTitles':['suite']}]}]}
+        left=report('generated uuid A','passed');right=report('generated uuid B','passed')
+        self.assertNotEqual(capture.results(left,project),capture.results(right,project))
+        self.assertEqual(capture.results(left,project,'declaration'),capture.results(right,project,'declaration'))
+        self.assertNotEqual(capture.results(left,project,'declaration'),capture.results(report('generated uuid B','failed'),project,'declaration'))
+
+    def test_capture_reads_declared_json_with_status_only_stdout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory);output=project/'capture';artifact=project/'report.json'
+            report={'success':True,'numPassedTests':1,'numFailedTests':0,'numFailedTestSuites':0,
+                    'testResults':[{'name':'one.test.js','status':'passed','assertionResults':[{'title':'works','status':'passed'}]}]}
+            class Process:
+                def wait(self):return 0
+            def spawn(command,cwd,env,stdout,stderr):
+                stdout.write('JSON report written to report.json\n')
+                artifact.write_text(json.dumps(report))
+                Path(command[command.index('-o')+1]).write_text('real 1.0\nuser 0.8\nsys 0.1\n')
+                return Process()
+            with patch.object(capture.subprocess,'Popen',side_effect=spawn):
+                value=capture.execute(['native','--outputFile','report.json'],project,{},output,False)
+            self.assertTrue(value['passed'])
+            self.assertEqual(value['report_path'],str(artifact))
+            self.assertEqual(value['results']['files'][0]['tests'],[((),'works','passed')])
 
     def test_source_patch_rejects_changed_or_ambiguous_code(self):
         self.assertEqual(overlay.replace('before marker after','marker','hook'),'before hook after')

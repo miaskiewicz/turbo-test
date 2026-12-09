@@ -39,12 +39,25 @@ def resources(path):
     return result
 
 
-def results(report,project):
+def report_path(command,project,directory):
+    for index,value in enumerate(command):
+        if value in ['--outputFile','--output-file']:
+            if index+1>=len(command):raise ValueError('Missing JSON output path')
+            path=Path(command[index+1]);return path if path.is_absolute() else project/path
+        if value.startswith(('--outputFile=','--output-file=')):
+            path=Path(value.split('=',1)[1]);return path if path.is_absolute() else project/path
+    return directory/'stdout.json'
+
+
+def results(report,project,identity='title',declaration_files=()):
     files=[]
     for suite in report.get('testResults',[]):
-        path=Path(suite['name']);path=path if path.is_absolute() else project/path
-        tests=sorted((tuple(row.get('ancestorTitles',[])),row['title'],row['status']) for row in suite.get('assertionResults',[]))
-        files.append({'file':str(path.relative_to(project)),'status':suite['status'],'tests':tests})
+        path=Path(suite['name']);path=path if path.is_absolute() else project/path;relative=str(path.relative_to(project))
+        if identity=='declaration' or relative in declaration_files:
+            tests=[(index,tuple(row.get('ancestorTitles',[])),row['status']) for index,row in enumerate(suite.get('assertionResults',[]))]
+        else:
+            tests=sorted((tuple(row.get('ancestorTitles',[])),row['title'],row['status']) for row in suite.get('assertionResults',[]))
+        files.append({'file':relative,'status':suite['status'],'tests':tests})
     return {'counts':{key:report.get(key) for key in ['numTotalTests','numPassedTests','numFailedTests','numPendingTests','numTodoTests','numTotalTestSuites','numPassedTestSuites','numFailedTestSuites','success']},'files':sorted(files,key=lambda row:row['file'])}
 
 
@@ -84,13 +97,14 @@ def supervise(process,directory):
     return process.returncode
 
 
-def execute(command,project,env,directory,sample):
+def execute(command,project,env,directory,sample,identity='title',declaration_files=()):
     directory.mkdir(parents=True,exist_ok=False)
     with (directory/'stdout.json').open('w') as out,(directory/'stderr.log').open('w') as err:
         child=subprocess.Popen(['/usr/bin/time','-lp','-o',str(directory/'resources.txt'),*command],cwd=project,env=env,stdout=out,stderr=err)
         code=supervise(child,directory) if sample else child.wait()
-    report=json.loads((directory/'stdout.json').read_text())
-    value={'exit':code,'passed':passed(code,report),'metrics':resources(directory/'resources.txt'),'results':results(report,project)}
+    artifact=report_path(command,project,directory)
+    report=json.loads(artifact.read_text())
+    value={'exit':code,'passed':passed(code,report),'metrics':resources(directory/'resources.txt'),'results':results(report,project,identity,declaration_files),'report_path':str(artifact)}
     write(directory/'result.json',value)
     return value
 
@@ -126,12 +140,12 @@ def capture(args):
     if args.javascript and not provenance.is_file():raise ValueError('JS capture needs the .profile-build.json sidecar from profile.py build')
     build=json.loads(provenance.read_text()) if provenance.is_file() else None
     if build is not None and build['binary_sha256']!=digest(binary):raise ValueError('Diagnostic binary differs from its build manifest')
-    metadata={'build':build,'diagnostic_only':True,'project':str(project),'source_project':str(source),'source_sha256':before,'binary_sha256':digest(binary),'command':command,'host':platform.platform(),'cache_policy':'one full warmup; separate persistent cache','environment':{key:value for key,value in env.items() if key.startswith('TURBO_') or key in ['CI','NO_COLOR','TZ','NODE_ENV']}}
+    metadata={'build':build,'diagnostic_only':True,'project':str(project),'source_project':str(source),'source_sha256':before,'binary_sha256':digest(binary),'command':command,'host':platform.platform(),'identity_policy':{'default':args.identity,'declaration_files':args.declaration_file},'cache_policy':'one full warmup; separate persistent cache','environment':{key:value for key,value in env.items() if key.startswith('TURBO_') or key in ['CI','NO_COLOR','TZ','NODE_ENV']}}
     commit=subprocess.run(['git','rev-parse','HEAD'],cwd=source,capture_output=True,text=True)
     metadata['source_commit']=commit.stdout.strip() if commit.returncode==0 else None
     metadata['source_tracked_status']=subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=source,text=True)
     write(output/'metadata.json',metadata)
-    warm=execute(command,project,env,output/'warmup',False)
+    warm=execute(command,project,env,output/'warmup',False,args.identity,args.declaration_file)
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=source).decode().split('\0'))-{''}
     outside={row['file'] for row in warm['results']['files']}-tracked
     if outside:raise ValueError(f'Discovered non-checkout test files; use a clean source copy: {sorted(outside)[:5]}')
@@ -139,7 +153,7 @@ def capture(args):
     if before!=fingerprint(source,source) or before!=fingerprint(project,source):raise ValueError('Inputs changed during warmup')
     if args.javascript:
         directory=output/'javascript';directory.mkdir();env['TT_CPU_PROFILE_DIR']=str(directory)
-    sampled=execute(command,project,env,output/'capture',True)
+    sampled=execute(command,project,env,output/'capture',True,args.identity,args.declaration_file)
     metadata['inputs_unchanged']=before==fingerprint(source,source)==fingerprint(project,source) and digest(binary)==metadata['binary_sha256']
     metadata['results_unchanged']=sampled['results']==warm['results']
     report={'metadata':metadata,'warmup':warm,'capture':sampled,'native':native(output/'capture'),'resources':resource_samples(output/'capture/resource-samples.jsonl')}

@@ -63,13 +63,13 @@ measurement; omit-as-default uses cores), `--runs R`, `--pairs P`, `--trim T`
 (pairs dropped each end before the trimmed mean). `SUB_ROOT=dir` overrides the
 `src` search root. Args after `--` pass through to the turbo-test CLI.
 
-## Profiling the all-Rust DOM (`TURBO_RUST_DOM=1`)
-Set `TURBO_RUST_DOM=1` in the env before any mode to profile/benchmark the native-DOM path:
-```sh
-TURBO_RUST_DOM=1 scripts/perf/harness.sh profile ../ui-design-components --sub 200 --jobs 1
-```
-`profile` buckets are tuned for this path and print samples + % of BUSY (non-wait):
-`V8 parse/compile`, `JS execution`, `GC`, `malloc/free`, `IC/props`, `native DOM (rtdom)`.
+## Historical native-DOM measurements
+
+The notes below record June 2026 experiments, flags and implementation constraints.
+They do not describe the current release control. `TURBO_RUST_DOM` no longer selects
+an environment; current DOM workloads use `--environment turbo-dom` (or its documented
+`jsdom` alias). Use `profile.py capture` and the current guide for a new capture.
+Keep the historical percentages tied to their original source and workload.
 
 ### Hotspot map (warm suite, measured 2026-06)
 | bucket | %busy | note |
