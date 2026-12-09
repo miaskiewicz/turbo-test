@@ -3,8 +3,11 @@
 Status: all five full suites pass on DOM `a2e18dde` plus the reviewed runner frame fix:
 92,050 passed, zero failed, six existing skipped. See [the final source-bound correctness receipt](correctness-doma2e-final.json).
 The earlier [0fe receipt](correctness-dom0fe-raf.json) is retained separately.
-No application timing comparison or final five-app hotspot capture has run. Upstream
-traversal follow-ups and a quiet host must be coordinated before freezing timing controls.
+This a2e build proves consumer correctness; it is not the final A/B candidate. No application
+timing comparison has run. Wait for one coalesced upstream runtime head and a quiet host,
+then freeze the ordinary timing control and validate its exact graph. The full payroll
+diagnostic capture is complete; the other four profiles are paused while upstream gates run.
+See [the source-bound payroll findings](payroll-a2e-diagnostic.md).
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
 
@@ -40,7 +43,8 @@ reports remain retained beside the reviewed comparison. This does not change tes
 
 ## Balanced timing blocks
 
-The first study uses A = verified published 0.8.9 and B = the frozen ordinary 0.8.10 build.
+The first study will use A = verified published 0.8.9 and B = the ordinary 0.8.10 build
+frozen after that final upstream head and correctness check. B has not been selected yet.
 Every later experiment uses A = that same frozen ordinary 0.8.10 build and B = one independent
 candidate branch based on its release commit. Diagnostic profiler builds never enter timing.
 

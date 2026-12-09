@@ -270,7 +270,7 @@ for every corresponding public Node API.
 
 - Native HTML `document.write` streams support created documents and iframe documents.
   They reject scripts in browsing-context streams and reject template/custom-element markup.
-  Fragment-stream APIs have separate template and sanitization behavior; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/f63f0a9e6cf20bf69580ebb76103ede010f35ee5/docs/DOCUMENT-STREAMS.md).
+  Fragment-stream APIs have separate template and sanitization behavior; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/a2e18dde1bfc430445618099b38295047f68c680/docs/DOCUMENT-STREAMS.md).
 
 - The experimental legacy native-addon bridge runs selected NAN addons in a separate Node
   process for compatibility. It is off by default and is not needed for most backend tests

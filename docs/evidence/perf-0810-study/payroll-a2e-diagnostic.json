@@ -1,0 +1,1354 @@
+{
+  "metadata": {
+    "controller_sources_sha256": {
+      "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+      "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+    },
+    "build": {
+      "base_commit": "8d1131a0ebdd4d20fa916efaaa31567a39f07e60",
+      "archive_sha256": "c6cec45da26ad7bf7bda9424196a3f61a4afa014cb201bafb043d39b80047c0c",
+      "recipe_sha256": "5618c41038704b05ace7b0f49b1804fd1989dd161cb3d1f76b92a0d8e80194d1",
+      "diagnostic_only": true,
+      "dependency_input_sha256": {
+        "Cargo.toml": "991050bec705733aab42d50fabb142b41aded764bb7949d5ab6368bc6fc66d8a",
+        "Cargo.lock": "76d0b17f767b3fd50bf337ebbd338c5dabe03a19e93bd708ff6a368f945b6a05",
+        "package.json": "88c4b265bc9465acd62545249d8baeaa93239c56ebd44d36dbd302728831f94d",
+        "package-lock.json": "5a3eb7c8ae69f8aaf3a59cc02dac7b327b21491cde17a0a5eec7c5b9ce78d2c9"
+      },
+      "note": "Inspector CPU sampling overlay; never use for A/B timing decisions",
+      "binary": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/profile-a2e-8d1131a",
+      "binary_sha256": "3efb2775d312fbdd6e1b1c8bcbf2021573dddaf9a70f355087f76a109144cce1",
+      "build_command": [
+        "cargo",
+        "build",
+        "--locked",
+        "--manifest-path",
+        "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/profile-a2e/source/Cargo.toml",
+        "--target-dir",
+        "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-target-a2e",
+        "--message-format=json",
+        "--release"
+      ],
+      "build_log": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/profile-a2e/source.build.log",
+      "sdk_inputs": {
+        "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+        "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+      }
+    },
+    "diagnostic_only": true,
+    "project": "/Users/grzegorz/github-flux/payroll-app",
+    "source_project": "/Users/grzegorz/github-flux/payroll-app",
+    "source_sha256": "ac1583220146a667e7aa986999b81e2da5a3675c5ba4daee9bab659d69f823f5",
+    "binary_sha256": "3efb2775d312fbdd6e1b1c8bcbf2021573dddaf9a70f355087f76a109144cce1",
+    "command": [
+      "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/profile-a2e-8d1131a",
+      "--jobs",
+      "4",
+      "--reporter",
+      "json",
+      "--environment",
+      "turbo-dom"
+    ],
+    "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "identity_policy": {
+      "default": "title",
+      "declaration_files": [
+        "src/app/flux-admin/partners/components/CreatePartnerModal.test.tsx",
+        "src/components/mexico/remote-worker-imss/RemoteWorkerImssRepair.test.tsx"
+      ]
+    },
+    "cache_policy": "one full warmup; separate persistent cache",
+    "environment": {
+      "NO_COLOR": "1",
+      "CI": "1",
+      "NODE_ENV": "test",
+      "TZ": "UTC",
+      "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+      "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+      "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+      "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+      "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/validated-a2e-8d1131a/payroll-app"
+    },
+    "source_commit": "c5882ad9f7e3eb107825041ea1ae7bf1a525654c",
+    "source_tracked_status": "",
+    "inputs_unchanged": true,
+    "results_unchanged": true,
+    "javascript_entries_complete": true
+  },
+  "correctness": {
+    "warmup_counts": {
+      "numTotalTests": 39397,
+      "numPassedTests": 39396,
+      "numFailedTests": 0,
+      "numPendingTests": 1,
+      "numTodoTests": 0,
+      "numTotalTestSuites": 8660,
+      "numPassedTestSuites": 8660,
+      "numFailedTestSuites": 0,
+      "success": true
+    },
+    "capture_counts": {
+      "numTotalTests": 39397,
+      "numPassedTests": 39396,
+      "numFailedTests": 0,
+      "numPendingTests": 1,
+      "numTodoTests": 0,
+      "numTotalTestSuites": 8660,
+      "numPassedTestSuites": 8660,
+      "numFailedTestSuites": 0,
+      "success": true
+    },
+    "passed": true
+  },
+  "observed_profile_metrics": {
+    "real_seconds": 748.91,
+    "user_seconds": 888.15,
+    "sys_seconds": 99.94,
+    "maximum resident set size": 2408972288,
+    "average shared memory size": 0,
+    "average unshared data size": 0,
+    "average unshared stack size": 0,
+    "page reclaims": 4358235,
+    "page faults": 0,
+    "swaps": 0,
+    "block input operations": 0,
+    "block output operations": 0,
+    "messages sent": 0,
+    "messages received": 0,
+    "signals received": 649662,
+    "voluntary context switches": 127153,
+    "involuntary context switches": 4787237,
+    "instructions retired": 5209594338075,
+    "cycles elapsed": 2441419306233,
+    "peak memory footprint": 2429690752,
+    "cpu_seconds": 988.0899999999999
+  },
+  "native": {
+    "valid": true,
+    "chunks": 40,
+    "invalid_chunks": [],
+    "collapsed_samples": 4234246,
+    "exclusive_buckets": {
+      "wait": 3555317,
+      "v8_parse_compile": 62355,
+      "unclassified": 367750,
+      "memory": 52351,
+      "properties_ic": 66067,
+      "gc": 25292,
+      "filesystem": 513,
+      "native_dom": 36783,
+      "js_execution": 67818
+    },
+    "top_symbols": [
+      [
+        "__psynch_cvwait  (in libsystem_kernel.dylib)",
+        3374854
+      ],
+      [
+        "__ulock_wait  (in libsystem_kernel.dylib)",
+        178751
+      ],
+      [
+        "_sigtramp  (in libsystem_platform.dylib)",
+        26138
+      ],
+      [
+        "__open  (in libsystem_kernel.dylib)",
+        16987
+      ],
+      [
+        "__pthread_kill  (in libsystem_kernel.dylib)",
+        15092
+      ],
+      [
+        "v8::internal::Script::GetPositionInfoInternal<v8::internal::Tagged<v8::internal::FixedArray>>(v8::internal::Tagged<v8::internal::FixedArray> const&, int, v8::internal::Script::PositionInfo*, v8::internal::PerThreadAssertScopeEmpty<false, (v8::internal::PerThreadAssertType)1, (v8::internal::PerThreadAssertType)2> const&) const  (in profile-a2e-8d1131a)",
+        14909
+      ],
+      [
+        "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+        13074
+      ],
+      [
+        "v8::internal::CalculateLineEndsImpl<unsigned short>(v8::base::SmallVector<int, 32ul, std::__Cr::allocator<int>>*, v8::base::Vector<unsigned short const>, bool)  (in profile-a2e-8d1131a)",
+        12740
+      ],
+      [
+        "_xzm_free_main  (in libsystem_malloc.dylib)",
+        11848
+      ],
+      [
+        "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in profile-a2e-8d1131a)",
+        10060
+      ],
+      [
+        "Builtins_LoadICGenericBaseline  (in profile-a2e-8d1131a)",
+        9807
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in profile-a2e-8d1131a)",
+        9574
+      ],
+      [
+        "v8::internal::InstructionStreamMap::FindEntry(unsigned long, unsigned long*)  (in profile-a2e-8d1131a)",
+        9313
+      ],
+      [
+        "Builtins_KeyedLoadIC_Megamorphic  (in profile-a2e-8d1131a)",
+        8231
+      ],
+      [
+        "_RNvNtNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env13dom_ownership13reconcile_all  (in profile-a2e-8d1131a)",
+        7422
+      ],
+      [
+        "_platform_memmove  (in libsystem_platform.dylib)",
+        6550
+      ],
+      [
+        "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in profile-a2e-8d1131a)",
+        6482
+      ],
+      [
+        "v8::internal::StringCharacterStream::CountUtf8Bytes(unsigned int)  (in profile-a2e-8d1131a)",
+        5883
+      ],
+      [
+        "_tlv_get_addr  (in libdyld.dylib)",
+        5687
+      ],
+      [
+        "v8::internal::Scanner::Next()  (in profile-a2e-8d1131a)",
+        5624
+      ],
+      [
+        "v8::internal::StringCharacterStream::WriteUtf8Bytes(unsigned int, char*, unsigned long)  (in profile-a2e-8d1131a)",
+        5302
+      ],
+      [
+        "v8::internal::CodeEntry::GetSourcePosition(int) const  (in profile-a2e-8d1131a)",
+        5250
+      ],
+      [
+        "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in profile-a2e-8d1131a)",
+        5161
+      ],
+      [
+        "_platform_memset  (in libsystem_platform.dylib)",
+        4883
+      ],
+      [
+        "read  (in libsystem_kernel.dylib)",
+        4493
+      ],
+      [
+        "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+        4225
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in profile-a2e-8d1131a)",
+        4043
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::ReadVariableRawData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in profile-a2e-8d1131a)",
+        3793
+      ],
+      [
+        "Builtins_CallFunction_ReceiverIsAny  (in profile-a2e-8d1131a)",
+        3785
+      ],
+      [
+        "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in profile-a2e-8d1131a)",
+        3768
+      ],
+      [
+        "v8::internal::SourcePositionTable::SetPosition(int, v8::internal::LineAndColumn, int)  (in profile-a2e-8d1131a)",
+        3727
+      ],
+      [
+        "v8::internal::TransitionArray::BinarySearchName(v8::internal::Tagged<v8::internal::Name>, int*)  (in profile-a2e-8d1131a)",
+        3507
+      ],
+      [
+        "stat  (in libsystem_kernel.dylib)",
+        3385
+      ],
+      [
+        "v8::internal::SourcePositionTableIterator::Advance()  (in profile-a2e-8d1131a)",
+        3197
+      ],
+      [
+        "Builtins_KeyedStoreIC_Megamorphic  (in profile-a2e-8d1131a)",
+        3085
+      ],
+      [
+        "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in profile-a2e-8d1131a)",
+        2929
+      ],
+      [
+        "_RINvNvXs16_NtCscKVJTmmnph5_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env21dom_accessor_dispatchE7mapping0uB1A_EB2p_  (in profile-a2e-8d1131a)",
+        2891
+      ],
+      [
+        "Builtins_StrictEqual_Generic_Baseline  (in profile-a2e-8d1131a)",
+        2855
+      ],
+      [
+        "mach_absolute_time  (in libsystem_kernel.dylib)",
+        2748
+      ],
+      [
+        "v8::internal::CalculateLineEndsImpl<unsigned char>(v8::base::SmallVector<int, 32ul, std::__Cr::allocator<int>>*, v8::base::Vector<unsigned char const>, bool)  (in profile-a2e-8d1131a)",
+        2746
+      ],
+      [
+        "Builtins_LoadIC_Megamorphic  (in profile-a2e-8d1131a)",
+        2613
+      ],
+      [
+        "std::__Cr::__tree<std::__Cr::__value_type<unsigned long, v8::internal::InstructionStreamMap::CodeEntryMapInfo>, std::__Cr::__map_value_compare<unsigned long, std::__Cr::pair<unsigned long const, v8::internal::InstructionStreamMap::CodeEntryMapInfo>, std::__Cr::less<unsigned long>>, std::__Cr::allocator<std::__Cr::pair<unsigned long const, v8::internal::InstructionStreamMap::CodeEntryMapInfo>>>::__emplace_multi[abi:sqn240000]<unsigned long&, v8::internal::InstructionStreamMap::CodeEntryMapInfo>(unsigned long&, v8::internal::InstructionStreamMap::CodeEntryMapInfo&&)  (in profile-a2e-8d1131a)",
+        2532
+      ],
+      [
+        "v8::internal::ProfilerListener::CodeCreateEvent(v8::internal::LogEventListener::CodeTag, v8::internal::DirectHandle<v8::internal::AbstractCode>, v8::internal::DirectHandle<v8::internal::SharedFunctionInfo>, v8::internal::DirectHandle<v8::internal::Name>, int, int)  (in profile-a2e-8d1131a)",
+        2523
+      ],
+      [
+        "Builtins_StoreIC  (in profile-a2e-8d1131a)",
+        2489
+      ],
+      [
+        "Builtins_CallFunction_ReceiverIsNullOrUndefined  (in profile-a2e-8d1131a)",
+        2459
+      ],
+      [
+        "v8::internal::Map::RawCopy(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Map>, int, int)  (in profile-a2e-8d1131a)",
+        2314
+      ],
+      [
+        "_malloc_zone_malloc  (in libsystem_malloc.dylib)",
+        2291
+      ],
+      [
+        "Builtins_CallFunction_ReceiverIsNotNullOrUndefined  (in profile-a2e-8d1131a)",
+        2290
+      ],
+      [
+        "__munmap  (in libsystem_kernel.dylib)",
+        2248
+      ],
+      [
+        "Builtins_ObjectPrototypeHasOwnProperty  (in profile-a2e-8d1131a)",
+        2227
+      ],
+      [
+        "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in profile-a2e-8d1131a)",
+        2216
+      ],
+      [
+        "_RINvNvXs16_NtCscKVJTmmnph5_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCsgBjCnJ4eNt2_21turbo_dom_browser_env11browser_env24make_native_dom_functionE7mapping0uB1A_EB2p_  (in profile-a2e-8d1131a)",
+        2211
+      ],
+      [
+        "_free  (in libsystem_malloc.dylib)",
+        2174
+      ],
+      [
+        "v8::internal::PagedSpaceObjectIterator::Next()  (in profile-a2e-8d1131a)",
+        2157
+      ],
+      [
+        "v8::internal::Deserializer<v8::internal::Isolate>::WriteHeapPointer<v8::internal::SlotAccessorForHeapObject>(v8::internal::SlotAccessorForHeapObject, v8::internal::DirectHandle<v8::internal::HeapObject>, v8::internal::Deserializer<v8::internal::Isolate>::ReferenceDescriptor, v8::internal::WriteBarrierMode)  (in profile-a2e-8d1131a)",
+        2107
+      ],
+      [
+        "__open_nocancel  (in libsystem_kernel.dylib)",
+        2090
+      ],
+      [
+        "std::__Cr::__tree_balance_after_insert[abi:sqn240000]<std::__Cr::__tree_node_base<void*>*>(std::__Cr::__tree_node_base<void*>*, std::__Cr::__tree_node_base<void*>*)  (in profile-a2e-8d1131a)",
+        2059
+      ],
+      [
+        "v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in profile-a2e-8d1131a)",
+        2056
+      ],
+      [
+        "v8::internal::AstValueFactory::GetString(unsigned int, bool, v8::base::Vector<unsigned char const>)  (in profile-a2e-8d1131a)",
+        2048
+      ],
+      [
+        "Builtins_LoadIC_NoFeedback  (in profile-a2e-8d1131a)",
+        2048
+      ]
+    ],
+    "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+  },
+  "resources": {
+    "valid": true,
+    "sample_count": 681,
+    "peak_sum_rss_kib": 2339328,
+    "peak_individual_rss_kib_by_name": {
+      "time": 1264,
+      "profile-a2e-8d1131a": 2338064,
+      "(time)": 1264,
+      "(profile-a2e-8d11)": 964928
+    },
+    "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+  },
+  "javascript": {
+    "profile_count": 2413,
+    "sample_count": 629181,
+    "negative_deltas": 57,
+    "self": [
+      {
+        "url": "",
+        "function": "req",
+        "line_zero_based": 8129,
+        "sampled_microseconds": 246533289
+      },
+      {
+        "url": "",
+        "function": "(idle)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 230712700
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": -1,
+        "sampled_microseconds": 193306379
+      },
+      {
+        "url": "",
+        "function": "(garbage collector)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 113676926
+      },
+      {
+        "url": "",
+        "function": "get style",
+        "line_zero_based": -1,
+        "sampled_microseconds": 48400394
+      },
+      {
+        "url": "",
+        "function": "add",
+        "line_zero_based": 33,
+        "sampled_microseconds": 41529943
+      },
+      {
+        "url": "",
+        "function": "(program)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 38860148
+      },
+      {
+        "url": "",
+        "function": "__ns.projectNativeNode",
+        "line_zero_based": 7515,
+        "sampled_microseconds": 38847959
+      },
+      {
+        "url": "",
+        "function": "addEventListener",
+        "line_zero_based": -1,
+        "sampled_microseconds": 35265508
+      },
+      {
+        "url": "",
+        "function": "bezierCurveTo",
+        "line_zero_based": -1,
+        "sampled_microseconds": 34825306
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 117,
+        "sampled_microseconds": 34062406
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7073,
+        "sampled_microseconds": 27759979
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react/jsx-runtime.js",
+        "function": "process.env.NODE_ENV.exports.jsx",
+        "line_zero_based": 200,
+        "sampled_microseconds": 25813904
+      },
+      {
+        "url": "",
+        "function": "setAttribute",
+        "line_zero_based": -1,
+        "sampled_microseconds": 24262803
+      },
+      {
+        "url": "",
+        "function": "importOriginal",
+        "line_zero_based": 10472,
+        "sampled_microseconds": 23327086
+      },
+      {
+        "url": "",
+        "function": "appendChild",
+        "line_zero_based": -1,
+        "sampled_microseconds": 21586905
+      },
+      {
+        "url": "",
+        "function": "matches",
+        "line_zero_based": -1,
+        "sampled_microseconds": 20855666
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react/index.js",
+        "function": "process.env.NODE_ENV.exports.createElement",
+        "line_zero_based": 633,
+        "sampled_microseconds": 18734975
+      },
+      {
+        "url": "",
+        "function": "dispatchEvent",
+        "line_zero_based": -1,
+        "sampled_microseconds": 17694222
+      },
+      {
+        "url": "",
+        "function": "__getCollectionRecord",
+        "line_zero_based": -1,
+        "sampled_microseconds": 16224260
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/zod/index.js",
+        "function": "__copyProps",
+        "line_zero_based": 6,
+        "sampled_microseconds": 15665621
+      },
+      {
+        "url": "",
+        "function": "getAttribute",
+        "line_zero_based": -1,
+        "sampled_microseconds": 14802304
+      },
+      {
+        "url": "",
+        "function": "createElement",
+        "line_zero_based": -1,
+        "sampled_microseconds": 13293591
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "runWithFiberInDEV",
+        "line_zero_based": 715,
+        "sampled_microseconds": 13056391
+      },
+      {
+        "url": "",
+        "function": "__domImplementationNative",
+        "line_zero_based": -1,
+        "sampled_microseconds": 12834746
+      },
+      {
+        "url": "",
+        "function": "get namespaceURI",
+        "line_zero_based": -1,
+        "sampled_microseconds": 12310050
+      },
+      {
+        "url": "",
+        "function": "__cssShorthandNative",
+        "line_zero_based": -1,
+        "sampled_microseconds": 12281646
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/aria-query/lib/index.js",
+        "function": "_loop",
+        "line_zero_based": 244,
+        "sampled_microseconds": 11840205
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@flux-payroll/country-field-schema/dist/index.mjs",
+        "function": "",
+        "line_zero_based": 13,
+        "sampled_microseconds": 11827076
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react/jsx-runtime.js",
+        "function": "ReactElement",
+        "line_zero_based": 113,
+        "sampled_microseconds": 11735589
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "completeWork",
+        "line_zero_based": 6318,
+        "sampled_microseconds": 11452818
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/zod/index.js",
+        "function": "init",
+        "line_zero_based": 3287,
+        "sampled_microseconds": 10632718
+      },
+      {
+        "url": "",
+        "function": "__isInlineSheetAllowed",
+        "line_zero_based": -1,
+        "sampled_microseconds": 10496525
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/dom/node_modules/aria-query/lib/index.js",
+        "function": "_loop",
+        "line_zero_based": 333,
+        "sampled_microseconds": 9476574
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7384,
+        "sampled_microseconds": 9429701
+      },
+      {
+        "url": "",
+        "function": "replace",
+        "line_zero_based": 52,
+        "sampled_microseconds": 9083234
+      },
+      {
+        "url": "",
+        "function": "$call",
+        "line_zero_based": 8,
+        "sampled_microseconds": 8656613
+      },
+      {
+        "url": "",
+        "function": "__noteInlineHandler",
+        "line_zero_based": -1,
+        "sampled_microseconds": 8329652
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@emotion/styled/dist/emotion-styled.browser.development.cjs.mjs",
+        "function": "",
+        "line_zero_based": 283,
+        "sampled_microseconds": 8017391
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@mui/material/index.mjs",
+        "function": "__copyProps",
+        "line_zero_based": 6,
+        "sampled_microseconds": 7939032
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "",
+        "line_zero_based": 36,
+        "sampled_microseconds": 7787961
+      },
+      {
+        "url": "",
+        "function": "__computedFontContext",
+        "line_zero_based": -1,
+        "sampled_microseconds": 7475873
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react/index.js",
+        "function": "ReactElement",
+        "line_zero_based": 142,
+        "sampled_microseconds": 7366228
+      },
+      {
+        "url": "",
+        "function": "get textContent",
+        "line_zero_based": -1,
+        "sampled_microseconds": 7100872
+      },
+      {
+        "url": "",
+        "function": "computeStyleFresh",
+        "line_zero_based": 2573,
+        "sampled_microseconds": 5987491
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "react_stack_bottom_frame",
+        "line_zero_based": 13930,
+        "sampled_microseconds": 5922427
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/zod/index.js",
+        "function": "get",
+        "line_zero_based": 6,
+        "sampled_microseconds": 5678655
+      },
+      {
+        "url": "",
+        "function": "elapsed",
+        "line_zero_based": 348,
+        "sampled_microseconds": 5577958
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react/jsx-runtime.js",
+        "function": "process.env.NODE_ENV.exports.jsxs",
+        "line_zero_based": 210,
+        "sampled_microseconds": 5563505
+      },
+      {
+        "url": "",
+        "function": "createElement",
+        "line_zero_based": 6162,
+        "sampled_microseconds": 5516063
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/aria-query/lib/index.js",
+        "function": "",
+        "line_zero_based": 246,
+        "sampled_microseconds": 5479750
+      },
+      {
+        "url": "",
+        "function": "cascadeSetProp",
+        "line_zero_based": 2125,
+        "sampled_microseconds": 5451678
+      },
+      {
+        "url": "",
+        "function": "createTask",
+        "line_zero_based": -1,
+        "sampled_microseconds": 5215749
+      },
+      {
+        "url": "",
+        "function": "dispatchStringExtra",
+        "line_zero_based": 107,
+        "sampled_microseconds": 5036942
+      },
+      {
+        "url": "",
+        "function": "forEach",
+        "line_zero_based": 36,
+        "sampled_microseconds": 5024179
+      },
+      {
+        "url": "",
+        "function": "Event",
+        "line_zero_based": 2715,
+        "sampled_microseconds": 4973868
+      },
+      {
+        "url": "",
+        "function": "querySelectorAll",
+        "line_zero_based": -1,
+        "sampled_microseconds": 4841559
+      },
+      {
+        "url": "",
+        "function": "makeExpect",
+        "line_zero_based": 9086,
+        "sampled_microseconds": 4782818
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/user-event/dist/esm/index.js",
+        "function": "assignProps",
+        "line_zero_based": 4209,
+        "sampled_microseconds": 4774511
+      },
+      {
+        "url": "",
+        "function": "set textContent",
+        "line_zero_based": -1,
+        "sampled_microseconds": 4730771
+      },
+      {
+        "url": "",
+        "function": "ns.rehydrateCssEffectTrust",
+        "line_zero_based": 2659,
+        "sampled_microseconds": 4693686
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/aria-query/lib/index.js",
+        "function": "get",
+        "line_zero_based": 293,
+        "sampled_microseconds": 4455282
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/src/utils/api-error-message-keys.ts",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 4453935
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 110,
+        "sampled_microseconds": 4453407
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/src/test/setup.tsx",
+        "function": "",
+        "line_zero_based": 126,
+        "sampled_microseconds": 4334036
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@emotion/serialize/dist/emotion-serialize.development.cjs.mjs",
+        "function": "handleInterpolation",
+        "line_zero_based": 98,
+        "sampled_microseconds": 4328253
+      },
+      {
+        "url": "",
+        "function": "flatten",
+        "line_zero_based": 67,
+        "sampled_microseconds": 4258635
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/zod/index.js",
+        "function": "inst._zod.run",
+        "line_zero_based": 4356,
+        "sampled_microseconds": 4171490
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 9516,
+        "sampled_microseconds": 4157514
+      },
+      {
+        "url": "",
+        "function": "g.__setInlineHandler",
+        "line_zero_based": 88,
+        "sampled_microseconds": 4146216
+      }
+    ],
+    "inclusive": [
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "commitLayoutEffectOnFiber",
+        "line_zero_based": 7270,
+        "sampled_microseconds": 3422630717
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "recursivelyTraverseLayoutEffects",
+        "line_zero_based": 7930,
+        "sampled_microseconds": 3355850965
+      },
+      {
+        "url": "",
+        "function": "(root)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 2719883405
+      },
+      {
+        "url": "",
+        "function": "req",
+        "line_zero_based": 8129,
+        "sampled_microseconds": 2449890514
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": -1,
+        "sampled_microseconds": 2397088210
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "commitMutationEffectsOnFiber",
+        "line_zero_based": 7625,
+        "sampled_microseconds": 2236842437
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "recursivelyTraverseMutationEffects",
+        "line_zero_based": 7587,
+        "sampled_microseconds": 2155204764
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14859,
+        "sampled_microseconds": 1915749789
+      },
+      {
+        "url": "",
+        "function": "bezierCurveTo",
+        "line_zero_based": -1,
+        "sampled_microseconds": 1379933829
+      },
+      {
+        "url": "",
+        "function": "__vtSettle",
+        "line_zero_based": 14594,
+        "sampled_microseconds": 1307653691
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14595,
+        "sampled_microseconds": 1307210768
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/user-event/dist/esm/index.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 987632042
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 14565,
+        "sampled_microseconds": 692333686
+      },
+      {
+        "url": "",
+        "function": "run",
+        "line_zero_based": 14566,
+        "sampled_microseconds": 691512104
+      },
+      {
+        "url": "",
+        "function": "__runAttemptLifecycle",
+        "line_zero_based": 14930,
+        "sampled_microseconds": 673730952
+      },
+      {
+        "url": "",
+        "function": "__vtLimit",
+        "line_zero_based": 14590,
+        "sampled_microseconds": 673375392
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "performWorkOnRoot",
+        "line_zero_based": 8445,
+        "sampled_microseconds": 659125431
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 651156233
+      },
+      {
+        "url": "",
+        "function": "__runBody",
+        "line_zero_based": 14901,
+        "sampled_microseconds": 640490966
+      },
+      {
+        "url": "",
+        "function": "__runTestBody",
+        "line_zero_based": 14826,
+        "sampled_microseconds": 640075034
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 463,
+        "sampled_microseconds": 638647658
+      },
+      {
+        "url": "",
+        "function": "body",
+        "line_zero_based": 14848,
+        "sampled_microseconds": 637698461
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react/index.js",
+        "function": "process.env.NODE_ENV.exports.act",
+        "line_zero_based": 523,
+        "sampled_microseconds": 637258921
+      },
+      {
+        "url": "",
+        "function": "computeStyleSnapshot",
+        "line_zero_based": 1791,
+        "sampled_microseconds": 633561155
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "runWithFiberInDEV",
+        "line_zero_based": 715,
+        "sampled_microseconds": 599485413
+      },
+      {
+        "url": "",
+        "function": "computeStyleSnapshotRun",
+        "line_zero_based": 1629,
+        "sampled_microseconds": 544359435
+      },
+      {
+        "url": "",
+        "function": "computeStyleFresh",
+        "line_zero_based": 2573,
+        "sampled_microseconds": 542113180
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@mui/material/index.mjs",
+        "function": "",
+        "line_zero_based": 11,
+        "sampled_microseconds": 523144631
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/user-event/dist/esm/index.js",
+        "function": "dispatchUIEvent",
+        "line_zero_based": 4087,
+        "sampled_microseconds": 496141580
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/user-event/dist/esm/index.js",
+        "function": "dispatchEvent",
+        "line_zero_based": 4097,
+        "sampled_microseconds": 462683069
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "renderRootSync",
+        "line_zero_based": 8771,
+        "sampled_microseconds": 446964378
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "workLoopSync",
+        "line_zero_based": 8827,
+        "sampled_microseconds": 443735876
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "performUnitOfWork",
+        "line_zero_based": 8930,
+        "sampled_microseconds": 443249956
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "render",
+        "line_zero_based": 257,
+        "sampled_microseconds": 388357430
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react/index.js",
+        "function": "flushActQueue",
+        "line_zero_based": 378,
+        "sampled_microseconds": 360911359
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "eventWrapper",
+        "line_zero_based": 153,
+        "sampled_microseconds": 339612934
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "flushSyncWorkAcrossRoots_impl",
+        "line_zero_based": 9527,
+        "sampled_microseconds": 338027484
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "performSyncWorkOnRoot",
+        "line_zero_based": 9622,
+        "sampled_microseconds": 337682256
+      },
+      {
+        "url": "",
+        "function": "define.value.make",
+        "line_zero_based": 11,
+        "sampled_microseconds": 337476456
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 7073,
+        "sampled_microseconds": 329127680
+      },
+      {
+        "url": "",
+        "function": "computeStyle",
+        "line_zero_based": 372,
+        "sampled_microseconds": 328363502
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/user-event/dist/esm/index.js",
+        "function": "wrapEvent",
+        "line_zero_based": 1435,
+        "sampled_microseconds": 325515701
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "performWorkOnRootViaSchedulerTask",
+        "line_zero_based": 9608,
+        "sampled_microseconds": 323129877
+      },
+      {
+        "url": "",
+        "function": "computedEffectTransform",
+        "line_zero_based": 2278,
+        "sampled_microseconds": 310000195
+      },
+      {
+        "url": "",
+        "function": "computedEffectTokenSource",
+        "line_zero_based": 2261,
+        "sampled_microseconds": 309666921
+      },
+      {
+        "url": "",
+        "function": "parentStyle",
+        "line_zero_based": 2578,
+        "sampled_microseconds": 307637068
+      },
+      {
+        "url": "",
+        "function": "computedEffectParentSource",
+        "line_zero_based": 2256,
+        "sampled_microseconds": 306874611
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1303,
+        "sampled_microseconds": 300748960
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1266,
+        "sampled_microseconds": 300516865
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1285,
+        "sampled_microseconds": 300153415
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "queryAllByRole",
+        "line_zero_based": 1479,
+        "sampled_microseconds": 286458963
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 468,
+        "sampled_microseconds": 279578075
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "renderRoot",
+        "line_zero_based": 219,
+        "sampled_microseconds": 276180428
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/dom-accessibility-api/dist/index.js",
+        "function": "computeTextAlternative",
+        "line_zero_based": 712,
+        "sampled_microseconds": 258749748
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "beginWork",
+        "line_zero_based": 6112,
+        "sampled_microseconds": 256003459
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/react/dist/index.js",
+        "function": "",
+        "line_zero_based": 160,
+        "sampled_microseconds": 252669003
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/dom/dist/index.js",
+        "function": "",
+        "line_zero_based": 1596,
+        "sampled_microseconds": 236183507
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/dom-accessibility-api/dist/index.js",
+        "function": "computeAccessibleName",
+        "line_zero_based": 274,
+        "sampled_microseconds": 235789751
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/dom-accessibility-api/dist/index.js",
+        "function": "computeTextAlternative",
+        "line_zero_based": 570,
+        "sampled_microseconds": 235126722
+      },
+      {
+        "url": "",
+        "function": "(idle)",
+        "line_zero_based": -1,
+        "sampled_microseconds": 230712700
+      },
+      {
+        "url": "",
+        "function": "dispatchEvent",
+        "line_zero_based": -1,
+        "sampled_microseconds": 228583191
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/@testing-library/user-event/dist/esm/index.js",
+        "function": "",
+        "line_zero_based": 4114,
+        "sampled_microseconds": 224989177
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "renderWithHooks",
+        "line_zero_based": 4165,
+        "sampled_microseconds": 217868915
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "react_stack_bottom_frame",
+        "line_zero_based": 13930,
+        "sampled_microseconds": 215423612
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/dom-accessibility-api/dist/index.js",
+        "function": "isHidden",
+        "line_zero_based": 426,
+        "sampled_microseconds": 215352372
+      },
+      {
+        "url": "",
+        "function": "",
+        "line_zero_based": 0,
+        "sampled_microseconds": 213852989
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "completeRoot",
+        "line_zero_based": 9038,
+        "sampled_microseconds": 210945622
+      },
+      {
+        "url": "",
+        "function": "__ttMockApply",
+        "line_zero_based": 10529,
+        "sampled_microseconds": 209471958
+      },
+      {
+        "url": "/Users/grzegorz/github-flux/payroll-app/node_modules/react-dom/client.js",
+        "function": "commitRoot",
+        "line_zero_based": 9086,
+        "sampled_microseconds": 209445377
+      },
+      {
+        "url": "",
+        "function": "__ttPrepassRun",
+        "line_zero_based": 10521,
+        "sampled_microseconds": 206653048
+      }
+    ],
+    "limits": "Diagnostic Inspector sampling build. Sampled time is not measured native CPU or an uninstrumented performance result.",
+    "missing_entries": [],
+    "extra_entries": [],
+    "largest_sampled_files": [
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/employee/[employeeId]/expenses/history/EditExpenseModal.test.tsx",
+        "sample_count": 26023,
+        "sampled_microseconds": 107895564
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/entity/[entityId]/admin/timesheets/modals/EditTimesheetModalWrapper.test.tsx",
+        "sample_count": 10058,
+        "sampled_microseconds": 45988467
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/company-onboarding/[entitySlug]/migrate-data/leave-balances/delta/LeaveDeltaEditor.test.tsx",
+        "sample_count": 11053,
+        "sampled_microseconds": 45382698
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/employee/[employeeId]/expenses/history/page.test.tsx",
+        "sample_count": 8387,
+        "sampled_microseconds": 32660234
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/employee/[employeeId]/expenses/history/page.delete-filtering.test.tsx",
+        "sample_count": 7769,
+        "sampled_microseconds": 31695198
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/entity/[entityId]/my-expenses/components/SubmitExpenseModal.receipts.test.tsx",
+        "sample_count": 7789,
+        "sampled_microseconds": 31139665
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/flux-admin/partners/components/CreatePartnerModal.test.tsx",
+        "sample_count": 8179,
+        "sampled_microseconds": 30523090
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/components/modals/RecurringDeductionModal.test.tsx",
+        "sample_count": 5569,
+        "sampled_microseconds": 21243567
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/components/modals/AddEmployeeModal.test.tsx",
+        "sample_count": 4994,
+        "sampled_microseconds": 19783963
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/test/tableConsumerSelection.integration.test.tsx",
+        "sample_count": 4737,
+        "sampled_microseconds": 19350114
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/partner/[partnerId]/team-management/users/components/InviteUserModal.test.tsx",
+        "sample_count": 4155,
+        "sampled_microseconds": 18020601
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/entity/[entityId]/admin/timesheets/modals/ManualEntryModalWrapper.test.tsx",
+        "sample_count": 3633,
+        "sampled_microseconds": 17525124
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/(auth)/accept-invite/[token]/page.test.tsx",
+        "sample_count": 3893,
+        "sampled_microseconds": 16954323
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/components/modals/DelegatedWriteGrantModal.test.tsx",
+        "sample_count": 3877,
+        "sampled_microseconds": 16391258
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/partner/[partnerId]/settings/components/PartnerSettingsView.test.tsx",
+        "sample_count": 3282,
+        "sampled_microseconds": 16128609
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/employee/[employeeId]/expenses/history/EditExpenseModal.callbacks.test.tsx",
+        "sample_count": 2456,
+        "sampled_microseconds": 14640634
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/components/modals/RemoveFromPayrollConfirmModal.test.tsx",
+        "sample_count": 2520,
+        "sampled_microseconds": 14354393
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/partner/[partnerId]/team-management/parent-child-draft-lifetime.integration.test.tsx",
+        "sample_count": 2647,
+        "sampled_microseconds": 13019807
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/entity/[entityId]/admin/payroll-settings/work-schedule/components/AddWorkScheduleModal.test.tsx",
+        "sample_count": 2022,
+        "sampled_microseconds": 12210781
+      },
+      {
+        "entry": "/Users/grzegorz/github-flux/payroll-app/src/app/flux-admin/partners/[partnerId]/components/InviteAdminModal.test.tsx",
+        "sample_count": 2858,
+        "sampled_microseconds": 12004363
+      }
+    ]
+  },
+  "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/payroll-app",
+  "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+}
