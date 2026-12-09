@@ -23,7 +23,7 @@ fn jest_mock_metadata_and_receiver_contract_in_node_and_dom() {
             &[],
         );
         let report = json_report(&run);
-        assert_eq!(report["numPassedTests"], 16, "{environment}: {}", run.all());
+        assert_eq!(report["numPassedTests"], 17, "{environment}: {}", run.all());
         assert_eq!(report["numFailedTests"], 0, "{environment}: {}", run.all());
     }
 }
@@ -48,7 +48,7 @@ fn vitest_metadata_state_and_receiver_controls_in_node_and_dom() {
             &[],
         );
         let report = json_report(&run);
-        assert_eq!(report["numPassedTests"], 5, "{environment}: {}", run.all());
+        assert_eq!(report["numPassedTests"], 6, "{environment}: {}", run.all());
         assert_eq!(report["numFailedTests"], 0, "{environment}: {}", run.all());
     }
 }

@@ -6504,11 +6504,11 @@ function __mockDidReturn(result) {
   return globalThis.__ttJestProject ? result.type === 'return' : result.type !== 'throw';
 }
 function __mockMakeState(jestMode) {
+  if (jestMode) return { calls: [], contexts: [], instances: [], invocationCallOrder: [], results: [] };
   const state = {
     calls: [], contexts: [], instances: [], invocationCallOrder: [], settledResults: [], results: [],
     get lastCall() { return state.calls[state.calls.length - 1]; },
   };
-  if (jestMode) { delete state.lastCall; delete state.settledResults; }
   return state;
 }
 function __mockJestState(state) {
