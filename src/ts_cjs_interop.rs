@@ -3,7 +3,7 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 struct Options {
     module: Option<Option<String>>,
     interop: Option<Option<bool>>,
@@ -14,7 +14,13 @@ impl Options {
         self.interop = other.interop.or(self.interop);
     }
 }
+#[cfg(test)]
+thread_local! {
+    static CONFIG_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 fn config(path: &Path) -> Option<Value> {
+    #[cfg(test)]
+    CONFIG_READS.with(|reads| reads.set(reads.get() + 1));
     let mut text = std::fs::read_to_string(path).ok()?;
     json_strip_comments::strip(&mut text).ok()?;
     serde_json::from_str(&text).ok()
@@ -52,23 +58,86 @@ fn enter_config(path: &Path, stack: &mut HashSet<PathBuf>) -> Option<PathBuf> {
     }
     Some(path)
 }
-fn options(path: &Path, stack: &mut HashSet<PathBuf>) -> Option<Options> {
-    let path = enter_config(path, stack)?;
-    let value = config(&path)?;
-    let mut result = Options::default();
-    for spec in parent_specs(&value) {
-        result.overlay(options(&parent_path(&path, spec)?, stack)?);
+#[derive(Default)]
+struct LeafMemo {
+    entries: std::collections::HashMap<PathBuf, (crate::stable_file::Stamp, Options)>,
+}
+impl LeafMemo {
+    fn get(&mut self, path: &Path, stamp: Option<crate::stable_file::Stamp>) -> Option<Options> {
+        if self
+            .entries
+            .get(path)
+            .is_some_and(|(version, _)| Some(*version) == stamp)
+        {
+            return self.entries.get(path).map(|(_, options)| options.clone());
+        }
+        self.entries.remove(path);
+        None
     }
-    result.overlay(Options {
+    fn insert(&mut self, path: &Path, stamp: crate::stable_file::Stamp, options: Options) {
+        if self.entries.len() < 128 || self.entries.contains_key(path) {
+            self.entries.insert(path.to_owned(), (stamp, options));
+        }
+    }
+}
+fn leaf_memo() -> &'static std::sync::Mutex<LeafMemo> {
+    static MEMO: std::sync::OnceLock<std::sync::Mutex<LeafMemo>> = std::sync::OnceLock::new();
+    MEMO.get_or_init(Default::default)
+}
+fn projected_options(value: &Value) -> Options {
+    Options {
         module: value["compilerOptions"]
             .get("module")
             .map(|value| value.as_str().map(str::to_owned)),
         interop: value["compilerOptions"]
             .get("esModuleInterop")
             .map(Value::as_bool),
-    });
-    stack.remove(&path);
+    }
+}
+fn options_at(path: &Path, stack: &mut HashSet<PathBuf>) -> Option<Options> {
+    options_versioned(path, stack, crate::stable_file::stamp)
+}
+fn options_versioned(
+    path: &Path,
+    stack: &mut HashSet<PathBuf>,
+    mut version: impl FnMut(&Path) -> Option<crate::stable_file::Stamp>,
+) -> Option<Options> {
+    let before = version(path);
+    if let Some(value) = leaf_memo().lock().unwrap().get(path, before) {
+        return Some(value);
+    }
+    let value = config(path)?;
+    let mut result = Options::default();
+    for spec in parent_specs(&value) {
+        result.overlay(options(&parent_path(path, spec)?, stack)?);
+    }
+    result.overlay(projected_options(&value));
+    if value.get("extends").is_none() {
+        remember_leaf(path, before, &result, || version(path));
+    }
     Some(result)
+}
+fn remember_leaf(
+    path: &Path,
+    before: Option<crate::stable_file::Stamp>,
+    options: &Options,
+    after: impl FnOnce() -> Option<crate::stable_file::Stamp>,
+) {
+    let Some(stamp) = before else {
+        return;
+    };
+    if after() == Some(stamp) {
+        leaf_memo()
+            .lock()
+            .unwrap()
+            .insert(path, stamp, options.clone());
+    }
+}
+fn options(path: &Path, stack: &mut HashSet<PathBuf>) -> Option<Options> {
+    let path = enter_config(path, stack)?;
+    let result = options_at(&path, stack);
+    stack.remove(&path);
+    result
 }
 /// Whether the effective inherited module option lowers dynamic imports to require.
 pub(crate) fn commonjs(config: &Path) -> Option<bool> {

@@ -83,3 +83,5 @@ pub(crate) mod unix_socket;
 mod fast_bytes;
 
 mod vitest_hoist;
+
+pub(crate) mod stable_file;
