@@ -1,17 +1,18 @@
 # Five-consumer 0.8.10 study protocol
 
-Status: all five full suites pass on DOM `a2e18dde` plus the reviewed runner frame fix:
-92,050 passed, zero failed, six existing skipped. See [the final source-bound correctness receipt](correctness-doma2e-final.json).
-The earlier [0fe receipt](correctness-dom0fe-raf.json) is retained separately.
-This a2e build proves consumer correctness; it is not the final A/B candidate. No application
-timing comparison has run. Wait for one coalesced upstream runtime head and a quiet host,
-then freeze the ordinary timing control and validate its exact graph. All five full diagnostic
-captures are complete and match standard per-file results: 4,865 V8 profiles, 92,050 passed,
-six existing skips. See [the source-bound five-workload findings](five-a2e-diagnostic.md).
-All five [ordinary-binary native controls](five-a2e-native-controls.md) also match the full
-standard results. They check Inspector attribution and retain their own source-bound receipts.
-The requested 20-minute Astra proposal/microbenchmark pass is now in progress; no trial
-branch or application A/B win is claimed.
+Status: all five full suites pass on reviewed DOM `811f2d01` plus the unchanged reviewed
+runner frame fix: 92,050 passed, zero failed, six existing skipped. See [the final runtime
+correctness receipt](correctness-dom811f-final.json). Build and one-V8 checks passed with the
+same reviewed SDK. This plain build will be frozen for A/B after its release commit and a
+quiet-host check. No application timing comparison has run.
+
+Earlier [a2e](correctness-doma2e-final.json) and [0fe](correctness-dom0fe-raf.json) receipts
+stay source-bound. All five [Inspector-enabled profiles](five-a2e-diagnostic.md) and
+[ordinary native controls](five-a2e-native-controls.md) are complete on the recorded a2e
+predecessor. They retain their original source labels. The runner files targeted by Astra
+are unchanged; the final producer's traversal/bootstrap/codec/helper changes are distinct.
+The [five measured Astra proposals](astra-five-proposals.md) include first-touch,
+recent-config and small-copy losses. No trial branch or application A/B win is claimed.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
 
@@ -47,8 +48,10 @@ reports remain retained beside the reviewed comparison. This does not change tes
 
 ## Balanced timing blocks
 
-The first study will use A = verified published 0.8.9 and B = the ordinary 0.8.10 build
-frozen after that final upstream head and correctness check. B has not been selected yet.
+The first study uses A = verified published 0.8.9 and B = the ordinary 0.8.10 build
+from reviewed DOM `811f2d01`, after the full correctness check above. The exact binary
+and source patch are recorded in its receipt; freeze its equivalent release commit
+before measurement. No experimental change enters B.
 Every later experiment uses A = that same frozen ordinary 0.8.10 build and B = one independent
 candidate branch based on its release commit. Diagnostic profiler builds never enter timing.
 
