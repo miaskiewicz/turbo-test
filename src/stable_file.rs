@@ -30,17 +30,7 @@ pub(crate) fn stamp_at(path: &Path, now: SystemTime) -> Option<Stamp> {
     if !meta.is_file() {
         return None;
     }
-    let modified = meta.modified().ok()?;
-    let changed = SystemTime::UNIX_EPOCH.checked_add(Duration::new(
-        meta.ctime().try_into().ok()?,
-        meta.ctime_nsec().try_into().ok()?,
-    ))?;
-    if now.duration_since(modified).ok()? < Duration::from_secs(2) {
-        return None;
-    }
-    if now.duration_since(changed).ok()? < Duration::from_secs(2) {
-        return None;
-    }
+    stable_times(&meta, now)?;
     Some(Stamp {
         device: meta.dev(),
         inode: meta.ino(),
@@ -49,6 +39,30 @@ pub(crate) fn stamp_at(path: &Path, now: SystemTime) -> Option<Stamp> {
         changed: (meta.ctime(), meta.ctime_nsec()),
         mode: meta.mode(),
     })
+}
+
+#[cfg(unix)]
+fn changed_at(meta: &std::fs::Metadata) -> Option<SystemTime> {
+    use std::os::unix::fs::MetadataExt;
+    SystemTime::UNIX_EPOCH.checked_add(Duration::new(
+        meta.ctime().try_into().ok()?,
+        meta.ctime_nsec().try_into().ok()?,
+    ))
+}
+#[cfg(unix)]
+fn aged(time: SystemTime, now: SystemTime) -> bool {
+    now.duration_since(time)
+        .is_ok_and(|age| age >= Duration::from_secs(2))
+}
+#[cfg(unix)]
+fn stable_times(meta: &std::fs::Metadata, now: SystemTime) -> Option<()> {
+    if !aged(meta.modified().ok()?, now) {
+        return None;
+    }
+    if !aged(changed_at(meta)?, now) {
+        return None;
+    }
+    Some(())
 }
 
 #[cfg(not(unix))]
