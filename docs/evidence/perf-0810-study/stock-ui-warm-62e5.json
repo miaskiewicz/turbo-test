@@ -1,0 +1,243 @@
+{
+  "scope": "Requested warm-only UI baseline: published0.8.9 A versus stock ordinary0.8.10 B. No experimental runner code; not an experimental acceptance result.",
+  "complete": true,
+  "valid": true,
+  "repo": "ui-design-components",
+  "jobs": 4,
+  "cohort": "warm",
+  "order": "ABBABAAB",
+  "full_unmeasured_warmups": 2,
+  "experimental_code": false,
+  "ordinary_control_source": "0a381fb68046edd3133ced0bad80a5360556faa1",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "medians": {
+    "A": {
+      "real_seconds": 34.754999999999995,
+      "cpu_seconds": 174.87,
+      "maximum resident set size": 1352351744.0
+    },
+    "B": {
+      "real_seconds": 34.365,
+      "cpu_seconds": 172.43,
+      "maximum resident set size": 1365770240.0
+    }
+  },
+  "means": {
+    "A": {
+      "wall_seconds": 33.8025,
+      "cpu_seconds": 170.06
+    },
+    "B": {
+      "wall_seconds": 34.730000000000004,
+      "cpu_seconds": 174.615
+    }
+  },
+  "B_median_wall_change_percent": -1.122140699179952,
+  "B_median_cpu_change_percent": -1.3953222393778275,
+  "B_mean_wall_change_percent": 2.743879890540657,
+  "adjacent_pairs": [
+    {
+      "slots": [
+        0,
+        1
+      ],
+      "B_wall_change_percent": -7.714974551299214
+    },
+    {
+      "slots": [
+        2,
+        3
+      ],
+      "B_wall_change_percent": -10.445720535958436
+    },
+    {
+      "slots": [
+        4,
+        5
+      ],
+      "B_wall_change_percent": 31.97039125837151
+    },
+    {
+      "slots": [
+        6,
+        7
+      ],
+      "B_wall_change_percent": 4.068002428658168
+    }
+  ],
+  "samples": [
+    {
+      "slot": 0,
+      "side": "A",
+      "wall_seconds": 37.33,
+      "cpu_seconds": 186.91,
+      "max_rss_bytes": 1346306048,
+      "binary_sha256": "50db8716677d68e713643740fc40f19467bf35bd2e9de2c25a894af72be4be6d",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/00-A"
+    },
+    {
+      "slot": 1,
+      "side": "B",
+      "wall_seconds": 34.45,
+      "cpu_seconds": 173.75,
+      "max_rss_bytes": 1288470528,
+      "binary_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/01-B"
+    },
+    {
+      "slot": 2,
+      "side": "B",
+      "wall_seconds": 32.75,
+      "cpu_seconds": 166.17000000000002,
+      "max_rss_bytes": 1355202560,
+      "binary_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/02-B"
+    },
+    {
+      "slot": 3,
+      "side": "A",
+      "wall_seconds": 36.57,
+      "cpu_seconds": 184.26,
+      "max_rss_bytes": 1363427328,
+      "binary_sha256": "50db8716677d68e713643740fc40f19467bf35bd2e9de2c25a894af72be4be6d",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/03-A"
+    },
+    {
+      "slot": 4,
+      "side": "B",
+      "wall_seconds": 37.44,
+      "cpu_seconds": 187.43,
+      "max_rss_bytes": 1376337920,
+      "binary_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/04-B"
+    },
+    {
+      "slot": 5,
+      "side": "A",
+      "wall_seconds": 28.37,
+      "cpu_seconds": 143.59,
+      "max_rss_bytes": 1358397440,
+      "binary_sha256": "50db8716677d68e713643740fc40f19467bf35bd2e9de2c25a894af72be4be6d",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/05-A"
+    },
+    {
+      "slot": 6,
+      "side": "A",
+      "wall_seconds": 32.94,
+      "cpu_seconds": 165.48,
+      "max_rss_bytes": 1344192512,
+      "binary_sha256": "50db8716677d68e713643740fc40f19467bf35bd2e9de2c25a894af72be4be6d",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/06-A"
+    },
+    {
+      "slot": 7,
+      "side": "B",
+      "wall_seconds": 34.28,
+      "cpu_seconds": 171.11,
+      "max_rss_bytes": 1376960512,
+      "binary_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "correctness": "7551 passed, zero failed/skipped; full frozen per-file identity/status/count match",
+      "raw_run": ".local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/07-B"
+    }
+  ],
+  "warmup_correctness": {
+    "A": true,
+    "B": true
+  },
+  "cache_policy": "Full independent A/B warmups; reuse only each side own cache/TMP duration history. Fixed installed dependencies, unflushed OS page cache. No cold runs.",
+  "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/stock-ui-warm-62e5-20261209-v1/ui-design-components/warm/comparison.json",
+  "raw_comparison_sha256": "3363e81655f6a0d5e586fc6ec0eb7656437c95f80195b71e89f8e377c414524e",
+  "driver_state": {
+    "label": "stock-ui-warm-62e5-20261209-v1",
+    "phase": "complete",
+    "repo": "ui-design-components",
+    "order": "ABBABAAB",
+    "cohort": "warm",
+    "experimental_code": false,
+    "ordinary_control_source": "0a381fb68046edd3133ced0bad80a5360556faa1",
+    "driver_sha256": "32e4bc540bd670946b0eb6d9f6798285aa466bd22788de3b89cdc6b57fef8027",
+    "parent_heavy_drained": true,
+    "trial_coordinator_paused": true,
+    "host_limit": "Pre-block checks are not continuous monitoring or an idle-host guarantee",
+    "current_slot": "07-B",
+    "post_warmup_host_checks": [
+      {
+        "interval_seconds": 2.137972791912034,
+        "load_average": [
+          20.66357421875,
+          10.69384765625,
+          8.9345703125
+        ],
+        "top_interval_cpu": [
+          {
+            "name": "node",
+            "interval_cpu_percent": 167.45
+          },
+          {
+            "name": "node",
+            "interval_cpu_percent": 145.93
+          },
+          {
+            "name": "node",
+            "interval_cpu_percent": 144.53
+          },
+          {
+            "name": "com.apple.Virtualization.VirtualMachine",
+            "interval_cpu_percent": 138.92
+          },
+          {
+            "name": "node",
+            "interval_cpu_percent": 39.76
+          },
+          {
+            "name": "WindowServer",
+            "interval_cpu_percent": 36.02
+          },
+          {
+            "name": "Codex (Aperitif Renderer)",
+            "interval_cpu_percent": 33.21
+          },
+          {
+            "name": "Codex (Aperitif)",
+            "interval_cpu_percent": 16.37
+          },
+          {
+            "name": "codex",
+            "interval_cpu_percent": 15.44
+          },
+          {
+            "name": "com.docker.backend",
+            "interval_cpu_percent": 14.03
+          },
+          {
+            "name": "ChatGPT",
+            "interval_cpu_percent": 11.69
+          },
+          {
+            "name": "AppleCentauriAlpha",
+            "interval_cpu_percent": 5.15
+          }
+        ]
+      }
+    ],
+    "filesystem_background_still_busy": false,
+    "native_block_complete": true
+  },
+  "host_limit": "Own trial coordinator paused and parent local heavy jobs drained. FSEvents settled before measured runs; other Node/VM activity observed. Pre-block samples are not continuous monitoring or an idle-host guarantee.",
+  "interpretation": "Near neutral with variable samples. Median favors0810 by1.12%, mean favors089 by2.74%, adjacent pairs split2/2. This block does not reproduce prior24%warmUI loss, but does not establish a firm1%gain or guarantee no smaller regression."
+}

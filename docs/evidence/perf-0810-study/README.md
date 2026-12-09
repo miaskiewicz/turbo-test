@@ -12,6 +12,10 @@ It is historical for that graph, not timing proof for62e5. Warm DOM wall medians
 root cause remains unproven, with unrelated host activity disclosed. The earlier
 [partial checkpoint](sanity-811f-partial.md) remains historical.
 
+The requested [fresh warm-only UI stock baseline](stock-ui-warm-62e5.md) is complete:
+all eight7551-case runs pass. Median wall favors stock0.8.10 by1.12%, mean wall favors0.8.9
+by2.74%; treat this variable block as near neutral, with every sample/load note retained.
+
 Earlier [a2e](correctness-doma2e-final.json) and [0fe](correctness-dom0fe-raf.json) receipts
 stay source-bound. All five [Inspector-enabled profiles](five-a2e-diagnostic.md) and
 [ordinary native controls](five-a2e-native-controls.md) are complete on the recorded a2e
