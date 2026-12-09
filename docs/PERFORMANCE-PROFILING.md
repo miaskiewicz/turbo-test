@@ -43,6 +43,9 @@ python3 scripts/perf/profile.py capture \
 
 For Node/Jest tests use `--environment node --compat jest`. `--set-env KEY=VALUE`
 passes explicit workload settings such as `TZ=UTC` or the supported legacy addon bridge.
+Saved metadata records an allow-list of runner settings. It does not copy arbitrary
+inherited application variables or unrelated `TURBO_*` credentials. Freeze any required
+application environment separately without publishing secret values.
 Extra runner arguments follow `--`. Use the same Node bridge executable/ABI, environment,
 worker count and test inventory as the uninstrumented comparison.
 

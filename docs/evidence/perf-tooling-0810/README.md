@@ -1,9 +1,10 @@
 # Profiling tool validation
 
 The four Python profiling modules have 100% statement and branch coverage in
-[the source-bound receipt](coverage.json), with 38 behavior checks. This covers
+[the source-bound receipt](coverage.json), with 39 behavior checks. This covers
 source/build/SDK provenance, profiler routing, native/V8 attribution, process trees,
-explicit JSON artifacts, stale-output protection and failed/mismatched test rejection.
+explicit JSON artifacts, stale-output protection, environment metadata filtering and
+failed/mismatched test rejection.
 The receipt records exact source/test hashes and the measurement command.
 
 This is tooling validation. It does not claim whole-runner coverage, five-consumer

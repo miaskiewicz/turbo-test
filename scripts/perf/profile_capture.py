@@ -10,6 +10,17 @@ import subprocess
 import time
 
 ROOT=Path(__file__).resolve().parents[2]
+RECORDED_ENVIRONMENT={
+    'CI','NO_COLOR','TZ','NODE_ENV','TURBO_CACHE_DIR','TURBO_CHAI','TURBO_ESBUILD',
+    'TURBO_MIME','TURBO_NODE_EXECUTABLE','TURBO_LEGACY_ADDON_BRIDGE',
+    'TURBO_LEGACY_ADDON_PACKAGES','TURBO_JOBS','TURBO_V8_FLAGS',
+    'TURBO_REUSE_ISOLATE','TURBO_ZERO_DELAY_TIMERS','TURBO_CHROME_MEDIA',
+    'TURBO_CSS_TRANSITIONS','TURBO_RASTER',
+}
+
+
+def recorded_environment(environment):
+    return {key:value for key,value in environment.items() if key in RECORDED_ENVIRONMENT}
 
 
 def write(path,value):
@@ -142,7 +153,7 @@ def capture(args):
     if args.javascript and not provenance.is_file():raise ValueError('JS capture needs the .profile-build.json sidecar from profile.py build')
     build=json.loads(provenance.read_text()) if provenance.is_file() else None
     if build is not None and build['binary_sha256']!=digest(binary):raise ValueError('Diagnostic binary differs from its build manifest')
-    metadata={'build':build,'diagnostic_only':True,'project':str(project),'source_project':str(source),'source_sha256':before,'binary_sha256':digest(binary),'command':command,'host':platform.platform(),'identity_policy':{'default':args.identity,'declaration_files':args.declaration_file},'cache_policy':'one full warmup; separate persistent cache','environment':{key:value for key,value in env.items() if key.startswith('TURBO_') or key in ['CI','NO_COLOR','TZ','NODE_ENV']}}
+    metadata={'controller_sources_sha256':{name:digest(Path(__file__).with_name(name)) for name in ['profile_capture.py','profile_analyze.py']},'build':build,'diagnostic_only':True,'project':str(project),'source_project':str(source),'source_sha256':before,'binary_sha256':digest(binary),'command':command,'host':platform.platform(),'identity_policy':{'default':args.identity,'declaration_files':args.declaration_file},'cache_policy':'one full warmup; separate persistent cache','environment':recorded_environment(env)}
     commit=subprocess.run(['git','rev-parse','HEAD'],cwd=source,capture_output=True,text=True)
     metadata['source_commit']=commit.stdout.strip() if commit.returncode==0 else None
     metadata['source_tracked_status']=subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=source,text=True)

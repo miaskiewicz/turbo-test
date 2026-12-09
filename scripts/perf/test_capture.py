@@ -153,5 +153,12 @@ class CaptureAcceptance(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Missing JSON output path'):
             capture.report_path(['native','--outputFile'],Path('/app'),Path('/out'))
 
+    def test_saved_environment_never_copies_unrelated_application_credentials(self):
+        value=capture.recorded_environment({'TURBO_TOKEN':'private-token','AWS_SECRET_ACCESS_KEY':'private-key',
+                                            'TURBO_NODE_EXECUTABLE':'/chosen/node','TURBO_CACHE_DIR':'/cache',
+                                            'CI':'1','TZ':'UTC'})
+        self.assertEqual(value,{'TURBO_NODE_EXECUTABLE':'/chosen/node','TURBO_CACHE_DIR':'/cache','CI':'1','TZ':'UTC'})
+        self.assertNotIn('private',json.dumps(value))
+
 
 if __name__=='__main__':unittest.main()
