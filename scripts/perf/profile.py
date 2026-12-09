@@ -26,6 +26,19 @@ def sdk_inputs(environment):
     return value
 
 
+def claim_target(source,target):
+    target.mkdir(parents=True,exist_ok=True)
+    owner=target/'.turbo-test-profile-source.json';expected={'source':str(source)}
+    if owner.exists():
+        if json.loads(owner.read_text())!=expected:raise ValueError('Cargo target belongs to another source; choose a fresh --target-dir')
+        return
+    if any(target.iterdir()):raise ValueError('Existing unowned Cargo target; choose a fresh source-specific --target-dir')
+    try:
+        with owner.open('x') as stream:json.dump(expected,stream)
+    except FileExistsError:
+        claim_target(source,target)
+
+
 def build(args):
     source=args.source.resolve();output=args.binary_output.resolve()
     if output.exists():raise ValueError('Choose a new frozen --binary-output path')
@@ -34,11 +47,13 @@ def build(args):
     log=source.parent/(source.name+'.build.log');environment=__import__('os').environ.copy()
     environment['TT_PARITY_SOURCE_COMMIT']=metadata['base_commit']
     sdk=sdk_inputs(environment)
-    command=['cargo','build','--locked','--manifest-path',str(source/'Cargo.toml'),'--target-dir',str(args.target_dir.resolve()),'--message-format=json']
+    target=args.target_dir.resolve() if args.target_dir is not None else source/'target'
+    claim_target(source,target)
+    command=['cargo','build','--locked','--manifest-path',str(source/'Cargo.toml'),'--target-dir',str(target),'--message-format=json']
     if not args.debug:command.append('--release')
     executable=None
     with log.open('w') as stream:
-        child=subprocess.Popen(command,cwd=ROOT,env=environment,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        child=subprocess.Popen(command,cwd=source,env=environment,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         for line in child.stdout:
             stream.write(line);stream.flush()
             try:value=json.loads(line)
@@ -61,7 +76,7 @@ def main():
     make.add_argument('--base',required=True);make.add_argument('--destination',type=Path,required=True)
     compile=commands.add_parser('build',help='build and freeze the diagnostic binary; retain matching SDK inputs')
     compile.add_argument('--source',type=Path,required=True);compile.add_argument('--binary-output',type=Path,required=True)
-    compile.add_argument('--target-dir',type=Path,default=ROOT/'target');compile.add_argument('--debug',action='store_true')
+    compile.add_argument('--target-dir',type=Path,help='fresh target owned by this source; defaults to SOURCE/target');compile.add_argument('--debug',action='store_true')
     take=commands.add_parser('capture',help='macOS full-suite native/JS stacks and process-tree resources')
     take.add_argument('--project',type=Path,required=True);take.add_argument('--source-project',type=Path)
     take.add_argument('--binary',type=Path,required=True);take.add_argument('--output',type=Path,required=True)

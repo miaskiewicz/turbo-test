@@ -109,6 +109,48 @@ class SavedCommands(unittest.TestCase):
                 self.assertFalse(Path(str(args.binary_output)+'.profile-build.json').exists())
                 if failure=='exists':self.assertEqual(args.binary_output.read_bytes(),b'keep')
 
+    def test_build_uses_source_specific_default_and_reuses_only_that_owner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'source';source.mkdir();binary=root/'compiled';binary.write_bytes(b'code')
+            (source/'profile-source.json').write_text(json.dumps({'diagnostic_only':True,'base_commit':'head'}))
+            process=SimpleNamespace(stdout=[json.dumps({'reason':'compiler-artifact','target':{'name':'turbo-test'},'executable':str(binary)})],wait=lambda:0)
+            with patch.object(cli.subprocess,'Popen',return_value=process) as start,patch.object(cli,'sdk_inputs',return_value={}),redirect_stdout(io.StringIO()):
+                for name in ['first','second']:
+                    cli.build(SimpleNamespace(source=source,binary_output=root/name,target_dir=None,debug=False))
+                    command=start.call_args.args[0]
+                    self.assertEqual(command[command.index('--target-dir')+1],str(source.resolve()/'target'))
+                    self.assertEqual(start.call_args.kwargs['cwd'],source.resolve())
+            owner=json.loads((source/'target/.turbo-test-profile-source.json').read_text())
+            self.assertEqual(owner,{'source':str(source.resolve())})
+
+    def test_build_rejects_foreign_and_unowned_populated_targets_before_cargo(self):
+        for owner in [None,{'source':'/some/other/source'}]:
+            with tempfile.TemporaryDirectory() as directory:
+                root=Path(directory);source=root/'source';source.mkdir();target=root/'target';target.mkdir()
+                (source/'profile-source.json').write_text(json.dumps({'diagnostic_only':True,'base_commit':'head'}))
+                if owner is None:(target/'old-artifact').write_bytes(b'stale')
+                else:(target/'.turbo-test-profile-source.json').write_text(json.dumps(owner))
+                args=SimpleNamespace(source=source,binary_output=root/'frozen',target_dir=target,debug=False)
+                with patch.object(cli.subprocess,'Popen') as start,patch.object(cli,'sdk_inputs',return_value={}):
+                    with self.assertRaisesRegex(ValueError,'target'):cli.build(args)
+                    start.assert_not_called()
+                self.assertFalse(args.binary_output.exists())
+
+    def test_build_target_claim_handles_a_concurrent_owner_without_overwrite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'source';source.mkdir();target=root/'target'
+            original=Path.open;claimed=False
+            def race(path,mode='r',*args,**kwargs):
+                nonlocal claimed
+                if path.name=='.turbo-test-profile-source.json' and mode=='x' and not claimed:
+                    claimed=True
+                    path.write_text(json.dumps({'source':str(source)}))
+                    raise FileExistsError(path)
+                return original(path,mode,*args,**kwargs)
+            with patch.object(Path,'open',race):cli.claim_target(source,target)
+            self.assertTrue(claimed)
+            self.assertEqual(json.loads((target/'.turbo-test-profile-source.json').read_text()),{'source':str(source)})
+
     def test_command_routes_keep_explicit_paths_and_options(self):
         from unittest.mock import Mock
         cases=[(['prepare','--base','head','--destination','/source'],'prepare'),
@@ -120,6 +162,7 @@ class SavedCommands(unittest.TestCase):
             handlers={name:Mock() for name in ['prepare','build','capture','summarize']}
             with patch('sys.argv',['profile',*arguments]), patch.multiple(cli,**handlers):cli.main()
             handlers[target].assert_called_once()
+            if target=='build':self.assertIsNone(handlers[target].call_args.args[0].target_dir)
             for name in handlers:
                 if name!=target:handlers[name].assert_not_called()
 

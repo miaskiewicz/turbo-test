@@ -12,6 +12,14 @@ Keep diagnostic builds out of A/B timing decisions. Freeze the ordinary release 
 source/SDK, full test inventory, worker count and cache policy; retain every measured run.
 Validate per-file correctness, not just totals. Never hide failures or drop tests to gain speed.
 
+Use a separate Cargo target directory for each source checkout or overlay. A shared
+`CARGO_TARGET_DIR` can reuse stale primary-package artifacts across worktrees. A binary
+hash and Cargo's reported executable path identify an artifact, not proof that the intended
+source was built. Verify built-source identity before attributing tests or measurements.
+The profiling builder defaults to `<source>/target` and records its source owner. An explicit
+target must be new or owned by that same source; use a fresh path for a populated unowned
+target. Do not remove the owner marker to force reuse.
+
 Save compact profile JSON plus its Markdown interpretation in `docs/evidence/perf-<label>/`.
 Keep raw profiles in a persistent directory or retained artifact and record their location.
 Historical profiles apply only to their recorded source and graph. Recapture after material changes.

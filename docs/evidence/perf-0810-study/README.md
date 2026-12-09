@@ -23,6 +23,9 @@ source/test drafts. Pure source checks and reference fixtures have passed; full 
 and five-consumer trial gates remain pending. No experimental application win is claimed.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
+The [trial build-source correction](build-source-guard.md) invalidates shared-target v1
+trial attribution. Isolated targets and runtime source probes now guard every candidate;
+all functional trial gates are being rerun. No experimental app timing has started.
 
 ## Workloads and correctness
 

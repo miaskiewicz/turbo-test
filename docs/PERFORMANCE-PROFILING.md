@@ -28,6 +28,22 @@ The build defaults to release optimization. It uses Cargo's reported executable,
 build errors and refuses to overwrite a frozen output binary. Its `.profile-build.json`
 sidecar identifies the source and actual SDK checksums. `--debug` is for testing the tool.
 
+### Keep build targets tied to their source
+
+Each source checkout or diagnostic overlay needs its own Cargo target directory. Sharing
+`CARGO_TARGET_DIR` across worktrees can reuse stale primary-package artifacts, so tests
+or captures may run another source tree's code. A recorded binary hash and Cargo's reported
+executable path identify the artifact; neither alone proves that the requested source was built.
+Verify built-source identity before accepting or attributing a result.
+
+The profiling builder defaults to `<source>/target`, independently of inherited
+`CARGO_TARGET_DIR`. It atomically claims an empty target with a persistent source-owner marker.
+An explicit `--target-dir` is supported only when the target is new or already owned by the
+same resolved source path. Another source's target and populated unowned targets are rejected.
+For an older populated target without a marker, choose a fresh target path. Do not delete
+or rewrite the marker to bypass this check. Ownership prevents reuse across source paths;
+it is not a substitute for checking the intended source and built runtime identity.
+
 ## Capture a full workload
 
 Native capture currently needs macOS `sample`, `/usr/bin/time -lp`, Python with `tomllib` and safe tar extraction filters (tested with 3.15),

@@ -16,6 +16,11 @@ A release where these disagree is a bug. Bump both in the same commit.
 
 ## Build / test loop
 - Native binary: `cargo build --release` → produces `target/release/turbo-test`.
+- Keep Cargo targets source-specific. Sharing `CARGO_TARGET_DIR` across worktrees can
+  reuse stale primary-package artifacts. Cargo's executable path and a binary hash alone
+  do not prove which source was built. The profiling builder uses `<source>/target` by
+  default; explicit targets must be new or owned by the same source. Choose a fresh path
+  for populated unowned targets, and verify built-source identity before reporting results.
 - `cli.js` prefers the prebuilt `bin/turbo-test-<platform>-<arch>` over `target/release`.
   After rebuilding, refresh it: `cp target/release/turbo-test bin/turbo-test-darwin-arm64`
   (or run `npm run build`). The staging helper follows Cargo's reported executable,

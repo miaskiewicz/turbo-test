@@ -5,6 +5,14 @@ See the [reusable profiling guide](../../docs/PERFORMANCE-PROFILING.md) for exac
 preparation, capture commands, compact committed reports and limits. Diagnostic builds are
 never A/B timing controls.
 
+Use a source-specific Cargo target for every checkout or profiling overlay. A shared
+`CARGO_TARGET_DIR` can reuse stale primary-package artifacts across worktrees; a binary
+hash and Cargo's executable path alone do not prove built-source identity. Check that
+identity before assigning test or profile results to a source revision.
+`profile.py build` defaults to `<source>/target` and claims it with a persistent source-owner
+marker. An explicit `--target-dir` must be new or owned by the same resolved source path.
+Choose a fresh path for a populated unowned target; do not remove or rewrite the marker.
+
 `harness.sh` is the older benchmark helper for real consumer suites. Its `profile` mode is
 native-only; its historical measurements below retain their original scope.
 

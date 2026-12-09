@@ -1,25 +1,25 @@
 {
-  "scope": "Python reusable profiling tooling only; not Rust/JS runner coverage or an application performance result",
-  "tests": 39,
+  "scope": "Python reusable profiling tooling only; not Rust/JS runner coverage or an application result. Source-specific target ownership and source-cwd configuration now enforced.",
+  "tests": 42,
   "coverage_version": "7.13.5",
   "python": "3.15.2",
-  "command": "python3 -B -m coverage run --branch --timid --include='scripts/perf/*.py' -m unittest discover -s scripts/perf -p 'test_*.py'",
-  "raw_coverage_json": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-tool-coverage.json",
+  "command": "PYTHONPATH=.local-work/app-perf-0810/tools/python-deps COVERAGE_FILE=.local-work/app-perf-0810/profile-target-ownership.coverage python3 -B -m coverage run --branch --timid --include='scripts/perf/*.py' -m unittest discover -s scripts/perf -p 'test_*.py'",
+  "raw_coverage_json": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-target-ownership-coverage-final.json",
   "files": {
     "scripts/perf/profile.py": {
-      "sha256": "475e2fa1893005b95592406500fa43c25c38ef8dc99908a577421c068b801742",
+      "sha256": "e0b34a4fe107692ad03588440d26d72a0c03c10c3998b01282d6723125d5727e",
       "summary": {
-        "covered_lines": 74,
-        "num_statements": 74,
+        "covered_lines": 87,
+        "num_statements": 87,
         "percent_covered": 100.0,
         "percent_covered_display": "100",
         "missing_lines": 0,
         "excluded_lines": 0,
         "percent_statements_covered": 100.0,
         "percent_statements_covered_display": "100",
-        "num_branches": 26,
+        "num_branches": 32,
         "num_partial_branches": 0,
-        "covered_branches": 26,
+        "covered_branches": 32,
         "missing_branches": 0,
         "percent_branches_covered": 100.0,
         "percent_branches_covered_display": "100"
@@ -50,12 +50,12 @@
           25
         ],
         [
-          31,
-          -29
+          32,
+          33
         ],
         [
-          31,
-          32
+          32,
+          35
         ],
         [
           33,
@@ -66,68 +66,92 @@
           34
         ],
         [
-          42,
-          43
+          35,
+          -29
         ],
         [
-          42,
-          48
+          35,
+          36
+        ],
+        [
+          44,
+          -42
+        ],
+        [
+          44,
+          45
         ],
         [
           46,
-          42
+          -42
         ],
         [
           46,
           47
         ],
         [
-          49,
-          -29
+          57,
+          58
         ],
         [
-          49,
-          50
+          57,
+          63
         ],
         [
-          52,
-          -29
+          61,
+          57
         ],
         [
-          52,
-          53
+          61,
+          62
         ],
         [
-          76,
-          77
+          64,
+          -42
         ],
         [
-          76,
-          78
+          64,
+          65
         ],
         [
-          78,
-          -58
+          67,
+          -42
         ],
         [
-          78,
-          79
+          67,
+          68
         ],
         [
-          79,
-          -58
+          91,
+          92
         ],
         [
-          79,
-          81
+          91,
+          93
         ],
         [
-          82,
-          83
+          93,
+          -73
         ],
         [
-          82,
-          84
+          93,
+          94
+        ],
+        [
+          94,
+          -73
+        ],
+        [
+          94,
+          96
+        ],
+        [
+          97,
+          98
+        ],
+        [
+          97,
+          99
         ]
       ]
     },
@@ -601,15 +625,16 @@
           104
         ]
       ]
-    },
-    "scripts/perf/test_profile.py": {
-      "sha256": "b5739aa05563b9393c3995e27d1ad66c5b9214b4d31012bdf99daef1c21cfd05"
-    },
-    "scripts/perf/test_capture.py": {
-      "sha256": "f04a33164b7655ee8fd178c25576a42bdc3f265bf7a179d418327a991c08dd70"
-    },
-    "scripts/perf/test_profile_commands.py": {
-      "sha256": "4d5bf3902bab052d1418bed92d0a8a39bfa6346387c81e7858c47f8d7ec242b2"
     }
-  }
+  },
+  "test_source_sha256": {
+    "scripts/perf/test_capture.py": "f04a33164b7655ee8fd178c25576a42bdc3f265bf7a179d418327a991c08dd70",
+    "scripts/perf/test_profile.py": "b5739aa05563b9393c3995e27d1ad66c5b9214b4d31012bdf99daef1c21cfd05",
+    "scripts/perf/test_profile_commands.py": "272a2e236f90560ebe8d5ad57d9089761d839f8d42f84601e1d3bae4eacee97a"
+  },
+  "prior_receipt": "coverage-39-checks.json",
+  "red_logs": [
+    "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-target-ownership-red.log",
+    "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-source-cwd-red.log"
+  ]
 }
