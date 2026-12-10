@@ -9,6 +9,9 @@ fn generation_rejects_fresh_future_missing_and_nonregular_inputs() {
     let later = SystemTime::now() + Duration::from_secs(4);
     let before = stamp_at(&path, later).unwrap();
     assert_eq!(stamp_at(&path, later), Some(before));
+    // Exercise a truly cacheable file across coarse filesystem clock ticks.
+    std::thread::sleep(Duration::from_secs(3));
+    assert_eq!(stamp(&path), Some(before));
     let modified = std::fs::metadata(&path).unwrap().modified().unwrap();
     std::fs::write(&path, "two").unwrap();
     std::fs::File::options()
@@ -17,6 +20,11 @@ fn generation_rejects_fresh_future_missing_and_nonregular_inputs() {
         .unwrap()
         .set_times(std::fs::FileTimes::new().set_modified(modified))
         .unwrap();
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().modified().unwrap(),
+        modified
+    );
+    assert_eq!(stamp(&path), None, "fresh ctime prevents a cache hit");
     assert_ne!(
         stamp_at(&path, SystemTime::now() + Duration::from_secs(4)),
         Some(before),
