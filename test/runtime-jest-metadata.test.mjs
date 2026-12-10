@@ -20,7 +20,7 @@ function context(jestMode) {
  vm.runInContext(source(),realm,{timeout:3000});realm.__ttJestProject=jestMode;
  realm.__ttImportActual=(_directory,specifier)=>require(specifier);return realm;
 }
-for(const [name,jestMode,count]of [['metadata',true,16],['vitest-controls',false,5]]) {
+for(const [name,jestMode,count]of [['metadata',true,17],['vitest-controls',false,6]]) {
  test(name+' preserves its framework-specific mock semantics',async()=>{
   const realm=context(jestMode),cases=[];realm.test=(name,body)=>cases.push([name,body]);
   vm.runInContext(fs.readFileSync(new URL('../tests/data/jest_metadata_review/'+name+'.test.cjs',import.meta.url),'utf8'),realm);

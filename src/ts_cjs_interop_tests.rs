@@ -311,3 +311,230 @@ fn destructured_authored_import_helper_is_never_rewritten_as_generated_code() {
         "const { __toESM } = userHelpers; var ns = __toESM(require('package'));".to_string();
     assert_eq!(static_requires(source.clone()), source);
 }
+
+#[test]
+fn leaf_options_preserve_absent_invalid_null_and_false_projections() {
+    let dir = directory();
+    let path = dir.join("leaf.json");
+    for (text, module, interop) in [
+        ("{}", None, None),
+        (
+            r#"{"compilerOptions":{"module":null,"esModuleInterop":null}}"#,
+            Some(None),
+            Some(None),
+        ),
+        (
+            r#"{"compilerOptions":{"module":4,"esModuleInterop":"false"}}"#,
+            Some(None),
+            Some(None),
+        ),
+        (
+            r#"{"compilerOptions":{"module":"CommonJS","esModuleInterop":false}}"#,
+            Some(Some("CommonJS".to_owned())),
+            Some(Some(false)),
+        ),
+    ] {
+        std::fs::write(&path, text).unwrap();
+        for _ in 0..3 {
+            let mut stack = HashSet::new();
+            let value = options(&path, &mut stack).unwrap();
+            assert_eq!(value.module, module);
+            assert_eq!(value.interop, interop);
+            assert!(stack.is_empty());
+        }
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn leaf_becomes_inherited_and_tracks_parent_edits_and_replacement() {
+    let dir = directory();
+    let path = dir.join("config.json");
+    std::fs::write(
+        &path,
+        r#"{"compilerOptions":{"module":"commonjs","esModuleInterop":false}}"#,
+    )
+    .unwrap();
+    assert!(enabled(&path));
+    std::fs::write(
+        dir.join("base.json"),
+        r#"{"compilerOptions":{"module":"commonjs","esModuleInterop":true}}"#,
+    )
+    .unwrap();
+    std::fs::write(&path, r#"{"extends":"./base.json"}"#).unwrap();
+    assert!(!enabled(&path));
+    std::fs::write(
+        dir.join("base.json"),
+        r#"{"compilerOptions":{"module":"commonjs","esModuleInterop":false}}"#,
+    )
+    .unwrap();
+    assert!(enabled(&path));
+    std::fs::remove_file(&path).unwrap();
+    assert!(!enabled(&path));
+    std::fs::write(&path, "not JSON").unwrap();
+    assert!(!enabled(&path));
+    std::fs::write(
+        &path,
+        r#"{"extends":null,"compilerOptions":{"module":"commonjs","esModuleInterop":false}}"#,
+    )
+    .unwrap();
+    assert!(enabled(&path));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[cfg(unix)]
+fn stable_leaf_reuses_one_parse_but_uncertain_and_inherited_configs_do_not() {
+    let dir = directory();
+    let path = dir.join("config.json");
+    let text = r#"{"compilerOptions":{"module":"CommonJS","esModuleInterop":false}}"#;
+    std::fs::write(&path, text).unwrap();
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(4);
+    let stamp = crate::stable_file::stamp_at(&path, later).unwrap();
+    let before = CONFIG_READS.with(std::cell::Cell::get);
+    for _ in 0..3 {
+        let result = options_versioned(&path, &mut HashSet::new(), |_| Some(stamp)).unwrap();
+        assert_eq!(result.module, Some(Some("CommonJS".to_owned())));
+        assert_eq!(result.interop, Some(Some(false)));
+    }
+    assert_eq!(CONFIG_READS.with(std::cell::Cell::get) - before, 1);
+    let before = CONFIG_READS.with(std::cell::Cell::get);
+    for _ in 0..3 {
+        assert!(options_versioned(&path, &mut HashSet::new(), |_| None).is_some());
+    }
+    assert_eq!(CONFIG_READS.with(std::cell::Cell::get) - before, 3);
+    std::fs::write(&path, r#"{"extends":null}"#).unwrap();
+    let stamp = crate::stable_file::stamp_at(
+        &path,
+        std::time::SystemTime::now() + std::time::Duration::from_secs(4),
+    )
+    .unwrap();
+    let before = CONFIG_READS.with(std::cell::Cell::get);
+    for _ in 0..3 {
+        assert!(options_versioned(&path, &mut HashSet::new(), |_| Some(stamp)).is_some());
+    }
+    assert_eq!(CONFIG_READS.with(std::cell::Cell::get) - before, 3);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[cfg(unix)]
+fn leaf_memo_bounds_keys_and_clones_full_projection() {
+    let dir = directory();
+    let path = dir.join("config.json");
+    std::fs::write(&path, "{}").unwrap();
+    let stamp = crate::stable_file::stamp_at(
+        &path,
+        std::time::SystemTime::now() + std::time::Duration::from_secs(4),
+    )
+    .unwrap();
+    let mut memo = LeafMemo::default();
+    for i in 0..129 {
+        memo.insert(
+            &dir.join(i.to_string()),
+            stamp,
+            Options {
+                module: Some(None),
+                interop: Some(Some(false)),
+            },
+        );
+    }
+    assert_eq!(memo.entries.len(), 128);
+    let mut value = memo.get(&dir.join("0"), Some(stamp)).unwrap();
+    value.module = Some(Some("changed".to_owned()));
+    assert_eq!(
+        memo.get(&dir.join("0"), Some(stamp)).unwrap().module,
+        Some(None)
+    );
+    assert!(memo.get(&dir.join("0"), None).is_none());
+    assert_eq!(memo.entries.len(), 127);
+    memo.insert(&dir.join("128"), stamp, value);
+    assert_eq!(memo.entries.len(), 128);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[cfg(unix)]
+fn changed_during_read_leaf_is_not_reused_and_full_memo_updates_existing_key() {
+    let dir = directory();
+    let path = dir.join("config.json");
+    std::fs::write(&path, r#"{"compilerOptions":{"module":"commonjs"}}"#).unwrap();
+    let stamp = crate::stable_file::stamp_at(
+        &path,
+        std::time::SystemTime::now() + std::time::Duration::from_secs(4),
+    )
+    .unwrap();
+    let mut reads = 0;
+    let value = options_versioned(&path, &mut HashSet::new(), |_| {
+        reads += 1;
+        (reads == 1).then_some(stamp)
+    })
+    .unwrap();
+    assert_eq!(value.module, Some(Some("commonjs".to_owned())));
+    assert_eq!(reads, 2);
+    assert!(!leaf_memo().lock().unwrap().entries.contains_key(&path));
+    std::fs::write(&path, r#"{"compilerOptions":{"module":"esnext"}}"#).unwrap();
+    assert_eq!(
+        options_versioned(&path, &mut HashSet::new(), |_| None)
+            .unwrap()
+            .module,
+        Some(Some("esnext".to_owned()))
+    );
+
+    let mut memo = LeafMemo::default();
+    for i in 0..128 {
+        memo.insert(&dir.join(i.to_string()), stamp, Options::default());
+    }
+    let key = dir.join("0");
+    memo.insert(&key, stamp, value.clone());
+    assert_eq!(memo.entries.len(), 128);
+    assert_eq!(memo.get(&key, Some(stamp)), Some(value));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[cfg(unix)]
+fn cached_leaf_tracks_atomic_replacement_and_symlink_retarget() {
+    use std::os::unix::fs::symlink;
+    let dir = directory();
+    let path = dir.join("config.json");
+    let next = dir.join("next.json");
+    let link = dir.join("link.json");
+    std::fs::write(&path, r#"{"compilerOptions":{"module":"commonjs"}}"#).unwrap();
+    std::fs::write(&next, r#"{"compilerOptions":{"module":"esnext"}}"#).unwrap();
+    symlink(&path, &link).unwrap();
+    let version = |path: &Path| {
+        crate::stable_file::stamp_at(
+            path,
+            std::time::SystemTime::now() + std::time::Duration::from_secs(4),
+        )
+    };
+    assert_eq!(
+        options_versioned(&link, &mut HashSet::new(), version)
+            .unwrap()
+            .module,
+        Some(Some("commonjs".to_owned()))
+    );
+    std::fs::remove_file(&link).unwrap();
+    symlink(&next, &link).unwrap();
+    assert_eq!(
+        options_versioned(&link, &mut HashSet::new(), version)
+            .unwrap()
+            .module,
+        Some(Some("esnext".to_owned()))
+    );
+    assert_eq!(
+        options_versioned(&path, &mut HashSet::new(), version)
+            .unwrap()
+            .module,
+        Some(Some("commonjs".to_owned()))
+    );
+    std::fs::rename(next, &path).unwrap();
+    assert_eq!(
+        options_versioned(&path, &mut HashSet::new(), version)
+            .unwrap()
+            .module,
+        Some(Some("esnext".to_owned()))
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}

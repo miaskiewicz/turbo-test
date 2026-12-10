@@ -315,22 +315,22 @@ fn config_hook_timeout_infinity_disables_the_timeout_as_vitest() {
 
 /// turbo-test#256: concurrent tests run together, as vitest's runSuite: a suite's consecutive
 /// concurrent children (it.concurrent / test.concurrent, the tests and nested suites of a
-/// describe.concurrent, test.sequential / describe.sequential opting out) start together, at
+/// describe.concurrent, concurrent:false options opting out) start together, at
 /// most `maxConcurrency` (5) at a time, and the next group waits for them; hooks run around each
 /// test. The JSON report keeps declaration order.
 #[test]
 fn concurrent_tests_run_together_as_vitest() {
     let r = check(&Probe {
         name: "conc",
-        src: include_str!("data/vitest-gaps/conc.test.js"),
-        want: include_str!("data/vitest-gaps/conc.vitest.json"),
+        src: include_str!("data/vitest-gaps/conc.v5.test.js"),
+        want: include_str!("data/vitest-gaps/conc.vitest-5.1.2.json"),
         config: JSDOM,
     });
     assert_eq!(r.code, Some(0), "{}", r.all());
 }
 
 /// The config's `test.maxConcurrency` limits them, and `test.sequence.concurrent` makes every
-/// test and describe concurrent (test.sequential / describe.sequential still opt out).
+/// test and describe concurrent (concurrent:false options still opt out).
 #[test]
 fn max_concurrency_and_sequence_concurrent_come_from_the_config() {
     check(&Probe {
@@ -341,8 +341,8 @@ fn max_concurrency_and_sequence_concurrent_come_from_the_config() {
     });
     check(&Probe {
         name: "seqconc",
-        src: include_str!("data/vitest-gaps/seqconc.test.js"),
-        want: include_str!("data/vitest-gaps/seqconc.vitest.json"),
+        src: include_str!("data/vitest-gaps/seqconc.v5.test.js"),
+        want: include_str!("data/vitest-gaps/seqconc.vitest-5.1.2.json"),
         config: include_str!("data/vitest-gaps/seq.config.js"),
     });
 }
@@ -360,8 +360,8 @@ fn max_concurrency_and_sequence_concurrent_flags() {
         ),
         (
             "seqconc",
-            include_str!("data/vitest-gaps/seqconc.test.js"),
-            include_str!("data/vitest-gaps/seqconc.vitest.json"),
+            include_str!("data/vitest-gaps/seqconc.v5.test.js"),
+            include_str!("data/vitest-gaps/seqconc.vitest-5.1.2.json"),
             &["--sequence.concurrent", "--maxConcurrency=3"][..],
         ),
     ] {

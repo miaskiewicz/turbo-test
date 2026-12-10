@@ -1,0 +1,164 @@
+{
+  "base": "0a381fb68046edd3133ced0bad80a5360556faa1",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "ordinary_control_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+  "sdk_sha256": {
+    "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "all_five_candidates_pass": true,
+  "meaning": "All five isolated, source-verified first-cut binaries passed all five own-workload correctness suites before timing. This is not a performance or merge acceptance receipt.",
+  "raw_root": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810",
+  "candidates": {
+    "02-jest-state": {
+      "variant": "trial02-62e5-v2",
+      "binary_sha256": "4e519cde3d77ac1f39d7725045eaf933be984430896eb91104e8b96e24102448",
+      "source_build_tag_probe": {
+        "expected": "0.8.10-a04c44c39913f26e",
+        "observed": [
+          "0.8.10-a04c44c39913f26e"
+        ],
+        "helper_source_matches": true,
+        "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial02-62e5-v2/build/binary-source-probe"
+      },
+      "production_manifest_sha256": "dd43338898b8273990e3e0b28ccec46f1eec5492c7be3f53fe9fc2cf3cc10a42",
+      "phases": {
+        "tests": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial02-62e5-v2/tests/receipt.json",
+          "receipt_sha256": "7af87a94c61e6b7ee623941b97cfe8cd4d7fe7dee5a426881a11abe11d01c44e"
+        },
+        "build": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial02-62e5-v2/build/receipt.json",
+          "receipt_sha256": "7faf2eacf2b4b3f80d2d2715ca89d7d1047fc64719596fafddb61bbd864f1069"
+        },
+        "correctness": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial02-62e5-v2/correctness/receipt.json",
+          "receipt_sha256": "37d2c13a81656aa0d1ca37289c7bff4b8c185af68e8020b64075a1320f18d13d"
+        }
+      }
+    },
+    "05-source-lru": {
+      "variant": "trial05-62e5-v3",
+      "binary_sha256": "883feebdef263620bd9ee3d6fa8462dd8fb7ded7d43af3b1d9d36867cee9fead",
+      "source_build_tag_probe": {
+        "expected": "0.8.10-d36bbc68ddee449d",
+        "observed": [
+          "0.8.10-d36bbc68ddee449d"
+        ],
+        "helper_source_matches": true,
+        "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial05-62e5-v3/build/binary-source-probe"
+      },
+      "production_manifest_sha256": "b94a2b8003af86cdbd00270ad33aab3a420635cdd0e2aa6dc3f609044a6b756e",
+      "phases": {
+        "tests": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial05-62e5-v3/tests/receipt.json",
+          "receipt_sha256": "fb0025db4b258a954725df72d50feddb9f36217f6287c90eb366c1a3f4888d16"
+        },
+        "build": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial05-62e5-v3/build/receipt.json",
+          "receipt_sha256": "f935712d9a47e40945b3a32939517950206959f97feeb8e4b478c92565d0a89a"
+        },
+        "correctness": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial05-62e5-v3/correctness/receipt.json",
+          "receipt_sha256": "e6c6921b5e663e0943f2def53ad094ff06d38dcb7635e44488e8e29dc92ba21d"
+        }
+      }
+    },
+    "03-tsconfig-leaf": {
+      "variant": "trial03-62e5-v2",
+      "binary_sha256": "804ff486687e7d8e343a8861299151f04fa9a799f556badffbce6a175c04df8b",
+      "source_build_tag_probe": {
+        "expected": "0.8.10-de5c32b4bf44d362",
+        "observed": [
+          "0.8.10-de5c32b4bf44d362"
+        ],
+        "helper_source_matches": true,
+        "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial03-62e5-v2/build/binary-source-probe"
+      },
+      "production_manifest_sha256": "de2449b7b1c509d2c076d71a6cbec3ea4ac1899211dad73b95be4e11b3ad1c77",
+      "phases": {
+        "tests": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial03-62e5-v2/tests/receipt.json",
+          "receipt_sha256": "75e9814cb699ac95f1d6b853e801de9222ed319d396d8226f473a30d29297a08"
+        },
+        "build": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial03-62e5-v2/build/receipt.json",
+          "receipt_sha256": "c0a64aa43c545933b13ba7af77c3a9126b1c4758e57cc11d90cb20300b8f088b"
+        },
+        "correctness": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial03-62e5-v2/correctness/receipt.json",
+          "receipt_sha256": "2c3d3dc3e695b020b2205c1b74fc737de4349f1e8329f10f71bb853c67311b3c"
+        }
+      }
+    },
+    "01-bytecode-memo": {
+      "variant": "trial01-62e5-v2",
+      "binary_sha256": "070942d31b57ec153f1e59afcb5893e7ca22cb5e039b0c226bcd0126b7171ede",
+      "source_build_tag_probe": {
+        "expected": "0.8.10-c87fb4fb5c2719e6",
+        "observed": [
+          "0.8.10-c87fb4fb5c2719e6"
+        ],
+        "helper_source_matches": true,
+        "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial01-62e5-v2/build/binary-source-probe"
+      },
+      "production_manifest_sha256": "adccafe44f08896345962a4c08dd524d779896e7da0b01a274d7cf8e8a44f0d0",
+      "phases": {
+        "tests": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial01-62e5-v2/tests/receipt.json",
+          "receipt_sha256": "30b07a53a1bd65dfd240a4449fb1c617cb6561ded6a2f6c5cf5900a416518c0f"
+        },
+        "build": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial01-62e5-v2/build/receipt.json",
+          "receipt_sha256": "1474fc376daf2d8d4249f8ee25e1612cdf55e4bb0ae7c561e6f6fc73eb9dbb3c"
+        },
+        "correctness": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial01-62e5-v2/correctness/receipt.json",
+          "receipt_sha256": "4638c4342ccb7d0619ed18f0c243205192dc63387d8c3d27b95a7d727cee703c"
+        }
+      }
+    },
+    "04-buffer-copy": {
+      "variant": "trial04-62e5-v2",
+      "binary_sha256": "d6b6bdca52a8a5f15188c7e3f9dc07c608828ce66926069bc929351683f2be47",
+      "source_build_tag_probe": {
+        "expected": "0.8.10-6ec374d598fe9e25",
+        "observed": [
+          "0.8.10-6ec374d598fe9e25"
+        ],
+        "helper_source_matches": true,
+        "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial04-62e5-v2/build/binary-source-probe"
+      },
+      "production_manifest_sha256": "2b2d21eec5c605be503beacc089abf5ad2547be3ff186a7d1ff1b58d668f9018",
+      "phases": {
+        "tests": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial04-62e5-v2/tests/receipt.json",
+          "receipt_sha256": "b84553d9be8156ea93fd0391bacc1c10db5fc667eb31df1a7b2f6bf77abf55c7"
+        },
+        "build": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial04-62e5-v2/build/receipt.json",
+          "receipt_sha256": "ffbb8f6ffce41d28718df9c230504da82b2f40858bbcae950e9af5cb2a1dd178"
+        },
+        "correctness": {
+          "passed": true,
+          "raw_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial04-62e5-v2/correctness/receipt.json",
+          "receipt_sha256": "9078169015bae20085148a3d257c551c64304a8bcbc49fb89cefc11a3373d46f"
+        }
+      }
+    }
+  }
+}

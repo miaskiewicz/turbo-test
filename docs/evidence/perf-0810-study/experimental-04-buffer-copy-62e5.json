@@ -1,0 +1,249 @@
+{
+  "study": "exp-flux-62e5-20261209-v3-buffer-only",
+  "trial": "04-buffer-copy",
+  "ordinary_control_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+  "completed_blocks": 2,
+  "expected_blocks": 2,
+  "complete": true,
+  "decision": "Mixed first-cut result; no production merge. User requests exact Jest+TS and Jest+TS+Buffer comparisons against the same stock control.",
+  "cohorts": {
+    "04-buffer-copy/flux-apis/cold": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v3-buffer-only-04-buffer-copy/flux-apis/cold/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            89.16,
+            99.06,
+            111.22,
+            105.2
+          ],
+          "B": [
+            95.58,
+            100.62,
+            97.44,
+            98.38
+          ],
+          "A_median": 102.13,
+          "B_median": 97.91,
+          "median_reduction_percent": 4.131988641926954,
+          "mean_reduction_percent": 3.1188216686437342,
+          "neighbor_pair_reductions_percent": [
+            -7.200538358008068,
+            -1.5748031496062964,
+            12.389857939219562,
+            6.482889733840313
+          ]
+        },
+        "cpu": {
+          "A": [
+            345.93,
+            384.95,
+            433.07,
+            408.59000000000003
+          ],
+          "B": [
+            367.01,
+            389.24,
+            377.75,
+            373.89
+          ],
+          "A_median": 396.77,
+          "B_median": 375.82,
+          "median_reduction_percent": 5.28013710714016,
+          "mean_reduction_percent": 4.1111831813499204,
+          "neighbor_pair_reductions_percent": [
+            -6.093718382331681,
+            -1.1144304455124043,
+            12.773916456923818,
+            8.492620964781327
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            3531898880,
+            3509239808,
+            3552526336,
+            3509780480
+          ],
+          "B": [
+            3563814912,
+            3570548736,
+            3535028224,
+            3515252736
+          ],
+          "A_median": 3520839680.0,
+          "B_median": 3549421568.0,
+          "median_reduction_percent": -0.811791805300266,
+          "mean_reduction_percent": -0.5757394813697969,
+          "neighbor_pair_reductions_percent": [
+            -0.9036507862875132,
+            -1.7470714842637403,
+            0.4925540402805906,
+            -0.15591448044067757
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            3510687731161,
+            3542397327268,
+            3570592258186,
+            3545771292216
+          ],
+          "B": [
+            3506524388226,
+            3529074714585,
+            3516179980369,
+            3526677453420
+          ],
+          "A_median": 3544084309742.0,
+          "B_median": 3521428716894.5,
+          "median_reduction_percent": 0.639250956452253,
+          "mean_reduction_percent": 0.6421708758256872,
+          "neighbor_pair_reductions_percent": [
+            0.11859052282109372,
+            0.37609029852320175,
+            1.5239006271929645,
+            0.5384960625609558
+          ]
+        }
+      }
+    },
+    "04-buffer-copy/flux-apis/warm": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v3-buffer-only-04-buffer-copy/flux-apis/warm/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            91.53,
+            96.46,
+            77.52,
+            80.93
+          ],
+          "B": [
+            86.15,
+            92.08,
+            85.07,
+            95.51
+          ],
+          "A_median": 86.23,
+          "B_median": 89.11500000000001,
+          "median_reduction_percent": -3.345703351501794,
+          "mean_reduction_percent": -3.570603856367627,
+          "neighbor_pair_reductions_percent": [
+            5.877854255435366,
+            4.540742276591326,
+            -9.739422084623328,
+            -18.01556901025578
+          ]
+        },
+        "cpu": {
+          "A": [
+            412.66999999999996,
+            434.96,
+            355.44,
+            368.89
+          ],
+          "B": [
+            389.47,
+            416.9,
+            385.01,
+            432.71000000000004
+          ],
+          "A_median": 390.78,
+          "B_median": 403.185,
+          "median_reduction_percent": -3.174420389989252,
+          "mean_reduction_percent": -3.316242143566006,
+          "neighbor_pair_reductions_percent": [
+            5.62192550948698,
+            4.152105940776163,
+            -8.319266261535008,
+            -17.30055029954731
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            4900798464,
+            4831100928,
+            4737466368,
+            4663246848
+          ],
+          "B": [
+            5131976704,
+            4828987392,
+            4659593216,
+            4700913664
+          ],
+          "A_median": 4784283648.0,
+          "B_median": 4764950528.0,
+          "median_reduction_percent": 0.4040964420678139,
+          "mean_reduction_percent": -0.9871018238305496,
+          "neighbor_pair_reductions_percent": [
+            -4.717154596300488,
+            0.0437485374762181,
+            1.643772133687471,
+            -0.8077379823063557
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            3601998100650,
+            3640787715974,
+            3651656985801,
+            3678171408020
+          ],
+          "B": [
+            3533677005487,
+            3609145857533,
+            3623925914622,
+            3640433503891
+          ],
+          "A_median": 3646222350887.5,
+          "B_median": 3616535886077.5,
+          "median_reduction_percent": 0.8141704469222577,
+          "mean_reduction_percent": 1.1352247889292677,
+          "neighbor_pair_reductions_percent": [
+            1.896755446669196,
+            0.8690937486459549,
+            0.7594106261028521,
+            1.0259963428217334
+          ]
+        }
+      }
+    }
+  },
+  "candidate_variant": "trial04-62e5-v2",
+  "candidate_binary_sha256": "d6b6bdca52a8a5f15188c7e3f9dc07c608828ce66926069bc929351683f2be47",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "sdk_sha256": {
+    "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "source_build_tag_probe": {
+    "expected": "0.8.10-6ec374d598fe9e25",
+    "observed": [
+      "0.8.10-6ec374d598fe9e25"
+    ],
+    "helper_source_matches": true,
+    "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial04-62e5-v2/build/binary-source-probe"
+  },
+  "workload": {
+    "repository": "flux-apis",
+    "environment": "node",
+    "compatibility": "jest",
+    "files": 1758,
+    "passed_per_run": 42311,
+    "failed_per_run": 0,
+    "skipped_per_run": 0,
+    "measured_runs": 16,
+    "unmeasured_warmups": 2,
+    "order": "ABBABAAB",
+    "workers": 4
+  },
+  "interpretation": {
+    "cold": "Both wall summaries and CPU median favor candidate; neighboring wall pairs split2/2.",
+    "warm": "Final complete eight-run wall/CPU summaries favor stock. Favorable first-six prefix reversed after final pair; every sample retained.",
+    "scope": "One local Flux workload, no all-workload or Linux/Windows speed guarantee.",
+    "merge": "Coverage/review gates apply only if selected; no experimental patch merged."
+  }
+}

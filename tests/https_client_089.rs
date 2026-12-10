@@ -13,17 +13,19 @@ impl Drop for Server {
     }
 }
 fn server() -> (Server, String) {
+    server_with_protocol("TLSv1.3")
+}
+fn server_with_protocol(protocol: &str) -> (Server, String) {
     let script = common::repo_root().join("tests/data/https-089/server.cjs");
-    let directory = std::env::temp_dir().join(format!(
-        "tt-tls-{}-{}",
-        std::process::id(),
+    let directory = fixture_directory(
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
-    ));
+            .as_nanos(),
+    );
     let mut child = Command::new("node")
         .env("TT_HTTPS_FIXTURE_DIR", &directory)
+        .env("TT_HTTPS_FIXTURE_PROTOCOL", protocol)
         .arg(script)
         .stdout(Stdio::piped())
         .spawn()
@@ -34,6 +36,53 @@ fn server() -> (Server, String) {
         .unwrap();
     assert!(port.trim().parse::<u16>().unwrap() > 0);
     (Server(child, directory), port.trim().to_owned())
+}
+fn fixture_directory(timestamp: u128) -> std::path::PathBuf {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static SEQUENCE: AtomicUsize = AtomicUsize::new(0);
+    let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!(
+        "tt-tls-{}-{timestamp}-{sequence}",
+        std::process::id()
+    ))
+}
+#[test]
+fn tls_server_directories_stay_unique_when_the_wall_clock_does_not_move() {
+    let names: std::collections::HashSet<_> = (0..128).map(|_| fixture_directory(17)).collect();
+    assert_eq!(names.len(), 128);
+}
+#[test]
+fn tls12_verifies_handshake_signatures_when_certificate_checks_are_opted_out() {
+    let (_server, port) = server_with_protocol("TLSv1.2");
+    let p = Project::new("https-tls12-signature");
+    p.file(
+        "jest.config.cjs",
+        "module.exports = { testEnvironment: 'node' };",
+    );
+    p.file(
+        "signature.test.cjs",
+        r#"const https = require('node:https');
+        test('TLS 1.2 still verifies the signed handshake', async () => {
+          const result = await new Promise((resolve, reject) => {
+            https.get('https://localhost:' + process.env.TEST_HTTPS_PORT + '/stream',
+              {ca:[], rejectUnauthorized:false}, response => {
+                const chunks=[];
+                response.on('data', chunk => chunks.push(chunk));
+                response.on('error', reject);
+                response.on('end', () => resolve({status:response.statusCode,
+                  encrypted:response.socket.encrypted, body:Buffer.concat(chunks).toString()}));
+              }).on('error', reject);
+          });
+          expect(result).toEqual({status:201, encrypted:true, body:'hello:secure'});
+        });"#,
+    );
+    let run = turbo_test(
+        &p.dir,
+        &["--jobs", "1", "--reporter", "json"],
+        &[("TEST_HTTPS_PORT", &port)],
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 1, "{}", run.all());
 }
 #[test]
 fn node_https_verified_streaming_and_errors() {

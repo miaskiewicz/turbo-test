@@ -1,0 +1,788 @@
+{
+  "format": 1,
+  "deadline_utc": "2026-12-09T15:55:40Z",
+  "scope": "Provisional release runner 8d1131a0, DOM a2e18dde, unchanged V8 158. Five complete warmups/captures matched per-file controls: 4,865 files, 92,050 passed, 6 existing skips. Structural profiles only. No final release A/B or per-branch app A/B has been run here.",
+  "methods": "Single measurement process at a time. Each case warms A once and B once (checksums must match), then takes all eight ABBABAAB samples in-process. Rust uses Instant and optimized standalone rustc with existing release parsing rlibs; JS uses performance.now on the frozen ordinary runner with synchronous real work, no fake timers or virtual waits. Final JS times sum four identical inner passes per sample, Rust one batch. Different controls do different work; compare within a row only. Median of four A vs four B, unadjusted. No confidence interval or host-quiet claim.",
+  "limits": "Native control buckets retain unknowns (40.84\u201355.26% of ordinary non-wait weights across apps); Darwin __open/read can be unclassified. stacks.json records selected terminal stack weights, overlapping ancestor groups, not exhaustive CPU attribution. Inspector can charge a native callback to req; no proposal assumes req JS itself is expensive. JS empty URLs are qualified by exact line and caller chain in exemplars.json/js-stacks.json. Ordinary JS code can appear as unknown machine-code addresses. CPU loads are 1/5/15-minute system averages, not idle-core counts. Parent and upstream coordinator supplied no clean final A/B window.",
+  "pilot_history": "All scratch pilot samples and logs retained. The first JS trial lacked final Buffer guards and used one inner repetition. A stronger guarded trial exposed severe short-copy regressions; the later numeric cutoff is sampled with them disclosed. LRU first pilot used repeated min on bulk trims; final uses one existing sort for genuine backlog or ties. Initial rustc link failed on Apple linker reading Rust thin-LTO bitcode; final standalone rustc consumes the existing bitcode with thin-LTO. Earlier /usr/bin/time -lp wrappers printed full samples but returned 1 when sandbox denied kern.clockrate; final clean -p reruns retained all samples and all three exits are 0. No result-based outlier selection.",
+  "acceptance": "Parent to implement each proposal on its own branch from one frozen final release; five full workloads, four workers, exact inputs and per-file test identities, no missing/extra cases, 100% changed production branches before review. Compare each branch with the unchanged ordinary final runner using separate cold and warm ABBABAAB blocks per app (cold private transform cache and duration TMPDIR every run; warm independently populated caches and history on both sides). Record wall, CPU, RSS/order/load, do not mix cohorts. Keep >=1% workload wall win, or neutral wall with lower CPU, only after noise and correctness checks. Reject regressions/unsupported effects; public 0.8.9-vs-final sanity is a distinct prerequisite.",
+  "provenance": {
+    "profile_runtime": "8d1131a0ebdd4d20fa916efaaa31567a39f07e60",
+    "provisional_dom": "a2e18dde1bfc430445618099b38295047f68c680",
+    "read_only_checkout_when_reporting": "7549eb19a560bad4f37ef25aab69750f91a84349",
+    "binary": {
+      "path": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-doma2e-final",
+      "sha256": "e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d"
+    },
+    "variant_manifest": {
+      "path": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/variants/release-0.8.10-doma2e-final.json",
+      "sha256": "783ba4b9112dc9df750e05fed0f406d1a4008d839b37c2b36c2e90c0eadd9ce6"
+    },
+    "sdk_sha256": {
+      "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+      "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+    },
+    "native_control": {
+      "path": "/Users/grzegorz/github-flux/turbo-test/docs/evidence/perf-0810-study/five-a2e-native-controls.json",
+      "sha256": "50bdf43ddb2bcb4f1b8ff1ce010af2453cadbbbb7f282624952904715f0a2053"
+    },
+    "diagnostic_summary": {
+      "path": "/Users/grzegorz/github-flux/turbo-test/docs/evidence/perf-0810-study/five-a2e-diagnostic.md",
+      "sha256": "c5cf3295bf3cf56490f4a53af05581f32cce71792f8e990791f8f6dca93d5565"
+    },
+    "toolchain": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: aarch64-apple-darwin\nrelease: 1.99.0\nLLVM version: 23.1.1",
+    "rlibs": [
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-target-a2e/release/deps/libserde_json-16378c43ecd1a0a6.rlib",
+        "sha256": "98f31b38b77e853b4617292c1f50d7b56d22073e039949628fe0c8fcea233541"
+      },
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-target-a2e/release/deps/libjson_strip_comments-af46b1dbf1b583c5.rlib",
+        "sha256": "1319c4497f7dd7f1fc54416ee6e7fba256910def52bc9c2616ed0202c4866d36"
+      }
+    ],
+    "production_files_sha256": {
+      "src/runner.rs": "378a85aa0196af06c299e69fc09f6e6fd100583a0d14f17d212cb3ca7d154205",
+      "src/ts_cjs_interop.rs": "9b10d306538d31711f077f5afcef1cec3e7735b2762fea0cff631b314804368e",
+      "src/ts_cjs_resolver_fs.rs": "9def256024393acb0701a84c268793292210e2c2dd1c5724a661c1f9f762e7f4",
+      "src/runtime.js": "5b9b9cdd5ee740b2c507ae4cc563fd1015077744c583d7b133c2dedb731fb9e0",
+      "src/node_buffer_ops.js": "b5bd8afbaf615f055900d68bb66f8c805af4adc8d5aba013bcd613c5478fec01",
+      "src/runtime_backend.js": "b584274583fe7ea9338d5996414108edb7981ef3b8a474d345b26aa10f27685a",
+      "src/node_compat.rs": "97f5dde7854f6e7f03bbdc58f3b6b4b72360fc0ed99bef136b22e2d87046e69e"
+    },
+    "js_diagnostic_reports": [
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-test/docs/evidence/perf-0810-study/flux-apis-a2e-diagnostic.json",
+        "sha256": "bbb304da68eb32496aa1048d381a06235b1819f9c2cd0eb545c107212605168e"
+      },
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-test/docs/evidence/perf-0810-study/payroll-a2e-diagnostic.json",
+        "sha256": "abae92e678517a7fddb62a85efba52a71b1df391f259f4c07e959dae1546ba79"
+      },
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-test/docs/evidence/perf-0810-study/standalone-chat-app-a2e-diagnostic.json",
+        "sha256": "e3434c7d3bfd28093865692ca19818952e60d400a0335501c16bef95eecac381"
+      },
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-test/docs/evidence/perf-0810-study/ui-design-components-a2e-diagnostic.json",
+        "sha256": "a61d70eebd89175ba24ae6ecf2d4b72b721dd4a9e5d7d1b8a7f7e14a1060fe4e"
+      },
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-test/docs/evidence/perf-0810-study/website-global-a2e-diagnostic.json",
+        "sha256": "f4811b9e40fc938d539946a81a3614404909dd447291393ddede09fb28685a01"
+      }
+    ],
+    "raw_native_captures": {
+      "payroll-app": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/payroll-app",
+      "ui-design-components": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/ui-design-components",
+      "website-global": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/website-global",
+      "standalone-chat-app": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/standalone-chat-app",
+      "flux-apis": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/flux-apis"
+    },
+    "raw_js_captures": {
+      "flux-apis-a2e-diagnostic": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/flux-apis",
+      "payroll-a2e-diagnostic": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/payroll-app",
+      "standalone-chat-app-a2e-diagnostic": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/standalone-chat-app",
+      "ui-design-components-a2e-diagnostic": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/ui-design-components",
+      "website-global-a2e-diagnostic": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/validated-a2e-8d1131a/website-global"
+    }
+  },
+  "host_and_external_times": {
+    "js": {
+      "start": "2026-12-09T15:48:53Z",
+      "end": "2026-12-09T15:49:06Z",
+      "host-before": "15:48  1 user, load averages: 4.12 12.55 15.31",
+      "host-after": "15:49  1 user, load averages: 4.27 12.31 15.19",
+      "exit": 0,
+      "time_p": "real 12.83\nuser 13.63\nsys 0.37"
+    },
+    "native": {
+      "start": "2026-12-09T15:49:06Z",
+      "end": "2026-12-09T15:49:11Z",
+      "host-before": "15:49  1 user, load averages: 4.27 12.31 15.19",
+      "host-after": "15:49  1 user, load averages: 4.33 12.18 15.13",
+      "exit": 0,
+      "time_p": "real 3.07\nuser 0.83\nsys 2.15"
+    },
+    "native-stress": {
+      "start": "2026-12-09T15:49:11Z",
+      "end": "2026-12-09T15:49:16Z",
+      "host-before": "15:49  1 user, load averages: 4.33 12.18 15.13",
+      "host-after": "15:49  1 user, load averages: 4.54 12.10 15.08",
+      "exit": 0,
+      "time_p": "real 3.34\nuser 0.52\nsys 2.69"
+    }
+  },
+  "results": {
+    "bytecode": {
+      "median_ms_A": 55.472,
+      "median_ms_B": 13.3275,
+      "reduction_percent": 75.97436544563023,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 55305,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 13021,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 14039,
+          "checksum": "97520830"
+        },
+        {
+          "side": "A",
+          "microseconds": 55539,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 13125,
+          "checksum": "97520830"
+        },
+        {
+          "side": "A",
+          "microseconds": 55405,
+          "checksum": "97520830"
+        },
+        {
+          "side": "A",
+          "microseconds": 59626,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 13530,
+          "checksum": "97520830"
+        }
+      ]
+    },
+    "tsconfig": {
+      "median_ms_A": 252.765,
+      "median_ms_B": 157.8475,
+      "reduction_percent": 37.551678436492395,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 250181,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 153092,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 153656,
+          "checksum": "8500"
+        },
+        {
+          "side": "A",
+          "microseconds": 266373,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 169328,
+          "checksum": "8500"
+        },
+        {
+          "side": "A",
+          "microseconds": 249639,
+          "checksum": "8500"
+        },
+        {
+          "side": "A",
+          "microseconds": 255349,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 162039,
+          "checksum": "8500"
+        }
+      ]
+    },
+    "source-lru": {
+      "median_ms_A": 93.4075,
+      "median_ms_B": 3.4095000000000004,
+      "reduction_percent": 96.34986483954715,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 89021,
+          "checksum": "13654507903672827461"
+        },
+        {
+          "side": "B",
+          "microseconds": 3369,
+          "checksum": "13654507903672827461"
+        },
+        {
+          "side": "B",
+          "microseconds": 3277,
+          "checksum": "13654507903672827461"
+        },
+        {
+          "side": "A",
+          "microseconds": 95031,
+          "checksum": "13654507903672827461"
+        },
+        {
+          "side": "B",
+          "microseconds": 3450,
+          "checksum": "13654507903672827461"
+        },
+        {
+          "side": "A",
+          "microseconds": 92950,
+          "checksum": "13654507903672827461"
+        },
+        {
+          "side": "A",
+          "microseconds": 93865,
+          "checksum": "13654507903672827461"
+        },
+        {
+          "side": "B",
+          "microseconds": 3506,
+          "checksum": "13654507903672827461"
+        }
+      ]
+    },
+    "lru-backlog": {
+      "median_ms_A": 2.8435,
+      "median_ms_B": 2.9015000000000004,
+      "reduction_percent": -2.039739757341308,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 2911,
+          "checksum": "2664575"
+        },
+        {
+          "side": "B",
+          "microseconds": 2998,
+          "checksum": "2664575"
+        },
+        {
+          "side": "B",
+          "microseconds": 2794,
+          "checksum": "2664575"
+        },
+        {
+          "side": "A",
+          "microseconds": 2866,
+          "checksum": "2664575"
+        },
+        {
+          "side": "B",
+          "microseconds": 2805,
+          "checksum": "2664575"
+        },
+        {
+          "side": "A",
+          "microseconds": 2821,
+          "checksum": "2664575"
+        },
+        {
+          "side": "A",
+          "microseconds": 2804,
+          "checksum": "2664575"
+        },
+        {
+          "side": "B",
+          "microseconds": 3000,
+          "checksum": "2664575"
+        }
+      ]
+    },
+    "bytecode-first-touch": {
+      "median_ms_A": 53.8985,
+      "median_ms_B": 84.26849999999999,
+      "reduction_percent": -56.34665157657448,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 57461,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 83693,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 84844,
+          "checksum": "97520830"
+        },
+        {
+          "side": "A",
+          "microseconds": 53648,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 83340,
+          "checksum": "97520830"
+        },
+        {
+          "side": "A",
+          "microseconds": 52778,
+          "checksum": "97520830"
+        },
+        {
+          "side": "A",
+          "microseconds": 54149,
+          "checksum": "97520830"
+        },
+        {
+          "side": "B",
+          "microseconds": 86846,
+          "checksum": "97520830"
+        }
+      ]
+    },
+    "tsconfig-recent": {
+      "median_ms_A": 246.5965,
+      "median_ms_B": 262.9915,
+      "reduction_percent": -6.648512853994282,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 250421,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 259800,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 267971,
+          "checksum": "8500"
+        },
+        {
+          "side": "A",
+          "microseconds": 252714,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 259210,
+          "checksum": "8500"
+        },
+        {
+          "side": "A",
+          "microseconds": 242772,
+          "checksum": "8500"
+        },
+        {
+          "side": "A",
+          "microseconds": 240732,
+          "checksum": "8500"
+        },
+        {
+          "side": "B",
+          "microseconds": 266183,
+          "checksum": "8500"
+        }
+      ]
+    },
+    "jest-state": {
+      "median_ms_A": 355.0,
+      "median_ms_B": 30.5,
+      "reduction_percent": 91.40845070422536,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 309000,
+          "checksum": "2447551313",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 29000,
+          "checksum": "2447551313",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 11000,
+          "checksum": "2447551313",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 357000,
+          "checksum": "2447551313",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 32000,
+          "checksum": "2447551313",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 353000,
+          "checksum": "2447551313",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 377000,
+          "checksum": "2447551313",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 96000,
+          "checksum": "2447551313",
+          "repeats": 4
+        }
+      ]
+    },
+    "buffer-copy": {
+      "median_ms_A": 1386.0,
+      "median_ms_B": 20.5,
+      "reduction_percent": 98.52092352092352,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 1367000,
+          "checksum": "118958700",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 19000,
+          "checksum": "118958700",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 22000,
+          "checksum": "118958700",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 1360000,
+          "checksum": "118958700",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 19000,
+          "checksum": "118958700",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 1456000,
+          "checksum": "118958700",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 1405000,
+          "checksum": "118958700",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 24000,
+          "checksum": "118958700",
+          "repeats": 4
+        }
+      ]
+    },
+    "gunzip-output": {
+      "median_ms_A": 513.5,
+      "median_ms_B": 22.0,
+      "reduction_percent": 95.71567672833496,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 572000,
+          "checksum": "41995325",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 22000,
+          "checksum": "41995325",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 22000,
+          "checksum": "41995325",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 513000,
+          "checksum": "41995325",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 23000,
+          "checksum": "41995325",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 514000,
+          "checksum": "41995325",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 509000,
+          "checksum": "41995325",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 22000,
+          "checksum": "41995325",
+          "repeats": 4
+        }
+      ]
+    },
+    "short-buffer-fallback": {
+      "median_ms_A": 173.0,
+      "median_ms_B": 465.0,
+      "reduction_percent": -168.78612716763004,
+      "raw": [
+        {
+          "side": "A",
+          "microseconds": 166000,
+          "checksum": "7950000",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 459000,
+          "checksum": "7950000",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 450000,
+          "checksum": "7950000",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 173000,
+          "checksum": "7950000",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 471000,
+          "checksum": "7950000",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 173000,
+          "checksum": "7950000",
+          "repeats": 4
+        },
+        {
+          "side": "A",
+          "microseconds": 183000,
+          "checksum": "7950000",
+          "repeats": 4
+        },
+        {
+          "side": "B",
+          "microseconds": 487000,
+          "checksum": "7950000",
+          "repeats": 4
+        }
+      ]
+    }
+  },
+  "proposals": [
+    {
+      "id": "bytecode",
+      "title": "Reuse verified CJS bytecode bytes",
+      "src": "src/runner.rs:7145 module_code_cache; store_code_cache, reject_code_cache, compile_cjs_cached",
+      "scope": "All five CJS graphs; strongest direct ordinary stack signal in Flux and payroll.",
+      "evidence": "Explicit ordinary std::fs::read \u2192 open \u2192 __open leaf weights with compile_cjs_wrapper the nearest identifiable runner function: Flux 8,426, payroll 2,156, UI 929, website 118, chat 57. Flux also has 1,388 read weights on that chain. The source reads module.cc_path for every consume. Inlining prevents attribution of every read to that single file. Native totals are sampled weights, not syscall counts.",
+      "change": "Keep a process-bounded positive immutable Arc<[u8]> memo for the existing bytecode path and reliable file generation. Check metadata on each hit. Keep V8 data and objects per isolate. Cache only stable regular files, cap retained bytes at 16 MiB and cap keys; when full or uncertain, read normally. Publish only after a stable before/after stamp. A bounded admission policy matters; the prototype refuses admissions over budget.",
+      "invariants": "Leave V8 rejection, fresh compilation, richer-cache refresh/backoff, coverage and TURBO_NO_CODE_CACHE behavior intact. Write/store/reject clear or supersede the corresponding generation under the existing slot lock. Old Arc readers retain their generation until compilation ends. The content-addressed path identifies wrapper source, not file contents; external edits and removal remain visible.",
+      "red": "With a deterministic clock and counted loader, repeated consumes of the same stable nonempty generation currently read every time. Require one content read plus metadata validation on hits, identical bytes and V8 output. Keep code_cache_bytes_are_read_from_the_file_not_kept checks for same-size rewrites and deletion, even if its implementation-specific title changes. Reject/truncate then rebuild, richer-vs-poorer writes and disabled-cache/coverage branches need tests.",
+      "risks": "Memory and lock contention, old or weak filesystem stamps, first-touch overhead. Check dev/inode, size, mtime and ctime, old mtime and ctime windows, metadata errors, coarse/untrusted or non-Unix fallback, permissions, symlink retarget, atomic rename, missing/empty data. Test rewritten-same-size/restored mtime and concurrent read/write/reject with an injected race. Do not publish a memo after a failed actual cache write. Never hold a global lock through I/O or V8 compile. Distinguish retained payload budget from temporary buffers and active readers.",
+      "bench": [
+        "bytecode",
+        "bytecode-first-touch"
+      ],
+      "corpus": "96 real Flux cc-*.bin files sampled at size quantiles up to 256 KiB; 648\u2013252,952 bytes, 1,368,184 bytes total. Per sample, 55 passes over all 96. First-touch clears the memo every pass. Every byte file has a content hash in corpus.json. Checksums cover length and three offsets; edges additionally compare full bytes. The micro excludes V8 deserialization, shared-map contention and multi-process working sets."
+    },
+    {
+      "id": "jest-state",
+      "title": "Build the Jest mock state directly",
+      "src": "src/runtime.js:6506 __mockMakeState; makeSpy, fn.mockClear and __mockJestState",
+      "scope": "Flux Jest; ordinary Vitest DOM workloads should stay on their original state path.",
+      "evidence": "Flux Inspector attributes 15.975 weighted seconds to the exact __mockMakeState source line. One parent chain accounts for 10.740 s: company-onboarding.service.spec.ts \u2192 clearAllMocks \u2192 __eachSpy \u2192 fn.mockClear \u2192 __mockMakeState. Ordinary Flux GC is 14.25% of non-wait weights. Unnamed native JIT and GC samples cannot identify this function; the GC share is context only.",
+      "change": "Branch before constructing state. In Jest return a literal with calls, contexts, instances, invocationCallOrder and results in that order. Each field receives a fresh array. Keep Vitest\u2019s six arrays and getter unchanged. This removes one unused array, one per-call accessor and two deletes from each Jest state creation.",
+      "invariants": "Mock clear replaces the Jest state object; old snapshots keep prior data. Before first call Jest has no own lastCall or settledResults. __mockJestState still adds writable lastCall after a recorded call. Preserve enumerable/writable/configurable flags, field order, state setter/reentrant/mockReset behavior, independent arrays across mocks. Vitest getter and settled results retain their current contract.",
+      "red": "Perf red is the measured baseline; existing public state descriptors should already pass. Assert Reflect.ownKeys, descriptors and held references before/after calls and clear/reset in paired real Jest/Vitest probes. Verify the Jest branch does not run the Vitest factory; the baseline probe directly executes two deletes/one extra array per construction. Avoid a wall-clock assertion in CI.",
+      "risks": "Accidental cross-mock sharing or changes to lastCall, clear/reset, descriptor order, or Vitest mode. The full clearAllMocks loop, WeakRefs, actual mock invocation and GC frequency are outside the micro.",
+      "bench": [
+        "jest-state"
+      ],
+      "corpus": "140,000 Jest states per pass. Push one call and result, retain a rolling 197 states, checksum recorded calls/results and retained states. Four passes per timed sample. Compare Jest key/descriptor/fresh-array invariants and the live Vitest lastCall getter."
+    },
+    {
+      "id": "tsconfig",
+      "title": "Reuse stable leaf TS config options",
+      "src": "src/ts_cjs_interop.rs:17 config, :55 options, :81 enabled; src/runner.rs:4511 ts_commonjs_no_interop",
+      "scope": "Flux TypeScript CommonJS; the other controls show little or no matching stack.",
+      "evidence": "Flux ordinary options \u2192 config \u2192 read_to_string \u2192 open \u2192 __open has 3,990 terminal weights; 2,561 __getattrlist weights occur below the TS config family. The actual Flux tsconfig is a leaf: module commonjs and esModuleInterop false. Keep normal canonicalization; its cost stays on both sides.",
+      "change": "Memoize only a successful parsed leaf Options projection for a reliable file generation, including option presence/invalid/null states. Key by canonical config path and stamp. Cap at 128 keys. Keep the existing recursive path on any extends declaration, and on an uncertain or changing stamp. Never cache resolved parent paths or the whole inheritance graph here.",
+      "invariants": "Do not collapse missing, explicitly invalid and false options. Both commonjs() and enabled() must receive their original projections. Preserve JSONC handling, malformed reads, parent order/overlays, cycles/depth, package resolution and visible edits to any inherited parent. A child leaf in a recursive traversal may share only its own stable projection. A watch/reset boundary clears or generation-scopes cache state.",
+      "red": "Use a read/parse counter and stable mock clock: repeated enabled/commonjs queries currently reparse. Require one parse per stable leaf and identical semantic output. Change fields at same size with restored mtime; replace inode; flip symlink; delete; change an extends parent or package export; break then fix JSONC. Simulate a race between initial and final stat and require no stale insertion.",
+      "risks": "Recent inputs pay stat plus normal parse. Skip unsupported precision, ambiguous stamp, unreadable files and non-regular paths. Changes in ctime as well as mtime matter. Cache full projects must fall back, preserving errors and side effects. Keep interop in transform keys. Prototype measures only enabled on one leaf and verifies delegate selection for extends, not the full inherited compiler path.",
+      "bench": [
+        "tsconfig",
+        "tsconfig-recent"
+      ],
+      "corpus": "Frozen real Flux tsconfig from inventory. 8,500 canonicalizations and queries per sample. Same release serde_json and json_strip_comments rlibs as the profile build. Recent-file control copies the same input then stamps it fresh before the batch."
+    },
+    {
+      "id": "buffer-copy",
+      "title": "Bulk-copy ordinary byte views into Buffer",
+      "src": "src/node_buffer_ops.js:432 __bufferFromArrayLike; src/runtime_backend.js __gzipSync; src/node_compat.rs return_bytes",
+      "scope": "Flux repeated @mongodb-js/saslprep table initialization. Smaller typed or generic Buffer inputs occur across all workloads.",
+      "evidence": "Flux Inspector credits 1.291 weighted seconds to __bufferFromArrayLike; a 1.190 s chain passes through Buffer.from \u2192 __gzipSync \u2192 gunzipSync. The retained example leads to @mongodb-js/saslprep/dist/node.js. Ordinary native sample independently includes native_gzip \u2192 gunzip; that does not quantify the JS copy. The native method returns a fresh real Uint8Array.",
+      "change": "After the existing two length reads and output allocation, bulk-copy a sufficiently large, fixed unshared genuine Uint8Array into a separate stock Buffer with captured %TypedArray%.prototype.set. Guard the stock target prototype/length contract, input brand and intrinsic length equality. Keep the original indexed loop for every nonmatching case.",
+      "invariants": "Return independent Buffer storage, including sliced byteOffsets; preserve source mutations, integer conversions, getter read order, sparse arrays, BigInt errors and non-iterating behavior. Keep the original length read once or twice as the conditional requires. Proxy and spoofed inputs, SharedArrayBuffer, resizable/detached buffers and altered target prototype length descriptors take original fallback. No mutable user .set or iterator dispatch on the fast lane. A fresh target cannot overlap the source.",
+      "red": "Count indexed transfers on the actual 419,864-byte native gunzip result, old 419,864 vs proposed one checked bulk call, with full SHA-256 equality and independent backing stores. Preserve public Buffer outputs; cover offset, subclass/iterator, proxies, shadowed lengths, detached, RAB/SAB, bigints, altered prototypes and cross-realm inputs. Exercise source length getters that mutate or replace state during allocation. Keep sort of errors/exception timing unchanged.",
+      "risks": "Short input is an explicit negative control; the guarded JS helper can deopt even with an early numeric size check. A large-copy win cannot pay for arbitrarily many small regressions. Consider keeping the existing small-loop body as a separate monomorphic helper when implementing; that alternative is unmeasured. Use representative small Buffer-heavy tests and full app CPU gates before acceptance.",
+      "bench": [
+        "buffer-copy",
+        "gunzip-output",
+        "short-buffer-fallback"
+      ],
+      "corpus": "Six deterministic byte views of 64, 256, 1,024, 4,096, 32,768 and 131,072 bytes with offset 7; 4,200 copies/pass. Real saslprep source yields 2,004 compressed bytes and 419,864 decompressed bytes, 100 native decompress/copies/pass with digest checked against public gunzipSync. Short control is 120,000 copies/pass: Uint8Array and plain arrays of 12 sizes 0\u2013255. Four passes/sample for each. The wrapper micro does not replace the real Buffer.from dispatch."
+    },
+    {
+      "id": "source-lru",
+      "title": "Avoid sorting the shared source map per insert",
+      "src": "src/runner.rs:7064 cap_app_sources; module_source insertion, cache hit and eviction under shared_sources mutex",
+      "scope": "Warm/large Flux and payroll source sets. Sample footprint is small.",
+      "evidence": "Ordinary explicitly named cap_app_sources sort frames contribute 227 Flux terminal weights (141 quicksort, 82 small sort, 4 pivot) and 28 payroll weights (13, 14 and 1). The source clones every app path on every insert even below cap, then sorts all of them for an over-cap eviction. Native unclassified allocator weights cannot all be charged to this.",
+      "change": "Keep an exact app-key count under the existing cache lock. Zero excess does no scan. For one excess, scan borrowed entries once to find the unique oldest app, then clone only its key and remove it. For multiple evictions or a tied oldest tick use the existing single-sort algorithm; no quadratic bulk shrink. Keep existing recency ticks.",
+      "invariants": "Node_modules entries are always retained. Edits replace an existing key without increasing app count. Fresh path/mode variants count separately. Hits update original last-use tick, stale-source races recheck under the same lock. Preserve exact incumbent tie outcome by invoking the original sort on the same map layout. Cap zero and dep-only maps must not panic. No change to source stamps, leaked external strings, source-map handling or coverage.",
+      "red": "Count clones/scans under cap: old clones every app key; require no clones/scans until overflow. Compare resulting keys and recency against old eviction on identical seeded maps with hits, replacement, race and both mode bits. One excess should clone one unique victim; multiple overflow and tied ages go through prior trim. Include dep-only, zero cap, 8 KiB keys, bulk contraction and concurrent inserts.",
+      "risks": "Count drift on replacing same path or when capped mode changes. The single-eviction path remains O(map capacity); a sparse map can still hurt. Bulk trim and ties remain O(n log n), not O(n \u00d7 evictions). The micro stresses insert costs much more than the ordinary app profile; 1% wall may be unreachable.",
+      "bench": [
+        "source-lru",
+        "lru-backlog"
+      ],
+      "corpus": "2,600 actual tracked non-test Flux TypeScript module paths and 256 dependency URLs from Flux profiles. Cap 2,048, every fifth insertion revisits a prior key. Checksum covers sorted final keys, ages, flags and hit result. Distinct test compares tied and oversized-key maps to cloned same-seed controls, caps 0/5/2048/2600/2601/2602. Timed backlog trims to 2047/256/1/0 with surviving dep entries."
+    }
+  ],
+  "artifacts_sha256": {
+    "bytes.txt": "959ace5795ee8ae88190f16f499feff0068129c3093def1fe93319b1f3f98ebb",
+    "corpus.json": "80fdd503d29d358d589ebc3d8385321ad892050697fb48d98710f12ed67c4f2a",
+    "corpus.py": "ae04f8e241b06bc66fc32605e7a6fc60e771eb8670cb129f2955efdbafb514d3",
+    "deps.txt": "1a67160d8228c994ab3cfebcef660ede95a48647c49a7bd7388ce683b8e0c057",
+    "exemplars.json": "dad88fc10f9eb15f4117875bf43751a90e43b19aa00bb474a9106b11e1a4b78e",
+    "exemplars.py": "e26fa460a9b3ab32c4c4da10eab68452c232cbd588a0727cbb3b11daa0140bbc",
+    "fallback-js-host-start.txt": "859401b209ffe57e278142895908fd2031f34d9f5884a9c6d005f7d6785bf478",
+    "fallback-native-host-start.txt": "1c5144a9198cf8c1742b55d61986a8eaf07bf94c9b4de6b65fd231e468ac5b59",
+    "final-js-host-end.txt": "72f998b5d9664e5e314623463c16ce35ac971b841f42c6ed5b4d55110a2ff306",
+    "final-js-host-start.txt": "fa3316229e2cb02672ebbefa21cac441e4f2422e1adf2bea6bc4fc2b84d5657d",
+    "final-native-host-end.txt": "ea8867450aeed57b673b5f2c877c4e5e48450b90d948dc981ea35560bab62318",
+    "final-native-host-start.txt": "b54fe1ae6ce4cbee8938d5a4e7df3411c28a818ffa4a6cc5b688c89d592d86b4",
+    "gzip-corpus.json": "4c7a3e9ca00d3f0277f024bf9fed877d999511d6f83e5b7ea0d9fdaf97d84b2f",
+    "host-end.txt": "dcf9d9a2b2d87117f33e3d79e22852827d4d285e2fc9e385656abdaf515ff7d1",
+    "host-start.txt": "788ed75e0a8e9037dbea8948970dcc4451bfd75e3e91afcceacd0045738e2e25",
+    "js-before-size-gate.cjs": "9877922b7775da9633ef13d4ee60e5c9a89ed9b027ef17e92aafbd5b7a320cc0",
+    "js-before-size-gate.err": "74477a7f6ef467d989256d799bac604c238b2eab012dc1843492d3678babcaca",
+    "js-before-size-gate.out": "8afcb01ad584b090412eb481c5675279fb62d8effdd2a110568e8a2f4c8c80fb",
+    "js-end.txt": "f2d9c2cadba7709bc83d19d743aba8c88275dc465cdfe4a7ab9298a92b421f01",
+    "js-fallback.err": "a978740d61290187cc913c5e88bee12c286a326ba7ef3d72d339def8ab65239c",
+    "js-fallback.out": "bd979347e5610caf2ac0a8971a75b95e009ecf83c82c255e5dc7afb7c30b87a8",
+    "js-guards.cjs": "551b4513f55cf90c766d3e0258a8c44d3d29ba360a57cde91c5372c982e6b5d0",
+    "js-guards.err": "84c053978b7cf443d84db138309762406129e4cf8568e0d977748803ca67fd10",
+    "js-guards.out": "22650d043225b0e4b8fad2467f93a26f35dbda0eaa12518bc13fd7c1e4903ab8",
+    "js-host-after.txt": "aa693d662a840f4324f8e121e95f98de21f79285438062ff747619890d6033bd",
+    "js-host-before.txt": "1fe1d087a869e9918184a05db39332c9b3a83411b5fc446845cb60fd83d6b8f6",
+    "js-pilot.cjs": "f53bc3f60663e00be66ef0357b3ae08f69613106b6dbe525e293f1645c05e02b",
+    "js-pilot.err": "5952e26a6eff762f2481c2ff01e73ac68f21388c8210eba53becf9e01237e609",
+    "js-pilot.out": "ae4e802c1cfd16166d1553406d9d1a11edd5bcc4ce61cefc85480d6e4bd50fdd",
+    "js-primary.cjs": "89246f268f732c11086375d7365807404e08aa587f2bdc6c512468b152dafd12",
+    "js-stacks.json": "64e071f8b7984cfec6c5c81d4f606abdd70ee51f19468bb2683ecabcf74fa889",
+    "js-stacks.py": "6b86ea87a77bd2cabfc53a9857fd5b11a6de7bde78a69db948435a932778aef6",
+    "js-start.txt": "b56d812f6aec03e120eb974c52e29111959a6028a3604bffc03a8bb851eb177b",
+    "js-time-l.err": "2c5d443568e3e7f8a4aeebfcd16dde2853b0689f6b67a797512555ae85c433e8",
+    "js-time-l.out": "b68961e76a151e04698eb06216115b7b151d46e5289302a6fb6fbbbe392e01a8",
+    "js.err": "9c9e7319c78550254b4501a159a375c125e9f3ea5ee19dd78011cd5f83100ae5",
+    "js.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "js.out": "8977cebafdbc639482df63e3eaf7e683879c38456b2d4993fe3413d2b6782a0a",
+    "native": "9dc96dbb996a1ac7191a7e5b7f28deb87844055c7bdb7e5b0eaed008b21d1473",
+    "native-compile-pilot.err": "042e25b1696bc4d789333476c5193e7ded6ce596334d549ddb4efb84ffd599d6",
+    "native-end.txt": "2d085020b1cd392c1a1db71057a1d3abfa6354658b6803eeb1741546c5923617",
+    "native-guards": "eafdca6f7b04668284f8cc5a4fc69b9abb1c64b08098e91aa234c2d60a2866c4",
+    "native-guards.err": "bd9293992b922e98ddeda9169dbd1274ea60214c040e9bcf6674fca5b23bc682",
+    "native-guards.out": "a21423119acd4a17cdc0bd4afae4759b65078deb7d0dcd11c947cbb36e517ee2",
+    "native-guards.rs": "84e1bbba3004c42358797983389e0d42ebef3b0dc718c94c73e617b7bd6504bf",
+    "native-host-after.txt": "11750ae122e5dcfadec46121f6388402bce4a62972b4b0c650fb058023a0ab0a",
+    "native-host-before.txt": "aa693d662a840f4324f8e121e95f98de21f79285438062ff747619890d6033bd",
+    "native-host-end.txt": "f2b9abf7564d824df86e51116b46549364a762a01b225ea7f8a92269c6bde53d",
+    "native-host-start.txt": "07082dc2f7dbef9ac54416278728238ddee4956d18252640f0d4b2cca59979c9",
+    "native-link-pilot.err": "bfed197bfc0aefadf9994955cd04f9ee535426af0ca081d8eb3c77d34218e20f",
+    "native-pilot": "e5e4dbf6eb56558e1b864f5a1daf045c0b2de78a2dc2cde3a049b16b2ce56a02",
+    "native-pilot.err": "8eb5ec256d54a9671ee3ade2ca6f1367b30af91de77a37f3cb43ec8dd37e6d02",
+    "native-pilot.out": "170f432804b6394b55681ea578a6394d0ec9c88e92ce83f0728ba7f8369c18df",
+    "native-pilot.rs": "d2ca1dc98b908c9ca5025b886391598ef546be4d07dd2667bbaabec91b75082c",
+    "native-start.txt": "f2d9c2cadba7709bc83d19d743aba8c88275dc465cdfe4a7ab9298a92b421f01",
+    "native-stress": "d767c3fb0479e844464745f759373ad45d5b3c16dd82a2b9cfcc06933a75a5b8",
+    "native-stress-end.txt": "e8298394c04ebe164330aedd70073362437ec0a6428fa7715519346453f1d07f",
+    "native-stress-host-after.txt": "2f5f6561487ef311b6f60cd91184d1dc91b5ffbf9fc0726c5be633cdcf3da561",
+    "native-stress-host-before.txt": "11750ae122e5dcfadec46121f6388402bce4a62972b4b0c650fb058023a0ab0a",
+    "native-stress-start.txt": "2d085020b1cd392c1a1db71057a1d3abfa6354658b6803eeb1741546c5923617",
+    "native-stress-time-l.err": "9d1e0cbd80b83e10a47a1950ac5850e85e240a7ed2edd155845716ecd10118ae",
+    "native-stress-time-l.out": "8c4be1257ee2d5948545a794e95d6b2af07b704567591b8c94657d049f5d6dd1",
+    "native-stress.err": "ffc55cd5de518a260155d0d09e8ab8134248973e3974bdd2124c1ae68a8263bd",
+    "native-stress.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native-stress.out": "4f50a4e91cb9fc32394fa9d19603f09fcfc3ef8438838482d9760fcf4cccc2d0",
+    "native-stress.rs": "be7cf5194c43f1ef991dc26c2590992d9a8e5dac00e57b1f84f0d89eed05f823",
+    "native-time-l.err": "295c5c1269be5b4918ccb8973d529e02268029261a13c02c8ec609bd4f865824",
+    "native-time-l.out": "be967011db2450d57418c219050190979fd20c6b46151e4ea986be94cd678abe",
+    "native.err": "dca1bf5a1825babb41bc46d21fa0c8d0c107f5bf58a2b5019679e0415b2659a1",
+    "native.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native.out": "e84b435163f04896609193853a26c08d2b942a4926ac5896b38c336dec75015e",
+    "native.rs": "53e44dce1529c54d26d48fc47147495de7eace136b8dd8e4fb1835b4feea4a96",
+    "paths.txt": "de923b3710eb05fee74ab0c5beec946ae9c59763962fb23b4c5a5f6c4e402207",
+    "probe/micro.test.cjs": "0993e6ae582d4e708256846ba3b1058cfa10de5020cd678331fe5ef589284de2",
+    "probe/package.json": "503cffee9cf5795412f5fbe64c133f68fd212ae1e9fe70acb4471db874806bce",
+    "probe/saslprep.b64": "b18e4c40e29c41573d0542d1714b27dccb8b38b4c444163d0a0a8489e61f498e",
+    "report-build.py": "04232cf8493097bb61996dd375b28198543c329752e0d169f766f8d784a8be76",
+    "run-final.sh": "2afe3913487b42980ca4238deac6dec40a4631b21407e055387cfc2dad13fe42",
+    "run-js.sh": "af93b7836e31edd73839dac7fa320952a0865fa65fe4cb3611ac979eb79d0409",
+    "run-native-stress.sh": "d950664b1e1ea2f4277b3eab7ff8e14cfd2575d7aceae21eb89bd85d46399d69",
+    "run-native.sh": "74a2debfe2201287de14a9435a69f167fbbed13dc9627341681b5895c72427e7",
+    "stacks.json": "c64ad903795b392564d2065617314e6cbd1b69dd51f2c83bed51a82edae1b3b9",
+    "stacks.py": "9d61561cd392bd35f473390277e2edc32ab0fcb257425acf085673885b8c7faf"
+  },
+  "generated_utc": "2026-12-09T15:51:17.698352+00:00"
+}

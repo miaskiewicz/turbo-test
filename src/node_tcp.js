@@ -82,18 +82,23 @@ function __tcpPort(value) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw __streamError('ERR_SOCKET_BAD_PORT', 'TCP port must be between 0 and 65535');
   return port;
 }
+function __tcpInput(values) {
+  if (typeof values[0] === 'object') return { ...values[0] };
+  if (typeof values[0] === 'string' && !/^\d+$/.test(values[0])) return { path: values[0] };
+  return { port: values[0], host: values[1] };
+}
 function __tcpArguments(args) {
   const values = Array.from(args);
   const callback = typeof values[values.length - 1] === 'function' ? values.pop() : null;
-  if (typeof values[0] === 'string' && !/^\d+$/.test(values[0])) throw __streamError('ERR_TCP_UNSUPPORTED_OPTION', 'Unix-domain socket paths are unsupported');
-  const options = typeof values[0] === 'object' ? { ...values[0] } : { port: values[0], host: values[1] };
+  const options = __tcpInput(values);
   __tcpValidateOptions(options);
   options.port = __tcpPort(options.port === undefined ? 0 : options.port);
   options.host = options.host || '127.0.0.1';
   return { options, callback };
 }
 function __tcpValidateOptions(options) {
-  const unsupported = ['path', 'fd', 'lookup', 'localAddress', 'localPort', 'onread', 'signal', 'reusePort', 'exclusive', 'backlog', 'pauseOnConnect', 'blockList'];
+  if (options.path !== undefined && typeof options.path !== 'string') throw Object.assign(new TypeError('Unix socket path must be a string'), { code: 'ERR_INVALID_ARG_TYPE' });
+  const unsupported = [ 'fd', 'lookup', 'localAddress', 'localPort', 'onread', 'signal', 'reusePort', 'exclusive', 'backlog', 'pauseOnConnect', 'blockList'];
   for (const key of unsupported) if (options[key] !== undefined) throw __streamError('ERR_TCP_UNSUPPORTED_OPTION', `TCP option ${key} is unsupported`);
 }
 function __tcpKeepAliveDelay(value) {

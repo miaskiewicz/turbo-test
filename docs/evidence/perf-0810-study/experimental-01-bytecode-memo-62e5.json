@@ -1,0 +1,244 @@
+{
+  "study": "exp-flux-62e5-20261209-v2",
+  "trial": "01-bytecode-memo",
+  "ordinary_control_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+  "completed_blocks": 1,
+  "expected_blocks": 2,
+  "complete": false,
+  "decision": "Rejected by user during warm block. No merge or further bytecode samples.",
+  "cohorts": {
+    "01-bytecode-memo/flux-apis/cold": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/cold/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            194.09,
+            116.54,
+            117.84,
+            125.85
+          ],
+          "B": [
+            127.43,
+            132.1,
+            120.55,
+            122.91
+          ],
+          "A_median": 121.845,
+          "B_median": 125.17,
+          "median_reduction_percent": -2.7288768517378603,
+          "mean_reduction_percent": 9.259994227161217,
+          "neighbor_pair_reductions_percent": [
+            34.34489154515946,
+            -13.351638922258434,
+            -2.2997284453496247,
+            2.3361144219308683
+          ]
+        },
+        "cpu": {
+          "A": [
+            615.75,
+            433.74,
+            446.74,
+            471.16
+          ],
+          "B": [
+            467.33,
+            493.86,
+            454.96000000000004,
+            464.0
+          ],
+          "A_median": 458.95000000000005,
+          "B_median": 465.66499999999996,
+          "median_reduction_percent": -1.4631223444819597,
+          "mean_reduction_percent": 4.434301282409692,
+          "neighbor_pair_reductions_percent": [
+            24.10393828664231,
+            -13.860838290219956,
+            -1.8399964184984574,
+            1.5196536208506695
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            3440279552,
+            3507044352,
+            3443015680,
+            3495133184
+          ],
+          "B": [
+            3408052224,
+            3407822848,
+            3679944704,
+            3504390144
+          ],
+          "A_median": 3469074432.0,
+          "B_median": 3456221184.0,
+          "median_reduction_percent": 0.3705094327592695,
+          "mean_reduction_percent": -0.8263107343699394,
+          "neighbor_pair_reductions_percent": [
+            0.9367648039318444,
+            2.829205850887395,
+            -6.881439006400347,
+            -0.2648528543168771
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            3563573750021,
+            3541664093458,
+            3549168225495,
+            3557850322257
+          ],
+          "B": [
+            3466790736443,
+            3463153685159,
+            3462190795508,
+            3468935047789
+          ],
+          "A_median": 3553509273876.0,
+          "B_median": 3464972210801.0,
+          "median_reduction_percent": 2.4915388212404466,
+          "mean_reduction_percent": 2.471008942314623,
+          "neighbor_pair_reductions_percent": [
+            2.7158975895315685,
+            2.2167660802169475,
+            2.4506426424706684,
+            2.499129148625756
+          ]
+        }
+      }
+    }
+  },
+  "candidate_variant": "trial01-62e5-v2",
+  "candidate_binary_sha256": "070942d31b57ec153f1e59afcb5893e7ca22cb5e039b0c226bcd0126b7171ede",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "sdk_sha256": {
+    "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "warm": {
+    "complete": false,
+    "measured_runs": 7,
+    "expected_runs": 8,
+    "actual_order": "ABBABAA",
+    "why_stopped": "User explicitly rejected execution-order exp4 after early warm results and requested Buffer next, then Jest+TS combo. Current native run drained; no process killed.",
+    "runs": [
+      {
+        "sample": "00-A",
+        "checks": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "inventory_matches": true
+        },
+        "metrics": {
+          "real": 156.1,
+          "user": 504.96,
+          "sys": 95.79,
+          "cpu": 600.75
+        },
+        "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/warm/00-A/result.json"
+      },
+      {
+        "sample": "01-B",
+        "checks": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "inventory_matches": true
+        },
+        "metrics": {
+          "real": 164.24,
+          "user": 510.6,
+          "sys": 75.85,
+          "cpu": 586.45
+        },
+        "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/warm/01-B/result.json"
+      },
+      {
+        "sample": "02-B",
+        "checks": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "inventory_matches": true
+        },
+        "metrics": {
+          "real": 104.56,
+          "user": 417.71,
+          "sys": 59.22,
+          "cpu": 476.92999999999995
+        },
+        "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/warm/02-B/result.json"
+      },
+      {
+        "sample": "03-A",
+        "checks": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "inventory_matches": true
+        },
+        "metrics": {
+          "real": 87.28,
+          "user": 341.76,
+          "sys": 54.69,
+          "cpu": 396.45
+        },
+        "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/warm/03-A/result.json"
+      },
+      {
+        "sample": "04-B",
+        "checks": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "inventory_matches": true
+        },
+        "metrics": {
+          "real": 76.59,
+          "user": 315.17,
+          "sys": 38.89,
+          "cpu": 354.06
+        },
+        "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/warm/04-B/result.json"
+      },
+      {
+        "sample": "05-A",
+        "checks": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "inventory_matches": true
+        },
+        "metrics": {
+          "real": 84.65,
+          "user": 333.86,
+          "sys": 52.27,
+          "cpu": 386.13
+        },
+        "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/warm/05-A/result.json"
+      },
+      {
+        "sample": "06-A",
+        "checks": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "inventory_matches": true
+        },
+        "metrics": {
+          "real": 77.8,
+          "user": 307.57,
+          "sys": 48.96,
+          "cpu": 356.53
+        },
+        "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-01-bytecode-memo/flux-apis/warm/06-A/result.json"
+      }
+    ],
+    "no_full_warm_performance_claim": true
+  },
+  "correctness": {
+    "cold_measured_runs": 8,
+    "warm_completed_runs": 7,
+    "warmups": 2,
+    "passed_per_run": 42311,
+    "failed_per_completed_run": 0,
+    "skipped_per_run": 0
+  },
+  "stop_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/experimental-drop-bytecode-and-combine-plan.json"
+}

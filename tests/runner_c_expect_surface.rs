@@ -32,8 +32,10 @@ fn expect_members_are_vitests() {
     assert_eq!(r.code, Some(0), "{}", r.all());
     let got: Value =
         serde_json::from_str(&std::fs::read_to_string(p.path("tt.json")).unwrap()).unwrap();
-    let want: Value =
-        serde_json::from_str(include_str!("data/expect_surface/members.vitest.json")).unwrap();
+    let want: Value = serde_json::from_str(include_str!(
+        "data/expect_surface/members.vitest-5.1.2.json"
+    ))
+    .unwrap();
     let set = |v: &Value| -> BTreeSet<String> {
         v.as_array()
             .map(|a| a.iter().map(|x| x.as_str().unwrap().to_string()).collect())
@@ -249,7 +251,7 @@ fn expect_poll_is_vitests() {
         "rc-expect-poll",
         "poll.test.js",
         include_str!("data/expect_surface/poll.test.js"),
-        include_str!("data/expect_surface/poll.vitest.txt"),
+        include_str!("data/expect_surface/poll.vitest-5.1.2.txt"),
     );
 }
 

@@ -356,12 +356,12 @@ fn a_setup_file_that_fails_to_link_fails_the_test_file() {
 /// class prototype whose members check their receiver — fails only a failing assertion. The
 /// spec passes under vitest 4.1.12 (matchers that vitest itself formats or deep-compares on a
 /// pass, such as toContain and toHaveBeenCalledWith, are left out).
-const LAZY_MESSAGE_TEST: &str = r#"import { test, expect, vi } from 'vitest';
+const LAZY_MESSAGE_TEST: &str = r#"import { test, expect, vi, beforeEach } from 'vitest';
 const bad = () => { throw new TypeError('Illegal invocation'); };
 const h = { toString: bad, valueOf: bad, toJSON: bad, [Symbol.toPrimitive]: bad };
 Object.defineProperty(h, 'x', { get: bad, enumerable: true });
 const spy = vi.fn();
-spy(h);
+beforeEach(()=>spy(h));
 const cases = {
   toBe: () => expect(h).toBe(h),
   toBeTruthy: () => expect(h).toBeTruthy(),
@@ -1282,4 +1282,20 @@ fn an_invalid_zero_delay_timers_env_is_ignored_with_a_warning() {
         "{}",
         r.all()
     );
+}
+
+#[test]
+fn dom_animation_frames_advance_and_cancel_in_fresh_and_reused_contexts() {
+    for isolate in [true, false] {
+        let p = Project::new("dom-animation-frames");
+        p.file("package.json", r#"{"type":"module"}"#);
+        p.file(
+            "vitest.config.ts",
+            &format!("export default {{ test: {{ environment: 'jsdom', isolate: {isolate} }} }};"),
+        );
+        for name in ["a.test.js", "b.test.js"] {
+            p.file(name, include_str!("data/dom-animation-frame.test.js"));
+        }
+        assert_passes(&turbo_test(&p.dir, &[], &[("TURBO_JOBS", "1")]), 8);
+    }
 }

@@ -22,6 +22,8 @@ fn fail(code: &'static str, message: impl Into<String>) -> Failure {
 fn io_error(error: std::io::Error) -> Failure {
     use std::io::ErrorKind::*;
     let code = match error.kind() {
+        NotFound => "ENOENT",
+        PermissionDenied => "EACCES",
         AddrInUse => "EADDRINUSE",
         ConnectionRefused => "ECONNREFUSED",
         ConnectionReset => "ECONNRESET",
@@ -69,6 +71,9 @@ fn address_value(address: SocketAddr) -> Value {
     json!({"address":address.ip().to_string(),"port":address.port(),"family":if address.is_ipv4(){"IPv4"}else{"IPv6"}})
 }
 fn connection_address(socket: &TcpStream) -> Result<Value> {
+    if crate::unix_socket::is_unix(socket) {
+        return Ok(json!({}));
+    }
     let local = socket.local_addr().map_err(io_error)?;
     let remote = socket.peer_addr().map_err(io_error)?;
     Ok(
@@ -89,9 +94,30 @@ fn decoded_write(args: &Value) -> Result<Vec<u8>> {
     }
     Ok(bytes)
 }
+fn listening_socket(args: &Value) -> Result<(TcpListener, Value)> {
+    let socket = match args["path"].as_str() {
+        Some(path) => crate::unix_socket::bind(path),
+        None => TcpListener::bind(socket_address(args)?),
+    }
+    .map_err(io_error)?;
+    socket.set_nonblocking(true).map_err(io_error)?;
+    let address = match args["path"].as_str() {
+        Some(path) => json!(path),
+        None => address_value(socket.local_addr().map_err(io_error)?),
+    };
+    Ok((socket, address))
+}
 struct Listener {
     socket: TcpListener,
     referenced: bool,
+    path: Option<String>,
+}
+impl Drop for Listener {
+    fn drop(&mut self) {
+        if let Some(path) = &self.path {
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }
 struct Connection {
     socket: TcpStream,
@@ -128,7 +154,7 @@ impl Connection {
         if let Some(error) = self.socket.take_error().map_err(io_error)? {
             return Err(io_error(error));
         }
-        match self.socket.peer_addr() {
+        match crate::unix_socket::peer_ready(&self.socket) {
             Ok(_) => {
                 self.connecting = false;
                 events.push(
@@ -247,23 +273,24 @@ impl Transport {
             .ok_or_else(|| fail("ERR_SOCKET_CLOSED", "TCP socket is closed"))
     }
     fn listen(&mut self, args: &Value) -> Result<Value> {
-        let address = socket_address(args)?;
-        let socket = TcpListener::bind(address).map_err(io_error)?;
-        socket.set_nonblocking(true).map_err(io_error)?;
-        let address = address_value(socket.local_addr().map_err(io_error)?);
+        let (socket, address) = listening_socket(args)?;
         let id = self.id()?;
         self.listeners.insert(
             id,
             Listener {
                 socket,
                 referenced: true,
+                path: args["path"].as_str().map(str::to_owned),
             },
         );
         Ok(json!({"id":id,"address":address}))
     }
     fn connect(&mut self, args: &Value) -> Result<Value> {
-        let address = socket_address(args)?;
-        let connection = Connection::new(connect_socket(address)?, true)?;
+        let socket = match args["path"].as_str() {
+            Some(path) => crate::unix_socket::connect(path).map_err(io_error)?,
+            None => connect_socket(socket_address(args)?)?,
+        };
+        let connection = Connection::new(socket, true)?;
         let id = self.id()?;
         self.connections.insert(id, connection);
         Ok(json!({"id":id}))
@@ -293,16 +320,17 @@ impl Transport {
     }
     fn nodelay(&mut self, args: &Value) -> Result<Value> {
         let enabled = flag(args, "enabled")?;
-        self.connection(args)?
-            .socket
-            .set_nodelay(enabled)
+        crate::unix_socket::set_nodelay(&self.connection(args)?.socket, enabled)
             .map_err(io_error)?;
         Ok(Value::Null)
     }
     fn keepalive(&mut self, args: &Value) -> Result<Value> {
         let enabled = flag(args, "enabled")?;
         let delay = u32::try_from(number(args, "delay")?).map_err(|_| invalid())?;
-        set_keepalive(&self.connection(args)?.socket, enabled, delay)?;
+        let socket = &self.connection(args)?.socket;
+        if !crate::unix_socket::is_unix(socket) {
+            set_keepalive(socket, enabled, delay)?;
+        }
         Ok(Value::Null)
     }
     fn reference(&mut self, args: &Value) -> Result<Value> {
@@ -323,9 +351,9 @@ impl Transport {
     }
     fn accept(&mut self, server: u64, events: &mut Vec<Value>) -> Result<()> {
         for _ in 0..64 {
-            let result = io_result(self.listeners[&server].socket.accept())?;
+            let result = io_result(crate::unix_socket::accept(&self.listeners[&server].socket))?;
             match result {
-                Some((socket, _)) => self.accepted(server, socket, events)?,
+                Some(socket) => self.accepted(server, socket, events)?,
                 None => return Ok(()),
             }
         }

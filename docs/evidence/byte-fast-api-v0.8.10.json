@@ -1,0 +1,182 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "cpu_count": 18,
+  "background_processes": [
+    {
+      "cpu_percent": 100.0,
+      "name": "node"
+    },
+    {
+      "cpu_percent": 27.7,
+      "name": "com.apple.Virtualization.VirtualMachine"
+    },
+    {
+      "cpu_percent": 22.5,
+      "name": "Docker Desktop Helper (Renderer)"
+    },
+    {
+      "cpu_percent": 19.1,
+      "name": "WindowServer"
+    },
+    {
+      "cpu_percent": 10.1,
+      "name": "Claude Helper (Renderer)"
+    },
+    {
+      "cpu_percent": 6.6,
+      "name": "Claude Helper"
+    },
+    {
+      "cpu_percent": 5.3,
+      "name": "Claude"
+    },
+    {
+      "cpu_percent": 3.7,
+      "name": "MacInCallService"
+    },
+    {
+      "cpu_percent": 3.6,
+      "name": "AppleCentauriAlpha"
+    },
+    {
+      "cpu_percent": 1.5,
+      "name": "Codex (Aperitif Renderer)"
+    },
+    {
+      "cpu_percent": 1.4,
+      "name": "claude"
+    },
+    {
+      "cpu_percent": 1.0,
+      "name": "com.docker.backend"
+    }
+  ],
+  "background_processes_status": 0,
+  "binary_sha256": "28a5c11373dfa2f32e3bb56c151cb20ac342e68f2cff29b50c44f60e9364b85e",
+  "fixture_sha256": "a7b9f6043c0c70db417dedea58cc320a937c175c3696b0d0889fb6fa2a989ca2",
+  "source_sha256": "a7077304e83c97a4f74c5dc71da2f803893b05d28c13f86eddbea46b6e001ab4",
+  "workers": 1,
+  "cache_policy": "separate mode caches; one warmup each; no cache clearing",
+  "v8_flags": null,
+  "sdk_archive_sha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+  "sdk_binding_sha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+  "warmups": [
+    {
+      "fast": 0,
+      "wall_s": 0.44361824996303767,
+      "child_cpu_s": 0.48831099999999994,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 1,
+      "wall_s": 0.3120557920774445,
+      "child_cpu_s": 0.35235799999999995,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    }
+  ],
+  "runs": [
+    {
+      "fast": 0,
+      "wall_s": 0.393604916986078,
+      "child_cpu_s": 0.450523,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 1,
+      "wall_s": 0.25992158299777657,
+      "child_cpu_s": 0.29924899999999993,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 1,
+      "wall_s": 0.25701391603797674,
+      "child_cpu_s": 0.2949920000000001,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 0,
+      "wall_s": 0.38221320789307356,
+      "child_cpu_s": 0.42426699999999984,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 0,
+      "wall_s": 0.3879174590110779,
+      "child_cpu_s": 0.42642800000000003,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 1,
+      "wall_s": 0.25978108297567815,
+      "child_cpu_s": 0.30298999999999976,
+      "load_average": [
+        10.0009765625,
+        21.44091796875,
+        23.12158203125
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 1,
+      "wall_s": 0.2772636669687927,
+      "child_cpu_s": 0.3332480000000003,
+      "load_average": [
+        9.76025390625,
+        21.201171875,
+        23.02685546875
+      ],
+      "passed": 3
+    },
+    {
+      "fast": 0,
+      "wall_s": 0.395329250022769,
+      "child_cpu_s": 0.4434269999999998,
+      "load_average": [
+        9.76025390625,
+        21.201171875,
+        23.02685546875
+      ],
+      "passed": 3
+    }
+  ],
+  "median_child_cpu_s": {
+    "0": 0.4349274999999999,
+    "1": 0.3011194999999999
+  },
+  "cpu_reduction_percent": 30.765587368009626
+}

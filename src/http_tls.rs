@@ -423,3 +423,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "http_tls_safety_tests.rs"]
+mod safety_tests;

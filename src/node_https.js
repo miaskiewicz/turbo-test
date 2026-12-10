@@ -17,9 +17,10 @@ class __HttpsIncoming extends __HttpIncoming {
   }
 }
 
-class __HttpsAgent extends __Agent {
+class __HttpsAgentState extends __Agent {
   constructor(options) { super(options); this.protocol = 'https:'; this.defaultPort = 443; }
 }
+const __HttpsAgent = __agentConstructor(__HttpsAgentState);
 function __httpsNodeOnly() {
   if ((globalThis.__ttEnvName || 'node') !== 'node') throw __streamError('ERR_HTTPS_NODE_ENV_ONLY', 'HTTPS clients require the Node test environment');
 }

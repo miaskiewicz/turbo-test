@@ -1,0 +1,943 @@
+{
+  "scope": "Version sanity only; point estimates, every sample retained; not experimental acceptance",
+  "complete": true,
+  "completed_cohorts": 10,
+  "measured_runs_complete": 80,
+  "measured_runs_planned": 80,
+  "cohorts": [
+    {
+      "repo": "payroll-app",
+      "cohort": "cold",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 90.815,
+            "cpu_seconds": 432.375,
+            "maximum resident set size": 2068922368.0
+          },
+          "B": {
+            "real_seconds": 94.24,
+            "cpu_seconds": 446.66999999999996,
+            "maximum resident set size": 2119835648.0
+          }
+        },
+        "wall_improvement_percent": -3.7714034025216003,
+        "cpu_reduction_percent": -3.3061578490893195,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 101.72999999999999,
+          "cpu_seconds": 481.8625
+        },
+        "B": {
+          "wall_seconds": 96.775,
+          "cpu_seconds": 457.99
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 135.26,
+          "cpu_seconds": 634.69,
+          "max_rss_bytes": 2084798464,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 108.01,
+          "cpu_seconds": 508.75,
+          "max_rss_bytes": 2116059136,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 96.6,
+          "cpu_seconds": 458.15,
+          "max_rss_bytes": 2123612160,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 90.03,
+          "cpu_seconds": 428.01,
+          "max_rss_bytes": 2053046272,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 90.61,
+          "cpu_seconds": 429.87,
+          "max_rss_bytes": 2151645184,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 90.17,
+          "cpu_seconds": 429.09000000000003,
+          "max_rss_bytes": 1985740800,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 91.46,
+          "cpu_seconds": 435.65999999999997,
+          "max_rss_bytes": 2195931136,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 91.88,
+          "cpu_seconds": 435.19,
+          "max_rss_bytes": 2030125056,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/cold/comparison.json"
+    },
+    {
+      "repo": "payroll-app",
+      "cohort": "warm",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 92.35,
+            "cpu_seconds": 443.805,
+            "maximum resident set size": 2244370432.0
+          },
+          "B": {
+            "real_seconds": 102.61500000000001,
+            "cpu_seconds": 487.41499999999996,
+            "maximum resident set size": 2162024448.0
+          }
+        },
+        "wall_improvement_percent": -11.115322144017338,
+        "cpu_reduction_percent": -9.826387715325424,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 91.275,
+          "cpu_seconds": 438.72
+        },
+        "B": {
+          "wall_seconds": 104.345,
+          "cpu_seconds": 490.4275
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 82.56,
+          "cpu_seconds": 398.22,
+          "max_rss_bytes": 2236547072,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 115.4,
+          "cpu_seconds": 528.26,
+          "max_rss_bytes": 2283503616,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 96.75,
+          "cpu_seconds": 458.62,
+          "max_rss_bytes": 2120728576,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 91.45,
+          "cpu_seconds": 435.91,
+          "max_rss_bytes": 2136817664,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 106.72,
+          "cpu_seconds": 508.81,
+          "max_rss_bytes": 2109014016,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 93.25,
+          "cpu_seconds": 451.7,
+          "max_rss_bytes": 2282274816,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 97.84,
+          "cpu_seconds": 469.04999999999995,
+          "max_rss_bytes": 2252193792,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 98.51,
+          "cpu_seconds": 466.02,
+          "max_rss_bytes": 2203320320,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/payroll-app/warm/comparison.json"
+    },
+    {
+      "repo": "ui-design-components",
+      "cohort": "cold",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 94.13,
+            "cpu_seconds": 900.3900000000001,
+            "maximum resident set size": 1270898688.0
+          },
+          "B": {
+            "real_seconds": 97.225,
+            "cpu_seconds": 919.76,
+            "maximum resident set size": 1276387328.0
+          }
+        },
+        "wall_improvement_percent": -3.288005949219164,
+        "cpu_reduction_percent": -2.1512899965570265,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 101.7925,
+          "cpu_seconds": 954.3475
+        },
+        "B": {
+          "wall_seconds": 98.86500000000001,
+          "cpu_seconds": 934.5675
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 128.09,
+          "cpu_seconds": 1143.1399999999999,
+          "max_rss_bytes": 1269972992,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 106.97,
+          "cpu_seconds": 1006.89,
+          "max_rss_bytes": 1275281408,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 94.04,
+          "cpu_seconds": 891.86,
+          "max_rss_bytes": 1277493248,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 90.82,
+          "cpu_seconds": 873.47,
+          "max_rss_bytes": 1271824384,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 98.29,
+          "cpu_seconds": 927.7,
+          "max_rss_bytes": 1303052288,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 93.43,
+          "cpu_seconds": 893.71,
+          "max_rss_bytes": 1276526592,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 94.83,
+          "cpu_seconds": 907.07,
+          "max_rss_bytes": 1241448448,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 96.16,
+          "cpu_seconds": 911.82,
+          "max_rss_bytes": 1241038848,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/cold/comparison.json"
+    },
+    {
+      "repo": "ui-design-components",
+      "cohort": "warm",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 31.96,
+            "cpu_seconds": 160.02499999999998,
+            "maximum resident set size": 1316380672.0
+          },
+          "B": {
+            "real_seconds": 39.75,
+            "cpu_seconds": 196.1,
+            "maximum resident set size": 1355251712.0
+          }
+        },
+        "wall_improvement_percent": -24.374217772215268,
+        "cpu_reduction_percent": -22.543352601156073,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 31.89,
+          "cpu_seconds": 160.3425
+        },
+        "B": {
+          "wall_seconds": 39.730000000000004,
+          "cpu_seconds": 196.5525
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 30.01,
+          "cpu_seconds": 150.76,
+          "max_rss_bytes": 1271922688,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 43.09,
+          "cpu_seconds": 212.41,
+          "max_rss_bytes": 1417461760,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 38.64,
+          "cpu_seconds": 192.95,
+          "max_rss_bytes": 1373011968,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 34.23,
+          "cpu_seconds": 171.99,
+          "max_rss_bytes": 1336705024,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 36.33,
+          "cpu_seconds": 181.60000000000002,
+          "max_rss_bytes": 1337491456,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 33.91,
+          "cpu_seconds": 169.29,
+          "max_rss_bytes": 1303199744,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 29.41,
+          "cpu_seconds": 149.33,
+          "max_rss_bytes": 1329561600,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 40.86,
+          "cpu_seconds": 199.25,
+          "max_rss_bytes": 1278377984,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/ui-design-components/warm/comparison.json"
+    },
+    {
+      "repo": "website-global",
+      "cohort": "cold",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 5.395,
+            "cpu_seconds": 22.105,
+            "maximum resident set size": 633200640.0
+          },
+          "B": {
+            "real_seconds": 5.039999999999999,
+            "cpu_seconds": 22.64,
+            "maximum resident set size": 640548864.0
+          }
+        },
+        "wall_improvement_percent": 6.580166821130684,
+        "cpu_reduction_percent": -2.4202669079393724,
+        "candidate_meets_point_threshold": true,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 5.2425,
+          "cpu_seconds": 22.3575
+        },
+        "B": {
+          "wall_seconds": 5.185,
+          "cpu_seconds": 22.927500000000002
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 4.56,
+          "cpu_seconds": 19.62,
+          "max_rss_bytes": 626114560,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 4.79,
+          "cpu_seconds": 21.740000000000002,
+          "max_rss_bytes": 638844928,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 4.81,
+          "cpu_seconds": 21.73,
+          "max_rss_bytes": 637009920,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 3.87,
+          "cpu_seconds": 17.62,
+          "max_rss_bytes": 634044416,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 5.87,
+          "cpu_seconds": 24.7,
+          "max_rss_bytes": 642252800,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 6.23,
+          "cpu_seconds": 24.59,
+          "max_rss_bytes": 634077184,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 6.31,
+          "cpu_seconds": 27.599999999999998,
+          "max_rss_bytes": 632356864,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 5.27,
+          "cpu_seconds": 23.54,
+          "max_rss_bytes": 662749184,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/cold/comparison.json"
+    },
+    {
+      "repo": "website-global",
+      "cohort": "warm",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 3.1500000000000004,
+            "cpu_seconds": 14.945,
+            "maximum resident set size": 810524672.0
+          },
+          "B": {
+            "real_seconds": 3.375,
+            "cpu_seconds": 16.055,
+            "maximum resident set size": 819388416.0
+          }
+        },
+        "wall_improvement_percent": -7.14285714285714,
+        "cpu_reduction_percent": -7.427233188357296,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 3.25,
+          "cpu_seconds": 15.3775
+        },
+        "B": {
+          "wall_seconds": 3.33,
+          "cpu_seconds": 15.875
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 3.07,
+          "cpu_seconds": 14.63,
+          "max_rss_bytes": 814465024,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 3.09,
+          "cpu_seconds": 14.809999999999999,
+          "max_rss_bytes": 824557568,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 3.44,
+          "cpu_seconds": 16.33,
+          "max_rss_bytes": 816381952,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 3.14,
+          "cpu_seconds": 15.02,
+          "max_rss_bytes": 808140800,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 3.31,
+          "cpu_seconds": 15.780000000000001,
+          "max_rss_bytes": 816676864,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 3.63,
+          "cpu_seconds": 16.99,
+          "max_rss_bytes": 807288832,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 3.16,
+          "cpu_seconds": 14.87,
+          "max_rss_bytes": 812908544,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 3.48,
+          "cpu_seconds": 16.580000000000002,
+          "max_rss_bytes": 822099968,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/website-global/warm/comparison.json"
+    },
+    {
+      "repo": "standalone-chat-app",
+      "cohort": "cold",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 1.7349999999999999,
+            "cpu_seconds": 6.975,
+            "maximum resident set size": 622829568.0
+          },
+          "B": {
+            "real_seconds": 1.9049999999999998,
+            "cpu_seconds": 7.75,
+            "maximum resident set size": 633331712.0
+          }
+        },
+        "wall_improvement_percent": -9.798270893371752,
+        "cpu_reduction_percent": -11.111111111111116,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 1.82,
+          "cpu_seconds": 7.1375
+        },
+        "B": {
+          "wall_seconds": 1.8599999999999999,
+          "cpu_seconds": 7.5325
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 2.14,
+          "cpu_seconds": 7.81,
+          "max_rss_bytes": 625328128,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 1.95,
+          "cpu_seconds": 7.87,
+          "max_rss_bytes": 632225792,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 1.88,
+          "cpu_seconds": 7.63,
+          "max_rss_bytes": 636977152,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 1.67,
+          "cpu_seconds": 6.79,
+          "max_rss_bytes": 614809600,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 1.68,
+          "cpu_seconds": 6.75,
+          "max_rss_bytes": 627294208,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 1.73,
+          "cpu_seconds": 7.0,
+          "max_rss_bytes": 620331008,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 1.74,
+          "cpu_seconds": 6.95,
+          "max_rss_bytes": 625475584,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 1.93,
+          "cpu_seconds": 7.88,
+          "max_rss_bytes": 634437632,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/cold/comparison.json"
+    },
+    {
+      "repo": "standalone-chat-app",
+      "cohort": "warm",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 1.58,
+            "cpu_seconds": 7.035,
+            "maximum resident set size": 644562944.0
+          },
+          "B": {
+            "real_seconds": 1.88,
+            "cpu_seconds": 8.375,
+            "maximum resident set size": 671694848.0
+          }
+        },
+        "wall_improvement_percent": -18.98734177215189,
+        "cpu_reduction_percent": -19.047619047619047,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 1.595,
+          "cpu_seconds": 7.085
+        },
+        "B": {
+          "wall_seconds": 1.9075,
+          "cpu_seconds": 8.32
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 1.51,
+          "cpu_seconds": 6.8,
+          "max_rss_bytes": 643399680,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 2.48,
+          "cpu_seconds": 10.18,
+          "max_rss_bytes": 682737664,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 1.96,
+          "cpu_seconds": 8.790000000000001,
+          "max_rss_bytes": 660520960,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 1.89,
+          "cpu_seconds": 8.19,
+          "max_rss_bytes": 650543104,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 1.8,
+          "cpu_seconds": 7.96,
+          "max_rss_bytes": 671678464,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 1.65,
+          "cpu_seconds": 7.27,
+          "max_rss_bytes": 638205952,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 1.33,
+          "cpu_seconds": 6.08,
+          "max_rss_bytes": 645726208,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 1.39,
+          "cpu_seconds": 6.35,
+          "max_rss_bytes": 671711232,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/standalone-chat-app/warm/comparison.json"
+    },
+    {
+      "repo": "flux-apis",
+      "cohort": "cold",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 109.75999999999999,
+            "cpu_seconds": 424.335,
+            "maximum resident set size": 3525836800.0
+          },
+          "B": {
+            "real_seconds": 128.23,
+            "cpu_seconds": 471.70500000000004,
+            "maximum resident set size": 3487588352.0
+          }
+        },
+        "wall_improvement_percent": -16.827623906705536,
+        "cpu_reduction_percent": -11.16334971190216,
+        "candidate_meets_point_threshold": false,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 108.5575,
+          "cpu_seconds": 423.2175
+        },
+        "B": {
+          "wall_seconds": 126.8125,
+          "cpu_seconds": 467.7075
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 113.22,
+          "cpu_seconds": 438.15999999999997,
+          "max_rss_bytes": 3578200064,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 134.69,
+          "cpu_seconds": 507.25,
+          "max_rss_bytes": 3490299904,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 143.78,
+          "cpu_seconds": 522.61,
+          "max_rss_bytes": 3484876800,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 106.3,
+          "cpu_seconds": 410.51,
+          "max_rss_bytes": 3536486400,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 107.01,
+          "cpu_seconds": 404.81,
+          "max_rss_bytes": 3522265088,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 92.64,
+          "cpu_seconds": 362.03,
+          "max_rss_bytes": 3498016768,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 122.07,
+          "cpu_seconds": 482.17,
+          "max_rss_bytes": 3515187200,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 121.77,
+          "cpu_seconds": 436.16,
+          "max_rss_bytes": 3459137536,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/cold/comparison.json"
+    },
+    {
+      "repo": "flux-apis",
+      "cohort": "warm",
+      "valid": true,
+      "summary": {
+        "medians": {
+          "A": {
+            "real_seconds": 114.995,
+            "cpu_seconds": 438.505,
+            "maximum resident set size": 4416716800.0
+          },
+          "B": {
+            "real_seconds": 105.845,
+            "cpu_seconds": 447.46500000000003,
+            "maximum resident set size": 4642185216.0
+          }
+        },
+        "wall_improvement_percent": 7.9568676898995605,
+        "cpu_reduction_percent": -2.0433062336803642,
+        "candidate_meets_point_threshold": true,
+        "note": "Point threshold only; inspect all samples and repeat borderline/noisy results before keeping."
+      },
+      "means": {
+        "A": {
+          "wall_seconds": 114.19999999999999,
+          "cpu_seconds": 445.14
+        },
+        "B": {
+          "wall_seconds": 112.1925,
+          "cpu_seconds": 450.395
+        }
+      },
+      "runs": [
+        {
+          "side": "A",
+          "wall_seconds": 150.73,
+          "cpu_seconds": 562.09,
+          "max_rss_bytes": 4266344448,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/00-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 104.04,
+          "cpu_seconds": 464.87,
+          "max_rss_bytes": 4780982272,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/01-B"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 79.51,
+          "cpu_seconds": 362.93,
+          "max_rss_bytes": 4721508352,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/02-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 135.29,
+          "cpu_seconds": 482.97999999999996,
+          "max_rss_bytes": 3906764800,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/03-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 157.57,
+          "cpu_seconds": 543.72,
+          "max_rss_bytes": 4562862080,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/04-B"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 76.08,
+          "cpu_seconds": 341.46000000000004,
+          "max_rss_bytes": 4567089152,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/05-A"
+        },
+        {
+          "side": "A",
+          "wall_seconds": 94.7,
+          "cpu_seconds": 394.03,
+          "max_rss_bytes": 4764155904,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/06-A"
+        },
+        {
+          "side": "B",
+          "wall_seconds": 107.65,
+          "cpu_seconds": 430.06,
+          "max_rss_bytes": 4421877760,
+          "raw_run": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/07-B"
+        }
+      ],
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/v089-v0810-811f-20261209/flux-apis/warm/comparison.json"
+    }
+  ],
+  "release_source_commit": "76ded63bfa1a4917d175366621fbc6365947b832",
+  "dom_revision": "811f2d01d0ccbc0ff5c7ef2119f4df9ae5b99f6f",
+  "baseline_binary_sha256": "50db8716677d68e713643740fc40f19467bf35bd2e9de2c25a894af72be4be6d",
+  "candidate_binary_sha256": "fdbedcb1b28dd1392a30cda82b64b191b9ace6c8aee602ec1740ad82106de439",
+  "jobs": 4,
+  "order": "ABBABAAB",
+  "unmeasured_full_warmups": 10,
+  "driver_exit_code": 0,
+  "raw_log": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/sanity-v089-v0810-811f-resumed.log",
+  "cold_policy": "Fresh runner cache and duration-history TMPDIR per run; fixed installed dependencies; OS page cache not flushed",
+  "warm_policy": "One complete warmup per side; independent populated cache and TMPDIR per side",
+  "causal_attribution": "Not established; source candidates and host/build effects require controlled follow-up",
+  "host_checkpoint_receipt": "sanity-811f-host-checkpoints.json",
+  "host_limit": "Own/upstream heavy jobs coordinated off; unrelated VM/Node/Docker/MongoDB activity in pre-block snapshots. Not idle-host or continuous-background-monitoring proof."
+}

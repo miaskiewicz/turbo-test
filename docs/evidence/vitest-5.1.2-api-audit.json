@@ -1,0 +1,1052 @@
+{
+  "vitest": "5.1.2",
+  "node": "v26.11.0",
+  "turbo_commit": "3dc67dcb71c5bbc568f2e65414eec4d7a368e189",
+  "binary_sha256": "e1d178d5f61cb1adf72009b4802217a344262fe2a04164a2f1778da413784b26",
+  "profiles": {
+    "node": {
+      "reference_probes": 55,
+      "reference_wall_seconds": 0.6091250829631463,
+      "turbo_wall_seconds": 0.4626005830941722,
+      "turbo_passed": 34,
+      "turbo_failed": 21,
+      "turbo_exit": 1,
+      "matching": 34,
+      "mismatches": [
+        {
+          "name": "assert.throw-empty-string",
+          "reference": true,
+          "turbo": false,
+          "error": {
+            "name": "AssertionError",
+            "message": "expected false to strictly equal true"
+          },
+          "missing": false
+        },
+        {
+          "name": "assert.createExpect-local-count",
+          "reference": {
+            "count": 1,
+            "different": true
+          },
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "V.createExpect is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "assert.poll-signal",
+          "reference": true,
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "Cannot destructure property 'signal' of 'undefined' as it is undefined."
+          },
+          "missing": true
+        },
+        {
+          "name": "assert.poll-pending-deadline",
+          "reference": {
+            "failed": true,
+            "aborted": true
+          },
+          "turbo": {
+            "failed": true
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { failed: true } to strictly equal { failed: true, aborted: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "assert.poll-late-callback-deadline",
+          "reference": {
+            "rejected": true
+          },
+          "turbo": {
+            "rejected": false
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { rejected: false } to strictly equal { rejected: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "timer.toNotFake-date",
+          "reference": false,
+          "turbo": true,
+          "error": {
+            "name": "AssertionError",
+            "message": "expected true to strictly equal false"
+          },
+          "missing": false
+        },
+        {
+          "name": "timer.temporal",
+          "reference": {
+            "available": true,
+            "time": 123
+          },
+          "turbo": {
+            "available": true,
+            "time": 1796740843105
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { Object (available, time) } to strictly equal { available: true, time: 123 }"
+          },
+          "missing": false
+        },
+        {
+          "name": "surface.new-and-removed",
+          "reference": {
+            "aroundEach": "function",
+            "aroundAll": "function",
+            "bench": "undefined",
+            "createExpect": "function",
+            "recordArtifact": "function",
+            "vi.when": "function",
+            "vi.mockObject": "function",
+            "vi.waitUntil": "function",
+            "vi.advanceTimersToNextFrame": "function"
+          },
+          "turbo": {
+            "aroundEach": "undefined",
+            "aroundAll": "undefined",
+            "bench": "undefined",
+            "createExpect": "undefined",
+            "recordArtifact": "undefined",
+            "vi.when": "undefined",
+            "vi.mockObject": "function",
+            "vi.waitUntil": "function",
+            "vi.advanceTimersToNextFrame": "function"
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { aroundEach: 'undefined', …(8) } to strictly equal { aroundEach: 'function', …(8) }"
+          },
+          "missing": false
+        },
+        {
+          "name": "mock.class-prototype",
+          "reference": {
+            "speak": "function",
+            "value": "woof",
+            "implementation": true,
+            "mock": true,
+            "chain": true
+          },
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "dog.speak is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.class-reset",
+          "reference": [
+            "A",
+            "A",
+            false,
+            true
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "b.value is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.class-spy",
+          "reference": [
+            42,
+            true,
+            true,
+            1
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "dog.value is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.object-cycle",
+          "reference": {
+            "cycle": true,
+            "fn": true
+          },
+          "turbo": {
+            "cycle": false,
+            "fn": true
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { cycle: false, fn: true } to strictly equal { cycle: true, fn: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "when.dispatch-and-fallback",
+          "reference": [
+            "one",
+            "base:2"
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.once-stack",
+          "reference": [
+            "first",
+            "base"
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.asymmetric",
+          "reference": 42,
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.resolve-reject",
+          "reference": [
+            42,
+            "bad"
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.unmatched-throw",
+          "reference": {
+            "name": "Error",
+            "code": null
+          },
+          "turbo": {
+            "name": "TypeError",
+            "code": null
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { name: 'TypeError', code: null } to strictly equal { name: 'Error', code: null }"
+          },
+          "missing": false
+        },
+        {
+          "name": "when.dispose",
+          "reference": [
+            3,
+            1
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.object-shared-reference",
+          "reference": {
+            "same": true,
+            "bothMock": true
+          },
+          "turbo": {
+            "same": false,
+            "bothMock": true
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { same: false, bothMock: true } to strictly equal { same: true, bothMock: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "context.meta-and-hooks",
+          "reference": {
+            "task": "object",
+            "meta": "object",
+            "onFinished": "function",
+            "onFailed": "function",
+            "annotate": "function",
+            "bench": "function"
+          },
+          "turbo": {
+            "task": "object",
+            "meta": "object",
+            "onFinished": "function",
+            "onFailed": "function",
+            "annotate": "function",
+            "bench": "undefined"
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { Object (task, meta, ...) } to strictly equal { Object (task, meta, ...) }"
+          },
+          "missing": false
+        },
+        {
+          "name": "fixture.file-scope",
+          "reference": 42,
+          "turbo": [
+            null,
+            {
+              "scope": "file"
+            }
+          ],
+          "error": null,
+          "missing": false
+        }
+      ],
+      "reference": {
+        "assert.throw-empty-string": true,
+        "assert.strict-sparse-arrays": [
+          true,
+          false
+        ],
+        "assert.error-cause": [
+          false,
+          true
+        ],
+        "assert.schema-synchronous": [
+          true,
+          false
+        ],
+        "assert.custom-asymmetric": [
+          true,
+          true
+        ],
+        "assert.createExpect-local-count": {
+          "count": 1,
+          "different": true
+        },
+        "assert.poll-signal": true,
+        "assert.poll-pending-deadline": {
+          "failed": true,
+          "aborted": true
+        },
+        "assert.poll-eventual": 3,
+        "assert.poll-async-matcher": true,
+        "assert.map-set-deep": [
+          true,
+          true
+        ],
+        "assert.subset-symbol": true,
+        "assert.promise-error-identity": true,
+        "assert.soft-api": "function",
+        "assert.poll-late-callback-deadline": {
+          "rejected": true
+        },
+        "timer.order-same-deadline": [
+          1,
+          2
+        ],
+        "timer.async-microtasks": [
+          "timer",
+          "promise"
+        ],
+        "timer.next-frame": {
+          "available": false
+        },
+        "timer.toNotFake-date": false,
+        "timer.temporal": {
+          "available": true,
+          "time": 123
+        },
+        "timer.setSystemTime": 123,
+        "timer.runOnlyPending": {
+          "n": 1,
+          "pending": 1
+        },
+        "timer.waitUntil": "ok",
+        "timer.queueMicrotask": {
+          "before": 0,
+          "log": [
+            "micro"
+          ]
+        },
+        "timer.invalid-now": null,
+        "surface.new-and-removed": {
+          "aroundEach": "function",
+          "aroundAll": "function",
+          "bench": "undefined",
+          "createExpect": "function",
+          "recordArtifact": "function",
+          "vi.when": "function",
+          "vi.mockObject": "function",
+          "vi.waitUntil": "function",
+          "vi.advanceTimersToNextFrame": "function"
+        },
+        "mock.class-prototype": {
+          "speak": "function",
+          "value": "woof",
+          "implementation": true,
+          "mock": true,
+          "chain": true
+        },
+        "mock.class-reset": [
+          "A",
+          "A",
+          false,
+          true
+        ],
+        "mock.class-spy": [
+          42,
+          true,
+          true,
+          1
+        ],
+        "mock.constructor-return-object": {
+          "same": true,
+          "recorded": true,
+          "context": true
+        },
+        "mock.settled-results": [
+          {
+            "type": "fulfilled",
+            "value": "ok"
+          },
+          {
+            "type": "rejected",
+            "value": "bad"
+          }
+        ],
+        "mock.withImplementation-async": [
+          2,
+          1
+        ],
+        "mock.withImplementation-rejection": 2,
+        "mock.object-deep": {
+          "n": 3,
+          "length": 0,
+          "mock": true
+        },
+        "mock.object-spy": {
+          "value": 5,
+          "calls": [
+            [
+              4
+            ]
+          ]
+        },
+        "mock.object-cycle": {
+          "cycle": true,
+          "fn": true
+        },
+        "mock.inherited-getter-restore": {
+          "before": 9,
+          "after": 7,
+          "own": false
+        },
+        "mock.symbol-dispose": 1,
+        "when.dispatch-and-fallback": [
+          "one",
+          "base:2"
+        ],
+        "when.once-stack": [
+          "first",
+          "base"
+        ],
+        "when.asymmetric": 42,
+        "when.resolve-reject": [
+          42,
+          "bad"
+        ],
+        "when.unmatched-throw": {
+          "name": "Error",
+          "code": null
+        },
+        "when.dispose": [
+          3,
+          1
+        ],
+        "mock.invocation-order": [
+          true,
+          true
+        ],
+        "mock.object-shared-reference": {
+          "same": true,
+          "bothMock": true
+        },
+        "mock.object-spy-cycle": {
+          "cycle": true,
+          "called": 42,
+          "mock": true
+        },
+        "context.signal": {
+          "type": "object",
+          "signal": true,
+          "aborted": false
+        },
+        "context.meta-and-hooks": {
+          "task": "object",
+          "meta": "object",
+          "onFinished": "function",
+          "onFailed": "function",
+          "annotate": "function",
+          "bench": "function"
+        },
+        "context.tags": [],
+        "context.annotate": [
+          {
+            "message": "audit note",
+            "type": "notice"
+          }
+        ],
+        "fixture.dependency": 40,
+        "fixture.file-scope": 42,
+        "title.alpha": "title string alpha",
+        "title.beta": "title string beta"
+      }
+    },
+    "jsdom": {
+      "reference_probes": 55,
+      "reference_wall_seconds": 1.1461376250954345,
+      "turbo_wall_seconds": 0.8484836249845102,
+      "turbo_passed": 34,
+      "turbo_failed": 21,
+      "turbo_exit": 1,
+      "matching": 34,
+      "mismatches": [
+        {
+          "name": "assert.throw-empty-string",
+          "reference": true,
+          "turbo": false,
+          "error": {
+            "name": "AssertionError",
+            "message": "expected false to strictly equal true"
+          },
+          "missing": false
+        },
+        {
+          "name": "assert.createExpect-local-count",
+          "reference": {
+            "count": 1,
+            "different": true
+          },
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "V.createExpect is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "assert.poll-signal",
+          "reference": true,
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "Cannot destructure property 'signal' of 'undefined' as it is undefined."
+          },
+          "missing": true
+        },
+        {
+          "name": "assert.poll-pending-deadline",
+          "reference": {
+            "failed": true,
+            "aborted": true
+          },
+          "turbo": {
+            "failed": true
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { failed: true } to strictly equal { failed: true, aborted: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "assert.poll-late-callback-deadline",
+          "reference": {
+            "rejected": true
+          },
+          "turbo": {
+            "rejected": false
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { rejected: false } to strictly equal { rejected: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "timer.toNotFake-date",
+          "reference": false,
+          "turbo": true,
+          "error": {
+            "name": "AssertionError",
+            "message": "expected true to strictly equal false"
+          },
+          "missing": false
+        },
+        {
+          "name": "timer.temporal",
+          "reference": {
+            "available": true,
+            "time": 123
+          },
+          "turbo": {
+            "available": true,
+            "time": 1796740845101
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { Object (available, time) } to strictly equal { available: true, time: 123 }"
+          },
+          "missing": false
+        },
+        {
+          "name": "surface.new-and-removed",
+          "reference": {
+            "aroundEach": "function",
+            "aroundAll": "function",
+            "bench": "undefined",
+            "createExpect": "function",
+            "recordArtifact": "function",
+            "vi.when": "function",
+            "vi.mockObject": "function",
+            "vi.waitUntil": "function",
+            "vi.advanceTimersToNextFrame": "function"
+          },
+          "turbo": {
+            "aroundEach": "undefined",
+            "aroundAll": "undefined",
+            "bench": "undefined",
+            "createExpect": "undefined",
+            "recordArtifact": "undefined",
+            "vi.when": "undefined",
+            "vi.mockObject": "function",
+            "vi.waitUntil": "function",
+            "vi.advanceTimersToNextFrame": "function"
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { aroundEach: 'undefined', …(8) } to strictly equal { aroundEach: 'function', …(8) }"
+          },
+          "missing": false
+        },
+        {
+          "name": "mock.class-prototype",
+          "reference": {
+            "speak": "function",
+            "value": "woof",
+            "implementation": true,
+            "mock": true,
+            "chain": true
+          },
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "dog.speak is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.class-reset",
+          "reference": [
+            "A",
+            "A",
+            false,
+            true
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "b.value is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.class-spy",
+          "reference": [
+            42,
+            true,
+            true,
+            1
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "dog.value is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.object-cycle",
+          "reference": {
+            "cycle": true,
+            "fn": true
+          },
+          "turbo": {
+            "cycle": false,
+            "fn": true
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { cycle: false, fn: true } to strictly equal { cycle: true, fn: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "when.dispatch-and-fallback",
+          "reference": [
+            "one",
+            "base:2"
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.once-stack",
+          "reference": [
+            "first",
+            "base"
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.asymmetric",
+          "reference": 42,
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.resolve-reject",
+          "reference": [
+            42,
+            "bad"
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "when.unmatched-throw",
+          "reference": {
+            "name": "Error",
+            "code": null
+          },
+          "turbo": {
+            "name": "TypeError",
+            "code": null
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { name: 'TypeError', code: null } to strictly equal { name: 'Error', code: null }"
+          },
+          "missing": false
+        },
+        {
+          "name": "when.dispose",
+          "reference": [
+            3,
+            1
+          ],
+          "turbo": null,
+          "error": {
+            "name": "TypeError",
+            "message": "vi.when is not a function"
+          },
+          "missing": true
+        },
+        {
+          "name": "mock.object-shared-reference",
+          "reference": {
+            "same": true,
+            "bothMock": true
+          },
+          "turbo": {
+            "same": false,
+            "bothMock": true
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { same: false, bothMock: true } to strictly equal { same: true, bothMock: true }"
+          },
+          "missing": false
+        },
+        {
+          "name": "context.meta-and-hooks",
+          "reference": {
+            "task": "object",
+            "meta": "object",
+            "onFinished": "function",
+            "onFailed": "function",
+            "annotate": "function",
+            "bench": "function"
+          },
+          "turbo": {
+            "task": "object",
+            "meta": "object",
+            "onFinished": "function",
+            "onFailed": "function",
+            "annotate": "function",
+            "bench": "undefined"
+          },
+          "error": {
+            "name": "AssertionError",
+            "message": "expected { Object (task, meta, ...) } to strictly equal { Object (task, meta, ...) }"
+          },
+          "missing": false
+        },
+        {
+          "name": "fixture.file-scope",
+          "reference": 42,
+          "turbo": [
+            null,
+            {
+              "scope": "file"
+            }
+          ],
+          "error": null,
+          "missing": false
+        }
+      ],
+      "reference": {
+        "assert.throw-empty-string": true,
+        "assert.strict-sparse-arrays": [
+          true,
+          false
+        ],
+        "assert.error-cause": [
+          false,
+          true
+        ],
+        "assert.schema-synchronous": [
+          true,
+          false
+        ],
+        "assert.custom-asymmetric": [
+          true,
+          true
+        ],
+        "assert.createExpect-local-count": {
+          "count": 1,
+          "different": true
+        },
+        "assert.poll-signal": true,
+        "assert.poll-pending-deadline": {
+          "failed": true,
+          "aborted": true
+        },
+        "assert.poll-eventual": 3,
+        "assert.poll-async-matcher": true,
+        "assert.map-set-deep": [
+          true,
+          true
+        ],
+        "assert.subset-symbol": true,
+        "assert.promise-error-identity": true,
+        "assert.soft-api": "function",
+        "assert.poll-late-callback-deadline": {
+          "rejected": true
+        },
+        "timer.order-same-deadline": [
+          1,
+          2
+        ],
+        "timer.async-microtasks": [
+          "timer",
+          "promise"
+        ],
+        "timer.next-frame": {
+          "available": true,
+          "fired": true,
+          "now": 16
+        },
+        "timer.toNotFake-date": false,
+        "timer.temporal": {
+          "available": true,
+          "time": 123
+        },
+        "timer.setSystemTime": 123,
+        "timer.runOnlyPending": {
+          "n": 1,
+          "pending": 1
+        },
+        "timer.waitUntil": "ok",
+        "timer.queueMicrotask": {
+          "before": 0,
+          "log": [
+            "micro"
+          ]
+        },
+        "timer.invalid-now": null,
+        "surface.new-and-removed": {
+          "aroundEach": "function",
+          "aroundAll": "function",
+          "bench": "undefined",
+          "createExpect": "function",
+          "recordArtifact": "function",
+          "vi.when": "function",
+          "vi.mockObject": "function",
+          "vi.waitUntil": "function",
+          "vi.advanceTimersToNextFrame": "function"
+        },
+        "mock.class-prototype": {
+          "speak": "function",
+          "value": "woof",
+          "implementation": true,
+          "mock": true,
+          "chain": true
+        },
+        "mock.class-reset": [
+          "A",
+          "A",
+          false,
+          true
+        ],
+        "mock.class-spy": [
+          42,
+          true,
+          true,
+          1
+        ],
+        "mock.constructor-return-object": {
+          "same": true,
+          "recorded": true,
+          "context": true
+        },
+        "mock.settled-results": [
+          {
+            "type": "fulfilled",
+            "value": "ok"
+          },
+          {
+            "type": "rejected",
+            "value": "bad"
+          }
+        ],
+        "mock.withImplementation-async": [
+          2,
+          1
+        ],
+        "mock.withImplementation-rejection": 2,
+        "mock.object-deep": {
+          "n": 3,
+          "length": 0,
+          "mock": true
+        },
+        "mock.object-spy": {
+          "value": 5,
+          "calls": [
+            [
+              4
+            ]
+          ]
+        },
+        "mock.object-cycle": {
+          "cycle": true,
+          "fn": true
+        },
+        "mock.inherited-getter-restore": {
+          "before": 9,
+          "after": 7,
+          "own": false
+        },
+        "mock.symbol-dispose": 1,
+        "when.dispatch-and-fallback": [
+          "one",
+          "base:2"
+        ],
+        "when.once-stack": [
+          "first",
+          "base"
+        ],
+        "when.asymmetric": 42,
+        "when.resolve-reject": [
+          42,
+          "bad"
+        ],
+        "when.unmatched-throw": {
+          "name": "Error",
+          "code": null
+        },
+        "when.dispose": [
+          3,
+          1
+        ],
+        "mock.invocation-order": [
+          true,
+          true
+        ],
+        "mock.object-shared-reference": {
+          "same": true,
+          "bothMock": true
+        },
+        "mock.object-spy-cycle": {
+          "cycle": true,
+          "called": 42,
+          "mock": true
+        },
+        "context.signal": {
+          "type": "object",
+          "signal": true,
+          "aborted": false
+        },
+        "context.meta-and-hooks": {
+          "task": "object",
+          "meta": "object",
+          "onFinished": "function",
+          "onFailed": "function",
+          "annotate": "function",
+          "bench": "function"
+        },
+        "context.tags": [],
+        "context.annotate": [
+          {
+            "message": "audit note",
+            "type": "notice"
+          }
+        ],
+        "fixture.dependency": 40,
+        "fixture.file-scope": 42,
+        "title.alpha": "title string alpha",
+        "title.beta": "title string beta"
+      }
+    }
+  }
+}

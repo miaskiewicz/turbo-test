@@ -168,7 +168,9 @@ pub fn begin(path: &Path, src: &str) {
             map: None,
             identity: false,
             calls: Vec::new(),
-            inline: src.contains("InlineSnapshot("),
+            inline: src.contains("InlineSnapshot(")
+                || src.contains("recordArtifact")
+                || src.contains("annotate("),
         })
     });
 }

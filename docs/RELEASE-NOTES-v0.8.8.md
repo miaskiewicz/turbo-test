@@ -1,5 +1,8 @@
 # v0.8.8 release notes
 
+Historical notes for 0.8.8. The features and acceptance below retain their original scope;
+they do not prove later source, producer pins or publication status. See [0.8.10 release notes](RELEASE-NOTES-v0.8.10.md).
+
 ## Jest compatibility
 
 This release expands mock, module, lifecycle and asynchronous-error compatibility while

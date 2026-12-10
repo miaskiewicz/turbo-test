@@ -1,6 +1,6 @@
 # Node HTTPS clients
 
-Development v0.8.9 adds native `node:https.request` and `get` for tests using the
+Since v0.8.9, native `node:https.request` and `get` are available for tests using the
 **Node environment**. The DOM environment rejects these operations. Plain HTTP and
 global `fetch` retain their existing scope; this does not add HTTPS to `fetch`.
 

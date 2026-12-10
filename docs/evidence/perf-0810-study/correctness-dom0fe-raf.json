@@ -1,0 +1,139 @@
+{
+  "scope": "Five full configured consumer correctness workloads; not a performance result",
+  "variant": {
+    "name": "release-0.8.10-dom0fe-raf",
+    "version": "0.8.10",
+    "binary": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-dom0fe-raf",
+    "binary_sha256": "e68189cf64c264d3ec88424cc6e2a931303bf26caeb0836450e1266a30f00b5c",
+    "dom_revision": "0fe318373fdde9770679f50c0aef04b6fecf2e43",
+    "runner_commit": "3f2d5f7d815c825e12d656606e837110fa76adf4",
+    "dependency_inputs_sha256": {
+      "Cargo.toml": "e14db978b589ddf45792aeee71795127da41c54f844fe137515a4d630b2ddbf9",
+      "Cargo.lock": "76d0b17f767b3fd50bf337ebbd338c5dabe03a19e93bd708ff6a368f945b6a05"
+    },
+    "sdk_sha256": {
+      "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+      "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+    },
+    "env": {
+      "TMPDIR": "/Users/grzegorz/.local/share/tt5/rc0fe-raf",
+      "TMP": "/Users/grzegorz/.local/share/tt5/rc0fe-raf",
+      "TEMP": "/Users/grzegorz/.local/share/tt5/rc0fe-raf"
+    },
+    "control": "plain optimized release candidate; no experimental changes",
+    "runner_runtime_dom_sha256": "6b94b4d68adf2ce1de39dab33ae839c41767de4ad70f31a18a4b33ab3bd362e5",
+    "runner_source_patch": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/release-0.8.10-dom0fe-raf-source.patch",
+    "runner_source_patch_sha256": "a0da033d6737000789c4d5b3614f1e9d1e8e9f0f6bd2c56c4df4fc1a3ad86161",
+    "runner_args": [
+      "--outputFile",
+      "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/checkpoints/dom0fe-raf/{repo}.json"
+    ]
+  },
+  "total_passed": 92050,
+  "total_failed": 0,
+  "existing_skipped": 6,
+  "repos": {
+    "payroll-app": {
+      "head": "c5882ad9f7e3eb107825041ea1ae7bf1a525654c",
+      "source_sha256": "ac1583220146a667e7aa986999b81e2da5a3675c5ba4daee9bab659d69f823f5",
+      "files": 2413,
+      "counts": {
+        "numTotalTests": 39397,
+        "numPassedTests": 39396,
+        "numFailedTests": 0,
+        "numPendingTests": 1,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 8660,
+        "numPassedTestSuites": 8660,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "matches_v089": true,
+      "native_exit": 0,
+      "inputs_unchanged": true,
+      "raw_report": ".local-work/app-perf-0810/checkpoints/dom0fe-raf/payroll-app.json"
+    },
+    "ui-design-components": {
+      "head": "b41fc05c965717b9b4b37d1668aec73634c8d0d1",
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+      "files": 486,
+      "counts": {
+        "numTotalTests": 7551,
+        "numPassedTests": 7551,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 2008,
+        "numPassedTestSuites": 2008,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "matches_v089": true,
+      "native_exit": 0,
+      "inputs_unchanged": true,
+      "raw_report": ".local-work/app-perf-0810/checkpoints/dom0fe-raf/ui-design-components.json"
+    },
+    "website-global": {
+      "head": "5b43f00f095e2f9f4cbcbe252035a8c20f9d1c15",
+      "source_sha256": "8dc838249a77e01651c6de55b24fd373899d95fc5fb575c77571d5eed8bd8f49",
+      "files": 140,
+      "counts": {
+        "numTotalTests": 2012,
+        "numPassedTests": 2007,
+        "numFailedTests": 0,
+        "numPendingTests": 5,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 527,
+        "numPassedTestSuites": 527,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "matches_v089": true,
+      "native_exit": 0,
+      "inputs_unchanged": true,
+      "raw_report": ".local-work/app-perf-0810/checkpoints/dom0fe-raf/website-global.json"
+    },
+    "standalone-chat-app": {
+      "head": "37313b6c22b460b01d6532be80b1d72e9195f2c4",
+      "source_sha256": "690945485c61011896a61d3d6a3594d8d6a55c272738c6b6675a7958d41c38d4",
+      "files": 68,
+      "counts": {
+        "numTotalTests": 785,
+        "numPassedTests": 785,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 176,
+        "numPassedTestSuites": 176,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "matches_v089": true,
+      "native_exit": 0,
+      "inputs_unchanged": true,
+      "raw_report": ".local-work/app-perf-0810/checkpoints/dom0fe-raf/standalone-chat-app.json"
+    },
+    "flux-apis": {
+      "head": "36df264f11ad2fb082d54d11c792b79ed46e3abd",
+      "source_sha256": "da529ecff092c2b20381a3c7f6ed3ec278a7abdfac0987c62a3ef619a352fff6",
+      "files": 1758,
+      "counts": {
+        "numTotalTests": 42311,
+        "numPassedTests": 42311,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 9702,
+        "numPassedTestSuites": 9702,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "matches_v089": true,
+      "native_exit": 0,
+      "inputs_unchanged": true,
+      "raw_report": ".local-work/app-perf-0810/checkpoints/dom0fe-raf/flux-apis.json"
+    }
+  },
+  "identity_policy": "Exact titles/statuses/ancestry/counts/files; only generated UUIDv4 tokens and anonymous runtime stack offsets in3Fluxfiles, plus ApiError creation timestamp fields in2payrollfiles, normalized. Original strict stops and raw titles retained.",
+  "raw_reviewed_receipt": ".local-work/app-perf-0810/correctness-dom0fe-raf-reviewed.json"
+}

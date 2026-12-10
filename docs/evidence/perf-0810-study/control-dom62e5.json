@@ -1,0 +1,33 @@
+{
+  "name": "release-0.8.10-dom62e5ae81",
+  "version": "0.8.10",
+  "binary_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "runner_commit": "0302498067a46768c669b78d55598e93912999ba",
+  "source_equivalent_release_commit": "0a381fb68046edd3133ced0bad80a5360556faa1",
+  "build_command": [
+    "node",
+    "/Users/grzegorz/github-flux/turbo-test/scripts/npm-build.cjs"
+  ],
+  "build_helper_sha256": "39e34039661ace223b30d1165147544d947730bc10ed3ad40846638c9b0b102a",
+  "runner_source_patch_sha256": "28b2f3b57142ae74601cbcada7aca31a8bd833fb6c34215e6ecbd7bcd00f5222",
+  "dependency_inputs_sha256": {
+    "Cargo.toml": "2300afb82bfa89902e623d694d4d32357457e4e95bb990470be455b8b8cd49c8",
+    "Cargo.lock": "76d0b17f767b3fd50bf337ebbd338c5dabe03a19e93bd708ff6a368f945b6a05"
+  },
+  "sdk_sha256": {
+    "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "frozen_control": true,
+  "control": "Frozen ordinary0.8.10 control, DOM62e5. No experimental runner changes. Original811f control remains retained.",
+  "raw_manifest": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/variants/standard-0.8.10-62e5.json",
+  "raw_binary": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-dom62e5ae81",
+  "production_source_manifest_sha256": "316ab0a5a270eedd4b5f5dd358dd0e93acfbbbe38f6bdee7b49746ca77b23f2d",
+  "correctness_reference": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/frozen-reference-62e5-final.json",
+  "correctness_reference_sha256": "551f6891d445e88a10a7484f3e7d44f0bc7b088b10803a543b2dfc0905a0d559",
+  "correctness_receipt": "correctness-dom62e5-final.json",
+  "website_input_note": "source-refresh-dom62e5.md",
+  "original_811f_control_retained": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/variants/standard-0.8.10-811f.json",
+  "original_811f_timing_receipt": "sanity-811f-final.json"
+}

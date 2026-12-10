@@ -1,0 +1,369 @@
+{
+  "date": "2026-12-08",
+  "reference": {
+    "vitest": "5.1.2",
+    "node": "v26.11.0",
+    "jsdom": "31.0.1"
+  },
+  "turbo_commit": "3dc67dcb71c5bbc568f2e65414eec4d7a368e189",
+  "binary_sha256": "e1d178d5f61cb1adf72009b4802217a344262fe2a04164a2f1778da413784b26",
+  "production_code_changed": false,
+  "api_comparisons": 110,
+  "api_different": 42,
+  "runner_comparisons": 76,
+  "runner_different": 46,
+  "gap_families": [
+    {
+      "id": "V5-001",
+      "priority": "P1",
+      "title": "Vitest globalSetup ignored",
+      "reference": "Bad export and thrown setup stop before the body, exit 1.",
+      "turbo": "Runs body and exits 0.",
+      "api_cases": [],
+      "flow_cases": [
+        "global-setup-nonfunction",
+        "global-setup-throw"
+      ],
+      "source": "launcher.rs"
+    },
+    {
+      "id": "V5-002",
+      "priority": "P1",
+      "title": "Unawaited async assertions go green",
+      "reference": "Unawaited resolves/rejects fail the test and exit 1.",
+      "turbo": "Both pass and exit 0.",
+      "api_cases": [],
+      "flow_cases": [
+        "unawaited-resolves",
+        "unawaited-rejects"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-003",
+      "priority": "P1",
+      "title": "Poll deadline accepts a late success",
+      "reference": "Callback resolving at 40 ms with timeout 10 ms rejects.",
+      "turbo": "Accepts 42 and reports a passing test.",
+      "api_cases": [
+        "assert.poll-late-callback-deadline"
+      ],
+      "flow_cases": [
+        "poll-late-callback"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-004",
+      "priority": "P1",
+      "title": "Required-assertion config ignored",
+      "reference": "expect.requireAssertions rejects a body with no assertion.",
+      "turbo": "Body passes and exits 0.",
+      "api_cases": [],
+      "flow_cases": [
+        "expect-requireAssertions-config"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-005",
+      "priority": "P1",
+      "title": "Default mock clearing is still v4",
+      "reference": "Default clearMocks clears beforeAll/prior-test history: [0,0].",
+      "turbo": "Default retains history: [1,2]. Explicit clearMocks:false matches.",
+      "api_cases": [],
+      "flow_cases": [
+        "default-clearMocks"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-006",
+      "priority": "P1",
+      "title": "Name filtering uses the old separator",
+      "reference": "-t \"outer > inner > body\" selects the test; old space form skips it.",
+      "turbo": "New form silently skips the test and exits 0; old form runs it.",
+      "api_cases": [],
+      "flow_cases": [
+        "name-filter-new-separator",
+        "name-filter-old-separator"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-007",
+      "priority": "P1",
+      "title": "Fixture option tuples and lifetimes unsupported",
+      "reference": "File/worker scope supplies 42 or shared 1; auto fixture runs setup/body/cleanup.",
+      "turbo": "Supplies raw [function, options] tuple; auto fixture setup never runs.",
+      "api_cases": [
+        "fixture.file-scope"
+      ],
+      "flow_cases": [
+        "fixture-file-lifetime",
+        "fixture-worker-scope",
+        "fixture-auto"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-026",
+      "priority": "P1",
+      "title": "Fixture teardown runs before the body",
+      "reference": "Plain fixture order: setup, body 1, cleanup, setup, body 2, cleanup.",
+      "turbo": "Order: setup, cleanup, body 1, setup, cleanup, body 2.",
+      "api_cases": [],
+      "flow_cases": [
+        "fixture-default-scope-control"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-008",
+      "priority": "P2",
+      "title": "Class mock prototype chains broken",
+      "reference": "vi.fn(Class), spyOn class and mockReset preserve implementation methods/prototypes.",
+      "turbo": "Constructed instances lose prototype methods and throw TypeError.",
+      "api_cases": [
+        "mock.class-prototype",
+        "mock.class-reset",
+        "mock.class-spy"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-009",
+      "priority": "P2",
+      "title": "vi.when missing",
+      "reference": "Conditional dispatch, asymmetric arguments, once stacks, promises and disposal work.",
+      "turbo": "vi.when is undefined; six controls fail.",
+      "api_cases": [
+        "when.dispatch-and-fallback",
+        "when.once-stack",
+        "when.asymmetric",
+        "when.resolve-reject",
+        "when.unmatched-throw",
+        "when.dispose"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-010",
+      "priority": "P2",
+      "title": "Poll cancellation context missing",
+      "reference": "Callback receives {signal}; timeout aborts it.",
+      "turbo": "Callback gets no argument; no AbortSignal or abort state.",
+      "api_cases": [
+        "assert.poll-signal",
+        "assert.poll-pending-deadline"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-011",
+      "priority": "P2",
+      "title": "Fake timer toNotFake ignored",
+      "reference": "toNotFake:[Date] keeps Date real despite now:123.",
+      "turbo": "Date.now() becomes 123.",
+      "api_cases": [
+        "timer.toNotFake-date"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-012",
+      "priority": "P2",
+      "title": "Temporal clock not faked",
+      "reference": "Fake clock now:123 makes Temporal.Now instant return 123.",
+      "turbo": "Temporal.Now returns real wall-clock milliseconds.",
+      "api_cases": [
+        "timer.temporal"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-013",
+      "priority": "P2",
+      "title": "Soft assertion stops execution",
+      "reference": "expect.soft stores failure and executes the next statement.",
+      "turbo": "Test fails immediately; next statement never executes.",
+      "api_cases": [],
+      "flow_cases": [
+        "soft-failure"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-014",
+      "priority": "P2",
+      "title": "aroundEach missing",
+      "reference": "Runs wrapper before/after beforeEach, body and afterEach.",
+      "turbo": "Export undefined; suite collection fails.",
+      "api_cases": [
+        "surface.new-and-removed"
+      ],
+      "flow_cases": [
+        "aroundEach-lifecycle"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-015",
+      "priority": "P2",
+      "title": "aroundAll missing",
+      "reference": "Runs wrapper around the full suite including final cleanup.",
+      "turbo": "Export undefined; suite collection fails.",
+      "api_cases": [
+        "surface.new-and-removed"
+      ],
+      "flow_cases": [
+        "aroundAll-lifecycle"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-016",
+      "priority": "P2",
+      "title": "createExpect missing",
+      "reference": "Creates independent expect with its own assertion count.",
+      "turbo": "Export is not a function.",
+      "api_cases": [
+        "assert.createExpect-local-count",
+        "surface.new-and-removed"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-017",
+      "priority": "P2",
+      "title": "provide/inject path missing",
+      "reference": "Static provide answer:42 is returned by inject.",
+      "turbo": "inject export is not a function.",
+      "api_cases": [],
+      "flow_cases": [
+        "provide-inject"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-018",
+      "priority": "P2",
+      "title": "Parent config lookup differs",
+      "reference": "Running in subdirectory ignores parent config/setup in v5.",
+      "turbo": "Finds parent and runs its setup.",
+      "api_cases": [],
+      "flow_cases": [
+        "parent-config-lookup"
+      ],
+      "source": "launcher.rs"
+    },
+    {
+      "id": "V5-019",
+      "priority": "P1",
+      "title": "Inline project fan-out/inheritance missing",
+      "reference": "Two inline projects run two tests; extends:false excludes root setup.",
+      "turbo": "Runs one test and still applies root setup for extends:false.",
+      "api_cases": [],
+      "flow_cases": [
+        "inline-projects-inherit-root",
+        "inline-projects-explicit-no-extend"
+      ],
+      "source": "launcher.rs"
+    },
+    {
+      "id": "V5-020",
+      "priority": "P2",
+      "title": "Automock graph identity broken",
+      "reference": "mockObject preserves cycles and shared object identity while mocking methods.",
+      "turbo": "Cycle points elsewhere and left/right aliases become different objects.",
+      "api_cases": [
+        "mock.object-cycle",
+        "mock.object-shared-reference"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-021",
+      "priority": "P2",
+      "title": "Empty-string throw matcher uses v4 semantics",
+      "reference": "toThrow(\"\") matches an error with message boom.",
+      "turbo": "Assertion fails.",
+      "api_cases": [
+        "assert.throw-empty-string"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-022",
+      "priority": "P2",
+      "title": "Nested hoisted mocks accepted",
+      "reference": "Nested vi.mock/vi.hoisted are rejected at collection before body.",
+      "turbo": "Nested body executes and final clean run exits 0.",
+      "api_cases": [],
+      "flow_cases": [
+        "nested-mock-rejected",
+        "nested-hoisted-rejected"
+      ],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-023",
+      "priority": "P2",
+      "title": "Context benchmark fixture missing",
+      "reference": "Test context has a bench function in the v5 API.",
+      "turbo": "context.bench is undefined. Presence probe only; benchmark providers not measured.",
+      "api_cases": [
+        "context.meta-and-hooks"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-024",
+      "priority": "P2",
+      "title": "recordArtifact export missing",
+      "reference": "Public recordArtifact export is a function.",
+      "turbo": "Export is undefined. Surface probe only; artifact formats not measured.",
+      "api_cases": [
+        "surface.new-and-removed"
+      ],
+      "flow_cases": [],
+      "source": "runtime.js"
+    },
+    {
+      "id": "V5-025",
+      "priority": "P3",
+      "title": "Removed sequential API retained",
+      "reference": "test.sequential/describe.sequential are undefined in v5.",
+      "turbo": "Both remain functions. This is extra legacy API, not a missing capability.",
+      "api_cases": [],
+      "flow_cases": [
+        "removed-sequential-api"
+      ],
+      "source": "runtime.js"
+    }
+  ],
+  "validation": {
+    "npm_passed": 213,
+    "npm_existing_platform_skips": 2,
+    "reference_api_failed": 0,
+    "runner_reference_outcomes": "Each validated against explicit expected exit status, including intentional negative controls."
+  },
+  "sources_sha256": {
+    "scripts/agent/vitest-parity-audit.py": "7cb86ef200cae3facae4d64a99270d668d7fd7f6094b725b573fe3728dbe8180",
+    "scripts/agent/vitest-flow-audit.py": "89a4e4e56fae794d282f27d70b7f9596330c0f5e57f204506286ff81aad489a2",
+    "tests/data/vitest-512-audit/assertions.test.js": "0533432c51ae11e9f4a96b244b11e55ccc973d7a762114e0e5bc3a2aa438c128",
+    "tests/data/vitest-512-audit/context.test.js": "a7a3af01683ab7b90aad9a97b9eb7508dc94372f9283a70049575953d99f026a",
+    "tests/data/vitest-512-audit/mocks.test.js": "1590eb6551c5dd02d9eb2ccf615ae457205b367be433eff761ec184196dc58cd",
+    "tests/data/vitest-512-audit/probe.js": "feb9346c70eeac02f18a92b1da6a283a3d380686351c3cd5c5e80a6e7aa60f92",
+    "tests/data/vitest-512-audit/timers.test.js": "00fb650880861755e68cb2db9fc41c2b9edd1688c48c9fa306abdb769c4e2570"
+  }
+}

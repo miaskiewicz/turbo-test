@@ -1,0 +1,249 @@
+{
+  "study": "exp-flux-62e5-20261209-v2",
+  "trial": "03-tsconfig-leaf",
+  "ordinary_control_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+  "completed_blocks": 2,
+  "expected_blocks": 2,
+  "complete": true,
+  "decision": "User provisional shortlist alongside Jest mock state. Final keep/drop waits for all five first cuts; no production merge.",
+  "cohorts": {
+    "03-tsconfig-leaf/flux-apis/cold": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-03-tsconfig-leaf/flux-apis/cold/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            89.06,
+            108.17,
+            110.47,
+            105.75
+          ],
+          "B": [
+            117.87,
+            97.2,
+            109.01,
+            78.52
+          ],
+          "A_median": 106.96000000000001,
+          "B_median": 103.105,
+          "median_reduction_percent": 3.6041510845175817,
+          "mean_reduction_percent": 2.624259281654362,
+          "neighbor_pair_reductions_percent": [
+            -32.34897821693241,
+            10.141444023296664,
+            1.3216257807549536,
+            25.749408983451538
+          ]
+        },
+        "cpu": {
+          "A": [
+            339.15999999999997,
+            411.90999999999997,
+            416.63,
+            403.49
+          ],
+          "B": [
+            443.68,
+            355.67,
+            405.08,
+            301.33
+          ],
+          "A_median": 407.7,
+          "B_median": 380.375,
+          "median_reduction_percent": 6.702232033357857,
+          "mean_reduction_percent": 4.164359498214731,
+          "neighbor_pair_reductions_percent": [
+            -30.817313362424837,
+            13.65346799058046,
+            2.7722439574682567,
+            25.319090931621602
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            3538124800,
+            3580198912,
+            3553804288,
+            3420749824
+          ],
+          "B": [
+            3559849984,
+            3536830464,
+            3447062528,
+            3539304448
+          ],
+          "A_median": 3545964544.0,
+          "B_median": 3538067456.0,
+          "median_reduction_percent": 0.22270634412751011,
+          "mean_reduction_percent": 0.06975438319105631,
+          "neighbor_pair_reductions_percent": [
+            -0.61403102570039,
+            1.2113418574213553,
+            3.003591400922978,
+            -3.465749619227343
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            3526747480670,
+            3558998912258,
+            3536386610553,
+            3550848499696
+          ],
+          "B": [
+            3462802751549,
+            3435929917684,
+            3436137673594,
+            3424616118175
+          ],
+          "A_median": 3543617555124.5,
+          "B_median": 3436033795639.0,
+          "median_reduction_percent": 3.035986751163955,
+          "mean_reduction_percent": 2.917488053465045,
+          "neighbor_pair_reductions_percent": [
+            1.8131360260829288,
+            3.4579666251125407,
+            2.834784428259207,
+            3.55499204012244
+          ]
+        }
+      }
+    },
+    "03-tsconfig-leaf/flux-apis/warm": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-03-tsconfig-leaf/flux-apis/warm/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            71.59,
+            76.69,
+            104.76,
+            109.9
+          ],
+          "B": [
+            76.03,
+            73.45,
+            85.15,
+            123.25
+          ],
+          "A_median": 90.725,
+          "B_median": 80.59,
+          "median_reduction_percent": 11.171121521080174,
+          "mean_reduction_percent": 1.3941698352344711,
+          "neighbor_pair_reductions_percent": [
+            -6.2019835172510085,
+            4.224801147476853,
+            18.718976708667434,
+            -12.147406733393984
+          ]
+        },
+        "cpu": {
+          "A": [
+            325.59000000000003,
+            353.48,
+            470.63,
+            492.69000000000005
+          ],
+          "B": [
+            349.27000000000004,
+            340.51,
+            390.68,
+            534.85
+          ],
+          "A_median": 412.055,
+          "B_median": 369.975,
+          "median_reduction_percent": 10.212228950018808,
+          "mean_reduction_percent": 1.6488166635208579,
+          "neighbor_pair_reductions_percent": [
+            -7.272950643447285,
+            3.669231639696735,
+            16.98786732677474,
+            -8.557104873246857
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            4833673216,
+            4650565632,
+            4690771968,
+            4654923776
+          ],
+          "B": [
+            4983685120,
+            4657643520,
+            4743954432,
+            4314710016
+          ],
+          "A_median": 4672847872.0,
+          "B_median": 4700798976.0,
+          "median_reduction_percent": -0.5981599394126347,
+          "mean_reduction_percent": 0.6900794230862983,
+          "neighbor_pair_reductions_percent": [
+            -3.1034763273496413,
+            -0.1521941320706821,
+            -1.133767839554034,
+            7.308685950005989
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            3538039189827,
+            3585044913157,
+            3640777526995,
+            3660457820817
+          ],
+          "B": [
+            3473886061255,
+            3504411089104,
+            3523609980507,
+            3625567514326
+          ],
+          "A_median": 3612911220076.0,
+          "B_median": 3514010534805.5,
+          "median_reduction_percent": 2.7374236244980144,
+          "mean_reduction_percent": 2.057946696317925,
+          "neighbor_pair_reductions_percent": [
+            1.8132396259617711,
+            2.2491719352546014,
+            3.2182012116710346,
+            0.9531678330666482
+          ]
+        }
+      }
+    }
+  },
+  "candidate_variant": "trial03-62e5-v2",
+  "candidate_binary_sha256": "804ff486687e7d8e343a8861299151f04fa9a799f556badffbce6a175c04df8b",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "sdk_sha256": {
+    "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "source_build_tag_probe": {
+    "expected": "0.8.10-de5c32b4bf44d362",
+    "observed": [
+      "0.8.10-de5c32b4bf44d362"
+    ],
+    "helper_source_matches": true,
+    "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/trial03-62e5-v2/build/binary-source-probe"
+  },
+  "workload": {
+    "repository": "flux-apis",
+    "environment": "node",
+    "compatibility": "jest",
+    "files": 1758,
+    "passed_per_run": 42311,
+    "failed_per_run": 0,
+    "skipped_per_run": 0,
+    "measured_runs": 16,
+    "unmeasured_warmups": 2,
+    "order": "ABBABAAB",
+    "workers": 4
+  },
+  "interpretation": {
+    "timing": "Means and medians favor candidate in both cache modes, but pair swings remain large. Three cold wall pairs and two warm pairs favor candidate.",
+    "work": "Every instruction-count pair is lower; this is a work counter, not function-level attribution or guaranteed speed.",
+    "scope": "Local macOS source/SDK measurement, not a Linux/Windows performance claim. Metadata trust/invalidation assumptions remain a review item before any selected merge.",
+    "coverage": "Selected production merges need 100% changed-production-branch coverage before review/fix rounds and merge."
+  }
+}

@@ -1,0 +1,2820 @@
+{
+  "vitest": "5.1.2",
+  "excluded_invalid_probes": [
+    {
+      "name": "context.try",
+      "reason": "No such public API in Vitest5.1.2; internal TestTryOptions is not a context API."
+    }
+  ],
+  "cases": [
+    {
+      "name": "default-clearMocks",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          0,
+          0
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          1,
+          2
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "explicit-clearMocks-false",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          1,
+          2
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          1,
+          2
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "unawaited-resolves",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "unawaited-rejects",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "awaited-resolves-control",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "awaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "awaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "soft-failure",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "continued"
+        ],
+        "tests": [
+          {
+            "title": "soft",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "soft",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "assertions-count",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "hasAssertions",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "poll-late-callback",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "late",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "late accepted"
+        ],
+        "tests": [
+          {
+            "title": "late",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "nested-mock-rejected",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          9
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "nested"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "nested-hoisted-rejected",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          42
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "nested"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "top-level-mock-control",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          9
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          9
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "aroundEach-lifecycle",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "around-before",
+          "before",
+          "body",
+          "after",
+          "around-after"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      }
+    },
+    {
+      "name": "aroundAll-lifecycle",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "around-all-before",
+          "before",
+          "body",
+          "around-all-after"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      }
+    },
+    {
+      "name": "hook-cleanup-order",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "before1",
+          "before2",
+          "body",
+          "after2",
+          "after1",
+          "cleanup2",
+          "cleanup1",
+          "finished2",
+          "finished1"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "before1",
+          "before2",
+          "body",
+          "after2",
+          "after1",
+          "cleanup2",
+          "cleanup1",
+          "finished2",
+          "finished1"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "failed-hooks-order",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "after",
+          "finished",
+          "failed"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [
+          "after",
+          "finished",
+          "failed"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "dynamic-skip-finished",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "after",
+          "finished"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "after",
+          "finished"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "skip-false",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "continued"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "continued"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "retry-state-and-hooks",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "before",
+          "attempt:1",
+          "after",
+          "before",
+          "attempt:2",
+          "after"
+        ],
+        "tests": [
+          {
+            "title": "retry",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "before",
+          "attempt:1",
+          "after",
+          "before",
+          "attempt:2",
+          "after"
+        ],
+        "tests": [
+          {
+            "title": "retry",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "test-fails-control",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "expected",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "unexpected",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "expected",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "unexpected",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-file-lifetime",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          1,
+          1,
+          "cleanup"
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            null,
+            {
+              "scope": "file"
+            }
+          ],
+          [
+            null,
+            {
+              "scope": "file"
+            }
+          ]
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-auto",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          "body",
+          "cleanup"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-worker-scope",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          1,
+          1
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            null,
+            {
+              "scope": "worker"
+            }
+          ],
+          [
+            null,
+            {
+              "scope": "worker"
+            }
+          ]
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "conditional-tests",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "ok"
+        ],
+        "tests": [
+          {
+            "title": "skip",
+            "ancestors": [],
+            "status": "skipped"
+          },
+          {
+            "title": "run",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "todo",
+            "ancestors": [],
+            "status": "todo"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "ok"
+        ],
+        "tests": [
+          {
+            "title": "skip",
+            "ancestors": [],
+            "status": "skipped"
+          },
+          {
+            "title": "run",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "todo",
+            "ancestors": [],
+            "status": "todo"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "removed-sequential-api",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          [
+            "undefined",
+            "undefined"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "removed",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            "function",
+            "function"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "removed",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "task-title-pretty-format",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "alpha",
+          "beta",
+          1
+        ],
+        "tests": [
+          {
+            "title": "row alpha",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "row beta",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "obj 1",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "alpha",
+          "beta",
+          1
+        ],
+        "tests": [
+          {
+            "title": "row alpha",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "row beta",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "obj 1",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "name-filter-new-separator",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "ran"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": null,
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "name-filter-old-separator",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": null,
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "ran"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "global-setup-nonfunction",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "global-setup-throw",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "setup-file-order",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "provide-inject",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          42
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "expect-requireAssertions-config",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "no assertions"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "no assertions"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "inline-projects-inherit-root",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "parent-config-lookup",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          false
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-default-scope-control",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          1,
+          "cleanup",
+          "setup",
+          2,
+          "cleanup"
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          "cleanup",
+          1,
+          "setup",
+          "cleanup",
+          2
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "restoreMocks-control",
+      "profile": "node",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          1
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          1
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "inline-projects-explicit-no-extend",
+      "profile": "node",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          false
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "default-clearMocks",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          0,
+          0
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          1,
+          2
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "explicit-clearMocks-false",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          1,
+          2
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          1,
+          2
+        ],
+        "tests": [
+          {
+            "title": "first",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "second",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "unawaited-resolves",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "unawaited-rejects",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "unawaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "awaited-resolves-control",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "awaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "awaited",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "soft-failure",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "continued"
+        ],
+        "tests": [
+          {
+            "title": "soft",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "soft",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "assertions-count",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "hasAssertions",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "count",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "poll-late-callback",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "late",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "late accepted"
+        ],
+        "tests": [
+          {
+            "title": "late",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "nested-mock-rejected",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          9
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "nested"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "nested-hoisted-rejected",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          42
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "nested"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "top-level-mock-control",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          9
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          9
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "aroundEach-lifecycle",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "around-before",
+          "before",
+          "body",
+          "after",
+          "around-after"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      }
+    },
+    {
+      "name": "aroundAll-lifecycle",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "around-all-before",
+          "before",
+          "body",
+          "around-all-after"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 1
+      }
+    },
+    {
+      "name": "hook-cleanup-order",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "before1",
+          "before2",
+          "body",
+          "after2",
+          "after1",
+          "cleanup2",
+          "cleanup1",
+          "finished2",
+          "finished1"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "before1",
+          "before2",
+          "body",
+          "after2",
+          "after1",
+          "cleanup2",
+          "cleanup1",
+          "finished2",
+          "finished1"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "failed-hooks-order",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "after",
+          "finished",
+          "failed"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [
+          "after",
+          "finished",
+          "failed"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "dynamic-skip-finished",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "after",
+          "finished"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "after",
+          "finished"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "skip-false",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "continued"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "continued"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "retry-state-and-hooks",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "before",
+          "attempt:1",
+          "after",
+          "before",
+          "attempt:2",
+          "after"
+        ],
+        "tests": [
+          {
+            "title": "retry",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "before",
+          "attempt:1",
+          "after",
+          "before",
+          "attempt:2",
+          "after"
+        ],
+        "tests": [
+          {
+            "title": "retry",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "test-fails-control",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "expected",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "unexpected",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "expected",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "unexpected",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-file-lifetime",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          1,
+          1,
+          "cleanup"
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            null,
+            {
+              "scope": "file"
+            }
+          ],
+          [
+            null,
+            {
+              "scope": "file"
+            }
+          ]
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-auto",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          "body",
+          "cleanup"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-worker-scope",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          1,
+          1
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            null,
+            {
+              "scope": "worker"
+            }
+          ],
+          [
+            null,
+            {
+              "scope": "worker"
+            }
+          ]
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "conditional-tests",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "ok"
+        ],
+        "tests": [
+          {
+            "title": "skip",
+            "ancestors": [],
+            "status": "skipped"
+          },
+          {
+            "title": "run",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "todo",
+            "ancestors": [],
+            "status": "todo"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "ok"
+        ],
+        "tests": [
+          {
+            "title": "skip",
+            "ancestors": [],
+            "status": "skipped"
+          },
+          {
+            "title": "run",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "todo",
+            "ancestors": [],
+            "status": "todo"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "removed-sequential-api",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          [
+            "undefined",
+            "undefined"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "removed",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            "function",
+            "function"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "removed",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "task-title-pretty-format",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "alpha",
+          "beta",
+          1
+        ],
+        "tests": [
+          {
+            "title": "row alpha",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "row beta",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "obj 1",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "alpha",
+          "beta",
+          1
+        ],
+        "tests": [
+          {
+            "title": "row alpha",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "row beta",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "obj 1",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "name-filter-new-separator",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "ran"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": null,
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "name-filter-old-separator",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": null,
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "skipped"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "ran"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [
+              "outer",
+              "inner"
+            ],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "global-setup-nonfunction",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "global-setup-throw",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": null,
+        "tests": [],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "body"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "setup-file-order",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "provide-inject",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          42
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 1,
+        "trace": [],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "expect-requireAssertions-config",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 1,
+        "trace": [
+          "no assertions"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "failed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "no assertions"
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "inline-projects-inherit-root",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "parent-config-lookup",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          false
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "fixture-default-scope-control",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          1,
+          "cleanup",
+          "setup",
+          2,
+          "cleanup"
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          "setup",
+          "cleanup",
+          1,
+          "setup",
+          "cleanup",
+          2
+        ],
+        "tests": [
+          {
+            "title": "one",
+            "ancestors": [],
+            "status": "passed"
+          },
+          {
+            "title": "two",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "restoreMocks-control",
+      "profile": "jsdom",
+      "match": true,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          1
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          1
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    },
+    {
+      "name": "inline-projects-explicit-no-extend",
+      "profile": "jsdom",
+      "match": false,
+      "reference": {
+        "exit": 0,
+        "trace": [
+          false
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      },
+      "turbo": {
+        "exit": 0,
+        "trace": [
+          true
+        ],
+        "tests": [
+          {
+            "title": "body",
+            "ancestors": [],
+            "status": "passed"
+          }
+        ],
+        "suite_errors": 0
+      }
+    }
+  ],
+  "summary": {
+    "cases": 76,
+    "matching": 30,
+    "different": 46
+  }
+}

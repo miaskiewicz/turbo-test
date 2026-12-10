@@ -366,7 +366,7 @@ fn global_scripts_by_module_name_default_export_side_effect_and_load_failure() {
             "./setup.js",
             "setup.js",
             "process.env.TT_SETUP = 'side effect';\n",
-            Some(0),
+            Some(1),
         ),
         (
             "./setup.js",
@@ -394,7 +394,12 @@ fn global_scripts_by_module_name_default_export_side_effect_and_load_failure() {
         assert_eq!(r.code, *code, "case {i}: {}", r.all());
         if *code == Some(1) {
             assert!(
-                r.stderr.contains("globalSetup failed") && r.stderr.contains("missing-dep"),
+                r.stderr.contains("globalSetup failed")
+                    && r.stderr.contains(if i == 2 {
+                        "must export a function"
+                    } else {
+                        "missing-dep"
+                    }),
                 "case {i}: {}",
                 r.all()
             );
@@ -768,5 +773,43 @@ fn global_hook_dynamic_import_rejections_fail_setup_or_teardown() {
         assert_eq!(run.code, Some(1), "{}", run.all());
         assert!(run.stderr.contains("missing-global.mjs"), "{}", run.all());
         assert_eq!(p.path("body-ran.txt").exists(), hook == "globalTeardown");
+    }
+}
+
+#[test]
+fn invalid_global_hook_exports_fail_like_real_jest() {
+    for hook in ["globalSetup", "globalTeardown"] {
+        for export in ["{}", "42", "{default:42}"] {
+            let p = Project::new("jest-invalid-global-export");
+            p.file("package.json", "{}");
+            p.file(
+                "jest.config.cjs",
+                &format!(
+                    "module.exports={{testEnvironment:'node',transform:{{}},{hook}:'./hook.cjs'}};"
+                ),
+            );
+            p.file("hook.cjs", &format!("module.exports={export};"));
+            p.file("one.test.cjs", "test('body',()=>expect(1).toBe(1));");
+            let jest = common::repo_root().join("node_modules/jest/bin/jest.js");
+            let reference = common::run_exe(
+                "node",
+                &p.dir,
+                &[jest.to_str().unwrap(), "--runInBand"],
+                &[],
+            );
+            assert_eq!(reference.code, Some(1), "{}", reference.all());
+            assert!(
+                reference.all().contains("must export a function"),
+                "{}",
+                reference.all()
+            );
+            let run = turbo_test(&p.dir, &["--jobs", "1"], &[]);
+            assert_eq!(run.code, Some(1), "{}", run.all());
+            assert!(
+                run.all().contains("must export a function"),
+                "{}",
+                run.all()
+            );
+        }
     }
 }

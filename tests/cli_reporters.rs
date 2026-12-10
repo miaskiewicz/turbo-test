@@ -672,7 +672,7 @@ fn junit_is_vitests_report() {
 /// PendingError is caught), `onTestFinished` (after afterEach, last registered first) /
 /// `onTestFailed`, `signal`, `expect`, `annotate` (junit `<properties>`); beforeEach / afterEach
 /// get it too, `.for` rows and `it.extend` fixtures see the same context, `.each` handlers do
-/// not. `tests/data/junit-context-vitest-4.1.12.xml` is vitest 4.1.12's report (the tests log
+/// not. `tests/data/junit-context-vitest-5.1.2.xml` is vitest 5.1.2's report (the tests log
 /// what they see), on both loaders.
 #[test]
 fn test_functions_get_vitests_test_context() {
@@ -687,7 +687,7 @@ fn test_functions_get_vitests_test_context() {
         assert_eq!(r.code, Some(1), "{}", r.all());
         assert_eq!(
             normalize_junit(&r.stdout),
-            include_str!("data/junit-context-vitest-4.1.12.xml"),
+            include_str!("data/junit-context-vitest-5.1.2.xml"),
             "esbuild={esbuild}\n{}",
             r.all()
         );

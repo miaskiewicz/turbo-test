@@ -1,11 +1,12 @@
 # Jest and Node compatibility
 
-[Back to README](../README.md). Details for the 0.8.8 release candidate; see the
-[release notes](RELEASE-NOTES-v0.8.8.md) for changes and validation scope.
+[Back to README](../README.md). Scope: the registry-only 0.8.10 release. See the
+[changelog](../CHANGELOG.md#0810--2026-12-10) and
+[Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
 ## Jest compatibility (experimental)
 
-The v0.8.8 compatibility changes cover mock state and factory identity, lazy virtual
+The current compatibility surface covers mock state and factory identity, lazy virtual
 module loading and isolation, native ESM mock registration, teardown order, fake jobs,
 and asynchronous error reporting. Jest and Vitest keep their own contracts where they
 differ. See [tested Jest contracts](#tested-jest-contracts) below for scope and regression
@@ -25,13 +26,15 @@ phases, aliases, runtime flags and dependency export conditions:
 - `globalSetup` / `globalTeardown` (0.8.3+): run once before / after all files in one shared
   context and module cache, called with `(globalConfig, projectConfig)`. Hooks can
   use dynamic `import()`, including `.mjs` top-level await and `import.meta.url`; the `process.env`
-  changes globalSetup makes reach every test file, and a failing teardown fails the run.
+  changes globalSetup makes reach every test file. Missing function exports, synchronous
+  throws and rejected promises in setup or teardown fail the process.
   Callback metadata includes `rootDir`, `maxWorkers`, `onlyChanged`,
   `findRelatedTests`, and Jest-style `testPathPatterns` methods (`isSet`, `isValid`,
   `toExecutor`). This is not the full normalized Jest configuration object;
 - `moduleNameMapper` (0.8.3+): regex keys in config order, `$n` captures, a list of targets or
   `require.resolve(...)`; it is read from the config text, so mappings built in code (a spread, a
-  helper's result) are reported on stderr and should be written as literal entries;
+  helper's result or computed entry) cause an incomplete-mapper warning on stderr and should
+  be written as literal entries;
 - Discovery uses the selected Jest config's `rootDir` and `roots` (default:
   the config directory / `rootDir`). Literal `testRegex` strings or arrays and
   `testPathIgnorePatterns` are supported in 0.8.8, with JS string escapes decoded.
@@ -49,7 +52,9 @@ phases, aliases, runtime flags and dependency export conditions:
 Mocks from `jest.fn()` / `jest.spyOn()` have jest-mock's `whenCalledWith(...matchers)` (0.8.0+;
 `vi.fn()` has none, as in vitest). Under a jest project, `mockReset` / `jest.resetAllMocks` /
 `mockRestore` drop a mock's implementation so it returns `undefined` (jest 30 semantics, 0.8.0+);
-`vi.fn()` / `vi.spyOn()` keep vitest's behaviour (the impl stays and a spy keeps calling through).
+`vi.fn()` / `vi.spyOn()` use the separate Vitest-profile reset contract: the original
+implementation is retained and a spy keeps calling through. This does not establish
+all constructor/prototype behavior of newer Vitest versions.
 Assigning a namespace import's member (`import * as api from './api'; api.fetch = jest.fn()`) takes
 effect for the namespace and its other importers, as under babel-jest / ts-jest (0.8.3+); vitest's
 namespaces stay read-only. Test files get `process.env.JEST_WORKER_ID`. When a vitest config
@@ -57,7 +62,8 @@ applies, the jest config's `fakeTimers` is ignored. `test.each` / `describe.each
 `.only` / `.skip` / `.concurrent` / `.failing` forms) follow jest-each 30 (0.8.5+): `%p`
 pretty-format, `%s` / `%d` / `%i` / `%f` / `%o` / `%O` via `util.format`, `%j`, `%#`, `%$`, `%%`,
 `$key.path` interpolation for object rows and tagged templates, a row passed as one argument
-unless every row is an array, and jest-each's table errors. A vitest project keeps vitest's titles.
+unless every row is an array, and jest-each's table errors. Vitest profiles use their own title rules; exact output
+claims are scoped to each versioned oracle.
 
 **Jest or vitest behaviour.** Where jest and vitest differ (`.each` titles, `toThrow(errorInstance)`,
 `JEST_WORKER_ID`, namespace assignment, …) a file follows jest when the nearest config
@@ -172,9 +178,13 @@ IPv4-mapped addresses; this does not itself provide socket transport.
 The host I/O surface supports synchronous `spawnSync`/`execFileSync`/`execSync` and
 loopback HTTP/1.0–1.1 with content-length or chunked bodies. HTTP uses one request per
 connection, shared message/socket identity, socket close events and native TCP_NODELAY.
-HTTP socket state reflects the real connection. `tls.Server` supports type discrimination, while construction and
-`tls.createServer` throw `ERR_TLS_UNSUPPORTED_SERVER`. TLS transport, custom agents,
-persistent connections and callback `execFile` remain unsupported.
+HTTP socket state reflects the real connection. Node mode also has native HTTPS clients
+with certificate verification and streamed responses. `tls.Server` supports type
+discrimination; construction and `tls.createServer` throw `ERR_TLS_UNSUPPORTED_SERVER`.
+Standard HTTP/HTTPS Agent instances support Node option defaults, callable/subclass
+construction, basic destination keys and registered socket cleanup. Requests honor
+Agent protocol/default ports. Per-Agent keepalive pools, scheduling queues and custom
+`addRequest`/`createConnection` hooks remain unsupported. Callback `execFile` remains unsupported.
 
 On Unix, shell `exec` supports callbacks and `util.promisify`, `spawn` uses real asynchronous
 child pipes, and `fork` exchanges JSON messages
@@ -193,14 +203,17 @@ backpressure, connection errors, idle timeouts and referenced/unreferenced handl
 Raw TCP uses a separate native handle table from HTTP. Unix uses nonblocking connects
 and kernel readiness polling; other targets use a bounded 250 ms connect fallback.
 `setNoDelay` changes the native option; Unix `setKeepAlive` also changes native
-keepalive options. Hostname resolution, Unix-domain socket paths, imported file
+keepalive options. Unix-domain stream sockets and HTTP `socketPath` clients are supported
+on Unix; other targets report a capability error. Hostname resolution, imported file
 descriptors and custom lookup/local-bind options report explicit capability errors.
 A write is limited to 32 MiB and native reads are bounded per poll. These additions
 provide local TCP transport, rather than full Node networking or MongoDB compatibility.
 
 Fresh `vm` contexts support injected bindings, isolated globals, real values/errors
-and timeouts. Caller-realm Promise intrinsics work on genuine VM Promise values
-without sharing the sandbox global bindings. They currently require the framework-only snapshot: use
+and timeouts. `compileFunction` supports context extensions, parsing contexts, cached
+data, custom dynamic import callbacks and import attributes. Contextual calls and
+constructors transfer sandbox state; options are read once in Node order. Caller-realm
+Promise intrinsics work on genuine VM Promise values without sharing the sandbox global bindings. They currently require the framework-only snapshot: use
 `TURBO_SNAPSHOT=0` in mixed DOM projects. Unsupported immutable-global shadows report
 `ERR_VM_UNSUPPORTED_GLOBAL` rather than silently changing the sandbox semantics.
 `vm.Script` checks syntax during construction without executing its body and preserves
@@ -209,8 +222,14 @@ the compile filename in syntax errors and contextual execution.
 ## Tested Jest contracts
 
 Jest support is experimental and targets concrete contracts, checked against Jest 30.5.2
-and framework-specific Vitest controls. They do not establish complete compatibility with
-every transformer, runner extension or Jest version. Each area has a native regression suite:
+on Node 26.11.0, plus framework-specific Vitest controls. The preceding 0.8.10
+[audit receipt](evidence/jest-node-parity-v0.8.10.json) records 112 paired probes, four
+adversarial review/fix rounds and the final changed-production branch gate. This is distinct
+from full-release acceptance: the recorded broad run retains one upstream DOM TextDecoder
+failure at its recorded producer revision. That branch result does not cover the later
+Vitest changes; see [their separate fix and review receipts](VITEST-5.1.2-FIXES.md).
+Linux whole-project release coverage remains a separate required gate. These results do not establish
+complete compatibility with every transformer, runner extension or Jest version. Each area has a native regression suite:
 
 | Area | Contract | Native regression |
 | --- | --- | --- |
@@ -220,6 +239,8 @@ every transformer, runner extension or Jest version. Each area has a native regr
 | Lifecycle | FIFO Jest teardown, continuation after errors, CommonJS setup and top-level-await ESM setup | `tests/jest_lifecycle_parity.rs` |
 | Fake jobs | nextTick/microtask phases, timer limits and real I/O under fake user jobs | `tests/jest_fake_jobs_review.rs` |
 | Async errors | Unhandled rejections and real callback errors fail runs; handled rejections remain clean | `tests/unhandled_rejections.rs` |
+| Jest config and global hooks | Static mapper warnings; selected config, hook exports, synchronous/async errors and nonzero exits | `tests/jest_global_setup.rs`, `tests/compat_0810.rs` |
+| Node environment | JSON values/own keys/reset/isolation; VM options, caches, constructors and import hooks; consumers, Console and Agent behavior | `tests/jest_node_audit.rs`, `tests/data/jest-node-audit/` |
 | Types | Jest-specific scoped-implementation returns and assignable mock state | `types/typetests/jest-mock-return.test-d.ts` |
 
 Jest teardown order, mock state, implementation-return values and rejection accounting
@@ -234,15 +255,22 @@ graph; a separately installed Sinon 15.5.0 has different async timer phase behav
 not used to broaden expected results. These are targeted contracts, not a claim of universal
 Jest parity.
 
+Vitest controls remain version-specific. The separate [Vitest 5.1.2 audit](VITEST-5.1.2-PARITY-AUDIT.md)
+retains the original red baseline. Current release fixes match scoped paired controls
+for assertion awaiting/polling, mock and fixture behavior, plus literal Vitest setup and
+provided-context paths. Jest hook tests remain separate evidence; they do not establish
+Vitest config/hook parity. Two adversarial review/fix rounds are complete; see
+[current fixes and validation](VITEST-5.1.2-FIXES.md) for the later batch.
+
 ## Compatibility notes
 
 The public filesystem surface remains a subset: `fs.readlinkSync` is not currently
 exposed. A native readlink helper used internally by copies does not establish support
 for every corresponding public Node API.
 
-- Native HTML document streams support created documents and iframe documents. The current
-  turbo-dom implementation rejects scripts in browsing-context streams and rejects template
-  and custom-element markup; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/da4890c2f25bb54d3ac00aa3351f4f79fcd4e847/docs/DOCUMENT-STREAMS.md).
+- Native HTML `document.write` streams support created documents and iframe documents.
+  They reject scripts in browsing-context streams and reject template/custom-element markup.
+  Fragment-stream APIs have separate template and sanitization behavior; see [upstream's document-stream boundaries](https://github.com/miaskiewicz/turbo-dom/blob/811f2d01d0ccbc0ff5c7ef2119f4df9ae5b99f6f/docs/DOCUMENT-STREAMS.md).
 
 - The experimental legacy native-addon bridge runs selected NAN addons in a separate Node
   process for compatibility. It is off by default and is not needed for most backend tests
@@ -276,9 +304,10 @@ for every corresponding public Node API.
   subtrees are pruned unless explicitly matched by a dot pattern; watcher options are
   validated before opening and abort listeners are detached on close.
 
-- A handful of vitest features that depend on a full Node runtime are stubbed/approximated; e2e
-  helper files that import heavy Node-only packages (e.g. `@playwright/test`) get those deps
-  stubbed so the file still runs.
+- Some Vitest/Node-dependent features are approximated. The separate lenient e2e-helper
+  path can stub unsupported heavy dependencies such as `@playwright/test`; this does not
+  provide Playwright/browser execution or prove that the helper's operations ran.
+  `TURBO_NO_STUB_FAIL=1` disables failed-load stubbing.
 - `Date.now()` reflects a real base + the virtual event-loop clock, so `setTimeout`-driven elapsed
   assertions pass deterministically.
 - Node built-in modules (`node:buffer`, `fs/promises`, `assert/strict`, `timers/promises`,

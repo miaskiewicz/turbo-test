@@ -5,6 +5,105 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+### Documentation and test references
+
+- Use Vitest 5.1.2 as the current parity reference. Retain executable Node/jsdom
+  probes and a ranked gap ledger. Retain the original red baseline; scoped fixes
+  match paired checks and have two completed adversarial review/fix rounds. See
+  [current fixes and validation](docs/VITEST-5.1.2-FIXES.md) for their own receipts.
+- Refresh README, compatibility and build guides against the 0.8.10 RC, keeping
+  tested Jest contracts separate from newer Vitest findings and historical oracles.
+
+### Developer tooling
+
+- Add reusable native/V8 CPU and process-tree resource capture with isolated,
+  source/SDK-bound diagnostic builds and compact saved reports. Keep profiling
+  overhead separate from ordinary A/B timing decisions.
+- Document capture/reanalysis in the root agent guide and performance guide;
+  run the profiling parser/provenance tests in CI.
+
+## [0.8.10] — 2026-12-10
+
+### Performance
+
+- Build Jest mock state directly, preserving its key order, descriptors, independent
+  histories and framework-specific reset behavior without constructing then deleting
+  Vitest-only fields.
+- Reuse parsed leaf TypeScript config options in a bounded 128-entry memo. Recheck
+  file generations; parse normally for recent, uncertain, changed or inherited files.
+- Retain the full balanced cold/warm DOM and Node [selected-combination results](docs/evidence/perf-0810-study/combined-06-jest-tsconfig-62e5.md).
+  Local warm medians improve about 9%; cold DOM is near neutral. These are scoped
+  local measurements, not a fixed speed guarantee. Only experiments 1 and 3 are selected.
+
+
+### Changed
+
+- Use published turbo-dom 0.8.10 crates with registry checksums and V8 158.0.0.
+  Remove reviewed-source overrides without changing unrelated locked dependency versions.
+
+### Fixed
+
+- Bundle the pinned Tinybench engine for Rust package builds without `node_modules`,
+  and include its bytes in build-cache identity.
+- Refresh the locked Serde family to 1.0.230 and pin-project-lite to 0.2.19 after
+  their previous releases were yanked; preserve other locked package versions.
+- Keep FileReader's full host decoder when DOM setup or page code replaces the exposed
+  TextDecoder. Preserve legacy labels, UTF-16 BOM detection and invalid-label fallback.
+- Advance fallback animation frames with a frame deadline and performance timestamp,
+  preventing repeated resize/frame work from starving later DOM timers. Preserve
+  host-provided frame APIs and the separate Node zero-delay timer setting.
+- Validate frame callbacks at registration, keep their window receiver and captured
+  clock, and preserve fake-performance timestamps and next-frame boundaries after
+  partial fake-clock ticks.
+
+- Preserve JSON values and own `__proto__` keys in native package bundles, and keep
+  real-module reset identities and outer virtual mock state across Jest isolation.
+- Keep HTTP and HTTPS Agent keepAlive options and compile VM functions with a real
+  import referrer, allowing native dynamic imports to resolve dependencies. Match VM
+  cache/options/context behavior, callback attributes, constructor state, validation
+  order and filenames. Honor Agent defaults, idle cleanup and effective request ports.
+- Expose supported crypto names, stream consumers and Console module entry points.
+  Preserve mixed string/byte decoding, Console formatting, stream errors and large tables.
+- Add Unix stream transport and HTTP socketPath clients for local daemon connections.
+- Make incomplete static Jest moduleNameMapper warnings explicit and document limits.
+
+### Vitest 5.1.2 compatibility
+
+- Fix assertion awaiting, hard poll deadlines/cancellation and required/local/soft
+  assertions so concurrent tests retain their own counts, names and snapshots.
+- Add lazy scoped/auto/injected fixtures, override validation, around hooks,
+  conditional mock behavior, class/graph mocks and Temporal exclusions.
+- Honor supported literal global setup/provide and project config paths; add real
+  embedded Tinybench execution, benchmark matchers and artifact attachments.
+- Retain the original red audit and v4 oracles. The new batch matches 580 paired
+  API/benchmark/flow comparisons and has two adversarial review/fix rounds,
+  116/116 Rust and 556/556 JavaScript changed branch outcomes. See
+  [fixes and validation](docs/VITEST-5.1.2-FIXES.md) for precise scope and limits.
+- Cache fixture-resource scans per collection epoch to avoid repeated traversal of
+  deep suites; invalidate on scope changes and file reset. A 300-suite cost guard
+  and five fresh/reused-worker queue traces protect performance and ordering.
+
+### Performance
+
+- Use V8 byte Fast API calls for integer accessors, Buffer comparisons, ASCII
+  encodeInto and the native byte leaf of Node deep equality. Shared buffers,
+  unsupported values and on-heap output hazards retain the existing JS path.
+  The earlier fixed byte/assertion fixture run used 30.8% less median child CPU across both
+  run orders, with separate warmed caches. This is a microbenchmark, not an app
+  speed claim; see `docs/evidence/byte-fast-api-v0.8.10.json`.
+
+### Tests
+
+- Compare 112 executable probes against real Jest 30.5.2 on Node. Four adversarial
+  review/fix rounds and the broad suite added further regressions. The audit diff
+  against `a8b4c2b` has 42/42 Rust and 228/228 JavaScript branch outcomes covered;
+  run `python3 tests/branch_coverage/run.py` and see `docs/evidence/jest-node-parity-v0.8.10.json`.
+- Reproduce and guard #482–#487 with real ci-info and file-type dependencies,
+  Unix sockets, HTTP socketPath, global hook exit failures and mapper warnings.
+- Full acceptance remains blocked by the local DOM RC rejecting UTF-16LE and
+  Windows-1252 TextDecoder labels. The existing FileReader parity test still
+  fails; `tests/data/compat-0810/dom-decoder.test.cjs` isolates the upstream gap.
+
 ## [0.8.9] — 2026-12-05 — turbo-dom 0.8.9 DOM environment, Node HTTPS clients, filesystem streams
 
 See [release notes](docs/RELEASE-NOTES-v0.8.9.md).

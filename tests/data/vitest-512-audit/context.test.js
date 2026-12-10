@@ -1,0 +1,35 @@
+import * as V from 'vitest';
+import {probe,record,error} from './probe.js';
+probe('context.signal',context=>({type:typeof context.signal,signal:context.signal instanceof AbortSignal,aborted:context.signal.aborted}));
+probe('context.meta-and-hooks',context=>({task:typeof context.task,meta:typeof context.task.meta,onFinished:typeof context.onTestFinished,onFailed:typeof context.onTestFailed,annotate:typeof context.annotate,bench:typeof context.bench}));
+probe('context.tags',context=>context.task.tags||[]);
+probe('context.annotate',async context=>{await context.annotate('audit note');return context.task.annotations.map(({message,type})=>({message,type}));});
+const extended=V.test.extend({base:async({},use)=>{await use(20);},double:async({base},use)=>{await use(base*2);}});
+extended('fixture.dependency',({double})=>record('fixture.dependency',double));
+const scoped=V.test.extend({value:[async({},use)=>{await use(42);},{scope:'file'}]});
+scoped('fixture.file-scope',({value})=>record('fixture.file-scope',value));
+V.test.for([{id:'alpha'},{id:'beta'}])('title string $id',({id},context)=>record('title.'+id,context.task.name));
+probe('context.bench-regular-run-rejected',async context=>{try{context.bench('addition',()=>2);return null;}catch(error){return {name:error.name};}});
+probe('context.record-artifact',async context=>{
+ const artifact=await V.recordArtifact(context.task,{type:'audit:value',value:42});
+ return {type:artifact.type,value:artifact.value,stored:context.task.artifacts.some(item=>item===artifact),location:typeof artifact.location?.line};
+});
+probe('artifact.invalid-task',()=>error(()=>V.recordArtifact(null,{type:'audit'})));
+probe('artifact.invalid-type',context=>error(()=>V.recordArtifact(context.task,{})));
+probe('artifact.invalid-attachment',context=>error(()=>V.recordArtifact(context.task,{type:'audit',attachments:[null]})));
+probe('artifact.empty-attachment',context=>error(()=>V.recordArtifact(context.task,{type:'audit',attachments:[{}]})));
+probe('artifact.body-attachment',async context=>{const artifact=await V.recordArtifact(context.task,{type:'audit',attachments:[{body:'text'}]});return artifact.attachments[0].body;});
+probe('artifact.internal-annotation',async context=>{const before=context.task.artifacts.length,artifact={type:'internal:annotation',annotation:{type:'notice',message:'note'}};const result=await V.recordArtifact(context.task,artifact);return [result===artifact,context.task.artifacts.length===before,typeof result.annotation.location?.line];});
+probe('artifact.binary-attachment',async context=>{const result=await V.recordArtifact(context.task,{type:'audit',attachments:[{body:new Uint8Array([0,255,42])}]});const attachment=result.attachments[0];return [attachment.body,attachment.bodyEncoding,typeof attachment.path];});
+probe('artifact.both-body-and-path',context=>error(()=>V.recordArtifact(context.task,{type:'audit',attachments:[{body:'text',path:'x'}]})));
+probe('artifact.path-and-encoding',context=>error(()=>V.recordArtifact(context.task,{type:'audit',attachments:[{path:'x',bodyEncoding:'base64'}]})));
+probe('artifact.bad-artifact-list',context=>error(()=>V.recordArtifact({...context.task,artifacts:null},{type:'audit'})));
+probe('artifact.copy-local-file',async context=>{const fs=await import('node:fs');fs.writeFileSync('attachment.txt','attached text');const artifact=await V.recordArtifact(context.task,{type:'audit',attachments:[{path:'attachment.txt'}]});const attachment=artifact.attachments[0];return [attachment.path!=='attachment.txt',fs.readFileSync(attachment.path,'utf8'),attachment.contentType];});
+probe('artifact.missing-local-file',context=>error(()=>V.recordArtifact(context.task,{type:'audit',attachments:[{path:'missing-attachment.txt'}]})));
+probe('artifact.remote-file',async context=>{const artifact=await V.recordArtifact(context.task,{type:'audit',attachments:[{path:'https://example.test/attachment.png'}]});return artifact.attachments[0].path;});
+probe('artifact.unknown-content-type',async context=>{const fs=await import('node:fs');fs.writeFileSync('attachment.zzz_unknown_type','bytes');const result=await V.recordArtifact(context.task,{type:'audit',attachments:[{path:'attachment.zzz_unknown_type'}]});return typeof result.attachments[0].contentType;});
+probe('artifact.http-path',async context=>(await V.recordArtifact(context.task,{type:'audit',attachments:[{path:'http://example.test/a'}]})).attachments[0].path);
+probe('artifact.without-direct-call-site',async context=>{const {recordLater}=await import('./artifact-timer.js');const artifact=await recordLater(context.task);return typeof artifact.location;});
+
+probe('context.bench-property',context=>{const descriptor=Object.getOwnPropertyDescriptor(context,'bench');return [descriptor.enumerable,descriptor.configurable,typeof descriptor.get,context.bench===context.bench];});
+probe('context.file-id',context=>[context.task.file.id,context.task.id]);

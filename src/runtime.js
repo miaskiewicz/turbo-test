@@ -1,3 +1,4 @@
+/* __TT_NODE_JSON__ */
 // Minimal test runtime injected before a test module loads.
 // PLACEHOLDER for the real @vitest/* framework, which gets baked into the V8 snapshot
 // at M3 (compatible-by-construction). This M1 version exists only to run the
@@ -540,14 +541,14 @@ function __fakePerformance(real) {
 }
 // vitest's default `toFake`: every timer @sinonjs/fake-timers knows but nextTick and
 // queueMicrotask (requestAnimationFrame & co. and Intl are not faked here)
-const __TO_FAKE = ['setTimeout', 'clearTimeout', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'Date', 'hrtime', 'performance'];
+const __TO_FAKE = ['setTimeout', 'clearTimeout', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'Date', 'hrtime', 'performance', 'Temporal'];
 const __epochOf = (t) => (t == null ? 0 : typeof t === 'number' ? t : t instanceof __loop.RealDate || (t && typeof t.getTime === 'function') ? t.getTime() : Number(t) || 0);
 // vitest's runtime config, as far as the runtime reads it (vi.setConfig / vi.resetConfig):
 // `fakeTimers` is vitest's default (`loopLimit: 10_000`, `shouldClearNativeTimers`) under the
 // project's `test.fakeTimers` (turbo-test#180); `clearMocks` / `mockReset` / `restoreMocks` /
 // `unstubEnvs` / `unstubGlobals` undo mocks and stubs before each test (turbo-test#183). The
 // runner applies the project's config per file (__ttApplyConfig).
-const __ttConfigDefaults = () => ({ dangerouslyIgnoreUnhandledErrors: false, fakeTimers: { loopLimit: 10000, shouldClearNativeTimers: true }, clearMocks: false, mockReset: false, restoreMocks: false, unstubEnvs: false, unstubGlobals: false });
+const __ttConfigDefaults = () => ({ dangerouslyIgnoreUnhandledErrors: false, fakeTimers: { loopLimit: 10000, shouldClearNativeTimers: true }, get clearMocks() { return !globalThis.__ttJestProject; }, set clearMocks(value) { Object.defineProperty(this, 'clearMocks', {value,writable:true,enumerable:true,configurable:true}); }, mockReset: false, restoreMocks: false, unstubEnvs: false, unstubGlobals: false });
 let __ttConfig = __ttConfigDefaults();
 let __ttConfigSaved = null;
 // Under isolate reuse the worker's config once its setup files ran (__ttCaptureConfigBaseline):
@@ -595,7 +596,9 @@ function __clearModuleMocks() {
 // vi.useFakeTimers(config): a fresh fake clock (sinon's install with vitest's `now: Date.now()`);
 // a config without `loopLimit` (vi.setConfig replaced the default one) gets sinon's 1000
 function __fakeToFake(c) {
-  return Array.isArray(c.toFake) && c.toFake.length ? c.toFake : __TO_FAKE;
+  const selected = Array.isArray(c.toFake) && c.toFake.length ? c.toFake : __TO_FAKE;
+  const excluded = new Set(c.toNotFake || []);
+  return selected.filter(name => !excluded.has(name));
 }
 function __fakeStart(c) {
   return c.now !== undefined ? __epochOf(c.now) : globalThis.Date.now();
@@ -616,6 +619,7 @@ function __installFake(cfg) {
   __loop.fstart = __loop.fnow;
   __loop.epoch0 = start;
   __applyFakeDate();
+  if (__loop.faked.has('Temporal')) __v5InstallTemporal();
   __swapFakeTimers();
   __installFakeJobs();
   __installFakeClocks();
@@ -661,6 +665,7 @@ function __setTickMode(mode, delta) {
 }
 // sinon's uninstall: the real functions back, the fake clock's pending timers dropped
 function __uninstallFake() {
+  __v5RestoreTemporal();
   __loop.fake = false;
   __loop.dateMocked = false;
   __loop.dropFake();
@@ -905,6 +910,7 @@ if (typeof globalThis.TextEncoder === 'undefined') {
       if (!(this instanceof TextEncoder)) throw new TypeError('Receiver must be an instance of class TextEncoder');
       if (typeof src !== 'string') throw __codecError(TypeError, 'ERR_INVALID_ARG_TYPE', 'The "src" argument must be of type string');
       if (!(dest instanceof Uint8Array)) throw __codecError(TypeError, 'ERR_INVALID_ARG_TYPE', 'The "dest" argument must be an instance of Uint8Array');
+      if (globalThis.__ttFastBytesEnabled) { const count = globalThis.__ttFastAscii(src, dest); if (count >= 0) return { read: count, written: count }; }
       const [read, written] = encodeTo(src, dest);
       return { read, written };
     }
@@ -2312,6 +2318,7 @@ if (typeof globalThis.Buffer === 'undefined') {
     static compare(a, b) {
       Buffer.#validateByteArray(a);
       Buffer.#validateByteArray(b);
+      if (globalThis.__ttFastBytesEnabled) { const result = globalThis.__ttFastCompare(a, b); if (result !== 2) return result; }
       for (let i = 0; i < Math.min(a.length, b.length); i++) {
         if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
       }
@@ -4214,8 +4221,11 @@ function __deepEqTag(a, b, strict) {
   return tag;
 }
 const __BOXED_TAGS = new Set(['[object Number]', '[object String]', '[object Boolean]', '[object BigInt]', '[object Symbol]']);
+function __fastByteComparison(a, b) { return globalThis.__ttFastBytesEnabled ? globalThis.__ttFastCompare(a, b) : 2; }
 function __deepEqView(a, b, strict) {
   if (a.length !== b.length || a.byteLength !== b.byteLength) return false;
+  const comparison = __fastByteComparison(a, b);
+  if (comparison !== 2) return comparison === 0;
   for (let i = 0; i < a.length; i++) if (strict ? !Object.is(a[i], b[i]) : a[i] != b[i]) return false;
   return true;
 }
@@ -4508,6 +4518,9 @@ const __worker_threads = {
   markAsUntransferable: (o) => { if (o !== null && (typeof o === 'object' || typeof o === 'function')) __untransferable.add(o); },
   isMarkedAsUntransferable: (o) => o !== null && (typeof o === 'object' || typeof o === 'function') && __untransferable.has(o),
 };
+/* __TT_NODE_CONSUMERS__ */
+/* __TT_NODE_CONSOLE_TABLE__ */
+/* __TT_NODE_CONSOLE__ */
 globalThis.__nodeBuiltins = {
   fs: __fs,
   'node:fs': __fs,
@@ -4528,6 +4541,10 @@ globalThis.__nodeBuiltins = {
   'node:events': __events,
   stream: __stream,
   'node:stream': __stream,
+  'stream/consumers': __streamConsumers,
+  'node:stream/consumers': __streamConsumers,
+  console: __nodeConsole,
+  'node:console': __nodeConsole,
   'stream/promises': __streamPromises,
   'node:stream/promises': __streamPromises,
   diagnostics_channel: __dc,
@@ -5672,7 +5689,7 @@ function __toThrowChai(negated, expected, threw, err, fnShown) {
     throw new __ChaiAssertionError(__chaiMsg('expected #{this} to throw an error', fnShown));
   }
   const message = __throwMessage(err);
-  const re = expected === '' ? /^$/ : expected;
+  const re = expected;
   const matches = re instanceof RegExp ? re.test(message) : message.includes(re);
   const verb = re instanceof RegExp ? 'matching' : 'including';
   return __chaiAssert(negated, matches, `expected #{this} to throw error ${verb} #{exp} but got #{act}`, `expected #{this} to throw error not ${verb} #{exp}`, fnShown, re, message);
@@ -5753,7 +5770,8 @@ function __toThrowVitestValue(c, testers, expected, threw, err) {
 }
 // The jest-style matchers of one call on a chai Assertion (__attachMatcher): `actual`, `negated`,
 // `message` and `promise` are the assertion's object / negate / message / promise flags.
-function makeExpect(actual, negated, message, promise) {
+function makeExpect(actual, negated, message, promise, localExpect, owner) {
+  const snapshotName=__v5SnapshotName(owner);
   negated = negated === true;
   promise = promise || '';
   // `msg` is a thunk: the failure message (and the formatting of the operands in it) is built
@@ -5775,6 +5793,7 @@ function makeExpect(actual, negated, message, promise) {
   const argsEqual = (a, b) => a.length === b.length && a.every((x, i) => deepEqual(x, b[i]));
   const testers = __customTesters;
   const api = {
+    toHaveBeenExhausted() {__v5WhenAssert(actual,c);},
     toBeTypeOf(t) { c(typeof actual === t, 'expected #{this} to be type of #{exp}', 'expected #{this} not to be type of #{exp}', t, typeof actual); },
     toHaveBeenCalledExactlyOnceWith(...a) {
       const spy = spyOf();
@@ -5843,7 +5862,7 @@ function makeExpect(actual, negated, message, promise) {
       const sf = __snapFile();
       if (!sf) throw new Error('toMatchSnapshot: no test file path available');
       const [props, h] = __snapPropArgs(propertiesOrHint, hint);
-      const key = __snapNextKey(h ? `${__snap.testName} > ${h}` : __snap.testName);
+      const key = __snapNextKey(h ? `${snapshotName} > ${h}` : snapshotName);
       const received = __snapApplyProps(actual, props);
       const body = __snapBody(__serialize(received));
       const st = __snapLoad();
@@ -5865,7 +5884,7 @@ function makeExpect(actual, negated, message, promise) {
         const testDir = sf.dir.replace(/\/__snapshots__$/, '');
         const parts = __ttNormSegs(String(file).startsWith('/') ? String(file) : `${testDir}/${file}`);
         const path = `/${parts.join('/')}`;
-        const key = __snapNextKey(hint ? `${__snap.testName} > ${hint}` : __snap.testName);
+        const key = __snapNextKey(hint ? `${snapshotName} > ${hint}` : snapshotName);
         const body = typeof actual === 'string' ? actual : __serialize(actual);
         const st = __snapLoad();
         st.raw = true;
@@ -5884,7 +5903,7 @@ function makeExpect(actual, negated, message, promise) {
     // a new or (-u) changed one is written back into the test file when its tests are done.
     toMatchInlineSnapshot(a, b, c, assertionName = 'toMatchInlineSnapshot') {
       const { props, inline, hint } = __inlineSnapArgs(a, b, c);
-      const key = __snapNextKey(hint ? `${__snap.testName} > ${hint}` : __snap.testName);
+      const key = __snapNextKey(hint ? `${snapshotName} > ${hint}` : snapshotName);
       const received = __snapApplyProps(actual, typeof props === 'object' ? props : undefined);
       const body = __snapBody(__serialize(received));
       const st = __snapLoad();
@@ -5899,13 +5918,13 @@ function makeExpect(actual, negated, message, promise) {
       let thrown;
       if (typeof actual === 'function') { try { actual(); } catch (e) { thrown = e; } }
       else thrown = actual;
-      makeExpect(thrown).toMatchSnapshot(hint);
+      makeExpect(thrown,undefined,undefined,undefined,localExpect,owner).toMatchSnapshot(hint);
     },
     toThrowErrorMatchingInlineSnapshot(expected) {
       let thrown;
       if (typeof actual === 'function') { try { actual(); } catch (e) { thrown = e; } }
       else thrown = actual;
-      makeExpect(thrown).toMatchInlineSnapshot(expected, undefined, undefined, 'toThrowErrorMatchingInlineSnapshot');
+      makeExpect(thrown,undefined,undefined,undefined,localExpect,owner).toMatchInlineSnapshot(expected, undefined, undefined, 'toThrowErrorMatchingInlineSnapshot');
     },
     toHaveLength(n) {
       if (actual == null || actual.length === undefined) throw new __ChaiAssertionError(__chaiMsg("expected #{this} to have property 'length'", actual));
@@ -6036,7 +6055,7 @@ function makeExpect(actual, negated, message, promise) {
   // function`)
   const customMessage = message;
   const jestMatcher = (matcher) => (...args) => {
-    const result = matcher.call(__matcherState(negated || undefined, promise), actual, ...args);
+    const result = matcher.call(__matcherState(negated || undefined, promise,localExpect), actual, ...args);
     const check = ({ pass, message, actual: a, expected: e }) => {
       if ((pass && negated) || (!pass && !negated)) throw new __JestExtendError((customMessage ? `${customMessage}: ` : '') + message(), a, e);
     };
@@ -6146,10 +6165,9 @@ const __customMatchers = {};
 function __matcherUtilsFull() {
   return { ...__matcherUtils, iterableEquality: __iterableEquality, subsetEquality: __subsetEquality };
 }
-function __matcherState(isNot, promise) {
+function __matcherState(isNot, promise, localExpect) {
   return {
-    ...globalThis.expect.getState(),
-    currentTestName: __snap.testName,
+    ...(localExpect || globalThis.expect).getState(),
     customTesters: __customTesters,
     isNot,
     utils: __matcherUtilsFull(),
@@ -6169,6 +6187,14 @@ const __chai = globalThis.__ttLoadChai && globalThis.__ttLoadChai(__hostEventTar
 delete globalThis.__ttLoadChai;
 if (!__chai || typeof __chai.Assertion !== 'function') throw new Error('turbo-test: chai is not loaded');
 const __cu = __chai.util;
+function __v5SoftFailure(assertion,error) {
+  if (!__cu.flag(assertion,'soft')) throw error;
+  (__v5AssertionOwner(assertion).softErrors ||= []).push(error);
+}
+function __v5MatcherResult(assertion,result) {
+  if (__cu.flag(assertion,'soft') && result && typeof result.then==='function') return result.catch(error=>__v5SoftFailure(assertion,error));
+  return result;
+}
 // the `vitest` module's assert / chai / should exports (runner.rs vitest_exports)
 Object.defineProperty(globalThis, '__ttVitestChai', { value: __chai });
 Object.defineProperty(globalThis, '__ttVitestAssert', { value: __chai.assert });
@@ -6179,7 +6205,10 @@ function __attachMatcher(name) {
     const promise = __cu.flag(this, 'promise') || '';
     // `.rejects.toThrow()` checks the rejection as a thrown error (vitest wraps it in a thrower)
     const actual = promise === 'rejects' && (name === 'toThrow' || name === 'toThrowError') ? () => { throw obj; } : obj;
-    return makeExpect(actual, !!__cu.flag(this, 'negate'), __cu.flag(this, 'message'), promise)[name](...args);
+    try { return __v5MatcherResult(this,makeExpect(actual, !!__cu.flag(this, 'negate'), __cu.flag(this, 'message'), promise,__cu.flag(this,'__ttLocalExpect'),__v5AssertionOwner(this))[name](...args)); }
+    catch (error) {
+      __v5SoftFailure(this,error);
+    }
   });
 }
 for (const name of Object.keys(makeExpect(undefined))) __attachMatcher(name);
@@ -6231,7 +6260,7 @@ function __asyncProperty(kind) {
       if (typeof result !== 'function') return result instanceof __chai.Assertion ? proxy : result;
       return (...args) => {
         __cu.flag(this, '_name', key);
-        return Promise.resolve(wrapper).then(
+        return __v5AsyncAssertion(Promise.resolve(wrapper).then(
           kind === 'resolves'
             ? (value) => { __cu.flag(this, 'object', value); return result.call(this, ...args); }
             : (value) => { throw new __chai.AssertionError(`promise resolved "${__cu.inspect(value)}" instead of rejecting`, { showDiff: true, expected: new Error('rejected promise'), actual: value }); },
@@ -6241,7 +6270,7 @@ function __asyncProperty(kind) {
         ).catch((err) => {
           if (err instanceof Error && error.stack) err.stack = error.stack.replace(error.message, err.message);
           throw err;
-        });
+        }), error, kind,__v5AssertionOwner(this));
       };
     } });
     return proxy;
@@ -6307,10 +6336,7 @@ globalThis.expect.hasAssertions = function hasAssertions() {
 const __pollUnsupported = ['matchSnapshot', 'toMatchSnapshot', 'toMatchInlineSnapshot', 'toThrowErrorMatchingSnapshot', 'toThrowErrorMatchingInlineSnapshot', 'throws', 'Throw', 'throw', 'toThrow', 'toThrowError'];
 globalThis.expect.poll = function poll(fn, options = {}) {
   const { interval = 50, timeout = 1000, message } = options;
-  __snap.assertCount++;
-  const test = __snap.currentTest;
-  if (!test) throw new Error('expect.poll() must be called inside a test');
-  const assertion = __chai.expect(null, message);
+  const {test,assertion}=__v5PollContext(this,message);
   fn = fn.bind(assertion);
   const __pollRejectKey = (key) => {
     if (key === 'resolves' || key === 'rejects') throw new SyntaxError(`expect.poll() is not supported in combination with .${key}`);
@@ -6333,17 +6359,24 @@ globalThis.expect.poll = function poll(fn, options = {}) {
         throw withStack(err);
       };
       const run = async () => {
-        let timedOut = false;
-        const timer = __scheduleInternal(() => { timedOut = true; }, timeout);
+        let timedOut = false, previousError;
+        const controller = new AbortController();
+        const deadline = new Promise((resolve,reject) => {
+          controller.signal.addEventListener('abort',()=>reject(controller.signal.reason),{once:true});
+        });
+        deadline.catch(__noop);
+        const timer = __scheduleInternal(() => { timedOut = true; controller.abort(new Error("expect.poll() function didn't resolve in time.")); }, timeout);
         try {
           while (true) {
             const last = timedOut;
             try {
-              const obj = await fn();
+              const obj = await Promise.race([Promise.resolve(fn({signal:controller.signal})),deadline]);
               __cu.flag(assertion, 'object', obj);
-              return await matcher.call(assertion, ...args);
+              return await Promise.race([Promise.resolve(matcher.call(assertion, ...args)),deadline]);
             } catch (err) {
-              onPollFail(err, last);
+              const failure=timedOut && previousError?previousError:err;
+              previousError=err;
+              onPollFail(failure, last || timedOut);
               await new Promise((resolve) => __scheduleInternal(resolve, interval));
               if (__loop.fake) __loop.advance(interval);
             }
@@ -6374,7 +6407,7 @@ globalThis.expect.addSnapshotSerializer = (plugin) => { __snapSerializers.unshif
 // expect.addSnapshotSerializer: a pretty-format plugin every later snapshot uses (turbo-test#162),
 // added with chai's addMethod as vitest adds it
 __cu.addMethod(globalThis.expect, 'addSnapshotSerializer', (plugin) => { __snapSerializers.unshift(plugin); });
-globalThis.expect.soft = (actual, message) => globalThis.expect(actual, message).withContext({ soft: true });
+globalThis.expect.soft = (actual, message) => { const assertion = globalThis.expect(actual, message); __cu.flag(assertion, 'soft', true); return assertion; };
 // vitest adds these with chai's addMethod (on chai.expect, then copied): called on `expect`, they
 // leave chai's `__flags` on it
 for (const [name, make] of Object.entries({
@@ -6471,11 +6504,11 @@ function __mockDidReturn(result) {
   return globalThis.__ttJestProject ? result.type === 'return' : result.type !== 'throw';
 }
 function __mockMakeState(jestMode) {
+  if (jestMode) return { calls: [], contexts: [], instances: [], invocationCallOrder: [], results: [] };
   const state = {
     calls: [], contexts: [], instances: [], invocationCallOrder: [], settledResults: [], results: [],
     get lastCall() { return state.calls[state.calls.length - 1]; },
   };
-  if (jestMode) { delete state.lastCall; delete state.settledResults; }
   return state;
 }
 function __mockJestState(state) {
@@ -6529,7 +6562,16 @@ function __mockSpyName(original, jestMode) { return jestMode ? 'mockConstructor'
 function __mockInitOpts(opts, config, original, fn) {
   if (opts.jest) config.name = 'jest.fn()';
   if (opts.restore) __mockRestores.add(opts.restore);
-  if (opts.keepName) config.name = fn.name || 'vi.fn()';
+  if (opts.keepName) config.name = fn.name;
+}
+function __mockPrototype(fn, implementation, jestMode) {
+  if (jestMode || !fn.prototype) return;
+  Object.setPrototypeOf(fn.prototype, implementation?.prototype || Object.prototype);
+}
+function __mockInitialImplementation(original,implementation) {return original || implementation;}
+function __mockRestoreTemporary(fn,config,implementation,once,original,jestMode) {
+  config.impl=implementation;config.once=once;
+  __mockPrototype(fn,implementation || original,jestMode);
 }
 function makeSpy(impl, opts) {
   'use strict';
@@ -6541,6 +6583,7 @@ function makeSpy(impl, opts) {
   const fn = { [name]: function (...args) { return __mockInvoke(fn, opts.jest ? fn.mock : state, config, original, args, new.target, this, opts.jest); } }[name];
   // the original's (or implementation's) own and inherited statics, as vitest copies them
   if (!opts.jest) __copyMockStatics(fn, original || impl);
+  __mockPrototype(fn, __mockInitialImplementation(original,impl), opts.jest);
   Object.defineProperty(fn, 'length', { writable: true, enumerable: false, configurable: true, value: __mockLength(impl, original) });
   __mockInitOpts(opts, config, original, fn);
   fn._isMockFunction = true;
@@ -6551,15 +6594,16 @@ function makeSpy(impl, opts) {
   Object.defineProperty(fn, 'mock', opts.jest
     ? { configurable: false, enumerable: true, get: () => (state = __mockJestState(state)), set: value => { state = value; } }
     : { configurable: false, enumerable: true, writable: false, value: state });
-  fn.mockImplementation = (f) => { config.impl = f; return fn; };
+  fn.mockImplementation = (f) => { config.impl = f; __mockPrototype(fn, f, opts.jest); return fn; };
   fn.mockImplementationOnce = (f) => { config.once.push(f); return fn; };
   // runs `cb` with `f` as the implementation (no once-queue), then puts both back; a promise
   // `cb` result restores when it settles and resolves to the mock
   fn.withImplementation = (f, cb) => {
     const prevImpl = config.impl;
     const prevOnce = config.once;
-    const reset = () => { config.impl = prevImpl; config.once = prevOnce; };
+    const reset = () => __mockRestoreTemporary(fn,config,prevImpl,prevOnce,original,opts.jest);
     config.impl = f;
+    __mockPrototype(fn,f,opts.jest);
     config.once = [];
     const r = cb();
     if (typeof r === 'object' && r !== null && typeof r.then === 'function') return r.then(() => { reset(); return fn; });
@@ -6590,6 +6634,7 @@ function makeSpy(impl, opts) {
   fn.mockReset = () => {
     fn.mockClear();
     config.impl = opts.resetTo;
+    __mockPrototype(fn, config.impl || original, opts.jest);
     config.name = opts.jest ? 'jest.fn()' : opts.keepName ? fn.name || 'vi.fn()' : 'vi.fn()';
     config.once = [];
     return fn;
@@ -6631,16 +6676,16 @@ const __AUTOMOCK_FN_SKIP = new Set(['length', 'name', 'prototype', 'caller', 'ar
 // class's inherited statics count too (`static async create` on a base class; turbo-test#406):
 // jest's moduleMocker and vitest's automocker both walk the constructor chain up to
 // Function.prototype, the nearest definition winning.
-function __automockFnStatic(m, mod, k, seen, depth, spy) {
+function __automockFnStatic(m, mod, k, seen, depth, spy, graph) {
   if (__AUTOMOCK_FN_SKIP.has(k) || seen.has(k)) return;
   seen.add(k);
-  try { m[k] = __automock(mod[k], depth + 1, spy); } catch (e) {}
+  try { m[k] = __automock(mod[k], depth + 1, spy, graph); } catch (e) {}
 }
-function __automockFnStatics(m, mod, depth, spy) {
+function __automockFnStatics(m, mod, depth, spy, graph) {
   const seen = new Set();
   // (an async / generator function's prototype is an object, not a constructor: not walked)
   for (let c = mod; typeof c === 'function' && c !== Function.prototype; c = Object.getPrototypeOf(c)) {
-    for (const k of Object.getOwnPropertyNames(c)) __automockFnStatic(m, mod, k, seen, depth, spy);
+    for (const k of Object.getOwnPropertyNames(c)) __automockFnStatic(m, mod, k, seen, depth, spy, graph);
   }
 }
 // a jest project's automock is a jest-mock constructor: under `new` its implementation (an arrow
@@ -6660,25 +6705,26 @@ function __jestAutomockName(name) {
   return (bound ? 'bound ' : '') + __jestMockIdentifier(name);
 }
 function __automockFunctionName(name, jestMode) { return jestMode ? __jestAutomockName(name) : name; }
-function __automockFn(mod, depth, spy) {
+function __automockFn(mod, depth, spy, graph) {
   const jestMode = __automockJestConstructor(spy);
   const m = jestMode ? __jestCreateMock() : __trackSpy(makeSpy(undefined, { original: spy ? mod : undefined }));
+  graph.set(mod,m);
   // vitest's automocker keeps the function's own name (`Comp.name`, not the spy's) (turbo-test#136)
   try { Object.defineProperty(m, 'name', { value: __automockFunctionName(mod.name, jestMode), configurable: true }); } catch (e) {}
   m[__mockConfigKey].jestConstructor = jestMode;
-  if (depth < 3) {
-    __automockFnStatics(m, mod, depth, spy);
-    // class / constructor function: `new m()` returns an instance of m.prototype, whose
-    // methods (inherited ones included) are mocks
-    if (mod.prototype && mod.prototype.constructor === mod) __automockProtoMethods(m.prototype, mod.prototype, spy);
-  }
+  __automockFnStatics(m, mod, depth, spy, graph);
+  // Class methods stay mocked at every depth; the graph stops cycles.
+  if (mod.prototype && mod.prototype.constructor === mod) __automockProtoMethods(m.prototype, mod.prototype, spy);
   return m;
 }
-function __automockObj(mod, depth, spy) {
+function __automockObj(mod, depth, spy, graph) {
+  if (spy) return __autospy(mod,depth,graph);
   const out = {};
+  graph.set(mod, out);
   for (const k of Object.keys(mod)) {
+    if (__automockAccessor(mod,out,k,spy)) continue;
     let v; try { v = mod[k]; } catch (e) { continue; }
-    out[k] = depth < 4 ? __automock(v, depth + 1, spy) : v;
+    out[k] = __automock(v, depth + 1, spy, graph);
   }
   // a class instance: its prototype methods become mocks too
   __automockProtoMethods(out, Object.getPrototypeOf(mod), spy);
@@ -6686,33 +6732,45 @@ function __automockObj(mod, depth, spy) {
   if (mod[Symbol.for('turbo-test.esm')]) Object.defineProperty(out, Symbol.for('turbo-test.esm'), { value: true });
   return out;
 }
-function __automock(mod, depth, spy) {
-  depth = depth || 0;
-  if (typeof mod === 'function') return __automockFn(mod, depth, spy);
-  if (Array.isArray(mod)) return spy ? mod.slice() : [];
-  if (mod && typeof mod === 'object') return __automockObj(mod, depth, spy);
-  return mod;
+function __automockAccessor(source,target,key,spy) {
+  const descriptor=Object.getOwnPropertyDescriptor(source,key);
+  if (!descriptor.get || globalThis.__ttJestProject || source.__esModule || source[Symbol.for('turbo-test.esm')]) return false;
+  Object.defineProperty(target,key,spy?descriptor:{configurable:descriptor.configurable,enumerable:descriptor.enumerable,get:__noop,set:descriptor.set?__noop:undefined});
+  return true;
 }
-// vitest's autospy (vi.mockObject(value, { spy: true })): in place, each function (nested
-// objects' too) becomes a spy on it; arrays and other values stay.
-// Only these children are walked recursively by __autospy (functions and plain objects).
-function __autospyWalkable(x) { return typeof x === 'function' || (x && typeof x === 'object'); }
-// Values __autospy leaves alone: null, non-objects, arrays, cycles, and depths past 4.
-function __autospyOpaque(v, seen, depth) {
-  return v === null || typeof v !== 'object' || Array.isArray(v) || seen.has(v) || depth > 4;
+function __automockArray(mod,spy,graph,depth) {
+  return spy?__autospyArray(mod,depth,graph):[];
 }
-function __autospy(v, depth, seen) {
-  if (typeof v === 'function') return __automock(v, depth, true);
-  if (__autospyOpaque(v, seen, depth)) return v;
-  seen.add(v);
-  for (const k of Object.keys(v)) {
-    let x;
-    try { x = v[k]; } catch (e) { continue; }
-    if (__autospyWalkable(x)) {
-      try { v[k] = __autospy(x, depth + 1, seen); } catch (e) {}
-    }
+function __automock(mod, depth, spy, graph=new WeakMap()) {
+  if (!__autospyWalkable(mod)) return mod;
+  if (graph.has(mod)) return graph.get(mod);
+  if (typeof mod==='function') return __automockFn(mod,depth,spy,graph);
+  if (Array.isArray(mod)) return __automockArray(mod,spy,graph,depth);
+  return __automockObj(mod,depth,spy,graph);
+}
+function __autospyWalkable(value) {return typeof value==='function' || (value && typeof value==='object');}
+function __autospyArray(values,depth,graph) {
+  return values.map(value=>{
+    if (typeof value==='function') return __automockFn(value,depth+1,true,new WeakMap());
+    if (!value || typeof value!=='object') return value;
+    return __autospyProperties(value,{},depth+1,graph);
+  });
+}
+function __autospyProperties(source,target,depth,graph) {
+  for(const key of Object.keys(source)) {
+    if (__automockAccessor(source,target,key,true)) continue;
+    try {target[key]=__autospy(source[key],depth+1,graph);}catch(error){}
   }
-  return v;
+  __automockProtoMethods(target,Object.getPrototypeOf(source),true);
+  return target;
+}
+function __autospy(value,depth,graph) {
+  if (!__autospyWalkable(value)) return value;
+  if (graph.has(value)) return graph.get(value);
+  if (typeof value==='function') return __automockFn(value,depth,true,graph);
+  if (Array.isArray(value)) return __autospyArray(value,depth,graph);
+  graph.set(value,value);
+  return __autospyProperties(value,value,depth,graph);
 }
 // Registry behind vi.clearAllMocks/resetAllMocks/restoreAllMocks, held WEAKLY (turbo-test#124,
 // from alphajew420's miaskiewicz/turbo-test#107). Each spy keeps every call's arguments, receiver
@@ -7651,6 +7709,7 @@ globalThis.vi = {
     // timers whose `toFake` leaves Date out, Date stays real.
     if (!__loop.fake || __loop.faked.has('Date')) __installFakeDate();
     if (!__loop.fake) __loop.dateMocked = true;
+    __v5SyncTemporalClock();
     return globalThis.vi;
   },
   // the fake clock's time, the time vi.setSystemTime mocked Date to without fake timers, or null
@@ -7693,7 +7752,7 @@ globalThis.vi = {
   // the automocker on a value (turbo-test#179): a deep copy whose functions are mocks returning
   // undefined (arrays emptied) or, with `{ spy: true }`, the value itself with its functions
   // replaced by spies calling the originals
-  mockObject: (value, options) => (options && options.spy ? __autospy(value, 0, new Set()) : __automock(value, 0)),
+  mockObject: (value, options) => (options && options.spy ? __autospy(value, 0, new WeakMap()) : __automock(value, 0)),
   // a type helper: the value itself
   mocked: (item) => item,
   // vi.hoisted must return the SAME value in the mock-prepass and the entry module (the mock
@@ -7769,6 +7828,9 @@ globalThis.babelHelpers.decorateMetadata = function (metadataKey, metadataValue)
     return Reflect.metadata(metadataKey, metadataValue);
   }
 };
+
+/* __TT_VITEST_V5__ */
+/* __TT_VITEST_BENCH__ */
 
 // ---- jest compatibility shim ----
 // jest.useFakeTimers(config) as jest-environment's modern fake timers (turbo-test#181): jest
@@ -10040,6 +10102,8 @@ it.skip.failing = __failing('skip');
 // Per-suite fixture overrides from test.scoped / test.override (turbo-test#276), keyed by the
 // extended `test` function. Walking up a test's suite chain picks the closest ancestor's map.
 const __fixtureOverrides = new WeakMap();
+let __v5FixtureEpoch=0;
+const __v5ResourceCache=new WeakMap();
 function __closestFixtureOverride(suite, key) {
   let s = suite;
   while (s) {
@@ -10049,32 +10113,20 @@ function __closestFixtureOverride(suite, key) {
   }
   return null;
 }
-async function __applyFixture(ctx, k, f) {
-  if (typeof f !== 'function') { ctx[k] = f; return; }
-  // vitest fixture fn: ({...deps}, use) => { ... await use(value) }. Capture the used value.
-  let captured;
-  const use = (v) => { captured = v; return Promise.resolve(); };
-  const r = f(ctx, use);
-  if (r && typeof r.then === 'function') await r;
-  ctx[k] = captured;
-}
-it.extend = (fixtures) => {
-  const base = { ...(fixtures || {}) };
+/* __TT_VITEST_FIXTURES__ */
+function __v5Extend(fixtures,parent) {
+  const base = __v5MergeFixtures(parent,fixtures);
+  __v5ValidateFixtures(base);
   // the fixtures are set on the test's context (turbo-test#96), which the fixture functions get.
   // suite is the describe block the test was registered in (null for root); scoped overrides
   // registered on that suite or any ancestor take precedence (turbo-test#276).
-  const resolveCtx = async (ctx, suite) => {
-    const fx = __closestFixtureOverride(suite, ext) || base;
-    for (const k of Object.keys(fx)) await __applyFixture(ctx, k, fx[k]);
-    return ctx;
-  };
-  const wrap = (userFn, suite) => async (ctx) => userFn(await resolveCtx(ctx, suite));
+  const wrap = (userFn, suite) => __v5FixtureWrapper(userFn,suite,base,ext);
   const ext = (name, a, b) => { const { fn, o } = __normTest(a, b); __addTest({ name, fn: wrap(fn, current), skip: false, only: false, retry: o.retry || 0, repeats: o.repeats, own: o }); };
   ext.skip = (name, a, b) => __addTest({ name, fn: wrap(__normTest(a, b).fn, current), skip: true });
   ext.only = (name, a, b) => { __tt.hasOnly = true; const { fn, o } = __normTest(a, b); __addTest({ name, fn: wrap(fn, current), skip: false, only: true, retry: o.retry || 0, repeats: o.repeats, own: o }); };
   ext.each = (cases, ...targs) => __each(ext, cases, targs);
   ext.for = (cases, ...targs) => __for(ext, cases, targs);
-  ext.extend = (more) => it.extend({ ...base, ...more });
+  ext.extend = (more) => __v5Extend(more,base);
   // test.scoped({...}) / test.override({...}) — override fixture values for the enclosing suite
   // (turbo-test#276). Merged onto the closest ancestor override (or the base) and stored on the
   // current suite; nested describes without their own scoped call inherit it via resolveCtx's walk.
@@ -10086,18 +10138,28 @@ it.extend = (fixtures) => {
     let m = __fixtureOverrides.get(current);
     const own = m && m.get(ext);
     const parentFx = own || __closestFixtureOverride(current.parent, ext) || base;
-    const merged = { ...parentFx, ...(overrides || {}) };
+    const merged = __v5MergeFixtures(parentFx,overrides);
+    __v5ValidateFixtures(merged);
     if (!m) { m = new Map(); __fixtureOverrides.set(current, m); }
     m.set(ext, merged);
+    __v5FixtureEpoch++;
     return ext;
   };
   ext.scoped = applyScoped;
   ext.override = applyScoped;
   return ext;
-};
+}
+it.extend=fixtures=>__v5Extend(fixtures,{});
+const __v5BaseFixtureAPI=it.extend({});
+it.scoped=overrides=>__v5BaseFixtureAPI.scoped(overrides);
+it.override=overrides=>__v5BaseFixtureAPI.override(overrides);
+function __v5ResetBaseFixtures() {
+  __v5FixtureEpoch++;
+  __fixtureOverrides.get(root)?.delete(__v5BaseFixtureAPI);
+}
 for (const api of [describe, it]) {
   api.concurrent = __withChain(api, 'concurrent');
-  api.sequential = __withChain(api, 'sequential');
+
 }
 globalThis.describe = describe;
 globalThis.it = it;
@@ -10399,7 +10461,8 @@ let __fileTask = null;
 function __fileTaskOf() {
   if (__fileTask && __fileTask.filepath === globalThis.__ttFile) return __fileTask;
   const name = globalThis.__ttFileName || '';
-  const file = { type: 'suite', name, fullName: name, filepath: globalThis.__ttFile, id: __taskHash(name), mode: 'run', meta: Object.create(null), projectName: '', tags: [], result: undefined };
+  const identity = globalThis.__ttJestProject ? name : [name, __ttConfig.name || '', '', ''].join('\0');
+  const file = { type: 'suite', name, fullName: name, filepath: globalThis.__ttFile, id: __taskHash(identity), mode: 'run', meta: Object.create(null), projectName: __ttConfig.name || '', tags: [], result: undefined };
   file.file = file;
   Object.defineProperty(file, 'tasks', { enumerable: true, get: () => root.tasks.map((c) => (c.suite ? __suiteTaskOf(c, [root]) : __testTaskOf(c, [root]))) });
   __fileTask = file;
@@ -10432,7 +10495,7 @@ function __testTaskOf(t, chain) {
     fullName: [file.name, ...names].join(' > '), fullTestName: names.join(' > '), meta: Object.create(null),
     each: t.each || undefined, fails: t.fails || undefined, retry: t.retry || undefined, repeats: t.repeats,
     timeout: __taskTimeout(t), shuffle: undefined,
-    tags: [], annotations: [], artifacts: [], result: undefined,
+    tags: [], annotations: [], artifacts: [], benchmarks: [], result: undefined,
   };
   return t.task;
 }
@@ -10441,6 +10504,7 @@ function __testTaskOf(t, chain) {
 function __contextOf(t, chain) {
   if (t.context) return t.context;
   const task = __testTaskOf(t, chain);
+  __v5TaskOwners.set(task,t);
   const context = function () { throw new Error('done() callback is deprecated, use promise instead'); };
   const abort = new AbortController();
   context.signal = abort.signal;
@@ -10468,8 +10532,14 @@ function __contextOf(t, chain) {
   };
   context.onTestFailed = (fn, timeout) => { t.onFailed.push(__ttHook(fn, timeout)); };
   context.onTestFinished = (fn, timeout) => { t.onFinished.push(__ttHook(fn, timeout)); };
+  let ownBench;
+  Object.defineProperty(context, 'bench', {get:()=>ownBench ||= __v5BenchFor(context)});
   let ownExpect;
-  Object.defineProperty(context, 'expect', { get: () => (ownExpect ||= new Proxy(globalThis.expect, {})) });
+  Object.defineProperty(context, 'expect', { get: () => {
+    if (!ownExpect) ownExpect=globalThis.__ttJestProject?new Proxy(globalThis.expect,{}):(t.localExpect=__ttCreateExpect(task));
+    return ownExpect;
+  } });
+  Object.defineProperty(context,'_local',{get:()=>!!ownExpect});
   Object.defineProperty(task, 'context', { value: context, configurable: true });
   t.abort = abort;
   t.context = context;
@@ -10615,6 +10685,7 @@ async function __vtRunHook(h, args, name) {
     if (name === 'be' || name === 'ae') __loop.ticks++;
     // called as a plain function, as vitest calls it (its frame has no method name)
     const fn = h.fn;
+    if (args[0]?.__ttFixtures) await __v5PrepareFixtures(args[0],fn);
     const r = await __vtSettle(async () => fn(...args), __hookArm(h, args[0]));
     return __hookCleanup(r, h, args[0]);
   });
@@ -10664,12 +10735,13 @@ async function __vtCleanups(cleanups, bump) {
 
 // Whether a test of `suite` (or of a nested suite) will run: not skip / todo / filtered by -t /
 // left out by `.only`. vitest marks a suite none of whose tasks run `skip`: its hooks do not run.
+function __testFilterName(parts) { return parts.join(globalThis.__ttJestProject ? ' ' : ' > '); }
 function __runnable(suite, chain) {
   if (suite.mode) return false;
   const inner = [...chain, suite];
   return suite.tasks.some((t) => (t.suite
     ? __runnable(t, inner)
-    : !t.skip && !t.todo && !t.notOnly && !(__tt.namePattern && !__tt.namePattern.test(inner.slice(1).map((s) => s.name).concat(t.name).join(' ')))));
+    : !t.skip && !t.todo && !t.notOnly && !(__tt.namePattern && !__tt.namePattern.test(__testFilterName(inner.slice(1).map((s) => s.name).concat(t.name))))));
 }
 
 // runSuite: a describe without tasks (failing, or a describe.todo / .skip one) is a TAP task of
@@ -10779,7 +10851,9 @@ function __resetTestSnap(t, label) {
   for (const k of Object.keys(__snap.counters)) if (k === label || k.startsWith(`${label} > `)) __snap.counters[k] = 0;
   __snap.assertCount = 0;
   __snap.expectedAssertions = null;
-  __snap.hasAssertions = false;
+  __snap.hasAssertions = !globalThis.__ttJestProject && __ttConfig.expect?.requireAssertions ? new Error('expected any number of assertion, but got none') : false;
+  t.softErrors = [];
+  __v5ResetLocalExpect(t);
 }
 // The test function, as vitest wraps it (withTimeout(withCancel(withAwaitAsyncAssertions(
 // withFixtures(fn))))) and calls it through limitConcurrency. The timeout is an INTERNAL one-shot
@@ -10822,11 +10896,14 @@ function __runTestBody(t, ctx, timeoutMs) {
   return __vtLimit(() => __vtSettle(() => __vtSettle(async () => await body()), arm));
 }
 // expect.assertions(n) / hasAssertions() enforcement (vitest: checked after the test body).
-function __checkAssertions() {
-  if (__snap.expectedAssertions != null && __snap.assertCount !== __snap.expectedAssertions) {
-    throw new Error(`expected number of assertions to be ${__snap.expectedAssertions}, but got ${__snap.assertCount}`);
+function __checkAssertions(test) {
+  __v5CheckSoftAssertions(test);
+  const state=__v5AssertionState(test);
+  const {assertionCalls:count,expectedAssertionsNumber:expected,isExpectingAssertions:required}=state;
+  if (expected != null && count !== expected) {
+    throw new Error(`expected number of assertions to be ${expected}, but got ${count}`);
   }
-  if (__snap.hasAssertions && __snap.assertCount === 0) throw __snap.hasAssertions;
+  if (required && count === 0) throw state.isExpectingAssertionsError;
 }
 // a thrown attempt error: ctx.skip() marks the test pending, with its note (a caught one skips
 // it, without a note)
@@ -10871,22 +10948,33 @@ function __attemptFailedHooks(t, task) {
 function __attemptHasUnhandled(run) {
   return globalThis.__ttJestProject && __ttHasUnhandled(run.unhandledOwner);
 }
-function __checkBodyAssertions() {
-  if (!globalThis.__ttJestProject) __checkAssertions();
+function __checkBodyAssertions(test) {
+  if (!globalThis.__ttJestProject) __checkAssertions(test);
 }
 function __checkJestAssertionsAfterHooks(run) {
   if (!globalThis.__ttJestProject) return;
   try { __checkAssertions(); } catch (error) { run.failWith(error); }
 }
-async function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
+function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
+  const hooks=chain.flatMap(suite=>suite.aroundEach || []);
+  if (!hooks.length) return __runAttemptLifecycle(t,chain,ctx,timeoutMs,run);
+  return __v5RunAttemptAround(hooks,t,chain,ctx,timeoutMs,run);
+}
+async function __v5RunAttemptAround(hooks,t,chain,ctx,timeoutMs,run) {
+  try { await __v5RunAround(hooks,()=>__runAttemptLifecycle(t,chain,ctx,timeoutMs,run),ctx); }
+  catch(error) {run.failWith(error);}
+}
+async function __runAttemptLifecycle(t, chain, ctx, timeoutMs, run) {
   const task = t.task;
   let beCleanups = [];
+  __v5StartFixtures(ctx,t.fn.__ttFixtureDefinition,chain.at(-1));
   try {
     __clearModuleMocks();
     await null;
     beCleanups = await __vtSuiteHook(chain, chain.length - 1, 'be', [ctx]);
+    if (ctx.__ttFixtures) await __v5PrepareFixtures(ctx,t.fn);
     await __runBody(t, ctx, timeoutMs);
-    __checkBodyAssertions();
+    __checkBodyAssertions(t);
     await null;
     run.ok = true;
   } catch (e) { __attemptError(task, run, e); }
@@ -10897,11 +10985,19 @@ async function __runAttemptInner(t, chain, ctx, timeoutMs, run) {
     if (beCleanups.length) await __vtCleanups(beCleanups, true);
     await null;
   } catch (e) { run.failWith(e); }
+  if (ctx.__ttFixtures) await __v5FinishTestFixtures(ctx,run);
   __checkJestAssertionsAfterHooks(run);
+  await __v5AfterAttempt(t,task,run);
+  if (!globalThis.__ttJestProject) await null;
+}
+function __v5AfterAttempt(t,task,run) {
+  if (!t.onFinished.length && !__attemptFailedHooks(t,task) && !__attemptHasUnhandled(run)) return null;
+  return __v5CallAfterAttempt(t,task,run);
+}
+async function __v5CallAfterAttempt(t,task,run) {
   if (t.onFinished.length) await __callTestHooks(t, t.onFinished, run.failWith);
   if (__attemptFailedHooks(t, task)) await __callTestHooks(t, t.onFailed, run.failWith);
   if (__attemptHasUnhandled(run)) await __ttFinishUnhandledAttempt(run);
-  await null;
 }
 // it.fails: invert the outcome once its hooks ran (vitest flips the final state) — an
 // error (past this attempt's `mark`) is the success condition, a clean pass fails.
@@ -11083,7 +11179,7 @@ function __runSuiteForbiddenOnly(t, chain, summary, label) {
 }
 function __runSuiteTest(t, chain, summary, skipAll, hookFailed, suiteTask) {
   const label = chain.map((s) => s.name).filter(Boolean).concat(t.name).join(' > ');
-  const fullName = chain.slice(1).map((s) => s.name).concat(t.name).join(' ');
+  const fullName = __testFilterName(chain.slice(1).map((s) => s.name).concat(t.name));
   const filtered = !skipAll && __tt.namePattern && !__tt.namePattern.test(fullName);
   if (__runSuiteOnlyUnderSkip(t, chain, summary, skipAll, label)) return false;
   // jest project (turbo-test#440): a beforeAll failure in an enclosing describe fails this test
@@ -11111,10 +11207,44 @@ async function runSuite(suite, ancestors, summary, mode = '') {
   if (st.empty) return true;
   if (!st.hooks) __idleTasks(st);
   else {
-    await __vtAround(() => __runSuiteBody(st));
+    await __v5RunSuite(st);
     await null;
   }
   return __suiteClose(st);
+}
+function __v5HasFileFixtures(st) {return !st.ancestors.length && __v5FileFixtures.size;}
+function __v5ReleaseWorkerAtFileEnd(st) {return !st.ancestors.length && !globalThis.__ttReuseWorker;}
+function __v5ScanSuiteResources(suite,inherited) {
+  const own=inherited || !!__fixtureOverrides.get(suite)?.has(__v5BaseFixtureAPI);
+  let value=own;
+  for(const task of suite.tasks) {
+    const child=task.suite?__v5ScanSuiteResources(task,own):!!task.fn?.__ttFixtureDefinition;
+    value=child || value;
+  }
+  __v5ResourceCache.set(suite,{epoch:__v5FixtureEpoch,value});
+  return value;
+}
+function __v5SuiteResources(suite) {
+  const cached=__v5ResourceCache.get(suite);
+  if(cached?.epoch===__v5FixtureEpoch) return cached.value;
+  return __v5ScanSuiteResources(suite,!!__closestFixtureOverride(suite,__v5BaseFixtureAPI));
+}
+function __v5RunSuite(st) {
+  if (!st.suite.aroundAll?.length && !__v5SuiteResources(st.suite)) return __vtAround(()=>__runSuiteBody(st));
+  return __v5RunSuiteWithExtras(st);
+}
+async function __v5RunSuiteWithExtras(st) {
+    let entered=false;
+    try {
+      if (st.suite.aroundAll?.length) await __v5RunAround(st.suite.aroundAll,()=>{entered=true;return __vtAround(()=>__runSuiteBody(st));},{});
+      else {entered=true;await __vtAround(() => __runSuiteBody(st));}
+    } catch(error) {
+      __aaError(st,st.suite,st.summary,st.suiteErrors,error);
+      if (!entered) {st.hookFailed=true;__idleTasks(st);}
+    }
+    if (__v5ReleaseWorkerAtFileEnd(st)) {
+      try {await __v5ReleaseFixtures(__v5WorkerFixtures);}catch(error){__aaError(st,st.suite,st.summary,st.suiteErrors,error);}
+    }
 }
 // A suite none of whose tasks runs (skipped, todo, left out, or under a failed beforeAll):
 // vitest does not visit it, so it records its tasks without a microtask turn.
@@ -11215,6 +11345,7 @@ async function __runSuiteBody(st) {
   try {
     await __vtSuiteHook([suite], 0, 'aa', [], (e) => __aaError(st, suite, summary, suiteErrors, e));
     for (const step of afterSteps) await step();
+    if (__v5HasFileFixtures(st)) await __v5ReleaseFixtures(__v5FileFixtures);
   } catch (e) {
     __aaError(st, suite, summary, suiteErrors, e);
   }
@@ -11382,6 +11513,7 @@ globalThis.__ttResetForNextFile = () => {
     if (at >= 0) root.hooks[kind].splice(at, 1);
   }
   __ttFileRootHooks = [];
+  __v5ResetBaseFixtures();
   // Reset snapshot counters between files (keyed by test name; cleared to avoid cross-file drift).
   __snap.counters = Object.create(null);
   __snapState.loaded = false;

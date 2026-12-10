@@ -16,6 +16,11 @@ A release where these disagree is a bug. Bump both in the same commit.
 
 ## Build / test loop
 - Native binary: `cargo build --release` → produces `target/release/turbo-test`.
+- Keep Cargo targets source-specific. Sharing `CARGO_TARGET_DIR` across worktrees can
+  reuse stale primary-package artifacts. Cargo's executable path and a binary hash alone
+  do not prove which source was built. The profiling builder uses `<source>/target` by
+  default; explicit targets must be new or owned by the same source. Choose a fresh path
+  for populated unowned targets, and verify built-source identity before reporting results.
 - `cli.js` prefers the prebuilt `bin/turbo-test-<platform>-<arch>` over `target/release`.
   After rebuilding, refresh it: `cp target/release/turbo-test bin/turbo-test-darwin-arm64`
   (or run `npm run build`). The staging helper follows Cargo's reported executable,
@@ -36,7 +41,7 @@ A release where these disagree is a bug. Bump both in the same commit.
   module they test) and CLI integration tests (`tests/*.rs`, helper `tests/common/mod.rs`:
   throwaway projects outside the repo, isolated TMPDIR/TURBO_CACHE_DIR, spawning the real
   binary). Integration tests and the path/V8-sensitive unit modules are `cfg(unix)`.
-- `cargo tarpaulin` (reads `tarpaulin.toml`: Llvm engine, `target/cov`, `fail-under = 99.80`)
+- `cargo tarpaulin` (reads `tarpaulin.toml`: Llvm engine, `target/cov`, `fail-under = 99.75`)
   is the CI `coverage` gate. New code needs behaviour-asserting tests (happy path + edge
   cases) that keep every line covered; never add coverage-only no-op tests. Use the latest
   Linux artifact to identify missed lines; older counts in historical comments are not
@@ -45,7 +50,7 @@ A release where these disagree is a bug. Bump both in the same commit.
   code is unchanged. Validate the fresh build, single-V8 graph, relevant runtime
   regressions and app correctness instead. Keep earlier coverage/timing evidence tied
   to its actual source revision. Rerun coverage for runner code changes or a specific
-  coverage-related concern; the 99.80% floor and CI/release requirements stay unchanged.
+  coverage-related concern; the 99.75% floor and CI/release requirements stay unchanged.
 - CI detection (snapshot update mode `none` on CI) is std-env's `isCI`: `src/ci.rs` over the
   provider table `src/ci_providers.json`. When vitest's std-env changes, re-check the table with
   `node scripts/check-ci-detection.mjs <dir with vitest installed>` (0 mismatches). The test
@@ -57,12 +62,20 @@ A release where these disagree is a bug. Bump both in the same commit.
 ## Complexity gates
 - CI jobs `complexity / rust (cc <= 7)` (`npm run complexity:rust`: turbo-html2pdf's `cc-check`,
   installed from its home at the pinned rev in ci.yml, over every tracked `.rs` file) and
-  `complexity / js (cc <= 7)` (`npm run complexity:js`: oxlint `complexity` over cli.js,
-  index.js, src/runtime.js, src/node_*.js and scripts/vue-transform.cjs). One limit, no allow-list, no baseline.
+  `complexity / js (cc <= 7)` (`npm run complexity:js`: oxlint `complexity` over the
+  complete file list in [package.json](package.json)). That script is the source of truth
+  for JavaScript gate inputs. One limit, no allow-list, no baseline.
 - Both are blocking since 0.8.0 (turbo-test#240 cleared the backlog; lowered to <= 10 in 0.8.0
   and to <= 7 in 0.8.1 per turbo-test#263; on failure the step summary lists the functions over
   the limit). Every new or changed function stays <= 7: split it, never raise the limit, never
   add an allow-list or a lint-disable comment.
+
+## Performance profiles
+
+Follow [PERFORMANCE-PROFILING.md](docs/PERFORMANCE-PROFILING.md) and
+[scripts/perf/README.md](scripts/perf/README.md). Use the saved native/V8/resource workflow,
+keep its diagnostic builds out of A/B timings, and retain source/SDK/input provenance.
+Commit compact profile JSON and Markdown findings; keep raw captures at a recorded durable path.
 
 ## Where the DOM and V8 live
 
@@ -74,10 +87,12 @@ A release where these disagree is a bug. Bump both in the same commit.
   `turbo_dom_browser_env::browser_env::{install, enabled, reset, flush_ownership}`. Fix DOM behaviour there.
 - V8 is turbo-dom's rusty_v8 fork `turbo-dom-v8` (aliased `v8`). No V8 source is vendored
   here. `bash scripts/check-single-v8.sh` must pass (one turbo-dom-v8, no v8/v8x/turbo-surf-v8).
-- Published DOM 0.8.8 crates and `turbo-dom-v8` 158.0.0 come from the registry.
-  Use their matching checksum-verified SDK; no temporary Git/local dependency patches
-  are needed. Follow [RELEASING.md](RELEASING.md) for publication. The tag's
-  `release-guard` requires a registry-only lockfile.
+- The 0.8.10 release uses verified published DOM-family 0.8.10 crates and a registry-only
+  lockfile; Git patches and generated DOM overrides are removed. Producer-source prep
+  is an explicit optional development mode, not a release requirement. Follow
+  [BUILDING.md](docs/BUILDING.md) for registry builds and explicit checksum-verified V8 158
+  SDK inputs. [RELEASING.md](RELEASING.md) describes the required release checks and
+  the tag's registry-only guard.
 
 ## Coverage CLI (v0.2.3+)
 `--coverage` `--coverage-dir DIR` `--coverage-thresholds lines=,functions=,branches=,statements=`

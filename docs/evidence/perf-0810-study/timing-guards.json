@@ -1,0 +1,15 @@
+{
+  "scope": "Private balanced timing driver guards; no app timing or runner production change",
+  "harness": ".local-work/app-perf-0810/matrix.py",
+  "harness_sha256": "e842148494820ffa705e009008e2e61b6fc07206596d86bda45ca65d7bef4e57",
+  "tests": ".local-work/app-perf-0810/test_matrix.py",
+  "tests_sha256": "a8741c7bbd16f7a06e4e0060a70f4328c7bb82ad69469b14a7a3e9bae9a299ae",
+  "test_count": 10,
+  "tdd_red_log": ".local-work/app-perf-0810/matrix-frozen-reference-red.log",
+  "tdd_green_log": ".local-work/app-perf-0810/matrix-frozen-reference-green.log",
+  "real_five_suite_reference_match": true,
+  "reference": ".local-work/app-perf-0810/correctness-doma2e-final.json",
+  "reference_sha256": "0645fde338b3d69f0cf3289aa795ab3ce6eecf6b9c21ef1eeeffa48150776832",
+  "raw_all_comparisons_retained": true,
+  "actual_app_ab_runs": 0
+}

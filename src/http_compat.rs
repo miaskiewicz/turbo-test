@@ -400,7 +400,7 @@ impl Connection {
     fn new(socket: impl Into<tls::Socket>, request: bool, head: bool) -> Result<Self> {
         let socket = socket.into();
         socket.set_nonblocking(true).map_err(io_error)?;
-        socket.set_nodelay(true).map_err(io_error)?;
+        crate::unix_socket::set_nodelay(&socket, true).map_err(io_error)?;
         Ok(Self {
             socket,
             decoder: Decoder::new(request, head),
@@ -508,8 +508,7 @@ impl Transport {
         if args["tls"] == true {
             return self.connect_tls(args);
         }
-        let socket = TcpStream::connect_timeout(&arg_address(args)?, Duration::from_millis(250))
-            .map_err(io_error)?;
+        let socket = plain_socket(args)?;
         let info = socket_info(&socket)?;
         let connection = Connection::new(socket, false, args["head"].as_bool().unwrap_or(false))?;
         let id = self.id()?;
@@ -567,7 +566,7 @@ impl Transport {
             .connections
             .get(&id)
             .ok_or_else(|| fail("ERR_SOCKET_CLOSED", "HTTP socket is closed"))?;
-        connection.socket.set_nodelay(enabled).map_err(io_error)?;
+        crate::unix_socket::set_nodelay(&connection.socket, enabled).map_err(io_error)?;
         Ok(Value::Null)
     }
     fn send(&mut self, args: &Value) -> Result<Value> {
@@ -633,7 +632,18 @@ fn append_pending(output: &mut Vec<u8>, bytes: &[u8]) -> Result<()> {
     output.extend_from_slice(bytes);
     Ok(())
 }
+fn plain_socket(args: &Value) -> Result<TcpStream> {
+    let socket = match args["path"].as_str() {
+        Some(path) => crate::unix_socket::connect(path),
+        None => TcpStream::connect_timeout(&arg_address(args)?, Duration::from_millis(250)),
+    }
+    .map_err(io_error)?;
+    Ok(socket)
+}
 fn socket_info(socket: &TcpStream) -> Result<Value> {
+    if crate::unix_socket::is_unix(socket) {
+        return Ok(json!({}));
+    }
     let local = socket.local_addr().map_err(io_error)?;
     let remote = socket.peer_addr().map_err(io_error)?;
     Ok(
@@ -1176,6 +1186,34 @@ mod tests {
                 .code,
             "ERR_INVALID_ARG_VALUE"
         );
+    }
+    #[test]
+    fn flush_backpressure_keeps_sent_bytes_and_surfaces_later_socket_errors() {
+        struct Flush(std::io::ErrorKind);
+        impl Write for Flush {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                panic!("already-sent bytes must not be written again");
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Err(self.0.into())
+            }
+        }
+        let mut sent = 3;
+        assert!(!flush_output(
+            &mut Flush(std::io::ErrorKind::WouldBlock),
+            b"abc",
+            &mut sent,
+        )
+        .unwrap());
+        assert_eq!(sent, 3);
+        let error = flush_output(
+            &mut Flush(std::io::ErrorKind::ConnectionReset),
+            b"abc",
+            &mut sent,
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "ECONNRESET");
+        assert_eq!(sent, 3);
     }
     #[test]
     fn injected_io_failures_preserve_progress_and_error_codes() {

@@ -121,9 +121,8 @@ fn ran(r: &Run) -> Vec<String> {
 }
 
 #[test]
-fn name_pattern_matches_the_space_joined_full_name() {
-    // turbo-test#66: -t was matched against `describe > test`. vitest 4.1.12 matches the full
-    // name, the names joined with a space (`getTaskFullName`).
+fn name_pattern_matches_vitest_five_full_name() {
+    // Vitest 5 joins describe and test names with ` > `; reject the old space form.
     let p = Project::new("rc-collect-tname");
     p.file(
         "a.test.js",
@@ -133,10 +132,11 @@ fn name_pattern_matches_the_space_joined_full_name() {
          })\n\
          test('top', () => {})\n",
     );
-    let cases: [(&str, &[&str]); 5] = [
-        ("outer inner", &["outer > inner pass"]),
-        ("outer > inner", &[]),
-        ("^outer deep leaf$", &["outer > deep > leaf"]),
+    let cases: [(&str, &[&str]); 6] = [
+        ("outer inner", &[]),
+        ("outer > inner", &["outer > inner pass"]),
+        ("^outer deep leaf$", &[]),
+        ("^outer > deep > leaf$", &["outer > deep > leaf"]),
         ("deep", &["outer > deep > leaf"]),
         ("^top$", &["top"]),
     ];

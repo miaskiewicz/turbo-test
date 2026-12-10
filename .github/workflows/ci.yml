@@ -46,7 +46,7 @@ jobs:
         # on 24.04 in 0.6.0. The glibc guard step below enforces the ceiling.
         # Release PRs cover all platforms once; ordinary PRs skip scarce macOS runners.
         # (an `exclude` cannot drop an `include` entry, hence the two JSON lists)
-        include: ${{ fromJSON(github.event_name == 'pull_request' && github.head_ref != 'release/0.8.8' && '[{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu","binname":"turbo-test-linux-x64"},{"os":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu","binname":"turbo-test-linux-arm64"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","binname":"turbo-test-win32-x64.exe"}]' || '[{"os":"macos-latest","target":"aarch64-apple-darwin","binname":"turbo-test-darwin-arm64"},{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu","binname":"turbo-test-linux-x64"},{"os":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu","binname":"turbo-test-linux-arm64"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","binname":"turbo-test-win32-x64.exe"}]') }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/') && '[{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu","binname":"turbo-test-linux-x64"},{"os":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu","binname":"turbo-test-linux-arm64"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","binname":"turbo-test-win32-x64.exe"}]' || '[{"os":"macos-latest","target":"aarch64-apple-darwin","binname":"turbo-test-darwin-arm64"},{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu","binname":"turbo-test-linux-x64"},{"os":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu","binname":"turbo-test-linux-arm64"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","binname":"turbo-test-win32-x64.exe"}]') }}
     steps:
       - name: Free Linux x64 build disk
         if: matrix.target == 'x86_64-unknown-linux-gnu'
@@ -271,6 +271,7 @@ jobs:
       - name: Dependency preparation helper controls
         run: |
           python3 scripts/agent/test_prepare_local_dom.py
+          python3 -B -m unittest discover -s scripts/perf -p 'test_*.py'
           python3 scripts/test_verify_v8_source_identity.py
           python3 scripts/test_v8_native_flags.py
           python3 scripts/test_compact_v8_sdk.py

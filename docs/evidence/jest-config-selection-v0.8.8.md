@@ -2,6 +2,10 @@
 
 Base: `7767735` on `release/0.8.8`.
 
+This is a historical development record for that branch. Later entries retain their
+original source, inputs and limitations; present-tense milestones below are not current
+0.8.10 publication or compatibility claims. See [0.8.10 release notes](../RELEASE-NOTES-v0.8.10.md).
+
 ## Reproduction
 
 The local RC ran `flux-apis` commit `3c061ad684b4485a5cc0d173bbb662161264f72f`

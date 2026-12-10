@@ -25,7 +25,7 @@ class __HttpSocket extends __EventEmitter {
     if (!this.destroyed) __httpNative('setNoDelay', { id: this._connection.id, enabled: !!noDelay });
     return this;
   }
-  address() { return { address: this.localAddress, port: this.localPort, family: this.localAddress.includes(':') ? 'IPv6' : 'IPv4' }; }
+  address() { return { address: this.localAddress, port: this.localPort, family: String(this.localAddress).includes(':') ? 'IPv6' : 'IPv4' }; }
 }
 function __httpSocketClosed(connection, error) {
   const socket = connection.socket;
@@ -343,7 +343,7 @@ function __httpUrlAuth(url) {
 }
 function __httpHostHeader(options) {
   const host = options.hostname.includes(':') && !options.hostname.startsWith('[') ? '[' + options.hostname + ']' : options.hostname;
-  const defaultPort = options.protocol === 'https:' ? 443 : 80;
+  const defaultPort = options.defaultPort;
   return host + (options.port === defaultPort ? '' : ':' + options.port);
 }
 function __httpAuthorization(request, options) {
@@ -351,9 +351,12 @@ function __httpAuthorization(request, options) {
   if (typeof options.auth !== 'string') throw new TypeError('HTTP auth must be a string');
   request.setHeader('Authorization', 'Basic ' + Buffer.from(options.auth).toString('base64'));
 }
+function __httpDefaultPort(options) {
+  return options.defaultPort || options.agent?.defaultPort || (options.protocol === 'https:' ? 443 : 80);
+}
 function __httpTarget(options) {
   options.hostname = options.hostname || options.host || '127.0.0.1';
-  options.port = __httpPort(options.port ?? (options.protocol === 'https:' ? 443 : 80));
+  options.port = __httpPort(options.port ?? options.defaultPort);
 }
 function __httpPort(value) {
   const port = Number(value);
@@ -364,6 +367,7 @@ function __httpOptions(input, options, protocol = 'http:') {
   const result = { ...__httpInput(input), ...options };
   if (result.protocol && result.protocol !== protocol) throw __streamError('ERR_INVALID_PROTOCOL', 'Expected protocol ' + protocol);
   result.protocol = protocol;
+  result.defaultPort = __httpDefaultPort(result);
   __httpTarget(result);
   result.method = String(result.method || 'GET').toUpperCase(); result.path = String(result.path || '/');
   return result;
@@ -371,8 +375,12 @@ function __httpOptions(input, options, protocol = 'http:') {
 function __httpRequestOptions(options) {
   if (!/^[!#$%&'*+.^_`|~0-9A-Z-]+$/.test(options.method)) throw __streamError('ERR_INVALID_HTTP_TOKEN', 'Invalid HTTP method');
   if (/[^\x21-\xff]/.test(options.path)) throw __streamError('ERR_UNESCAPED_CHARACTERS', 'Request path contains unescaped characters');
-  const allowedAgent = options.protocol === 'https:' ? options.agent instanceof __HttpsAgent : options.agent === __http.globalAgent;
-  if (options.agent && !allowedAgent) throw __streamError('ERR_HTTP_UNSUPPORTED_AGENT', 'Custom HTTP agents are not supported');
+  __httpValidateAgent(options);
+}
+function __httpValidateAgent(options) {
+  const allowedAgent = options.protocol === 'https:' ? options.agent instanceof __HttpsAgent : options.agent instanceof __Agent;
+  if (options.agent && !allowedAgent) throw Object.assign(new TypeError('Expected an HTTP Agent'), {code:'ERR_INVALID_ARG_TYPE'});
+  if (options.agent && options.agent.protocol !== options.protocol) throw Object.assign(new TypeError('Agent protocol does not match request protocol'), {code:'ERR_INVALID_PROTOCOL'});
 }
 class __HttpRequest extends __HttpOutgoing {
   constructor(options, callback) {
@@ -385,7 +393,7 @@ class __HttpRequest extends __HttpOutgoing {
     for (const [name, value] of Object.entries(options.headers || {})) this.setHeader(name, value);
     __httpAuthorization(this, options);
     try {
-      const result = __httpNative('connect', { host: options.hostname, port: options.port, head: options.method === 'HEAD', ...options._tls });
+      const result = __httpNative('connect', { host: options.hostname, port: options.port, head: options.method === 'HEAD', path: options.socketPath, ...options._tls });
       connection.id = result.id; connection.socket = result.socket; __httpRegister(connection);
       if (options.timeout !== undefined) this.setTimeout(options.timeout);
       this.socket = connection.socket; this.connection = this.socket;

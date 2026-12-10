@@ -1,0 +1,70 @@
+{
+  "scope": "Animation-frame follow-up since6cf250e; prior receipt retained in Git history",
+  "base": "6cf250e",
+  "source": "src/runtime_dom.js",
+  "sourceSha256": "0aa0dd7f2d054d8be5133d070bd4ab67bff1d41032b6efb883ef6bdf02e51f69",
+  "changedRanges": [
+    [
+      220,
+      239
+    ]
+  ],
+  "branches": [
+    {
+      "line": 219,
+      "type": "if",
+      "counts": [
+        17,
+        2
+      ]
+    },
+    {
+      "line": 225,
+      "type": "if",
+      "counts": [
+        5,
+        10
+      ]
+    },
+    {
+      "line": 225,
+      "type": "binary-expr",
+      "counts": [
+        15,
+        7
+      ]
+    },
+    {
+      "line": 232,
+      "type": "if",
+      "counts": [
+        13,
+        6
+      ]
+    },
+    {
+      "line": 232,
+      "type": "binary-expr",
+      "counts": [
+        19,
+        7
+      ]
+    },
+    {
+      "line": 237,
+      "type": "if",
+      "counts": [
+        10,
+        19
+      ]
+    }
+  ],
+  "summary": {
+    "covered": 12,
+    "total": 12
+  },
+  "rawDirectory": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/raf-final-coverage",
+  "command": "node --require ./.local-work/app-perf-0810/raf-coverage-hook.cjs --test test/runtime-payloads.test.mjs",
+  "collector": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/collect-raf-coverage.cjs",
+  "notes": "Isolated VM source instrumentation only: invalid/valid callbacks, host preservation, real clock, full/selective fake performance, fake-frame boundary, timer-only and performance-only fake modes. Native and app checks are separate."
+}

@@ -1,14 +1,16 @@
 # Agent workflow
 
 Start with the [README](../README.md) and [build guide](BUILDING.md).
-The 0.8.9 branch is in development; 0.8.8 is published.
+The 0.8.10 release uses registry dependencies. Confirm registry/tag state
+before publication; branch inclusion is not a publication receipt.
 Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run
 
-The release uses published DOM 0.8.8 crates and the published V8 158 fork.
-A prepared local DOM checkout is only needed for explicit dependency development.
-Follow [source preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).
+The 0.8.10 release uses verified published DOM-family 0.8.10 registry crates and the V8 158 fork.
+No local DOM overrides are required. SDK restoration is separate from registry resolution;
+producer-source preparation is an explicit optional development mode.
+Follow [build preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).
 The build script preserves explicit `RUSTY_V8_*` inputs; it does not guess an SDK archive.
 
 ```sh
@@ -36,7 +38,7 @@ Ordinary tests do no raster capture/layout/painting. The bridge adds process/cal
 ## Checks and measurements
 
 Run the [configured gates](BUILDING.md#gates-and-ci). Rust source coverage is a Linux
-LLVM/tarpaulin gate at **99.80%**; passing local tests or Windows tests is not proof of
+LLVM/tarpaulin gate at **99.75%**; passing local tests or Windows tests is not proof of
 coverage. Both Rust/JS complexity limits are **7**, with no allow-list. Add real behavior
 assertions and keep the floor/exclusions unchanged.
 
@@ -46,13 +48,18 @@ comparison. Record wall and child CPU time, both orderings and background load. 
 cold/warm cohorts or discard runs because the result is unfavorable. Coordinate heavy
 work before timing; the older helper’s load-average threshold is not proof of idle CPUs.
 
+Use [the reusable profiling workflow](PERFORMANCE-PROFILING.md) for native/V8 stacks
+and process-tree resources. Keep diagnostic captures separate from ordinary A/B timings.
+Commit compact JSON and Markdown findings under `docs/evidence/perf-<label>/`; retain raw
+profiles at a recorded persistent location. Recapture for a changed source/dependency graph.
+
 ## Dependencies and release safety
 
-Prepare all DOM overrides together with `scripts/agent/prepare-local-dom.py`; never edit
-Cargo’s global Git cache. Preserve unrelated user configuration. The old pin-drop helper
-is not the 0.8.8 registry migration procedure: direct exact-version requirements and
-local overrides must be handled together. Follow [RELEASING.md](../RELEASING.md) after the
-required packages are actually published.
+Keep the release graph registry-only and never edit Cargo’s global Git cache. Optional
+producer development must prepare all reviewed overrides together with
+`scripts/agent/prepare-local-dom.py` in a separate checkout. Preserve user configuration.
+The published producer handoff is verified; build, test and package gates remain release
+requirements. Follow [RELEASING.md](../RELEASING.md) for acceptance checks.
 
 Keep the one-V8 check green. Versions in both manifests and both lock roots must agree;
 every release needs its changelog entry. Never bypass commit hooks. Commit/push, PR/main

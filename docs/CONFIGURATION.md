@@ -1,7 +1,8 @@
 # Configuration and runtime switches
 
-[Back to README](../README.md). Details for the 0.8.8 release candidate; see the
-[release notes](RELEASE-NOTES-v0.8.8.md) for changes and validation scope.
+[Back to README](../README.md). Scope: the registry-only 0.8.10 release. See the
+[changelog](../CHANGELOG.md#0810--2026-12-10) and
+[Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
 ## Runtime switches
 
@@ -146,10 +147,11 @@ semi-space size is 128 MiB.
 turbo-test reads your project's `vitest.config.ts` for `setupFiles`, `environment`, `isolate`, and
 `test.include` / `test.exclude`. No separate config needed for most suites.
 
-An explicit `--config path` selects that supported Jest/Vitest config for the entire
-run, including environments, global hooks, setup phases, aliases, runtime flags and
-dependency export conditions. It overrides nearest-config discovery; it does not
-execute arbitrary config expressions. Jest discovery reads literal `testRegex`
+An explicit `--config path` selects the supported static settings from that Jest/Vitest
+config for the entire run, including environments, setup files, aliases, runtime flags
+and dependency export conditions. Jest global setup/teardown paths have their own tested
+contracts. This is not a claim that every Vitest config field works. The selector
+overrides nearest-config discovery; it does not execute arbitrary config expressions. Jest discovery reads literal `testRegex`
 (string or array), `testMatch`, `rootDir`, `roots` and `testPathIgnorePatterns` from
 that selected config. Regexes match full paths; roots default to `rootDir`, which
 is relative to the config file. Escaped JS strings are decoded before matching.
@@ -157,13 +159,20 @@ Invalid patterns and nonliteral pattern values fail before setup. `testRegex` an
 nonempty `testMatch` cannot be combined. Without an explicit Jest config, a discovered
 Vitest config keeps priority. See [Jest/Node scope](JEST-AND-NODE.md).
 
+The [Vitest 5.1.2 audit](VITEST-5.1.2-PARITY-AUDIT.md) preserves the earlier red baseline:
+a plain Vitest `globalSetup` path was ignored and `provide`/`inject` differed. The release
+fixes have separate green Vitest controls for literal setup paths, setup/export errors,
+returned cleanup, static `provide` and values supplied through `project.provide()`. This
+is not an inference from Jest hooks. See [current fixes and validation](VITEST-5.1.2-FIXES.md) for coverage and review receipts.
+These scoped results do not replace broader release gates or extend support to arbitrary computed config.
+
 ## Plugins & aliases
 
 turbo-test is a native runner — it does not use arbitrary Vite plugins to execute tests. For affected-test selection,
 the optional Vite graph helper does execute plugin hooks to collect watch files. During
 test execution it
-reproduces what the most common plugins do, natively and out of the box, so most suites need no plugin
-setup at all:
+implements the selected transforms below natively. This does not execute those plugins
+or establish compatibility with their full option surfaces:
 
 | Plugin | Status | Notes |
 | --- | --- | --- |

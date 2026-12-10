@@ -1,0 +1,270 @@
+{
+  "base": "release/0.8.10",
+  "base_commit": "a8b4c2b2dee39220ba60016173a17f019a722634",
+  "turbo_dom_manifest_revision": "7873428e034465408afdc7105e313dd96e2aedb3",
+  "turbo_dom_checkout_note": "Final review-two validation uses a clean temporary local checkout of the pushed manifest revision. Generated V8/tiny-skia trees reproduced and checksum verification passed.",
+  "original_paired_probes": 53,
+  "original_confirmed_gaps": [
+    "consumers string chunks preserve lone surrogates",
+    "consumers text mixes string and split bytes",
+    "consumers json string BOM",
+    "Console method surface",
+    "Console assert formatting",
+    "Console group and counter output",
+    "Console synchronous write error default",
+    "nested JSON: proto",
+    "JSON resetModules reloads dependency values",
+    "VM compileFunction contextExtensions",
+    "VM compileFunction parsingContext",
+    "VM compileFunction cached data",
+    "VM import without hook rejects",
+    "VM custom import callback",
+    "http Agent options",
+    "http Agent names distinguish destinations",
+    "https Agent options",
+    "https Agent names distinguish destinations",
+    "HTTP accepts a non-keepalive custom Agent",
+    "Unix non-string path validation"
+  ],
+  "paired_probes_now": 112,
+  "changed_production_branch_coverage_before_review": {
+    "rust": {
+      "covered": 40,
+      "total": 40,
+      "percent": 100
+    },
+    "javascript": {
+      "covered": 194,
+      "total": 194,
+      "percent": 100
+    }
+  },
+  "uncovered_branches": [],
+  "unmeasured_javascript": [],
+  "coverage_command": "python3 tests/branch_coverage/run.py",
+  "coverage_note": "LLVM instrumented Rust branch outcomes and Istanbul JavaScript branch outcomes on changed production lines versus release/0.8.10. Test source is separate. No production path exclusions. This does not replace the full Linux release coverage gate.",
+  "unit_tests_passed": 842,
+  "npm_tests_passed": 213,
+  "npm_existing_platform_skips": 2,
+  "clippy": "Final all-targets -D warnings passed after the cache fix",
+  "complexity": "Rust and JavaScript <=7",
+  "review_rounds": [
+    {
+      "round": 1,
+      "finding": "VM contextual functions bypassed sandbox transfer during construction. new Fn() read stale seed=1 after sandbox.seed=10 and left sandbox.seed=10, while real Jest gave seed=11/value=11.",
+      "fix": "Contextual Proxy construct trap runs pristine Reflect.construct through the existing VM context transfer bridge and preserves subclass newTarget.",
+      "tdd": "97 reference probes; before fix 96 passed/1 failed; after fix 97 passed/0 failed. Normal and subclass constructors both asserted.",
+      "compatibility_review": "Checked VM callback namespace validation, import attributes, cached data, context extension validation, JSON parsing and cache isolation, Console stream/error paths, and HTTP Agent acceptance and validation.",
+      "performance_review": "Construct adds work only on constructor calls; normal function apply uses the same existing bridge. No new loop, eager host work or per-byte operation added by this fix.",
+      "branch_gate": {
+        "rust": {
+          "covered": 40,
+          "total": 40,
+          "percent": 100
+        },
+        "javascript": {
+          "covered": 194,
+          "total": 194,
+          "percent": 100
+        }
+      }
+    },
+    {
+      "round": 2,
+      "findings": [
+        "console.table spread all row widths into Math.max and overflowed the argument stack at 140000 rows.",
+        "VM compileFunction silently coerced invalid lineOffset/columnOffset instead of validating int32 values."
+      ],
+      "fixes": [
+        "One-pass width reduction removes the call argument limit and per-column temporary width arrays.",
+        "Validate offset types, integer values and signed int32 range before calling V8."
+      ],
+      "tdd": "100 reference probes; saved pre-round-two binary passed 97/failed 3; fixed binary passed all 100.",
+      "performance_evidence": "jest-node-table-perf-v0.8.10.json",
+      "branch_gate": {
+        "rust": {
+          "covered": 40,
+          "total": 40,
+          "percent": 100
+        },
+        "javascript": {
+          "covered": 203,
+          "total": 203,
+          "percent": 100
+        }
+      }
+    },
+    {
+      "round": 3,
+      "findings": [
+        "HTTP/HTTPS Agent class constructors could not be called without new, unlike Node.",
+        "Agent defaults coerced keepAlive and mishandled zero/null options, noDelay, protocol/defaultPort and maxTotalSockets validation.",
+        "Agent.destroy ignored idle freeSockets."
+      ],
+      "fixes": [
+        "Shared callable constructors preserve prototype, constructor identity and subclass newTarget.",
+        "Match Node defaults and numeric validation, using null-prototype options and preserving explicit noDelay.",
+        "Drain idle and active socket sets in Node order."
+      ],
+      "tdd": "104 reference probes; before fixes 100 passed/4 failed; after fixes 104 passed/0 failed.",
+      "performance_review": "Constructor normalization adds no transport work or socket creation. Socket cleanup is linear in registered sockets. Byte operations and request processing loops are unchanged.",
+      "branch_gate": {
+        "rust": {
+          "covered": 40,
+          "total": 40,
+          "percent": 100
+        },
+        "javascript": {
+          "covered": 218,
+          "total": 218,
+          "percent": 100
+        }
+      }
+    },
+    {
+      "round": 4,
+      "findings": [
+        "VM compileFunction repeatedly read option getters, in the wrong order, and read them before invalid parameter rejection.",
+        "Sparse parameter arrays yielded SyntaxError instead of Node TypeError.",
+        "Null filename was accepted and the default filename differed from Node.",
+        "Agent defaultPort did not drive connection destination or Host header; an initial fix read its getter twice."
+      ],
+      "fixes": [
+        "Read options once in Node property order, then validate normalized values. Validate parameters before getters.",
+        "Check every parameter entry, including holes.",
+        "Use Node filename defaults and reject null.",
+        "Normalize the effective default port once and share it between the connection and Host header."
+      ],
+      "tdd": "110 reference probes; before fixes 104 passed/6 failed. Getter-count follow-up was 109 passed/1 failed (2 reads versus Node 1). Final gate passed all 110.",
+      "performance_review": "Option normalization removes repeated guest getter calls across the native bridge. Port normalization removes duplicate Agent getter work. No new transport operation or per-byte path added.",
+      "branch_gate": {
+        "rust": {
+          "covered": 40,
+          "total": 40,
+          "percent": 100
+        },
+        "javascript": {
+          "covered": 228,
+          "total": 228,
+          "percent": 100
+        }
+      }
+    }
+  ],
+  "source_sha256_before_review": {
+    "src/bundler.rs": "a7154462ecfe60e77cb896088472be87ac944dc0d045059c7b9d06093a0283be",
+    "src/node_http.js": "bb24b92057c16736eb4c2a27f76d4e91ac1144a223dc918ba7977aa8c36a2178",
+    "src/node_stream_consumers.js": "72f2c219ccb33688301082e61cf24a8055a1f38d19ebba7fa6a739792d7c264a",
+    "src/node_tcp.js": "a13dc82552912aed5434c8e1dd16b8c5ca20be64b2b69fd65b68e37f1c0be255",
+    "src/node_vm.js": "81c50aca12b3114377e516102c7be49b7ee42780dd60f8c5ae12493964e6b2d6",
+    "src/runner.rs": "b8288155342e5fbd40b633db60cfd8ef63c3e8651404b6f51eab2e28c63b7a9c",
+    "src/runtime.js": "5cf67be37b910979d07f24725bb386c098b0c4bfba558c667b16632b26a75c88",
+    "src/runtime_backend.js": "b584274583fe7ea9338d5996414108edb7981ef3b8a474d345b26aa10f27685a",
+    "src/runtime_sources.rs": "51481d6b4df0b6e54a07bb03a829001fbe0234b28121ada9c703ca5dd47b8e96",
+    "src/vm_compat.rs": "9d8ad009a72826647a8ab6d8e466102fcd47e41bc72bbcd2977d2cb618630584",
+    "src/node_console.js": "d410e911f579f3de5a84bc06afa9afbf55b2b918256438aba76e7736a2c76021",
+    "src/node_console_table.js": "24350d5e8de3e6bb890359cb73014a41caf2d8191d74247082c05887b93b5650",
+    "src/node_http_agent.js": "a956511a375c7300fd0c3be4f2d7e44374eacf089910d6fda904186ac112a060",
+    "src/node_json.js": "19ffe6c2778938469d818e87752dabc764d3ecff48db4c2a38d98909b1d78250",
+    "src/vm_function.rs": "1e59458c3683e91c2bf66ab2a93d14d835a75d583eb8341bd998d8e507c85795"
+  },
+  "source_sha256_final": {
+    "src/bundler.rs": "a7154462ecfe60e77cb896088472be87ac944dc0d045059c7b9d06093a0283be",
+    "src/node_http.js": "c5938c2b1932fd09d62ed6a6626556475438d8c09fd8fd2692fa4bc43acaaf61",
+    "src/node_https.js": "f0a35b4f70f45f9fb05e02d806410eb1169d14a85482ac33029611dbf8cce0a1",
+    "src/node_stream_consumers.js": "72f2c219ccb33688301082e61cf24a8055a1f38d19ebba7fa6a739792d7c264a",
+    "src/node_tcp.js": "a13dc82552912aed5434c8e1dd16b8c5ca20be64b2b69fd65b68e37f1c0be255",
+    "src/node_vm.js": "0aae96bd95fb1d8cd6f8da0c3640bcf4679fde35e674a6f6c6f91db739b06572",
+    "src/runner.rs": "615c7b80819382ae9f073153d0541be8641cb195709487afc5b51409d412db39",
+    "src/runtime.js": "5cf67be37b910979d07f24725bb386c098b0c4bfba558c667b16632b26a75c88",
+    "src/runtime_backend.js": "b584274583fe7ea9338d5996414108edb7981ef3b8a474d345b26aa10f27685a",
+    "src/runtime_sources.rs": "51481d6b4df0b6e54a07bb03a829001fbe0234b28121ada9c703ca5dd47b8e96",
+    "src/vm_compat.rs": "9d8ad009a72826647a8ab6d8e466102fcd47e41bc72bbcd2977d2cb618630584",
+    "src/node_console.js": "d410e911f579f3de5a84bc06afa9afbf55b2b918256438aba76e7736a2c76021",
+    "src/node_console_table.js": "ffe4ea41a127f3cf34eeeadacac62c6033bd88e55f8294f38b4032d8ac8c0652",
+    "src/node_http_agent.js": "2a0a61f384dd5a6d0063f60abf62ac9a4e54fbf0d0f8111b4f59306f2778436e",
+    "src/node_json.js": "19ffe6c2778938469d818e87752dabc764d3ecff48db4c2a38d98909b1d78250",
+    "src/vm_function.rs": "1e59458c3683e91c2bf66ab2a93d14d835a75d583eb8341bd998d8e507c85795"
+  },
+  "changed_production_branch_coverage_final": {
+    "rust": {
+      "covered": 42,
+      "total": 42,
+      "percent": 100
+    },
+    "javascript": {
+      "covered": 228,
+      "total": 228,
+      "percent": 100
+    }
+  },
+  "initial_dependency_note": "Initial pre-review branch proof used the concurrently edited local producer worktree; final branch proof uses the clean frozen release checkout.",
+  "final_npm_tests": {
+    "passed": 213,
+    "failed": 0,
+    "existing_platform_skips": 2
+  },
+  "one_v8": "turbo-dom-v8 158.0.0 only, verified by cargo tree -i",
+  "broad_suite_regression_fix": {
+    "finding": "Audit isolation changes removed an outer virtual mock cache even though Jest inherits that cache. The existing jest_virtual_lifecycle suite caught sync/async failures.",
+    "tdd": "Two new real-Jest probes passed in the reference and failed under turbo-test before the fix (110/112 passed). After the fix all 112 paired probes and the existing Node/DOM virtual lifecycle suite pass.",
+    "fix": "Exclude virtual mock records from real-module extraction during save; keep their outer registration/cache intact. Restore still drops callback-only instances.",
+    "branch_gate": {
+      "rust": {
+        "covered": 42,
+        "total": 42,
+        "percent": 100
+      },
+      "javascript": {
+        "covered": 228,
+        "total": 228,
+        "percent": 100
+      }
+    }
+  },
+  "upstream_remaining": {
+    "repository": "turbo-dom",
+    "revision": "7873428e034465408afdc7105e313dd96e2aedb3",
+    "repro": "tests/data/compat-0810/dom-decoder.test.cjs under --environment jsdom; same fixture passes under --environment node.",
+    "broad_failure": "runner_c_matchers::file_reader_events_encoding_and_abort_are_jsdoms",
+    "error": "Failed to construct 'TextDecoder': The encoding label provided ('utf-16le') is invalid.",
+    "release_gate": "Linux whole-project coverage and issue #480 acceptance remain pending; changed-production branch coverage does not replace that gate."
+  },
+  "reference_runtime": {
+    "node": "v26.11.0",
+    "jest": "30.5.2",
+    "environment": "node",
+    "transform": {},
+    "flags": [
+      "--experimental-vm-modules",
+      "--runInBand"
+    ]
+  },
+  "sdk": {
+    "archive_sha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "binding_sha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "documented_agent_limits": [
+    "HTTP uses one request per connection. Per-Agent keepalive pools and scheduling queues are not implemented.",
+    "Custom Agent.addRequest/createConnection hooks remain explicit capability errors."
+  ],
+  "final_focused_rust_tests": {
+    "passed": 888,
+    "failed": 0,
+    "unit_cases": 842,
+    "target_groups": 10
+  },
+  "final_frozen_full_rust_run": {
+    "groups": 221,
+    "passed": 1701,
+    "failed": 1,
+    "ignored": 0,
+    "remaining_failure": "runner_c_matchers::file_reader_events_encoding_and_abort_are_jsdoms (upstream DOM UTF-16LE TextDecoder label)"
+  },
+  "coverage_toolchain": {
+    "rustc": "1.99.0 (b940084d7 2026-09-28)",
+    "llvm": "23.1.1",
+    "host": "aarch64-apple-darwin",
+    "javascript": "Istanbul lib-instrument 6.0.3 / lib-coverage 3.2.2"
+  }
+}

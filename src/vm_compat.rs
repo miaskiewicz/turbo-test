@@ -210,6 +210,11 @@ fn compile_vm<'s>(
     v8::Script::compile(scope, code, Some(&origin))
 }
 
+#[path = "vm_function.rs"]
+mod function;
+pub(crate) use function::{import_bridge, import_loader_id};
+pub use function::{native_call_function, native_compile_function, native_namespace};
+
 /// Validate Script grammar immediately without executing or binding it to a context.
 pub fn native_compile_script<'s>(
     scope: &mut v8::PinScope<'s, '_>,

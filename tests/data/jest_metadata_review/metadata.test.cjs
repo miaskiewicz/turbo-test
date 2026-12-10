@@ -16,3 +16,33 @@ test('assigned state records allocated constructor receiver',()=>{const replacem
 test('assigned state updates seeded lastCall and preserves unrelated fields',()=>{const replacement={...state(),calls:[[1]],lastCall:['stale'],marker:42};const mock=jest.fn(x=>x);mock.mock=replacement;expect(mock.mock.lastCall).toEqual([1]);mock(2);expect(mock.mock.lastCall).toEqual([2]);expect(replacement.marker).toBe(42)});
 test('Jest mock state has standard keys before and after the first call',()=>{const mock=jest.fn();expect(Object.keys(mock.mock)).toEqual(['calls','contexts','instances','invocationCallOrder','results']);mock(1);expect(Object.keys(mock.mock)).toEqual(['calls','contexts','instances','invocationCallOrder','results','lastCall']);expect(mock.mock.lastCall).toEqual([1]);mock.mockClear();expect(Object.keys(mock.mock)).toEqual(['calls','contexts','instances','invocationCallOrder','results'])});
 test('Jest mock does not attach a settlement observer to returned Promise',async()=>{const promise=Promise.resolve(42),then=promise.then;let observers=0;promise.then=function(...args){observers++;return Reflect.apply(then,this,args)};const mock=jest.fn(()=>promise);expect(mock()).toBe(promise);expect(observers).toBe(0);expect(await promise).toBe(42)});
+
+test('Jest fresh and cleared state arrays have independent writable data descriptors', () => {
+  const keys = ['calls', 'contexts', 'instances', 'invocationCallOrder', 'results'];
+  const a = jest.fn(value => value), b = jest.fn();
+  const before = a.mock;
+  function check(state) {
+    expect(Reflect.ownKeys(state)).toEqual(keys);
+    expect(new Set(keys.map(key => state[key])).size).toBe(keys.length);
+    for (const key of keys) {
+      expect(Object.getOwnPropertyDescriptor(state, key)).toEqual({
+        value: [], writable: true, enumerable: true, configurable: true,
+      });
+    }
+  }
+  check(before);
+  check(b.mock);
+  for (const key of keys) expect(before[key]).not.toBe(b.mock[key]);
+  a(42);
+  expect(Object.getOwnPropertyDescriptor(a.mock, 'lastCall')).toEqual({
+    value: [42], writable: true, enumerable: true, configurable: true,
+  });
+  a.mockClear();
+  check(a.mock);
+  for (const key of keys) expect(a.mock[key]).not.toBe(before[key]);
+  expect(before.calls).toEqual([[42]]);
+  expect(before.results).toEqual([{type: 'return', value: 42}]);
+  a.mockReset();
+  check(a.mock);
+  expect(a()).toBeUndefined();
+});

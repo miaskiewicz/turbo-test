@@ -1,0 +1,41 @@
+{
+  "scope": "Build-source identity check, not a performance result. Shared-target v1 trial attribution invalidated; ordinary control remains verified.",
+  "rows": [
+    {
+      "variant": "standard-0.8.10-62e5",
+      "expected_source_build_tag": "0.8.10-fd8fede5f22824c1",
+      "observed_native_cache_tags": [
+        "0.8.10-fd8fede5f22824c1"
+      ],
+      "matches": true
+    },
+    {
+      "variant": "trial02-62e5-v1",
+      "expected_source_build_tag": "0.8.10-a04c44c39913f26e",
+      "observed_native_cache_tags": [
+        "0.8.10-a04c44c39913f26e"
+      ],
+      "matches": true
+    },
+    {
+      "variant": "trial05-62e5-v1",
+      "expected_source_build_tag": "0.8.10-d36bbc68ddee449d",
+      "observed_native_cache_tags": [
+        "0.8.10-a04c44c39913f26e"
+      ],
+      "matches": false
+    },
+    {
+      "variant": "trial03-62e5-v1",
+      "expected_source_build_tag": "0.8.10-de5c32b4bf44d362",
+      "observed_native_cache_tags": [
+        "0.8.10-a04c44c39913f26e"
+      ],
+      "matches": false
+    }
+  ],
+  "raw_invalidation_ledger": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-shared-target-invalidation.json",
+  "raw_guard_receipt": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/build-source-guard-red.json",
+  "ordinary_control_unchanged": true,
+  "experimental_performance_launched": false
+}

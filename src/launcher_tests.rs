@@ -299,7 +299,7 @@ fn discover_ignores_coverage_block_patterns() {
 // ---- config lookup ------------------------------------------------------------------------
 
 #[test]
-fn config_precedence_and_upward_search() {
+fn config_precedence_and_invocation_directory_search() {
     let t = Tmp::new("cfg");
     t.file("vite.config.ts", "A");
     t.file("vitest.config.mjs", "B");
@@ -307,15 +307,17 @@ fn config_precedence_and_upward_search() {
     assert_eq!((c.dir.clone(), c.text.as_str()), (t.0.clone(), "B"));
     t.file("vitest.config.ts", "C");
     assert_eq!(find_config(&t.0, None).unwrap().text, "C");
-    // found walking up from a nested dir; its dir is the root
+    // Vitest 5 only finds config in the invocation directory.
     std::fs::create_dir_all(t.0.join("pkg/sub")).unwrap();
-    let c = find_config(&t.0.join("pkg/sub"), None).unwrap();
-    assert_eq!((c.dir, c.text), (t.0.clone(), "C".to_string()));
-    // a nearer config wins
+    assert!(find_config(&t.0.join("pkg/sub"), None).is_none());
     t.file("pkg/vite.config.js", "D");
+    assert!(find_config(&t.0.join("pkg/sub"), None).is_none());
+    assert_eq!(find_config(&t.0.join("pkg"), None).unwrap().text, "D");
     assert_eq!(
-        find_config(&t.0.join("pkg/sub"), None).unwrap().dir,
-        t.0.join("pkg")
+        find_config(&t.0.join("pkg/sub"), Some(&t.0.join("vitest.config.ts")))
+            .unwrap()
+            .text,
+        "C"
     );
     // a config name that is a directory is skipped
     let t2 = Tmp::new("cfg-dir");
@@ -980,7 +982,11 @@ fn plan_discovers_and_strips_subcommands() {
     for sub in subs {
         let p = run_plan(&t, sub);
         assert_eq!(argv(&p), all, "{sub:?}");
-        assert!(p.env.is_empty() && p.messages.is_empty());
+        assert_eq!(
+            p.env,
+            vec![("TURBO_RUN_CONFIG_EMPTY", t.0.to_string_lossy().into_owned())]
+        );
+        assert!(p.messages.is_empty());
     }
     // only a LEADING subcommand is stripped; elsewhere it is a filter (matching nothing here)
     let p = run_plan(&t, &["a.test.ts", "run"]);
@@ -1041,7 +1047,13 @@ fn plan_no_files_found() {
     let f = t.file("a.test.ts", T).display().to_string();
     let p = run_plan(&t, &["--passWithNoTests", &f]);
     assert_eq!(argv(&p), vec!["a.test.ts"]);
-    assert_eq!(p.env, vec![("TURBO_PASS_WITH_NO_TESTS", "1".to_string())]);
+    assert_eq!(
+        p.env,
+        vec![
+            ("TURBO_PASS_WITH_NO_TESTS", "1".to_string()),
+            ("TURBO_RUN_CONFIG_EMPTY", t.0.to_string_lossy().into_owned())
+        ]
+    );
 }
 
 /// turbo-test#58: positional arguments are vitest filters on the discovered files: a file whose
@@ -1233,6 +1245,9 @@ fn plan_isolate_environment_and_root_flags() {
         vec![
             ("TURBO_ROOT", t.p("proj")),
             ("TURBO_REUSE_ISOLATE", "1".to_string()),
+            ("TURBO_RUN_CONFIG", t.p("proj/vitest.config.ts")),
+            ("TURBO_RUN_CONFIG_KIND", "vitest".to_string()),
+            ("TURBO_RUN_CONFIG_NESTED_JEST", "1".to_string()),
             ("TURBO_ENV", "jsdom".to_string()),
             ("TURBO_ENV_FROM_CONFIG", "1".to_string())
         ]
@@ -1254,6 +1269,9 @@ fn plan_isolate_environment_and_root_flags() {
         p.env,
         vec![
             ("TURBO_NO_REUSE", "1".to_string()),
+            ("TURBO_RUN_CONFIG", t.p("proj/vitest.config.ts")),
+            ("TURBO_RUN_CONFIG_KIND", "vitest".to_string()),
+            ("TURBO_RUN_CONFIG_NESTED_JEST", "1".to_string()),
             ("TURBO_ENV", "happy-dom".to_string()),
             ("TURBO_ENV_FROM_CONFIG", "0".to_string())
         ]
@@ -1274,7 +1292,13 @@ fn plan_isolate_environment_and_root_flags() {
     // a --root without a config: only the naming root, no timeout injection
     t.file("plain/b.test.ts", T);
     let p = run_plan(&t, &["--root", "plain"]);
-    assert_eq!(p.env, vec![("TURBO_ROOT", t.p("plain"))]);
+    assert_eq!(
+        p.env,
+        vec![
+            ("TURBO_ROOT", t.p("plain")),
+            ("TURBO_RUN_CONFIG_EMPTY", t.p("plain"))
+        ]
+    );
     assert_eq!(argv(&p), vec!["plain/b.test.ts"]);
     // `--root ""` is an empty discovery root (nothing found), like the original
     assert_eq!(run_plan(&t, &["--root="]).outcome, Err(1));
@@ -1309,16 +1333,11 @@ fn plan_forced_config() {
     let p = run_plan(&t, &[]);
     assert_eq!(p.outcome, Err(1));
     assert_eq!(env_of(&p, "TURBO_ENV"), Some("node"));
-    // a missing forced config means "no config" (default discovery, no env)
+    // A bad explicit config must stop before discovery, as Vitest 5 does.
     let p = run_plan(&t, &["--config", "missing.ts"]);
-    assert_eq!(
-        argv(&p),
-        vec!["cfg/a.test.ts", "cfg/c.spec.ts", "cfg/sub/b.test.ts"]
-    );
+    assert_eq!(p.outcome, Err(1));
+    assert!(p.messages[0].contains("Cannot load config"));
     assert!(p.env.is_empty());
-    // -c with no value
-    let p = run_plan(&t, &["-c", "--passWithNoTests"]);
-    assert_eq!(p.outcome, Err(0));
 }
 
 #[test]
@@ -1416,6 +1435,24 @@ fn plan_coverage_injection() {
 
 #[test]
 fn prepare_returns_argv_for_runnable_input() {
+    // prepare selects process-wide config and env; keep its real call in a child test process.
+    if std::env::var_os("TT_PREPARE_UNIT_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "launcher::tests::prepare_returns_argv_for_runnable_input",
+                "--nocapture",
+            ])
+            .env("TT_PREPARE_UNIT_CHILD", "1")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        return;
+    }
     // `--root` and an absolute file arg make prepare() independent of the test process's cwd;
     // nothing in this input sets env vars, prints or exits
     let t = Tmp::new("prepare");
@@ -1616,10 +1653,11 @@ fn meta_command_help_version_and_unsupported_commands() {
     for a in [&["--version"][..], &["run", "-v"]] {
         assert_eq!(meta_command(&args(a)), Some((version.clone(), 0)), "{a:?}");
     }
-    let (text, code) = meta_command(&args(&["bench", "--run"])).unwrap();
+    assert!(meta_command(&args(&["bench", "--run"])).is_none());
+    let (text, code) = meta_command(&args(&["related"])).unwrap();
     assert_eq!(code, 1);
     assert!(
-        text.starts_with("turbo-test: `bench` is not supported"),
+        text.starts_with("turbo-test: `related` is not supported"),
         "{text}"
     );
     // a run: no command, a supported one, an unknown word (a filter), options after `--`, an

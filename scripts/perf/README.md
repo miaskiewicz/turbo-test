@@ -1,8 +1,20 @@
 # turbo-test perf harness (`scripts/perf/`)
 
-One tool — `harness.sh` — for benchmarking and A/B-testing perf experiments on
-real consumer suites (e.g. `../payroll-app`, `../ui-design-components`). Built
-during the v0.2.x perf spike; kept in-repo so future agents can reuse it.
+Use [`profile.py`](profile.py) for saved native/V8 CPU profiles and process-tree resources.
+See the [reusable profiling guide](../../docs/PERFORMANCE-PROFILING.md) for exact source/SDK
+preparation, capture commands, compact committed reports and limits. Diagnostic builds are
+never A/B timing controls.
+
+Use a source-specific Cargo target for every checkout or profiling overlay. A shared
+`CARGO_TARGET_DIR` can reuse stale primary-package artifacts across worktrees; a binary
+hash and Cargo's executable path alone do not prove built-source identity. Check that
+identity before assigning test or profile results to a source revision.
+`profile.py build` defaults to `<source>/target` and claims it with a persistent source-owner
+marker. An explicit `--target-dir` must be new or owned by the same resolved source path.
+Choose a fresh path for a populated unowned target; do not remove or rewrite the marker.
+
+`harness.sh` is the older benchmark helper for real consumer suites. Its `profile` mode is
+native-only; its historical measurements below retain their original scope.
 
 ## Quick start
 ```sh
@@ -59,13 +71,13 @@ measurement; omit-as-default uses cores), `--runs R`, `--pairs P`, `--trim T`
 (pairs dropped each end before the trimmed mean). `SUB_ROOT=dir` overrides the
 `src` search root. Args after `--` pass through to the turbo-test CLI.
 
-## Profiling the all-Rust DOM (`TURBO_RUST_DOM=1`)
-Set `TURBO_RUST_DOM=1` in the env before any mode to profile/benchmark the native-DOM path:
-```sh
-TURBO_RUST_DOM=1 scripts/perf/harness.sh profile ../ui-design-components --sub 200 --jobs 1
-```
-`profile` buckets are tuned for this path and print samples + % of BUSY (non-wait):
-`V8 parse/compile`, `JS execution`, `GC`, `malloc/free`, `IC/props`, `native DOM (rtdom)`.
+## Historical native-DOM measurements
+
+The notes below record June 2026 experiments, flags and implementation constraints.
+They do not describe the current release control. `TURBO_RUST_DOM` no longer selects
+an environment; current DOM workloads use `--environment turbo-dom` (or its documented
+`jsdom` alias). Use `profile.py capture` and the current guide for a new capture.
+Keep the historical percentages tied to their original source and workload.
 
 ### Hotspot map (warm suite, measured 2026-06)
 | bucket | %busy | note |
@@ -118,5 +130,6 @@ Smaller combinable wins: GC (~6%, tune V8 heap flags via `TURBO_V8_FLAGS=--max-s
 malloc (~6%, pool the per-node V8 wrapper allocations in the binding's `browser_env.rs`, now in turbo-dom-browser-env).
 
 ## Files
-- `harness.sh` — the tool (canonical).
+- `profile.py` — reusable native/V8/resource capture and saved report analysis.
+- `harness.sh` — legacy environment A/B benchmark helper.
 - `bench.sh`, `bench-ab.sh` — thin back-compat shims forwarding to `harness.sh`.

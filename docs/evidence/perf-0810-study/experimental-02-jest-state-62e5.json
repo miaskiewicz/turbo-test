@@ -1,0 +1,242 @@
+{
+  "study": "exp-flux-62e5-20261209-v2",
+  "trial": "02-jest-state",
+  "ordinary_control_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+  "completed_blocks": 2,
+  "expected_blocks": 2,
+  "complete": true,
+  "decision": "Promising memory/work reduction; speed remains inconclusive. Confirm before accepting; no production merge.",
+  "cohorts": {
+    "02-jest-state/flux-apis/cold": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-02-jest-state/flux-apis/cold/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            99.8,
+            84.6,
+            84.57,
+            86.1
+          ],
+          "B": [
+            93.88,
+            91.25,
+            74.03,
+            82.07
+          ],
+          "A_median": 85.35,
+          "B_median": 86.66,
+          "median_reduction_percent": -1.5348564733450587,
+          "mean_reduction_percent": 3.897822964485864,
+          "neighbor_pair_reductions_percent": [
+            5.931863727454911,
+            -7.860520094562662,
+            12.463048362303407,
+            4.680603948896634
+          ]
+        },
+        "cpu": {
+          "A": [
+            372.89,
+            329.4,
+            322.92,
+            333.48
+          ],
+          "B": [
+            363.05,
+            347.96,
+            287.73,
+            316.7
+          ],
+          "A_median": 331.44,
+          "B_median": 332.33,
+          "median_reduction_percent": -0.26852522326816786,
+          "mean_reduction_percent": 3.1832132421670822,
+          "neighbor_pair_reductions_percent": [
+            2.638847917616449,
+            -5.634486945962358,
+            10.897435897435892,
+            5.0317860141537825
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            3518087168,
+            3490611200,
+            3527213056,
+            3576414208
+          ],
+          "B": [
+            2395471872,
+            2308308992,
+            2381594624,
+            2400632832
+          ],
+          "A_median": 3522650112.0,
+          "B_median": 2388533248.0,
+          "median_reduction_percent": 32.19499036071171,
+          "mean_reduction_percent": 32.782104329492846,
+          "neighbor_pair_reductions_percent": [
+            31.909820376571187,
+            33.87092231870453,
+            32.47942253023912,
+            32.875984369202016
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            3532523311359,
+            3524448112003,
+            3542786974387,
+            3602467891064
+          ],
+          "B": [
+            3288342523855,
+            3301885640480,
+            3279518892802,
+            3311493743732
+          ],
+          "A_median": 3537655142873.0,
+          "B_median": 3295114082167.5,
+          "median_reduction_percent": 6.855983721141556,
+          "mean_reduction_percent": 7.188911563451317,
+          "neighbor_pair_reductions_percent": [
+            6.912361674127521,
+            6.314817652302285,
+            7.4311010932446075,
+            8.077078162272244
+          ]
+        }
+      }
+    },
+    "02-jest-state/flux-apis/warm": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/exp-flux-62e5-20261209-v2-02-jest-state/flux-apis/warm/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            90.37,
+            80.15,
+            78.06,
+            76.73
+          ],
+          "B": [
+            89.07,
+            87.97,
+            63.34,
+            69.03
+          ],
+          "A_median": 79.105,
+          "B_median": 78.5,
+          "median_reduction_percent": 0.764806270147278,
+          "mean_reduction_percent": 4.887645630321858,
+          "neighbor_pair_reductions_percent": [
+            1.4385304857806869,
+            -9.756706175920149,
+            18.857289264668196,
+            10.035188322689958
+          ]
+        },
+        "cpu": {
+          "A": [
+            407.40000000000003,
+            362.04,
+            355.90999999999997,
+            349.18
+          ],
+          "B": [
+            402.11,
+            402.65000000000003,
+            296.09000000000003,
+            319.38
+          ],
+          "A_median": 358.975,
+          "B_median": 360.745,
+          "median_reduction_percent": -0.4930705480882924,
+          "mean_reduction_percent": 3.6825293483347177,
+          "neighbor_pair_reductions_percent": [
+            1.2984781541482637,
+            -11.21699259750304,
+            16.80761990390828,
+            8.534280313878229
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            4701945856,
+            4571971584,
+            4975689728,
+            4966236160
+          ],
+          "B": [
+            2564407296,
+            2802450432,
+            3080617984,
+            2933768192
+          ],
+          "A_median": 4834091008.0,
+          "B_median": 2868109312.0,
+          "median_reduction_percent": 40.66910806491792,
+          "mean_reduction_percent": 40.77156172783717,
+          "neighbor_pair_reductions_percent": [
+            45.46072254899228,
+            38.703677822333546,
+            38.0866140695178,
+            40.92572126090758
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            3595935083847,
+            3630563193307,
+            3655822282804,
+            3663808436766
+          ],
+          "B": [
+            3314021985701,
+            3374621655284,
+            3382398179166,
+            3390794129788
+          ],
+          "A_median": 3643192738055.5,
+          "B_median": 3378509917225.0,
+          "median_reduction_percent": 7.2651336303379495,
+          "mean_reduction_percent": 7.454169057824245,
+          "neighbor_pair_reductions_percent": [
+            7.839771619136238,
+            7.049637326099489,
+            7.479141010877721,
+            7.451653428119364
+          ]
+        }
+      }
+    }
+  },
+  "candidate_variant": "trial02-62e5-v2",
+  "candidate_binary_sha256": "4e519cde3d77ac1f39d7725045eaf933be984430896eb91104e8b96e24102448",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "sdk_sha256": {
+    "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "workload": {
+    "repository": "flux-apis",
+    "environment": "node",
+    "compatibility": "jest",
+    "files": 1758,
+    "passed_per_run": 42311,
+    "failed_per_run": 0,
+    "skipped_per_run": 0,
+    "measured_runs": 16,
+    "unmeasured_warmups": 2,
+    "order": "ABBABAAB",
+    "workers": 4
+  },
+  "interpretation": {
+    "rss": "External maximum resident set size, not summed process-tree or host memory. All eight neighboring pairs show reductions.",
+    "instructions": "Recorded retired instructions, not function-level attribution; every pair is lower under the same SDK.",
+    "speed": "Means favor candidate but medians do not establish >=1% wall gain or lower CPU. Retain all runs; repeat rather than select one statistic.",
+    "vitest_control": "Prior payroll uses Vitest; its timings do not establish a Jest-path win. Prior payroll and partial UI retained separately.",
+    "followup": "Confirm unchanged candidate, then use measured evidence for any separately versioned code follow-up. Coverage/reviews required before a selected production merge."
+  }
+}

@@ -195,3 +195,40 @@ fn inner_vm_timeout_keeps_an_outer_owner_cancelled() {
         assert_eq!(run(scope, "42").unwrap().integer_value(scope), Some(42));
     });
 }
+
+#[test]
+fn function_native_boundary_rejects_bad_handles_and_binding_errors() {
+    with_scope(|scope| {
+        bind(scope, "compileBody", native_compile_function);
+        bind(scope, "callBody", native_call_function);
+        bind(scope, "createContext", native_create_context);
+        let result = run(scope, r#"(() => {
+          const options = {};
+          const plain = compileBody('return 42', [], 'native.js', options, 0);
+          if (plain() !== 42) return false;
+          if (callBody(null, null, [], 0, 0, null, {}) !== undefined) return false;
+          // Reject invalid extension entries before passing them to V8.
+          if (compileBody('return 1', [], 'bad.js', {contextExtensions:[null]}, 0) !== undefined) return false;
+          const sentinel = new Error('transfer failed');
+          function badAnchor() { throw sentinel; }
+          try { compileBody('return 1', [], 'bad.js', options, 0, badAnchor, {}, () => {}); }
+          catch (error) { return error === sentinel; }
+          return false;
+        })()"#).unwrap();
+        assert!(result.is_true());
+    });
+}
+
+#[test]
+fn function_import_options_ignore_unrelated_host_data() {
+    with_scope(|scope| {
+        let data = v8::PrimitiveArray::new(scope, 2);
+        let marker = v8::String::new(scope, "other-loader").unwrap();
+        let id = v8::Integer::new(scope, 42);
+        data.set(scope, 0, marker.into());
+        data.set(scope, 1, id.into());
+        assert_eq!(import_loader_id(scope, data.into()), None);
+        let data = v8::PrimitiveArray::new(scope, 1);
+        assert_eq!(import_loader_id(scope, data.into()), None);
+    });
+}

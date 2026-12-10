@@ -1,0 +1,1856 @@
+{
+  "scope": "External native/resource sampling of ordinary optimized executables; no Inspector and no A/B timing claim. Concurrent host work possible.",
+  "standard_variant": {
+    "name": "release-0.8.10-doma2e-final",
+    "binary_sha256": "e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d",
+    "dom_revision": "a2e18dde1bfc430445618099b38295047f68c680",
+    "runner_commit": "6cf250e6f3ad3163d370236c4feba95b138bf1db",
+    "dependency_inputs_sha256": {
+      "Cargo.toml": "991050bec705733aab42d50fabb142b41aded764bb7949d5ab6368bc6fc66d8a",
+      "Cargo.lock": "76d0b17f767b3fd50bf337ebbd338c5dabe03a19e93bd708ff6a368f945b6a05"
+    },
+    "sdk_sha256": {
+      "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+      "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+    },
+    "runner_source_patch_sha256": "a4f1483dce72ead6824ae1f3031c25785958c6ce075f54ea678fedd4b15211bd"
+  },
+  "raw_variant_manifest": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/variants/release-0.8.10-doma2e-final.json",
+  "runtime_source_equivalent_release_commit": "8d1131a0ebdd4d20fa916efaaa31567a39f07e60",
+  "all_five_match_standard": true,
+  "repos": {
+    "payroll-app": {
+      "metadata": {
+        "controller_sources_sha256": {
+          "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+          "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+        },
+        "build": null,
+        "diagnostic_only": true,
+        "project": "/Users/grzegorz/github-flux/payroll-app",
+        "source_project": "/Users/grzegorz/github-flux/payroll-app",
+        "source_sha256": "ac1583220146a667e7aa986999b81e2da5a3675c5ba4daee9bab659d69f823f5",
+        "binary_sha256": "e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d",
+        "command": [
+          "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-doma2e-final",
+          "--jobs",
+          "4",
+          "--reporter",
+          "json",
+          "--environment",
+          "turbo-dom"
+        ],
+        "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+        "identity_policy": {
+          "default": "title",
+          "declaration_files": [
+            "src/app/flux-admin/partners/components/CreatePartnerModal.test.tsx",
+            "src/components/mexico/remote-worker-imss/RemoteWorkerImssRepair.test.tsx"
+          ]
+        },
+        "cache_policy": "one full warmup; separate persistent cache",
+        "environment": {
+          "NO_COLOR": "1",
+          "CI": "1",
+          "NODE_ENV": "test",
+          "TZ": "UTC",
+          "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+          "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+          "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+          "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+          "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/native-standard-a2e-8d1131a/payroll-app"
+        },
+        "source_commit": "c5882ad9f7e3eb107825041ea1ae7bf1a525654c",
+        "source_tracked_status": "",
+        "inputs_unchanged": true,
+        "results_unchanged": true
+      },
+      "correctness": {
+        "warmup_counts": {
+          "numTotalTests": 39397,
+          "numPassedTests": 39396,
+          "numFailedTests": 0,
+          "numPendingTests": 1,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 8660,
+          "numPassedTestSuites": 8660,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "capture_counts": {
+          "numTotalTests": 39397,
+          "numPassedTests": 39396,
+          "numFailedTests": 0,
+          "numPendingTests": 1,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 8660,
+          "numPassedTestSuites": 8660,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "passed": true
+      },
+      "observed_profile_metrics": {
+        "real_seconds": 100.54,
+        "user_seconds": 289.11,
+        "sys_seconds": 21.63,
+        "maximum resident set size": 2061369344,
+        "average shared memory size": 0,
+        "average unshared data size": 0,
+        "average unshared stack size": 0,
+        "page reclaims": 2869449,
+        "page faults": 0,
+        "swaps": 0,
+        "block input operations": 0,
+        "block output operations": 0,
+        "messages sent": 0,
+        "messages received": 0,
+        "signals received": 0,
+        "voluntary context switches": 3,
+        "involuntary context switches": 804879,
+        "instructions retired": 4100156885719,
+        "cycles elapsed": 1255988393571,
+        "peak memory footprint": 2138043312,
+        "cpu_seconds": 310.74
+      },
+      "native": {
+        "valid": true,
+        "chunks": 6,
+        "invalid_chunks": [],
+        "collapsed_samples": 854472,
+        "exclusive_buckets": {
+          "wait": 679216,
+          "native_dom": 12113,
+          "properties_ic": 19069,
+          "memory": 14210,
+          "unclassified": 75263,
+          "gc": 10951,
+          "js_execution": 19244,
+          "v8_parse_compile": 24281,
+          "filesystem": 125
+        },
+        "top_symbols": [
+          [
+            "__psynch_cvwait  (in libsystem_kernel.dylib)",
+            637058
+          ],
+          [
+            "__ulock_wait  (in libsystem_kernel.dylib)",
+            42128
+          ],
+          [
+            "__open  (in libsystem_kernel.dylib)",
+            4461
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            4007
+          ],
+          [
+            "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in release-0.8.10-doma2e-final)",
+            3127
+          ],
+          [
+            "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+            2935
+          ],
+          [
+            "_xzm_free_main  (in libsystem_malloc.dylib)",
+            2897
+          ],
+          [
+            "_RNvNtNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env13dom_ownership13reconcile_all  (in release-0.8.10-doma2e-final)",
+            2573
+          ],
+          [
+            "Builtins_LoadICGenericBaseline  (in release-0.8.10-doma2e-final)",
+            2497
+          ],
+          [
+            "_platform_memset  (in libsystem_platform.dylib)",
+            2303
+          ],
+          [
+            "Builtins_KeyedLoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            2157
+          ],
+          [
+            "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in release-0.8.10-doma2e-final)",
+            2094
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadVariableRawData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            1885
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in release-0.8.10-doma2e-final)",
+            1722
+          ],
+          [
+            "_platform_memmove  (in libsystem_platform.dylib)",
+            1721
+          ],
+          [
+            "_tlv_get_addr  (in libdyld.dylib)",
+            1701
+          ],
+          [
+            "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in release-0.8.10-doma2e-final)",
+            1515
+          ],
+          [
+            "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            1461
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in release-0.8.10-doma2e-final)",
+            1410
+          ],
+          [
+            "v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            1128
+          ],
+          [
+            "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in release-0.8.10-doma2e-final)",
+            1003
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsAny  (in release-0.8.10-doma2e-final)",
+            991
+          ],
+          [
+            "_RINvNvXs16_NtCsbAueruWu745_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env21dom_accessor_dispatchE7mapping0uB1A_EB2p_  (in release-0.8.10-doma2e-final)",
+            988
+          ],
+          [
+            "v8::internal::Scanner::Next()  (in release-0.8.10-doma2e-final)",
+            973
+          ],
+          [
+            "sys_icache_invalidate  (in libsystem_platform.dylib)",
+            913
+          ],
+          [
+            "v8::internal::MacroAssembler::LoadStoreMacro(v8::internal::CPURegister const&, v8::internal::MemOperand const&, unsigned int)  (in release-0.8.10-doma2e-final)",
+            907
+          ],
+          [
+            "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+            900
+          ],
+          [
+            "v8::internal::Map::RawCopy(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Map>, int, int)  (in release-0.8.10-doma2e-final)",
+            873
+          ],
+          [
+            "mach_absolute_time  (in libsystem_kernel.dylib)",
+            830
+          ],
+          [
+            "_RINvNvXs16_NtCsbAueruWu745_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env24make_native_dom_functionE7mapping0uB1A_EB2p_  (in release-0.8.10-doma2e-final)",
+            827
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::WriteHeapPointer<v8::internal::SlotAccessorForHeapObject>(v8::internal::SlotAccessorForHeapObject, v8::internal::DirectHandle<v8::internal::HeapObject>, v8::internal::Deserializer<v8::internal::Isolate>::ReferenceDescriptor, v8::internal::WriteBarrierMode)  (in release-0.8.10-doma2e-final)",
+            825
+          ],
+          [
+            "Builtins_KeyedStoreIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            817
+          ],
+          [
+            "__munmap  (in libsystem_kernel.dylib)",
+            814
+          ],
+          [
+            "Builtins_StrictEqual_Generic_Baseline  (in release-0.8.10-doma2e-final)",
+            807
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::GenerateCode()  (in release-0.8.10-doma2e-final)",
+            789
+          ],
+          [
+            "stat  (in libsystem_kernel.dylib)",
+            778
+          ],
+          [
+            "v8::internal::Factory::NewStringFromTwoByte(unsigned short const*, unsigned int, v8::internal::AllocationType)  (in release-0.8.10-doma2e-final)",
+            765
+          ],
+          [
+            "v8::internal::LookupIterator::Start<false>()  (in release-0.8.10-doma2e-final)",
+            763
+          ],
+          [
+            "v8::internal::Scavenger::Process(v8::JobDelegate*)  (in release-0.8.10-doma2e-final)",
+            762
+          ],
+          [
+            "Builtins_ObjectPrototypeHasOwnProperty  (in release-0.8.10-doma2e-final)",
+            730
+          ],
+          [
+            "__bzero  (in libsystem_platform.dylib)",
+            715
+          ],
+          [
+            "std::__Cr::__tree<std::__Cr::__value_type<v8::internal::ConstantPoolKey, int>, std::__Cr::__map_value_compare<v8::internal::ConstantPoolKey, std::__Cr::pair<v8::internal::ConstantPoolKey const, int>, std::__Cr::less<v8::internal::ConstantPoolKey>>, std::__Cr::allocator<std::__Cr::pair<v8::internal::ConstantPoolKey const, int>>>::__equal_range_multi[abi:sqn240000]<v8::internal::ConstantPoolKey>(v8::internal::ConstantPoolKey const&)  (in release-0.8.10-doma2e-final)",
+            700
+          ],
+          [
+            "v8::internal::Factory::AllocateRaw(int, v8::internal::AllocationType, v8::internal::AllocationAlignment, v8::internal::AllocationHint)  (in release-0.8.10-doma2e-final)",
+            695
+          ],
+          [
+            "read  (in libsystem_kernel.dylib)",
+            692
+          ],
+          [
+            "v8::internal::LookupIterator::FetchValue(v8::base::StrongAlias<v8::internal::AllowAllocationTag, bool>) const  (in release-0.8.10-doma2e-final)",
+            684
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHandle<v8::internal::Isolate>>(unsigned char, v8::internal::SlotAccessorForHandle<v8::internal::Isolate>)  (in release-0.8.10-doma2e-final)",
+            677
+          ],
+          [
+            "v8::internal::RecordMigratedSlotVisitor::RecordMigratedSlot(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::Tagged<v8::internal::Union<v8::internal::Smi, v8::internal::HeapObject, v8::internal::Weak<v8::internal::HeapObject>>>, unsigned long)  (in release-0.8.10-doma2e-final)",
+            662
+          ],
+          [
+            "v8::internal::Map::SetBackPointer(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::WriteBarrierMode)  (in release-0.8.10-doma2e-final)",
+            659
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::PostProcessNewObject(v8::internal::DirectHandle<v8::internal::Map>, v8::internal::Handle<v8::internal::HeapObject>, v8::internal::SnapshotSpace)  (in release-0.8.10-doma2e-final)",
+            633
+          ],
+          [
+            "_malloc_zone_malloc  (in libsystem_malloc.dylib)",
+            631
+          ],
+          [
+            "v8::internal::LookupIterator::LookupIterator(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::DirectHandle<v8::internal::Name>, unsigned long, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::LookupIterator::Configuration)  (in release-0.8.10-doma2e-final)",
+            612
+          ],
+          [
+            "std::__Cr::__tree_balance_after_insert[abi:sqn240000]<std::__Cr::__tree_node_base<void*>*>(std::__Cr::__tree_node_base<void*>*, std::__Cr::__tree_node_base<void*>*)  (in release-0.8.10-doma2e-final)",
+            612
+          ],
+          [
+            "v8::internal::Heap::AllocateRawOrFail(int, v8::internal::AllocationType, v8::internal::AllocationOrigin, v8::internal::AllocationAlignment)  (in release-0.8.10-doma2e-final)",
+            607
+          ],
+          [
+            "__open_nocancel  (in libsystem_kernel.dylib)",
+            603
+          ],
+          [
+            "v8::internal::Scavenger::SemiSpaceCopyObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::Map>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>, v8::base::StrongAlias<v8::internal::HeapObjectSizeTag, unsigned int>, v8::internal::ObjectFields)::'lambda'(v8::internal::Tagged<v8::internal::HeapObject>)::operator()(v8::internal::Tagged<v8::internal::HeapObject>) const  (in release-0.8.10-doma2e-final)",
+            602
+          ],
+          [
+            "_RINvXs1h_NtCs1SSuMAdGM58_3std4pathNtB7_4PathNtNtCsjIpoRzUjyHQ_4core4hash4Hash4hashNtNtNtB9_4hash6random13DefaultHasherECschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            597
+          ],
+          [
+            "v8::internal::Object::GetProperty(v8::internal::LookupIterator*, bool)  (in release-0.8.10-doma2e-final)",
+            591
+          ],
+          [
+            "_RNvXs3_NtNtCsjIpoRzUjyHQ_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            583
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsNotNullOrUndefined  (in release-0.8.10-doma2e-final)",
+            573
+          ],
+          [
+            "_RNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env12tagged_owner  (in release-0.8.10-doma2e-final)",
+            566
+          ]
+        ],
+        "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+      },
+      "resources": {
+        "valid": true,
+        "sample_count": 97,
+        "peak_sum_rss_kib": 2013456,
+        "peak_individual_rss_kib_by_name": {
+          "time": 1264,
+          "release-0.8.10-doma2e-final": 2012192
+        },
+        "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+      },
+      "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/payroll-app",
+      "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+    },
+    "ui-design-components": {
+      "metadata": {
+        "controller_sources_sha256": {
+          "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+          "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+        },
+        "build": null,
+        "diagnostic_only": true,
+        "project": "/Users/grzegorz/github-flux/ui-design-components",
+        "source_project": "/Users/grzegorz/github-flux/ui-design-components",
+        "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4",
+        "binary_sha256": "e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d",
+        "command": [
+          "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-doma2e-final",
+          "--jobs",
+          "4",
+          "--reporter",
+          "json",
+          "--environment",
+          "jsdom"
+        ],
+        "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+        "identity_policy": {
+          "default": "title",
+          "declaration_files": []
+        },
+        "cache_policy": "one full warmup; separate persistent cache",
+        "environment": {
+          "NO_COLOR": "1",
+          "CI": "1",
+          "NODE_ENV": "test",
+          "TZ": "UTC",
+          "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+          "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+          "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+          "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+          "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/native-standard-a2e-8d1131a/ui-design-components"
+        },
+        "source_commit": "b41fc05c965717b9b4b37d1668aec73634c8d0d1",
+        "source_tracked_status": "",
+        "inputs_unchanged": true,
+        "results_unchanged": true
+      },
+      "correctness": {
+        "warmup_counts": {
+          "numTotalTests": 7551,
+          "numPassedTests": 7551,
+          "numFailedTests": 0,
+          "numPendingTests": 0,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 2008,
+          "numPassedTestSuites": 2008,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "capture_counts": {
+          "numTotalTests": 7551,
+          "numPassedTests": 7551,
+          "numFailedTests": 0,
+          "numPendingTests": 0,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 2008,
+          "numPassedTestSuites": 2008,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "passed": true
+      },
+      "observed_profile_metrics": {
+        "real_seconds": 52.18,
+        "user_seconds": 139.46,
+        "sys_seconds": 9.32,
+        "maximum resident set size": 1340407808,
+        "average shared memory size": 0,
+        "average unshared data size": 0,
+        "average unshared stack size": 0,
+        "page reclaims": 893584,
+        "page faults": 0,
+        "swaps": 0,
+        "block input operations": 0,
+        "block output operations": 0,
+        "messages sent": 0,
+        "messages received": 0,
+        "signals received": 0,
+        "voluntary context switches": 1,
+        "involuntary context switches": 535431,
+        "instructions retired": 1464017523877,
+        "cycles elapsed": 521912128373,
+        "peak memory footprint": 1330708872,
+        "cpu_seconds": 148.78
+      },
+      "native": {
+        "valid": true,
+        "chunks": 3,
+        "invalid_chunks": [],
+        "collapsed_samples": 395328,
+        "exclusive_buckets": {
+          "wait": 315359,
+          "native_dom": 6222,
+          "properties_ic": 10484,
+          "memory": 5959,
+          "gc": 6694,
+          "unclassified": 32659,
+          "v8_parse_compile": 8897,
+          "js_execution": 9010,
+          "filesystem": 44
+        },
+        "top_symbols": [
+          [
+            "__psynch_cvwait  (in libsystem_kernel.dylib)",
+            295556
+          ],
+          [
+            "__ulock_wait  (in libsystem_kernel.dylib)",
+            19789
+          ],
+          [
+            "_RNvNtNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env13dom_ownership13reconcile_all  (in release-0.8.10-doma2e-final)",
+            1894
+          ],
+          [
+            "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in release-0.8.10-doma2e-final)",
+            1665
+          ],
+          [
+            "__open  (in libsystem_kernel.dylib)",
+            1624
+          ],
+          [
+            "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in release-0.8.10-doma2e-final)",
+            1586
+          ],
+          [
+            "Builtins_LoadICGenericBaseline  (in release-0.8.10-doma2e-final)",
+            1430
+          ],
+          [
+            "Builtins_KeyedLoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            1284
+          ],
+          [
+            "_xzm_free_main  (in libsystem_malloc.dylib)",
+            1267
+          ],
+          [
+            "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+            1246
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            1205
+          ],
+          [
+            "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            997
+          ],
+          [
+            "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in release-0.8.10-doma2e-final)",
+            851
+          ],
+          [
+            "_platform_memset  (in libsystem_platform.dylib)",
+            851
+          ],
+          [
+            "_tlv_get_addr  (in libdyld.dylib)",
+            782
+          ],
+          [
+            "_platform_memmove  (in libsystem_platform.dylib)",
+            760
+          ],
+          [
+            "v8::internal::RecordMigratedSlotVisitor::RecordMigratedSlot(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::Tagged<v8::internal::Union<v8::internal::Smi, v8::internal::HeapObject, v8::internal::Weak<v8::internal::HeapObject>>>, unsigned long)  (in release-0.8.10-doma2e-final)",
+            628
+          ],
+          [
+            "v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            543
+          ],
+          [
+            "Builtins_StrictEqual_Generic_Baseline  (in release-0.8.10-doma2e-final)",
+            517
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in release-0.8.10-doma2e-final)",
+            479
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in release-0.8.10-doma2e-final)",
+            472
+          ],
+          [
+            "mach_absolute_time  (in libsystem_kernel.dylib)",
+            463
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadVariableRawData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            461
+          ],
+          [
+            "Builtins_KeyedStoreIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            437
+          ],
+          [
+            "_RINvNvXs16_NtCsbAueruWu745_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env21dom_accessor_dispatchE7mapping0uB1A_EB2p_  (in release-0.8.10-doma2e-final)",
+            399
+          ],
+          [
+            "v8::internal::LookupIterator::Start<false>()  (in release-0.8.10-doma2e-final)",
+            399
+          ],
+          [
+            "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+            389
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsAny  (in release-0.8.10-doma2e-final)",
+            367
+          ],
+          [
+            "v8::internal::LookupIterator::LookupIterator(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::DirectHandle<v8::internal::Name>, unsigned long, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::LookupIterator::Configuration)  (in release-0.8.10-doma2e-final)",
+            362
+          ],
+          [
+            "Builtins_ObjectPrototypeHasOwnProperty  (in release-0.8.10-doma2e-final)",
+            356
+          ],
+          [
+            "v8::internal::Scavenger::Process(v8::JobDelegate*)  (in release-0.8.10-doma2e-final)",
+            356
+          ],
+          [
+            "v8::internal::HashTable<v8::internal::NameDictionary, v8::internal::NameDictionaryShape>::Rehash(v8::internal::Tagged<v8::internal::NameDictionary>)  (in release-0.8.10-doma2e-final)",
+            346
+          ],
+          [
+            "v8::internal::LookupIterator::FetchValue(v8::base::StrongAlias<v8::internal::AllowAllocationTag, bool>) const  (in release-0.8.10-doma2e-final)",
+            342
+          ],
+          [
+            "v8::internal::Object::GetProperty(v8::internal::LookupIterator*, bool)  (in release-0.8.10-doma2e-final)",
+            337
+          ],
+          [
+            "Builtins_StoreIC  (in release-0.8.10-doma2e-final)",
+            330
+          ],
+          [
+            "Builtins_LoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            326
+          ],
+          [
+            "v8::internal::MacroAssembler::LoadStoreMacro(v8::internal::CPURegister const&, v8::internal::MemOperand const&, unsigned int)  (in release-0.8.10-doma2e-final)",
+            324
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsNotNullOrUndefined  (in release-0.8.10-doma2e-final)",
+            321
+          ],
+          [
+            "_RNvXs3_NtNtCsjIpoRzUjyHQ_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            313
+          ],
+          [
+            "stat  (in libsystem_kernel.dylib)",
+            311
+          ],
+          [
+            "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in release-0.8.10-doma2e-final)",
+            311
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsNullOrUndefined  (in release-0.8.10-doma2e-final)",
+            305
+          ],
+          [
+            "v8::internal::Scanner::Next()  (in release-0.8.10-doma2e-final)",
+            303
+          ],
+          [
+            "_RINvXs1h_NtCs1SSuMAdGM58_3std4pathNtB7_4PathNtNtCsjIpoRzUjyHQ_4core4hash4Hash4hashNtNtNtB9_4hash6random13DefaultHasherECschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            299
+          ],
+          [
+            "std::__Cr::__tree<std::__Cr::__value_type<v8::internal::ConstantPoolKey, int>, std::__Cr::__map_value_compare<v8::internal::ConstantPoolKey, std::__Cr::pair<v8::internal::ConstantPoolKey const, int>, std::__Cr::less<v8::internal::ConstantPoolKey>>, std::__Cr::allocator<std::__Cr::pair<v8::internal::ConstantPoolKey const, int>>>::__equal_range_multi[abi:sqn240000]<v8::internal::ConstantPoolKey>(v8::internal::ConstantPoolKey const&)  (in release-0.8.10-doma2e-final)",
+            299
+          ],
+          [
+            "std::__Cr::__tree_balance_after_insert[abi:sqn240000]<std::__Cr::__tree_node_base<void*>*>(std::__Cr::__tree_node_base<void*>*, std::__Cr::__tree_node_base<void*>*)  (in release-0.8.10-doma2e-final)",
+            292
+          ],
+          [
+            "v8::internal::TransitionArray::BinarySearchName(v8::internal::Tagged<v8::internal::Name>, int*)  (in release-0.8.10-doma2e-final)",
+            286
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::GenerateCode()  (in release-0.8.10-doma2e-final)",
+            286
+          ],
+          [
+            "v8::internal::Scavenger::SemiSpaceCopyObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::Map>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>, v8::base::StrongAlias<v8::internal::HeapObjectSizeTag, unsigned int>, v8::internal::ObjectFields)::'lambda'(v8::internal::Tagged<v8::internal::HeapObject>)::operator()(v8::internal::Tagged<v8::internal::HeapObject>) const  (in release-0.8.10-doma2e-final)",
+            278
+          ],
+          [
+            "v8::internal::Factory::NewStringFromTwoByte(unsigned short const*, unsigned int, v8::internal::AllocationType)  (in release-0.8.10-doma2e-final)",
+            277
+          ],
+          [
+            "Builtins_ToBooleanForBaselineJump  (in release-0.8.10-doma2e-final)",
+            274
+          ],
+          [
+            "v8::internal::LookupIterator::LookupInSpecialHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in release-0.8.10-doma2e-final)",
+            256
+          ],
+          [
+            "v8::internal::PropertyKey::PropertyKey<v8::internal::Object, v8::internal::DirectHandle>(v8::internal::Isolate*, T0<T>, bool*)  (in release-0.8.10-doma2e-final)",
+            255
+          ],
+          [
+            "__psynch_cvsignal  (in libsystem_kernel.dylib)",
+            251
+          ],
+          [
+            "v8::internal::JSObject::MigrateToMap(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::JSObject>, v8::internal::DirectHandle<v8::internal::Map>, int)  (in release-0.8.10-doma2e-final)",
+            250
+          ],
+          [
+            "Builtins_CreateDataProperty  (in release-0.8.10-doma2e-final)",
+            249
+          ],
+          [
+            "v8::internal::Factory::AllocateRaw(int, v8::internal::AllocationType, v8::internal::AllocationAlignment, v8::internal::AllocationHint)  (in release-0.8.10-doma2e-final)",
+            249
+          ],
+          [
+            "Builtins_StringAdd_NoMapCheck  (in release-0.8.10-doma2e-final)",
+            248
+          ],
+          [
+            "_malloc_zone_malloc  (in libsystem_malloc.dylib)",
+            247
+          ],
+          [
+            "__munmap  (in libsystem_kernel.dylib)",
+            246
+          ]
+        ],
+        "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+      },
+      "resources": {
+        "valid": true,
+        "sample_count": 50,
+        "peak_sum_rss_kib": 1237984,
+        "peak_individual_rss_kib_by_name": {
+          "time": 1264,
+          "release-0.8.10-doma2e-final": 1236720
+        },
+        "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+      },
+      "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/ui-design-components",
+      "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+    },
+    "website-global": {
+      "metadata": {
+        "controller_sources_sha256": {
+          "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+          "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+        },
+        "build": null,
+        "diagnostic_only": true,
+        "project": "/Users/grzegorz/github-flux/website-global",
+        "source_project": "/Users/grzegorz/github-flux/website-global",
+        "source_sha256": "8dc838249a77e01651c6de55b24fd373899d95fc5fb575c77571d5eed8bd8f49",
+        "binary_sha256": "e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d",
+        "command": [
+          "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-doma2e-final",
+          "--jobs",
+          "4",
+          "--reporter",
+          "json",
+          "--environment",
+          "jsdom"
+        ],
+        "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+        "identity_policy": {
+          "default": "title",
+          "declaration_files": []
+        },
+        "cache_policy": "one full warmup; separate persistent cache",
+        "environment": {
+          "NO_COLOR": "1",
+          "CI": "1",
+          "NODE_ENV": "test",
+          "TZ": "UTC",
+          "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+          "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+          "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+          "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+          "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/native-standard-a2e-8d1131a/website-global"
+        },
+        "source_commit": "5b43f00f095e2f9f4cbcbe252035a8c20f9d1c15",
+        "source_tracked_status": " M apps/cms/next-env.d.ts\n M apps/cms/src/seed/assets/home-payroll-flow-de-de.png\n M apps/cms/src/seed/assets/home-payroll-flow-en.png\n M apps/cms/src/seed/assets/home-payroll-flow-es-es.png\n M apps/cms/src/seed/assets/home-payroll-flow-es-mx.png\n M apps/cms/src/seed/assets/home-payroll-flow-fr-fr.png\n M apps/cms/src/seed/assets/home-payroll-flow-it-it.png\n M apps/cms/src/seed/assets/home-payroll-flow-nl-nl.png\n M apps/cms/src/seed/assets/home-payroll-flow-pl-pl.png\n M apps/cms/src/seed/assets/home-payroll-flow-pt-br.png\n M apps/cms/src/seed/assets/home-payroll-flow-pt-pt.png\n M apps/cms/src/seed/assets/segment-banks-de-de.png\n M apps/cms/src/seed/assets/segment-banks-en.png\n M apps/cms/src/seed/assets/segment-banks-es-es.png\n M apps/cms/src/seed/assets/segment-banks-es-mx.png\n M apps/cms/src/seed/assets/segment-banks-fr-fr.png\n M apps/cms/src/seed/assets/segment-banks-it-it.png\n M apps/cms/src/seed/assets/segment-banks-nl-nl.png\n M apps/cms/src/seed/assets/segment-banks-pl-pl.png\n M apps/cms/src/seed/assets/segment-banks-pt-br.png\n M apps/cms/src/seed/assets/segment-banks-pt-pt.png\n M apps/cms/src/seed/assets/segment-eor-de-de.png\n M apps/cms/src/seed/assets/segment-eor-en.png\n M apps/cms/src/seed/assets/segment-eor-es-es.png\n M apps/cms/src/seed/assets/segment-eor-es-mx.png\n M apps/cms/src/seed/assets/segment-eor-fr-fr.png\n M apps/cms/src/seed/assets/segment-eor-it-it.png\n M apps/cms/src/seed/assets/segment-eor-nl-nl.png\n M apps/cms/src/seed/assets/segment-eor-pl-pl.png\n M apps/cms/src/seed/assets/segment-eor-pt-br.png\n M apps/cms/src/seed/assets/segment-eor-pt-pt.png\n M apps/cms/src/seed/pages/home-br.ts\n M apps/cms/src/seed/pages/home-de.ts\n M apps/cms/src/seed/pages/home-en.ts\n M apps/cms/src/seed/pages/home-es-es.ts\n M apps/cms/src/seed/pages/home-es.ts\n M apps/cms/src/seed/pages/home-fr.ts\n M apps/cms/src/seed/pages/home-it.ts\n M apps/cms/src/seed/pages/home-nl.ts\n M apps/cms/src/seed/pages/home-pl.ts\n M apps/cms/src/seed/pages/home-pt.ts\n M apps/web/next-env.d.ts\n",
+        "inputs_unchanged": true,
+        "results_unchanged": true
+      },
+      "correctness": {
+        "warmup_counts": {
+          "numTotalTests": 2012,
+          "numPassedTests": 2007,
+          "numFailedTests": 0,
+          "numPendingTests": 5,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 527,
+          "numPassedTestSuites": 527,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "capture_counts": {
+          "numTotalTests": 2012,
+          "numPassedTests": 2007,
+          "numFailedTests": 0,
+          "numPendingTests": 5,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 527,
+          "numPassedTestSuites": 527,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "passed": true
+      },
+      "observed_profile_metrics": {
+        "real_seconds": 6.78,
+        "user_seconds": 15.29,
+        "sys_seconds": 1.43,
+        "maximum resident set size": 824328192,
+        "average shared memory size": 0,
+        "average unshared data size": 0,
+        "average unshared stack size": 0,
+        "page reclaims": 193208,
+        "page faults": 0,
+        "swaps": 0,
+        "block input operations": 0,
+        "block output operations": 0,
+        "messages sent": 0,
+        "messages received": 0,
+        "signals received": 0,
+        "voluntary context switches": 0,
+        "involuntary context switches": 54236,
+        "instructions retired": 176317413209,
+        "cycles elapsed": 62075761520,
+        "peak memory footprint": 841628248,
+        "cpu_seconds": 16.72
+      },
+      "native": {
+        "valid": true,
+        "chunks": 1,
+        "invalid_chunks": [],
+        "collapsed_samples": 58908,
+        "exclusive_buckets": {
+          "wait": 48145,
+          "native_dom": 957,
+          "unclassified": 4899,
+          "properties_ic": 1259,
+          "memory": 922,
+          "v8_parse_compile": 1097,
+          "gc": 643,
+          "js_execution": 973,
+          "filesystem": 13
+        },
+        "top_symbols": [
+          [
+            "__psynch_cvwait  (in libsystem_kernel.dylib)",
+            45162
+          ],
+          [
+            "__ulock_wait  (in libsystem_kernel.dylib)",
+            2983
+          ],
+          [
+            "_RINvNvXs16_NtCsbAueruWu745_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env24make_native_dom_functionE7mapping0uB1A_EB2p_  (in release-0.8.10-doma2e-final)",
+            317
+          ],
+          [
+            "__open  (in libsystem_kernel.dylib)",
+            294
+          ],
+          [
+            "v8::internal::DescriptorArray::SortImpl(int)  (in release-0.8.10-doma2e-final)",
+            210
+          ],
+          [
+            "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in release-0.8.10-doma2e-final)",
+            203
+          ],
+          [
+            "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+            191
+          ],
+          [
+            "_RNvNtNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env13dom_ownership13reconcile_all  (in release-0.8.10-doma2e-final)",
+            190
+          ],
+          [
+            "_xzm_free_main  (in libsystem_malloc.dylib)",
+            179
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            175
+          ],
+          [
+            "_platform_memmove  (in libsystem_platform.dylib)",
+            156
+          ],
+          [
+            "Builtins_LoadICGenericBaseline  (in release-0.8.10-doma2e-final)",
+            152
+          ],
+          [
+            "_platform_memset  (in libsystem_platform.dylib)",
+            137
+          ],
+          [
+            "v8::internal::Scanner::Next()  (in release-0.8.10-doma2e-final)",
+            121
+          ],
+          [
+            "Builtins_KeyedLoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            119
+          ],
+          [
+            "_tlv_get_addr  (in libdyld.dylib)",
+            98
+          ],
+          [
+            "v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            93
+          ],
+          [
+            "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in release-0.8.10-doma2e-final)",
+            92
+          ],
+          [
+            "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in release-0.8.10-doma2e-final)",
+            91
+          ],
+          [
+            "_RNvXs3_NtNtCsjIpoRzUjyHQ_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCse2U7eOKycIR_21turbo_dom_browser_env  (in release-0.8.10-doma2e-final)",
+            88
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in release-0.8.10-doma2e-final)",
+            88
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in release-0.8.10-doma2e-final)",
+            85
+          ],
+          [
+            "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in release-0.8.10-doma2e-final)",
+            79
+          ],
+          [
+            "std::__Cr::__partition_with_equals_on_right[abi:sqn240000]<std::__Cr::_ClassicAlgPolicy, v8::internal::AtomicSlot, v8::internal::EnumIndexComparator<v8::internal::NameDictionary>&>(v8::internal::AtomicSlot, v8::internal::AtomicSlot, v8::internal::EnumIndexComparator<v8::internal::NameDictionary>&)  (in release-0.8.10-doma2e-final)",
+            74
+          ],
+          [
+            "v8::internal::Factory::NewStringFromTwoByte(unsigned short const*, unsigned int, v8::internal::AllocationType)  (in release-0.8.10-doma2e-final)",
+            74
+          ],
+          [
+            "v8::internal::MacroAssembler::LoadStoreMacro(v8::internal::CPURegister const&, v8::internal::MemOperand const&, unsigned int)  (in release-0.8.10-doma2e-final)",
+            70
+          ],
+          [
+            "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+            68
+          ],
+          [
+            "v8::internal::Scavenger::Process(v8::JobDelegate*)  (in release-0.8.10-doma2e-final)",
+            67
+          ],
+          [
+            "Builtins_KeyedStoreIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            64
+          ],
+          [
+            "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            62
+          ],
+          [
+            "Builtins_StrictEqual_Generic_Baseline  (in release-0.8.10-doma2e-final)",
+            59
+          ],
+          [
+            "v8::internal::Factory::AllocateRaw(int, v8::internal::AllocationType, v8::internal::AllocationAlignment, v8::internal::AllocationHint)  (in release-0.8.10-doma2e-final)",
+            58
+          ],
+          [
+            "mach_absolute_time  (in libsystem_kernel.dylib)",
+            57
+          ],
+          [
+            "v8::internal::JSObject::MigrateToMap(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::JSObject>, v8::internal::DirectHandle<v8::internal::Map>, int)  (in release-0.8.10-doma2e-final)",
+            57
+          ],
+          [
+            "stat  (in libsystem_kernel.dylib)",
+            55
+          ],
+          [
+            "v8::internal::AstValueFactory::GetString(unsigned int, bool, v8::base::Vector<unsigned char const>)  (in release-0.8.10-doma2e-final)",
+            55
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadVariableRawData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            55
+          ],
+          [
+            "__munmap  (in libsystem_kernel.dylib)",
+            54
+          ],
+          [
+            "read  (in libsystem_kernel.dylib)",
+            53
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::GenerateCode()  (in release-0.8.10-doma2e-final)",
+            53
+          ],
+          [
+            "v8::internal::LookupIterator::Start<false>()  (in release-0.8.10-doma2e-final)",
+            49
+          ],
+          [
+            "_free  (in libsystem_malloc.dylib)",
+            48
+          ],
+          [
+            "std::__Cr::__insertion_sort_unguarded[abi:sqn240000]<std::__Cr::_ClassicAlgPolicy, v8::internal::EnumIndexComparator<v8::internal::NameDictionary>&, v8::internal::AtomicSlot>(v8::internal::AtomicSlot, v8::internal::AtomicSlot, v8::internal::EnumIndexComparator<v8::internal::NameDictionary>&)  (in release-0.8.10-doma2e-final)",
+            48
+          ],
+          [
+            "v8::internal::Scavenger::SemiSpaceCopyObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::Map>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>, v8::base::StrongAlias<v8::internal::HeapObjectSizeTag, unsigned int>, v8::internal::ObjectFields)::'lambda'(v8::internal::Tagged<v8::internal::HeapObject>)::operator()(v8::internal::Tagged<v8::internal::HeapObject>) const  (in release-0.8.10-doma2e-final)",
+            47
+          ],
+          [
+            "v8::internal::HashTable<v8::internal::NameDictionary, v8::internal::NameDictionaryShape>::Rehash(v8::internal::Tagged<v8::internal::NameDictionary>)  (in release-0.8.10-doma2e-final)",
+            45
+          ],
+          [
+            "v8::internal::StringHasher::HashSequentialString<unsigned char>(unsigned char const*, unsigned int, v8::internal::HashSeed, bool*)  (in release-0.8.10-doma2e-final)",
+            45
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsAny  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsNotNullOrUndefined  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "Builtins_LoadIC_NoFeedback  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "_RINvNvXs16_NtCsbAueruWu745_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env21dom_accessor_dispatchE7mapping0uB1A_EB2p_  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::WriteHeapPointer<v8::internal::SlotAccessorForHeapObject>(v8::internal::SlotAccessorForHeapObject, v8::internal::DirectHandle<v8::internal::HeapObject>, v8::internal::Deserializer<v8::internal::Isolate>::ReferenceDescriptor, v8::internal::WriteBarrierMode)  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "v8::internal::LookupIterator::LookupInSpecialHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "v8::internal::PropertyKey::PropertyKey<v8::internal::Object, v8::internal::DirectHandle>(v8::internal::Isolate*, T0<T>, bool*)  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "v8::internal::Serializer::ObjectSerializer::VisitPointers(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullMaybeObjectSlot, v8::internal::FullMaybeObjectSlot)  (in release-0.8.10-doma2e-final)",
+            44
+          ],
+          [
+            "__getattrlist  (in libsystem_kernel.dylib)",
+            43
+          ],
+          [
+            "_malloc_zone_malloc  (in libsystem_malloc.dylib)",
+            43
+          ],
+          [
+            "Builtins_StoreIC  (in release-0.8.10-doma2e-final)",
+            42
+          ],
+          [
+            "_RNvXs3_NtNtCsjIpoRzUjyHQ_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            42
+          ],
+          [
+            "v8::internal::LookupIterator::FetchValue(v8::base::StrongAlias<v8::internal::AllowAllocationTag, bool>) const  (in release-0.8.10-doma2e-final)",
+            42
+          ],
+          [
+            "v8::internal::LookupIterator::LookupIterator(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::DirectHandle<v8::internal::Name>, unsigned long, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::LookupIterator::Configuration)  (in release-0.8.10-doma2e-final)",
+            40
+          ]
+        ],
+        "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+      },
+      "resources": {
+        "valid": true,
+        "sample_count": 7,
+        "peak_sum_rss_kib": 796528,
+        "peak_individual_rss_kib_by_name": {
+          "time": 1264,
+          "release-0.8.10-doma2e-final": 795264
+        },
+        "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+      },
+      "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/website-global",
+      "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+    },
+    "standalone-chat-app": {
+      "metadata": {
+        "controller_sources_sha256": {
+          "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+          "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+        },
+        "build": null,
+        "diagnostic_only": true,
+        "project": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/consumers/standalone-chat-app",
+        "source_project": "/Users/grzegorz/github-flux/standalone-chat-app",
+        "source_sha256": "690945485c61011896a61d3d6a3594d8d6a55c272738c6b6675a7958d41c38d4",
+        "binary_sha256": "e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d",
+        "command": [
+          "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-doma2e-final",
+          "--jobs",
+          "4",
+          "--reporter",
+          "json",
+          "--environment",
+          "jsdom"
+        ],
+        "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+        "identity_policy": {
+          "default": "title",
+          "declaration_files": []
+        },
+        "cache_policy": "one full warmup; separate persistent cache",
+        "environment": {
+          "NO_COLOR": "1",
+          "CI": "1",
+          "NODE_ENV": "test",
+          "TZ": "UTC",
+          "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+          "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+          "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+          "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+          "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/native-standard-a2e-8d1131a/standalone-chat-app"
+        },
+        "source_commit": "37313b6c22b460b01d6532be80b1d72e9195f2c4",
+        "source_tracked_status": "",
+        "inputs_unchanged": true,
+        "results_unchanged": true
+      },
+      "correctness": {
+        "warmup_counts": {
+          "numTotalTests": 785,
+          "numPassedTests": 785,
+          "numFailedTests": 0,
+          "numPendingTests": 0,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 176,
+          "numPassedTestSuites": 176,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "capture_counts": {
+          "numTotalTests": 785,
+          "numPassedTests": 785,
+          "numFailedTests": 0,
+          "numPendingTests": 0,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 176,
+          "numPassedTestSuites": 176,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "passed": true
+      },
+      "observed_profile_metrics": {
+        "real_seconds": 3.27,
+        "user_seconds": 6.56,
+        "sys_seconds": 0.78,
+        "maximum resident set size": 683065344,
+        "average shared memory size": 0,
+        "average unshared data size": 0,
+        "average unshared stack size": 0,
+        "page reclaims": 98959,
+        "page faults": 0,
+        "swaps": 0,
+        "block input operations": 0,
+        "block output operations": 0,
+        "messages sent": 0,
+        "messages received": 0,
+        "signals received": 0,
+        "voluntary context switches": 1,
+        "involuntary context switches": 21125,
+        "instructions retired": 64071062303,
+        "cycles elapsed": 23509453916,
+        "peak memory footprint": 692437600,
+        "cpu_seconds": 7.34
+      },
+      "native": {
+        "valid": true,
+        "chunks": 1,
+        "invalid_chunks": [],
+        "collapsed_samples": 24252,
+        "exclusive_buckets": {
+          "wait": 20581,
+          "unclassified": 1504,
+          "v8_parse_compile": 542,
+          "memory": 375,
+          "native_dom": 240,
+          "properties_ic": 465,
+          "gc": 184,
+          "js_execution": 355,
+          "filesystem": 6
+        },
+        "top_symbols": [
+          [
+            "__psynch_cvwait  (in libsystem_kernel.dylib)",
+            19308
+          ],
+          [
+            "__ulock_wait  (in libsystem_kernel.dylib)",
+            1273
+          ],
+          [
+            "__open  (in libsystem_kernel.dylib)",
+            185
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            130
+          ],
+          [
+            "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+            100
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadVariableRawData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            83
+          ],
+          [
+            "_RNvNtNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env13dom_ownership13reconcile_all  (in release-0.8.10-doma2e-final)",
+            79
+          ],
+          [
+            "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in release-0.8.10-doma2e-final)",
+            78
+          ],
+          [
+            "_xzm_free_main  (in libsystem_malloc.dylib)",
+            74
+          ],
+          [
+            "Builtins_LoadICGenericBaseline  (in release-0.8.10-doma2e-final)",
+            69
+          ],
+          [
+            "_platform_memset  (in libsystem_platform.dylib)",
+            67
+          ],
+          [
+            "_platform_memmove  (in libsystem_platform.dylib)",
+            62
+          ],
+          [
+            "Builtins_KeyedLoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            61
+          ],
+          [
+            "v8::internal::Scanner::Next()  (in release-0.8.10-doma2e-final)",
+            43
+          ],
+          [
+            "_tlv_get_addr  (in libdyld.dylib)",
+            42
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in release-0.8.10-doma2e-final)",
+            41
+          ],
+          [
+            "_RINvNvXs16_NtCsbAueruWu745_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env24make_native_dom_functionE7mapping0uB1A_EB2p_  (in release-0.8.10-doma2e-final)",
+            34
+          ],
+          [
+            "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in release-0.8.10-doma2e-final)",
+            34
+          ],
+          [
+            "Builtins_StrictEqual_Generic_Baseline  (in release-0.8.10-doma2e-final)",
+            33
+          ],
+          [
+            "v8::internal::MacroAssembler::LoadStoreMacro(v8::internal::CPURegister const&, v8::internal::MemOperand const&, unsigned int)  (in release-0.8.10-doma2e-final)",
+            32
+          ],
+          [
+            "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in release-0.8.10-doma2e-final)",
+            31
+          ],
+          [
+            "v8::internal::LookupIterator::Start<false>()  (in release-0.8.10-doma2e-final)",
+            30
+          ],
+          [
+            "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in release-0.8.10-doma2e-final)",
+            30
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsAny  (in release-0.8.10-doma2e-final)",
+            29
+          ],
+          [
+            "Builtins_ObjectPrototypeHasOwnProperty  (in release-0.8.10-doma2e-final)",
+            28
+          ],
+          [
+            "v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            28
+          ],
+          [
+            "Builtins_KeyedStoreIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            27
+          ],
+          [
+            "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            27
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in release-0.8.10-doma2e-final)",
+            27
+          ],
+          [
+            "v8::internal::MemoryChunk::MemoryChunk(v8::base::Flags<v8::internal::MemoryChunk::Flag, unsigned long, unsigned long>, v8::internal::BasePage*)  (in release-0.8.10-doma2e-final)",
+            26
+          ],
+          [
+            "stat  (in libsystem_kernel.dylib)",
+            25
+          ],
+          [
+            "_RINvNvXs16_NtCsbAueruWu745_2v87supportFUKCpEpINtB9_7CFnFrompE7mapping4c_fnNCNvXsd_NtBb_8functionFUKCPNtB1i_20FunctionCallbackInfoEuINtB9_9MapFnFromNvNtCse2U7eOKycIR_21turbo_dom_browser_env11browser_env21dom_accessor_dispatchE7mapping0uB1A_EB2p_  (in release-0.8.10-doma2e-final)",
+            24
+          ],
+          [
+            "__munmap  (in libsystem_kernel.dylib)",
+            24
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::WriteHeapPointer<v8::internal::SlotAccessorForHeapObject>(v8::internal::SlotAccessorForHeapObject, v8::internal::DirectHandle<v8::internal::HeapObject>, v8::internal::Deserializer<v8::internal::Isolate>::ReferenceDescriptor, v8::internal::WriteBarrierMode)  (in release-0.8.10-doma2e-final)",
+            24
+          ],
+          [
+            "v8::internal::IdentityMapBase::Lookup(unsigned long) const  (in release-0.8.10-doma2e-final)",
+            24
+          ],
+          [
+            "v8::internal::Heap::AllocateRawOrFail(int, v8::internal::AllocationType, v8::internal::AllocationOrigin, v8::internal::AllocationAlignment)  (in release-0.8.10-doma2e-final)",
+            23
+          ],
+          [
+            "v8::internal::PropertyKey::PropertyKey<v8::internal::Object, v8::internal::DirectHandle>(v8::internal::Isolate*, T0<T>, bool*)  (in release-0.8.10-doma2e-final)",
+            23
+          ],
+          [
+            "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+            22
+          ],
+          [
+            "v8::internal::LookupIterator::FetchValue(v8::base::StrongAlias<v8::internal::AllowAllocationTag, bool>) const  (in release-0.8.10-doma2e-final)",
+            22
+          ],
+          [
+            "__psynch_cvsignal  (in libsystem_kernel.dylib)",
+            21
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHandle<v8::internal::Isolate>>(unsigned char, v8::internal::SlotAccessorForHandle<v8::internal::Isolate>)  (in release-0.8.10-doma2e-final)",
+            21
+          ],
+          [
+            "Builtins_CallFunction_ReceiverIsNullOrUndefined  (in release-0.8.10-doma2e-final)",
+            20
+          ],
+          [
+            "Builtins_InterpreterEntryTrampoline  (in release-0.8.10-doma2e-final)",
+            20
+          ],
+          [
+            "__getattrlist  (in libsystem_kernel.dylib)",
+            20
+          ],
+          [
+            "v8::internal::Factory::NewStringFromTwoByte(unsigned short const*, unsigned int, v8::internal::AllocationType)  (in release-0.8.10-doma2e-final)",
+            20
+          ],
+          [
+            "v8::internal::JSObject::MigrateToMap(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::JSObject>, v8::internal::DirectHandle<v8::internal::Map>, int)  (in release-0.8.10-doma2e-final)",
+            20
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::PostProcessNewObject(v8::internal::DirectHandle<v8::internal::Map>, v8::internal::Handle<v8::internal::HeapObject>, v8::internal::SnapshotSpace)  (in release-0.8.10-doma2e-final)",
+            19
+          ],
+          [
+            "v8::internal::Serializer::ObjectSerializer::VisitPointers(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullMaybeObjectSlot, v8::internal::FullMaybeObjectSlot)  (in release-0.8.10-doma2e-final)",
+            19
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::GenerateCode()  (in release-0.8.10-doma2e-final)",
+            19
+          ],
+          [
+            "Builtins_LoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            18
+          ],
+          [
+            "_free  (in libsystem_malloc.dylib)",
+            18
+          ],
+          [
+            "read  (in libsystem_kernel.dylib)",
+            18
+          ],
+          [
+            "sys_icache_invalidate  (in libsystem_platform.dylib)",
+            18
+          ],
+          [
+            "v8::internal::TransitionArray::BinarySearchName(v8::internal::Tagged<v8::internal::Name>, int*)  (in release-0.8.10-doma2e-final)",
+            18
+          ],
+          [
+            "_RINvXs1h_NtCs1SSuMAdGM58_3std4pathNtB7_4PathNtNtCsjIpoRzUjyHQ_4core4hash4Hash4hashNtNtNtB9_4hash6random13DefaultHasherECschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            17
+          ],
+          [
+            "__bzero  (in libsystem_platform.dylib)",
+            17
+          ],
+          [
+            "v8::internal::LookupIterator::LookupIterator(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::DirectHandle<v8::internal::Name>, unsigned long, v8::internal::DirectHandle<v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>>, v8::internal::LookupIterator::Configuration)  (in release-0.8.10-doma2e-final)",
+            17
+          ],
+          [
+            "v8::internal::String::ComputeAndSetRawHash(v8::internal::SharedStringAccessGuardIfNeeded const&, bool*)  (in release-0.8.10-doma2e-final)",
+            17
+          ],
+          [
+            "Builtins_FastNewClosure  (in release-0.8.10-doma2e-final)",
+            16
+          ],
+          [
+            "Builtins_KeyedLoadIC  (in release-0.8.10-doma2e-final)",
+            16
+          ]
+        ],
+        "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+      },
+      "resources": {
+        "valid": true,
+        "sample_count": 4,
+        "peak_sum_rss_kib": 653344,
+        "peak_individual_rss_kib_by_name": {
+          "time": 1264,
+          "release-0.8.10-doma2e-final": 652080
+        },
+        "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+      },
+      "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/standalone-chat-app",
+      "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+    },
+    "flux-apis": {
+      "metadata": {
+        "controller_sources_sha256": {
+          "profile_capture.py": "ccffabc0417485e7277981498a7c9d562d237a5d43343ec4d5c5a3e271b21fb9",
+          "profile_analyze.py": "b4b737bef55364c51a9d4c5e4d1940e90420a41022f22798f3afde2353b841fe"
+        },
+        "build": null,
+        "diagnostic_only": true,
+        "project": "/Users/grzegorz/github-flux/flux-apis",
+        "source_project": "/Users/grzegorz/github-flux/flux-apis",
+        "source_sha256": "da529ecff092c2b20381a3c7f6ed3ec278a7abdfac0987c62a3ef619a352fff6",
+        "binary_sha256": "e692a5a46c7d50c444308770d97af893cd81932baa856c4f400a285aee52015d",
+        "command": [
+          "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/binaries/release-0.8.10-doma2e-final",
+          "--jobs",
+          "4",
+          "--reporter",
+          "json",
+          "--environment",
+          "node",
+          "--compat",
+          "jest"
+        ],
+        "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+        "identity_policy": {
+          "default": "title",
+          "declaration_files": [
+            "src/chatbot-context/filters/assistant-exception.filter.spec.ts",
+            "src/hris/models/entity-payroll-config/base-entity-config.service.spec.ts",
+            "src/hris/models/expense/dto/create-expense.dto.spec.ts"
+          ]
+        },
+        "cache_policy": "one full warmup; separate persistent cache",
+        "environment": {
+          "NO_COLOR": "1",
+          "CI": "1",
+          "NODE_ENV": "test",
+          "TZ": "UTC",
+          "TURBO_CHAI": "/Users/grzegorz/github-flux/turbo-test/node_modules/chai/index.js",
+          "TURBO_ESBUILD": "/Users/grzegorz/github-flux/turbo-test/node_modules/esbuild/bin/esbuild",
+          "TURBO_MIME": "/Users/grzegorz/github-flux/turbo-test/node_modules/mime/dist/src/index.js",
+          "TURBO_NODE_EXECUTABLE": "/opt/homebrew/bin/node",
+          "TURBO_CACHE_DIR": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/profile-caches/native-standard-a2e-8d1131a/flux-apis",
+          "TURBO_LEGACY_ADDON_BRIDGE": "1",
+          "TURBO_LEGACY_ADDON_PACKAGES": "libxmljs2"
+        },
+        "source_commit": "36df264f11ad2fb082d54d11c792b79ed46e3abd",
+        "source_tracked_status": "",
+        "inputs_unchanged": true,
+        "results_unchanged": true
+      },
+      "correctness": {
+        "warmup_counts": {
+          "numTotalTests": 42311,
+          "numPassedTests": 42311,
+          "numFailedTests": 0,
+          "numPendingTests": 0,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 9702,
+          "numPassedTestSuites": 9702,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "capture_counts": {
+          "numTotalTests": 42311,
+          "numPassedTests": 42311,
+          "numFailedTests": 0,
+          "numPendingTests": 0,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 9702,
+          "numPassedTestSuites": 9702,
+          "numFailedTestSuites": 0,
+          "success": true
+        },
+        "passed": true
+      },
+      "observed_profile_metrics": {
+        "real_seconds": 139.31,
+        "user_seconds": 306.98,
+        "sys_seconds": 53.17,
+        "maximum resident set size": 3971661824,
+        "average shared memory size": 0,
+        "average unshared data size": 0,
+        "average unshared stack size": 0,
+        "page reclaims": 3149696,
+        "page faults": 586,
+        "swaps": 0,
+        "block input operations": 0,
+        "block output operations": 0,
+        "messages sent": 1456,
+        "messages received": 1473,
+        "signals received": 1,
+        "voluntary context switches": 940,
+        "involuntary context switches": 1154399,
+        "instructions retired": 3598804934938,
+        "cycles elapsed": 1262135586493,
+        "peak memory footprint": 4171478232,
+        "cpu_seconds": 360.15000000000003
+      },
+      "native": {
+        "valid": true,
+        "chunks": 8,
+        "invalid_chunks": [],
+        "collapsed_samples": 1080781,
+        "exclusive_buckets": {
+          "wait": 872006,
+          "unclassified": 115368,
+          "gc": 29749,
+          "js_execution": 16660,
+          "properties_ic": 17589,
+          "memory": 11641,
+          "v8_parse_compile": 17159,
+          "filesystem": 558,
+          "native_dom": 51
+        },
+        "top_symbols": [
+          [
+            "__psynch_cvwait  (in libsystem_kernel.dylib)",
+            818864
+          ],
+          [
+            "__ulock_wait  (in libsystem_kernel.dylib)",
+            52893
+          ],
+          [
+            "__open  (in libsystem_kernel.dylib)",
+            16469
+          ],
+          [
+            "v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)  (in release-0.8.10-doma2e-final)",
+            5177
+          ],
+          [
+            "read  (in libsystem_kernel.dylib)",
+            4362
+          ],
+          [
+            "v8::internal::Scavenger::ScavengeObject<v8::internal::FullHeapObjectSlot>(v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            4353
+          ],
+          [
+            "v8::internal::HeapObject::SizeFromMap(v8::internal::Tagged<v8::internal::Map>) const  (in release-0.8.10-doma2e-final)",
+            3910
+          ],
+          [
+            "v8::internal::MarkingVisitorBase<v8::internal::MainMarkingVisitor>::ProcessStrongHeapObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            3872
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadSingleBytecodeData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            3375
+          ],
+          [
+            "__getattrlist  (in libsystem_kernel.dylib)",
+            3050
+          ],
+          [
+            "v8::internal::StringTable::TryLookupKey<v8::internal::StringTableInsertionKey, v8::internal::Isolate>(v8::internal::Isolate*, v8::internal::StringTableInsertionKey*)  (in release-0.8.10-doma2e-final)",
+            2893
+          ],
+          [
+            "v8::internal::Scavenger::Process(v8::JobDelegate*)  (in release-0.8.10-doma2e-final)",
+            2640
+          ],
+          [
+            "stat  (in libsystem_kernel.dylib)",
+            2580
+          ],
+          [
+            "_xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)",
+            2484
+          ],
+          [
+            "_xzm_free_main  (in libsystem_malloc.dylib)",
+            2447
+          ],
+          [
+            "v8::internal::Scavenger::SemiSpaceCopyObject<v8::internal::FullHeapObjectSlot>(v8::internal::Tagged<v8::internal::Map>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>, v8::base::StrongAlias<v8::internal::HeapObjectSizeTag, unsigned int>, v8::internal::ObjectFields)::'lambda'(v8::internal::Tagged<v8::internal::HeapObject>)::operator()(v8::internal::Tagged<v8::internal::HeapObject>) const  (in release-0.8.10-doma2e-final)",
+            2354
+          ],
+          [
+            "v8::internal::LookupIterator::LookupInRegularHolder<false>(v8::internal::Tagged<v8::internal::Map>, v8::internal::Tagged<v8::internal::JSReceiver>)  (in release-0.8.10-doma2e-final)",
+            2338
+          ],
+          [
+            "v8::internal::RecordMigratedSlotVisitor::RecordMigratedSlot(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::Tagged<v8::internal::Union<v8::internal::Smi, v8::internal::HeapObject, v8::internal::Weak<v8::internal::HeapObject>>>, unsigned long)  (in release-0.8.10-doma2e-final)",
+            2188
+          ],
+          [
+            "Builtins_LoadICGenericBaseline  (in release-0.8.10-doma2e-final)",
+            2181
+          ],
+          [
+            "_platform_memset  (in libsystem_platform.dylib)",
+            2019
+          ],
+          [
+            "Builtins_GetProperty  (in release-0.8.10-doma2e-final)",
+            1967
+          ],
+          [
+            "v8::internal::Object::SameValueZero(v8::internal::Tagged<v8::internal::Object>, v8::internal::Tagged<v8::internal::Object>)  (in release-0.8.10-doma2e-final)",
+            1858
+          ],
+          [
+            "v8::internal::TransitionsAccessor::InsertHelper(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Map>, v8::internal::DirectHandle<v8::internal::Name>, v8::internal::DirectHandle<v8::internal::Map>, v8::internal::TransitionKindFlag)  (in release-0.8.10-doma2e-final)",
+            1822
+          ],
+          [
+            "_RNvXs3_NtNtCsjIpoRzUjyHQ_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            1641
+          ],
+          [
+            "_RINvXs1h_NtCs1SSuMAdGM58_3std4pathNtB7_4PathNtNtCsjIpoRzUjyHQ_4core4hash4Hash4hashNtNtNtB9_4hash6random13DefaultHasherECschidzKl1hAj_10turbo_test  (in release-0.8.10-doma2e-final)",
+            1560
+          ],
+          [
+            "v8::internal::TransitionArray::BinarySearchName(v8::internal::Tagged<v8::internal::Name>, int*)  (in release-0.8.10-doma2e-final)",
+            1541
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadObject(v8::internal::SnapshotSpace)  (in release-0.8.10-doma2e-final)",
+            1519
+          ],
+          [
+            "v8::internal::JSObject::MigrateToMap(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::JSObject>, v8::internal::DirectHandle<v8::internal::Map>, int)  (in release-0.8.10-doma2e-final)",
+            1505
+          ],
+          [
+            "_platform_memmove  (in libsystem_platform.dylib)",
+            1478
+          ],
+          [
+            "__findenv_locked  (in libsystem_c.dylib)",
+            1434
+          ],
+          [
+            "v8::internal::Sweeper::RawSweep(v8::internal::NormalPage*, v8::internal::FreeSpaceTreatmentMode, v8::internal::Sweeper::SweepingMode, bool, bool)  (in release-0.8.10-doma2e-final)",
+            1307
+          ],
+          [
+            "Builtins_KeyedLoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            1240
+          ],
+          [
+            "v8::internal::LookupIterator::TransitionToAccessorProperty(v8::internal::DirectHandle<v8::internal::Object>, v8::internal::DirectHandle<v8::internal::Object>, v8::internal::PropertyAttributes)  (in release-0.8.10-doma2e-final)",
+            1156
+          ],
+          [
+            "v8::internal::Map::RawCopy(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Map>, int, int)  (in release-0.8.10-doma2e-final)",
+            1085
+          ],
+          [
+            "v8::internal::BodyDescriptorBase::IteratePointers<v8::internal::ScavengerPromotedObjectVisitor>(v8::internal::Tagged<v8::internal::HeapObject>, int, int, v8::internal::ScavengerPromotedObjectVisitor*)  (in release-0.8.10-doma2e-final)",
+            1037
+          ],
+          [
+            "v8::internal::Factory::NewStringFromTwoByte(unsigned short const*, unsigned int, v8::internal::AllocationType)  (in release-0.8.10-doma2e-final)",
+            1006
+          ],
+          [
+            "_RNvXsv_NtNtCsjIpoRzUjyHQ_4core3str7patternNtB5_11StrSearcherNtB5_8Searcher10next_match  (in release-0.8.10-doma2e-final)",
+            997
+          ],
+          [
+            "Builtins_LoadIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            988
+          ],
+          [
+            "v8::internal::baseline::BaselineCompiler::VisitSingleBytecode()  (in release-0.8.10-doma2e-final)",
+            983
+          ],
+          [
+            "Builtins_FunctionPrototypeHasInstance  (in release-0.8.10-doma2e-final)",
+            979
+          ],
+          [
+            "_tlv_get_addr  (in libdyld.dylib)",
+            977
+          ],
+          [
+            "v8::internal::MainMarkingVisitor::RecordSlot<v8::internal::FullHeapObjectSlot, (v8::internal::RecordYoungSlot)0>(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::FullHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)  (in release-0.8.10-doma2e-final)",
+            952
+          ],
+          [
+            "v8::internal::DescriptorArray::Set(v8::internal::InternalIndex, v8::internal::Tagged<v8::internal::Name>, v8::internal::Tagged<v8::internal::Union<v8::internal::Smi, v8::internal::HeapObject, v8::internal::Weak<v8::internal::HeapObject>>>, v8::internal::PropertyDetails)  (in release-0.8.10-doma2e-final)",
+            948
+          ],
+          [
+            "__semwait_signal  (in libsystem_kernel.dylib)",
+            943
+          ],
+          [
+            "__munmap  (in libsystem_kernel.dylib)",
+            918
+          ],
+          [
+            "Builtins_LoadIC_NoFeedback  (in release-0.8.10-doma2e-final)",
+            901
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::WriteHeapPointer<v8::internal::SlotAccessorForHeapObject>(v8::internal::SlotAccessorForHeapObject, v8::internal::DirectHandle<v8::internal::HeapObject>, v8::internal::Deserializer<v8::internal::Isolate>::ReferenceDescriptor, v8::internal::WriteBarrierMode)  (in release-0.8.10-doma2e-final)",
+            798
+          ],
+          [
+            "v8::internal::Map::SetBackPointer(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::WriteBarrierMode)  (in release-0.8.10-doma2e-final)",
+            796
+          ],
+          [
+            "v8::internal::Deserializer<v8::internal::Isolate>::ReadVariableRawData<v8::internal::SlotAccessorForHeapObject>(unsigned char, v8::internal::SlotAccessorForHeapObject)  (in release-0.8.10-doma2e-final)",
+            783
+          ],
+          [
+            "v8::internal::Factory::AllocateRaw(int, v8::internal::AllocationType, v8::internal::AllocationAlignment, v8::internal::AllocationHint)  (in release-0.8.10-doma2e-final)",
+            759
+          ],
+          [
+            "v8::internal::Scanner::Next()  (in release-0.8.10-doma2e-final)",
+            744
+          ],
+          [
+            "<deduplicated_symbol>  (in libsystem_malloc.dylib)",
+            742
+          ],
+          [
+            "v8::internal::DescriptorArray::Append(v8::internal::Descriptor*)  (in release-0.8.10-doma2e-final)",
+            724
+          ],
+          [
+            "v8::internal::(anonymous namespace)::CreateObjectLiteral(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::ObjectBoilerplateDescription>, int, v8::internal::AllocationType)  (in release-0.8.10-doma2e-final)",
+            722
+          ],
+          [
+            "Builtins_KeyedStoreIC_Megamorphic  (in release-0.8.10-doma2e-final)",
+            719
+          ],
+          [
+            "v8::internal::StringTable::Data::Resize(v8::internal::PtrComprCageBase, std::__Cr::unique_ptr<v8::internal::StringTable::Data, std::__Cr::default_delete<v8::internal::StringTable::Data>>, int)  (in release-0.8.10-doma2e-final)",
+            716
+          ],
+          [
+            "v8::internal::MacroAssembler::LoadStoreMacro(v8::internal::CPURegister const&, v8::internal::MemOperand const&, unsigned int)  (in release-0.8.10-doma2e-final)",
+            707
+          ],
+          [
+            "v8::internal::JSObject::DefineOwnAccessorIgnoreAttributes(v8::internal::LookupIterator*, v8::internal::DirectHandle<v8::internal::Object>, v8::internal::DirectHandle<v8::internal::Object>, v8::internal::PropertyAttributes)  (in release-0.8.10-doma2e-final)",
+            665
+          ],
+          [
+            "close  (in libsystem_kernel.dylib)",
+            660
+          ],
+          [
+            "v8::internal::Map::TransitionToAccessorProperty(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Map>, v8::internal::DirectHandle<v8::internal::Name>, v8::internal::InternalIndex, v8::internal::DirectHandle<v8::internal::Object>, v8::internal::DirectHandle<v8::internal::Object>, v8::internal::PropertyAttributes)  (in release-0.8.10-doma2e-final)",
+            638
+          ]
+        ],
+        "limits": "All-thread native sampling; attach misses some startup. Unclassified JIT symbols remain explicit."
+      },
+      "resources": {
+        "valid": true,
+        "sample_count": 133,
+        "peak_sum_rss_kib": 3838592,
+        "peak_individual_rss_kib_by_name": {
+          "time": 1264,
+          "release-0.8.10-doma2e-final": 3837328,
+          "node": 386080,
+          "<defunct>": 0
+        },
+        "limits": "Summed RSS double-counts shared pages; ps CPU percentages are lifetime averages, not interval CPU measurements."
+      },
+      "raw_capture_directory": "/Users/grzegorz/.local/share/turbo-test/app-perf-0810/captures/native-standard-a2e-8d1131a/flux-apis",
+      "limits": "Diagnostic capture only; never use these observed times to accept a performance change. Use uninstrumented matched A/B runs."
+    }
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "limit": "Pre-block interval snapshots only; not continuous host monitoring and not proof of an idle host. Percent is one-core scale. Own and upstream heavy jobs were coordinated off the measured native invocations; unrelated processes remained.",
+  "checkpoints": [
+    {
+      "checkpoint": "host-before-sanity.json",
+      "interval_seconds": 3.0530877909623086,
+      "load_average": [
+        4.029296875,
+        5.79736328125,
+        9.04443359375
+      ],
+      "top_interval_cpu": [
+        {
+          "name": "WindowServer",
+          "interval_cpu_percent": 46.51
+        },
+        {
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "interval_cpu_percent": 32.43
+        },
+        {
+          "name": "Google Chrome",
+          "interval_cpu_percent": 11.14
+        },
+        {
+          "name": "Google Chrome Helper (Aperitif)",
+          "interval_cpu_percent": 11.14
+        },
+        {
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "interval_cpu_percent": 7.53
+        },
+        {
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "interval_cpu_percent": 6.88
+        },
+        {
+          "name": "MacInCallService",
+          "interval_cpu_percent": 4.26
+        },
+        {
+          "name": "Docker Desktop Helper (Renderer)",
+          "interval_cpu_percent": 2.95
+        },
+        {
+          "name": "WindowManager",
+          "interval_cpu_percent": 2.29
+        },
+        {
+          "name": "AppleCentauriAlpha",
+          "interval_cpu_percent": 2.29
+        },
+        {
+          "name": "Docker Desktop Helper",
+          "interval_cpu_percent": 1.64
+        },
+        {
+          "name": "loginwindow",
+          "interval_cpu_percent": 1.31
+        },
+        {
+          "name": "codex",
+          "interval_cpu_percent": 1.31
+        },
+        {
+          "name": "ChatGPT",
+          "interval_cpu_percent": 0.98
+        },
+        {
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "interval_cpu_percent": 0.98
+        }
+      ],
+      "raw_path": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/host-before-sanity.json"
+    },
+    {
+      "checkpoint": "host-before-sanity-resume.json",
+      "interval_seconds": 3.046722291968763,
+      "load_average": [
+        3.77001953125,
+        4.26025390625,
+        5.5556640625
+      ],
+      "top_interval_cpu": [
+        {
+          "name": "XProtectRemediatorMRTv3",
+          "interval_cpu_percent": 96.17
+        },
+        {
+          "name": "WindowServer",
+          "interval_cpu_percent": 42.01
+        },
+        {
+          "name": "Codex (Aperitif Renderer)",
+          "interval_cpu_percent": 24.29
+        },
+        {
+          "name": "Codex (Aperitif)",
+          "interval_cpu_percent": 13.79
+        },
+        {
+          "name": "ChatGPT",
+          "interval_cpu_percent": 9.19
+        },
+        {
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "interval_cpu_percent": 6.24
+        },
+        {
+          "name": "MacInCallService",
+          "interval_cpu_percent": 5.91
+        },
+        {
+          "name": "Google Chrome",
+          "interval_cpu_percent": 4.6
+        },
+        {
+          "name": "corebrightnessd",
+          "interval_cpu_percent": 2.63
+        },
+        {
+          "name": "AppleCentauriAlpha",
+          "interval_cpu_percent": 2.63
+        },
+        {
+          "name": "Claude",
+          "interval_cpu_percent": 2.63
+        },
+        {
+          "name": "loginwindow",
+          "interval_cpu_percent": 2.3
+        },
+        {
+          "name": "MediaRemoteUIService",
+          "interval_cpu_percent": 2.3
+        },
+        {
+          "name": "logd",
+          "interval_cpu_percent": 1.97
+        },
+        {
+          "name": "MenuBarAgent",
+          "interval_cpu_percent": 1.97
+        }
+      ],
+      "raw_path": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/host-before-sanity-resume.json"
+    },
+    {
+      "checkpoint": "host-before-sanity-resume-clear.json",
+      "interval_seconds": 2.052157166181132,
+      "load_average": [
+        4.99072265625,
+        4.53955078125,
+        5.5302734375
+      ],
+      "top_interval_cpu": [
+        {
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "interval_cpu_percent": 99.41
+        },
+        {
+          "name": "node",
+          "interval_cpu_percent": 68.22
+        },
+        {
+          "name": "WindowServer",
+          "interval_cpu_percent": 37.52
+        },
+        {
+          "name": "com.docker.backend",
+          "interval_cpu_percent": 32.65
+        },
+        {
+          "name": "mongod-arm64-darwin-8.0.3",
+          "interval_cpu_percent": 29.24
+        },
+        {
+          "name": "Codex (Aperitif Renderer)",
+          "interval_cpu_percent": 22.9
+        },
+        {
+          "name": "Codex (Aperitif)",
+          "interval_cpu_percent": 11.21
+        },
+        {
+          "name": "ChatGPT",
+          "interval_cpu_percent": 7.31
+        },
+        {
+          "name": "npm run scan:e2e-quality:all",
+          "interval_cpu_percent": 4.87
+        },
+        {
+          "name": "Google Chrome",
+          "interval_cpu_percent": 4.39
+        },
+        {
+          "name": "MacInCallService",
+          "interval_cpu_percent": 4.39
+        },
+        {
+          "name": "AppleCentauriAlpha",
+          "interval_cpu_percent": 3.9
+        }
+      ],
+      "raw_path": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/host-before-sanity-resume-clear.json"
+    }
+  ]
+}

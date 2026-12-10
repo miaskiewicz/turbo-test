@@ -1504,6 +1504,8 @@ fn virtual_module_snapshots_retain_real_exports_and_esm_identity() {
             .esm_by_path
             .insert(path.clone(), v8::Global::new(scope, module));
         let mut saved = RegistrySnapshot {
+            cjs_lazy: HashMap::new(),
+            real_esm: HashMap::new(),
             virtual_scope: true,
             virtual_mocks: HashMap::new(),
             cjs_exports: HashMap::new(),
@@ -1678,5 +1680,345 @@ fn evaluated_legacy_module_rejects_bad_binding_updates_without_losing_exports() 
             Some(42)
         );
         REGISTRY.with(|registry| registry.borrow_mut().legacy_esm.clear());
+    });
+}
+
+#[test]
+fn isolation_distinguishes_app_dependencies_builtins_and_mocks() {
+    let mut registry = Registry::default();
+    let dependency = Path::new("/repo/node_modules/pkg/index.js");
+    assert!(!isolated_registry_path(dependency, &registry, false));
+    assert!(isolated_registry_path(dependency, &registry, true));
+    assert!(!isolated_registry_path(
+        Path::new("<node:fs>"),
+        &registry,
+        true
+    ));
+    assert!(!is_app_path(Path::new("<node:fs>")));
+    let app = Path::new("/repo/app.js");
+    assert!(isolated_registry_path(app, &registry, false));
+    registry.mocks.insert(app.into(), "() => ({})".into());
+    assert!(!isolated_registry_path(app, &registry, true));
+}
+
+#[test]
+fn inline_vitest_projects_merge_each_test_config() {
+    let source = r#"{clearMocks:false,setupFiles:['./setup.js'],projects:[{test:{name:'one',clearMocks:true}},{extends:false,test:{name:'two'}},{}]}"#;
+    let config = Arc::new(RunConfig {
+        dir: PathBuf::from("/project"),
+        text: format!("export default {{test:{source}}}"),
+        jest: false,
+        allow_nested_jest: false,
+        reuse: std::sync::OnceLock::new(),
+    });
+    let projects = parse_vitest_projects(&config, source).unwrap();
+    assert_eq!(projects.len(), 3);
+    let first = projects[0].0.as_ref().unwrap();
+    assert_eq!(
+        config_string_value(&first.text, "name").as_deref(),
+        Some("one")
+    );
+    assert!(config_is_true(&first.text, "clearMocks"));
+    assert_eq!(
+        config_string_list(&first.text, "setupFiles"),
+        ["./setup.js"]
+    );
+    assert!(config_string_list(&projects[1].0.as_ref().unwrap().text, "setupFiles").is_empty());
+    assert!(!projects[2].0.as_ref().unwrap().text.contains("projects"));
+}
+#[test]
+fn inline_vitest_projects_reject_unreadable_shapes() {
+    let config = Arc::new(RunConfig {
+        dir: PathBuf::from("/project"),
+        text: String::new(),
+        jest: false,
+        allow_nested_jest: false,
+        reuse: std::sync::OnceLock::new(),
+    });
+    for source in [
+        "{projects: 42}",
+        "{projects:[...others]}",
+        "{projects:[,]}",
+        "{projects:['./file.js']}",
+        "{projects:[{...other}]}",
+        "{projects:[{test:42}]}",
+        "{projects:[{[key]:1}]}",
+        "{projects:[{extends: true, test:{...other}}]}",
+        "{",
+    ] {
+        assert!(parse_vitest_projects(&config, source).is_err(), "{source}");
+    }
+    assert_eq!(parse_vitest_projects(&config, "{}").unwrap().len(), 1);
+    assert!(parse_vitest_projects(&config, "{projects:[]}")
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn malformed_isolation_settings_do_not_enable_reuse() {
+    assert!(!isolate_false_config(
+        "export default {test:{isolate:false ???}}"
+    ));
+    assert!(!isolate_false_config("export default {}"));
+    assert!(isolate_false_config(
+        "export default {test:{'isolate':false,poolOptions:{threads:{isolate:true}}}}"
+    ));
+}
+#[test]
+fn projects_without_global_scripts_do_not_run_a_hook() {
+    let root = scratch("vitest-no-global-setup");
+    assert!(vitest_global_scripts(&root).is_empty());
+}
+#[test]
+fn unselected_vitest_config_keeps_global_setup_order_and_missing_paths() {
+    let root = scratch("vitest-unselected-global-setup");
+    assert!(selected_run_config().is_none());
+    std::fs::write(
+        root.join("vitest.config.cjs"),
+        "module.exports = {test:{globalSetup:['./first.cjs','./nested/../missing.cjs']}};",
+    )
+    .unwrap();
+    std::fs::write(root.join("first.cjs"), "module.exports = () => {};").unwrap();
+    assert_eq!(
+        vitest_global_scripts(&root),
+        [root.join("first.cjs"), root.join("missing.cjs")]
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn global_setup_bridge_requires_a_settled_async_contract() {
+    with_context(|scope, _| {
+        run_js(
+            scope,
+            "globalThis.__ttVitestGlobalInvoke=()=>{throw Error('setup bridge sentinel')};",
+        );
+        assert!(invoke_vitest_global(scope, None, Path::new("."))
+            .unwrap_err()
+            .contains("setup bridge sentinel"));
+        run_js(scope, "globalThis.__ttVitestGlobalInvoke=()=>42;");
+        assert!(invoke_vitest_global(scope, None, Path::new("."))
+            .unwrap_err()
+            .contains("must return a promise"));
+        run_js(
+            scope,
+            "globalThis.__ttFinishWorkerFixtures=()=>{throw Error('worker bridge sentinel')};",
+        );
+        assert!(await_worker_fixtures(scope)
+            .unwrap_err()
+            .contains("worker bridge sentinel"));
+        run_js(scope, "globalThis.__ttFinishWorkerFixtures=()=>42;");
+        assert!(await_worker_fixtures(scope)
+            .unwrap_err()
+            .contains("must return a promise"));
+    });
+}
+#[test]
+fn worker_cleanup_handles_partial_and_interrupted_worker_boot() {
+    init_v8();
+    for interrupted in [false, true] {
+        let mut isolate = v8::Isolate::new(framework_snapshot().create_params());
+        if interrupted {
+            v8::scope!(let scope, &mut isolate);
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            let code = v8::String::new(scope, "1").unwrap();
+            let script = v8::Script::compile(scope, code, None).unwrap();
+            scope.terminate_execution();
+            assert!(script.run(scope).is_none());
+            assert!(
+                !scope.is_execution_terminating(),
+                "V8 clears termination on return to the host"
+            );
+        }
+        REUSE_ISO.with(|cell| *cell.borrow_mut() = Some(isolate));
+        assert!(finish_worker().is_ok());
+        assert!(REUSE_ISO.with(|cell| cell.borrow().is_none()));
+        assert!(REUSE_CTX.with(|cell| cell.borrow().is_none()));
+    }
+}
+
+#[test]
+fn embedded_benchmark_engine_rejects_bad_startup_without_caching_it() {
+    with_context(|scope, _| {
+        run_js(
+            scope,
+            "delete globalThis.Event;delete globalThis.EventTarget;",
+        );
+        {
+            let tc = std::pin::pin!(v8::TryCatch::new(scope));
+            let tc = &mut tc.init();
+            let code = v8::String::new(tc, "__ttLoadBenchmarkEngine()").unwrap();
+            assert!(v8::Script::compile(tc, code, None)
+                .unwrap()
+                .run(tc)
+                .is_none());
+            assert!(tc.has_caught());
+        }
+        assert_eq!(
+            eval_string(scope, "typeof __v5LoadBenchEngine().Bench").as_deref(),
+            Some("function")
+        );
+        assert_eq!(
+            eval_string(scope, "__v5LoadBenchEngine() === __v5LoadBenchEngine()").as_deref(),
+            Some("true")
+        );
+        assert_eq!(
+            eval_string(
+                scope,
+                "String(globalThis.Event) + ':' + String(globalThis.EventTarget)"
+            )
+            .as_deref(),
+            Some("undefined:undefined")
+        );
+        for (code, message) in [
+            ("(", "SyntaxError"),
+            (
+                "(function(){throw Error('engine init sentinel')})",
+                "engine init sentinel",
+            ),
+        ] {
+            let tc = std::pin::pin!(v8::TryCatch::new(scope));
+            let tc = &mut tc.init();
+            let undefined = v8::undefined(tc).into();
+            assert!(compile_benchmark_engine(tc, code, undefined, undefined).is_none());
+            assert!(caught_message(tc, "failed").unwrap().contains(message));
+        }
+    });
+}
+
+#[test]
+fn empty_vitest_selection_keeps_nested_jest_configs_inside_the_run_root() {
+    let root = scratch("nested-jest-selection");
+    let nested = root.join("a");
+    std::fs::create_dir_all(&nested).unwrap();
+    std::fs::write(
+        nested.join("jest.config.js"),
+        "module.exports={testEnvironment:'node'};",
+    )
+    .unwrap();
+    let empty = Arc::new(RunConfig {
+        dir: root.clone(),
+        text: String::new(),
+        jest: false,
+        allow_nested_jest: true,
+        reuse: std::sync::OnceLock::new(),
+    });
+    let found = run_config_for_start(empty.clone(), &nested);
+    assert!(found.jest);
+    assert_eq!(found.dir, nested);
+    assert!(Arc::ptr_eq(
+        &run_config_for_start(empty.clone(), &root),
+        &empty
+    ));
+    assert!(Arc::ptr_eq(
+        &run_config_for_start(empty.clone(), root.parent().unwrap()),
+        &empty
+    ));
+    let selected = Arc::new(RunConfig {
+        dir: root,
+        text: "export default {}".into(),
+        jest: false,
+        allow_nested_jest: false,
+        reuse: std::sync::OnceLock::new(),
+    });
+    assert!(Arc::ptr_eq(
+        &run_config_for_start(selected.clone(), &nested),
+        &selected
+    ));
+}
+
+#[test]
+fn fixture_resource_scan_is_linear_and_invalidates_on_scope_changes() {
+    with_context(|scope, _| {
+        run_js(
+            scope,
+            r#"
+          globalThis.__scanReads=0;
+          globalThis.__scanNodes=[];
+          let parent=null;
+          for(let i=0;i<300;i++) {
+            const children=[];
+            const suite={parent,suite:true,get tasks(){__scanReads++;return children;}};
+            if(parent) parent.tasks.push(suite);
+            __scanNodes.push(suite);parent=suite;
+          }
+          __scanReads=0;
+          globalThis.__scanResult=__scanNodes.every(suite=>!__v5SuiteResources(suite));
+        "#,
+        );
+        assert_eq!(
+            eval_string(scope, "String(__scanResult && __scanReads<=600)").as_deref(),
+            Some("true")
+        );
+        run_js(
+            scope,
+            r#"
+          __fixtureOverrides.set(__scanNodes[100],new Map([[__v5BaseFixtureAPI,{probe:1}]]));
+          __v5FixtureEpoch++;
+          globalThis.__scanScoped=__v5SuiteResources(__scanNodes[0]) && __v5SuiteResources(__scanNodes[299]);
+          __fixtureOverrides.delete(__scanNodes[100]);
+          __v5ResetBaseFixtures();
+          globalThis.__scanReset=__scanNodes.every(suite=>!__v5SuiteResources(suite));
+          __scanNodes[299].tasks.push({fn:{__ttFixtureDefinition:{}}});
+          __v5FixtureEpoch++;
+          globalThis.__scanExtended=__v5SuiteResources(__scanNodes[0]);
+        "#,
+        );
+        assert_eq!(
+            eval_string(
+                scope,
+                "String(__scanScoped && __scanReset && __scanExtended)"
+            )
+            .as_deref(),
+            Some("true")
+        );
+    });
+}
+
+#[test]
+fn jest_context_expect_keeps_the_shared_assertion_contract() {
+    with_context(|scope, _| {
+        run_js(
+            scope,
+            r#"
+          globalThis.__ttJestProject=true;
+          it('legacy context',()=>{});
+          const legacy=root.tasks.at(-1);
+          const context=__contextOf(legacy,[root]);
+          const before=expect.getState().assertionCalls;
+          context.expect(42).toBe(42);
+          globalThis.__legacyExpect=context.expect!==expect
+            && context.expect===context.expect && !legacy.localExpect
+            && expect.getState().assertionCalls===before+1;
+        "#,
+        );
+        assert_eq!(
+            eval_string(scope, "String(__legacyExpect)").as_deref(),
+            Some("true")
+        );
+    });
+}
+
+#[test]
+fn dom_fallback_keeps_a_host_file_reader_without_touching_its_codec() {
+    with_context(|scope, _| {
+        run_js(
+            scope,
+            r#"
+          globalThis.FileReader=class HostFileReader { read() { return 42; } };
+          globalThis.__providedReader=FileReader;
+          Object.defineProperty(globalThis,'TextDecoder',{
+            configurable:true,get(){throw new Error('unused fallback codec read');}
+          });
+        "#,
+        );
+        crate::runtime_profile::install_dom(scope);
+        assert_eq!(
+            eval(
+                scope,
+                "String(FileReader===__providedReader && new FileReader().read()===42)"
+            ),
+            "true"
+        );
     });
 }

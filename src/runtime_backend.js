@@ -25,7 +25,7 @@ __utilPromisifyArgs.set(__generateKeyPair, ['publicKey', 'privateKey']);
 // pulled in transitively by e.g. @playwright/test) load. agent-base does `class X extends
 // http.Agent`, so http.Agent MUST be a real (extendable) class. No real networking happens in
 // unit tests (request contexts are mocked); these just need to construct + be subclassed.
-class __Agent extends __EventEmitter { constructor(opts) { super(); this.options = opts || {}; this.maxSockets = Infinity; this.sockets = {}; this.requests = {}; } destroy() {} getName() { return 'localhost::'; } addRequest() {} createConnection() { return new __EventEmitter(); } }
+/* __TT_NODE_HTTP_AGENT__ */
 class __ClientRequest extends __EventEmitter { setHeader() {} getHeader() {} end() { return this; } write() { return true; } abort() {} destroy() { return this; } setTimeout() { return this; } }
 class __IncomingMessage extends __Readable { constructor() { super(); this.headers = {}; this.statusCode = 200; } }
 const __mkServer = () => { const s = new __EventEmitter(); s.listen = (..._a) => { const cb = _a[_a.length - 1]; if (typeof cb === 'function') cb(); return s; }; s.close = (cb) => { if (typeof cb === 'function') cb(); return s; }; s.address = () => ({ port: 0, address: '127.0.0.1' }); return s; };
@@ -109,7 +109,8 @@ __async_hooks.default = __async_hooks;
 const __vm = {
   Script: __VmScript,
   runInThisContext: (code) => (0, eval)(String(code)),
-  compileFunction: (code, params) => new Function(...(params || []), String(code)),
+  constants: Object.freeze({ USE_MAIN_CONTEXT_DEFAULT_LOADER: __vmDefaultLoader }),
+  compileFunction: __vmCompileFunction,
   isContext: __vmIsContext,
   createContext: __vmCreateContext,
   runInContext: __vmRunInContext,

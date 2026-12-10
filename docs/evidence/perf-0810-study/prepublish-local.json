@@ -1,0 +1,169 @@
+{
+  "recorded_utc": "2026-12-10T02:30:45.658982+00:00",
+  "phase": "Local pre-PR release preparation; remote CI required before merge/tag/publication",
+  "producer_merge": "934b67efc835588bffb8b0985dec99ba4f9e13cf",
+  "registry_packages": {
+    "producer_merge": "934b67efc835588bffb8b0985dec99ba4f9e13cf",
+    "runtime_equivalent": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+    "crates": [
+      {
+        "name": "turbo-dom",
+        "version": "0.8.10",
+        "checksum": "53ee18517cea78b598492dac1fabcfb2fbd1e146af1fdd1c81c82917245d2abe",
+        "yanked": false,
+        "vcs": {
+          "git": {
+            "sha1": "934b67efc835588bffb8b0985dec99ba4f9e13cf",
+            "dirty": true
+          },
+          "path_in_vcs": "crates/turbo-dom"
+        },
+        "archive": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/registry-crates/turbo-dom-0.8.10.crate"
+      },
+      {
+        "name": "turbo-dom-layout",
+        "version": "0.8.10",
+        "checksum": "7c1bca0076119e151cea1f32d5fbadcf53c5d4d4dc03042d40fc24e95fa2e383",
+        "yanked": false,
+        "vcs": {
+          "git": {
+            "sha1": "934b67efc835588bffb8b0985dec99ba4f9e13cf",
+            "dirty": true
+          },
+          "path_in_vcs": "crates/turbo-dom-layout"
+        },
+        "archive": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/registry-crates/turbo-dom-layout-0.8.10.crate"
+      },
+      {
+        "name": "turbo-dom-raster",
+        "version": "0.8.10",
+        "checksum": "374c53019572f627c755f04434703996883c784e83f70432967d0d4a12fa02ba",
+        "yanked": false,
+        "vcs": {
+          "git": {
+            "sha1": "934b67efc835588bffb8b0985dec99ba4f9e13cf",
+            "dirty": true
+          },
+          "path_in_vcs": "crates/turbo-dom-raster"
+        },
+        "archive": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/registry-crates/turbo-dom-raster-0.8.10.crate"
+      },
+      {
+        "name": "turbo-dom-browser-env",
+        "version": "0.8.10",
+        "checksum": "a96547b2eab92283bba70a0624f70c86c0b9deee5744bd0607dbc65a31ffd875",
+        "yanked": false,
+        "vcs": {
+          "git": {
+            "sha1": "934b67efc835588bffb8b0985dec99ba4f9e13cf",
+            "dirty": true
+          },
+          "path_in_vcs": "crates/turbo-dom-browser-env"
+        },
+        "archive": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/registry-crates/turbo-dom-browser-env-0.8.10.crate"
+      }
+    ]
+  },
+  "sdk": "Fresh permanent SDK restore by pinned82d00da4 helper; c0fbarchive/d9bdbinding unchanged",
+  "full_rust_before_final_asset_and_lock_refresh": {
+    "passed": 1732,
+    "failed": 0,
+    "ignored": 0,
+    "groups": 224
+  },
+  "final_lock_focused_rust": {
+    "passed": 868,
+    "failed": 0,
+    "scope": "864lib+1FileReader+2Jestmetadata+1realTinybenchparity"
+  },
+  "node_before_two_asset_guard_tests": {
+    "passed": 225,
+    "failed": 0,
+    "skipped": 2
+  },
+  "new_asset_and_build_id_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "vue_oracle": {
+    "files": 2,
+    "passed": 5,
+    "failed": 0
+  },
+  "native_dom_fixtures": {
+    "files": 9,
+    "passed": 52,
+    "failed": 0,
+    "svg_reference": "https://www.w3.org/TR/SVG2/shapes.html"
+  },
+  "selected_branches": {
+    "rust": {
+      "covered": 20,
+      "total": 20,
+      "percent": 100
+    },
+    "javascript": {
+      "covered": 4,
+      "total": 4,
+      "percent": 100
+    }
+  },
+  "review_rounds_for_selected_13": 1,
+  "package": {
+    "passed": true,
+    "clean_source": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/package-source",
+    "source_overrides": false,
+    "sdk_origin": "Permanent published SDK restored by immutable82d00da4 helper, matching CI",
+    "sdk": {
+      "RUSTY_V8_ARCHIVE": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/published-sdk/librusty_v8.a",
+      "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+      "RUSTY_V8_SRC_BINDING_PATH": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/published-sdk/src_binding.rs",
+      "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+    },
+    "crate_bytes": 2484702,
+    "crate_sha256": "d0619469d159267e789dff937553c402d135bc9b1ea46b97f53347568958a410",
+    "vendored_tinybench_included": true,
+    "package_files": 1684
+  },
+  "targeted_post_migration_yank_fixes": {
+    "removed": [
+      [
+        "pin-project-lite",
+        "0.2.17"
+      ],
+      [
+        "serde",
+        "1.0.229"
+      ],
+      [
+        "serde_core",
+        "1.0.229"
+      ],
+      [
+        "serde_derive",
+        "1.0.229"
+      ]
+    ],
+    "added": [
+      [
+        "pin-project-lite",
+        "0.2.19"
+      ],
+      [
+        "serde",
+        "1.0.230"
+      ],
+      [
+        "serde_core",
+        "1.0.230"
+      ],
+      [
+        "serde_derive",
+        "1.0.230"
+      ]
+    ],
+    "reason": "Published registry yanks: serde MSRV consistency; pin-project-lite parsing/drop guarantee fixes. Only these four compatible lock updates after initial version-preserving registry migration."
+  },
+  "raw_work": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish",
+  "final_platform_and_linux_coverage_gate": "Required on the release PR; not claimed passed by local receipts"
+}

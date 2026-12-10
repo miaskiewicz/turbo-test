@@ -20,7 +20,8 @@ openssl(['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime25
 openssl(['req', '-new', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-subj', '/CN=localhost', '-keyout', file('server-key.pem'), '-out', file('server.csr')]);
 fs.writeFileSync(file('extensions'), 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,IP:127.0.0.1\n');
 openssl(['x509', '-req', '-in', file('server.csr'), '-CA', file('ca.pem'), '-CAkey', file('ca-key.pem'), '-CAcreateserial', '-days', '2', '-extfile', file('extensions'), '-out', file('server.pem')]);
-const server = https.createServer({key: fs.readFileSync(file('server-key.pem')), cert: fs.readFileSync(file('server.pem'))}, (req,res)=>{
+const protocol = process.env.TT_HTTPS_FIXTURE_PROTOCOL || 'TLSv1.3';
+const server = https.createServer({key: fs.readFileSync(file('server-key.pem')), cert: fs.readFileSync(file('server.pem')), minVersion:protocol, maxVersion:protocol}, (req,res)=>{
  const chunks=[];
  req.on('data',chunk=>chunks.push(chunk));
  req.on('end',()=>{
