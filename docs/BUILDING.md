@@ -1,7 +1,7 @@
 # Source builds and development
 
-[Back to README](../README.md). Current scope: the 0.8.10 local release candidate. See the
-[changelog](../CHANGELOG.md#0810--local-release-candidate) and
+[Back to README](../README.md). Scope: the registry-only 0.8.10 release. See the
+[changelog](../CHANGELOG.md#0810--2026-12-10) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
 ## Where it sits: turbo-dom is the shared base
@@ -17,27 +17,32 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-layout` | HTML/CSS layout | turbo-html2pdf, turbo-surf |
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
-The 0.8.10 candidate uses the reviewed turbo-dom, layout, browser-env and raster
-0.8.10 source graph at `62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3`. `Cargo.toml`
-records Git patches; the current local lock graph is built with revision-checked source
-overrides. It is not the earlier 0.8.8 registry-only graph.
+The 0.8.10 release uses the published turbo-dom, layout, browser-env and raster
+0.8.10 registry crates. Their downloaded archives, API checksums and VCS metadata were
+verified against producer `934b67ef`. Git patches and the identified generated local DOM
+overrides have been removed. The six family entries, including V8 and Tiny-Skia, resolve
+from the registry without adding or removing dependency names/versions. Registry builds
+must pass the release gates below; source provenance alone is not acceptance.
 
-Prepare a clean checkout of that exact producer revision and its generated source crates:
+No producer source checkout or generated `.cargo/config.toml` is required for a normal
+registry build. Preserve unrelated user Cargo settings. Historical 62e5 performance and
+consumer receipts retain their original source graph.
 
-```sh
-git clone https://github.com/miaskiewicz/turbo-dom /tmp/turbo-test-dom-rc
-git -C /tmp/turbo-test-dom-rc checkout 62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3
-python3 scripts/agent/prepare-local-dom.py \
-  --producer /tmp/turbo-test-dom-rc --prepare --download
-```
+### Optional producer-source development
 
-The helper verifies the checkout and generated source identity before writing its own
-`.cargo/config.toml`. It refuses to overwrite user-managed Cargo configuration; preserve
-unrelated settings. A dirty producer checkout does not prove the manifest's pinned source.
+For a separate development checkout, an explicitly chosen complete Git patch set may
+select one reviewed producer revision. Only in that opt-in mode, use
+`scripts/agent/prepare-local-dom.py --producer /path/to/clean-producer --prepare --download`
+to generate matching local overrides. The helper requires all manifest patch revisions
+to agree and verifies the clean producer checkout and generated source identity. It
+refuses to overwrite user-managed Cargo configuration. This mode is not the release
+registry graph and must not silently replace it during publication checks.
+
+### Verified V8 SDK
 
 V8 remains turbo-dom-v8 158.0.0 (V8 15.8.62.31), with matching checksum-pinned SDK
-inputs supplied explicitly. The SDK metadata/tools checkout below is separate from the
-reviewed DOM dependency checkout. Restore the permanent SDK from immutable tools revision
+inputs supplied explicitly. The SDK metadata/tools checkout below is separate from
+registry dependency resolution or an optional producer development checkout. Restore the permanent SDK from immutable tools revision
 `82d00da4e3a320aa9a18325f610c13a4fc233db2`:
 
 ```sh
@@ -53,9 +58,9 @@ set +a
 
 For Ubuntu 22.04 x64, use the baseline source build below. The helper verifies the permanent bundle and both file hashes before printing the four
 SDK environment values. This SDK-tools checkout supplies release metadata/tools, not
-the DOM dependency overrides. `.github/actions/release-sdk` performs this SDK restore;
-it does not itself prepare the reviewed DOM overrides. Those are a separate requirement
-for the current RC graph.
+the DOM dependency overrides. `.github/actions/release-sdk` performs this SDK restore
+without installing local crate/source overrides. Restoring an SDK does not change the
+registry dependency graph.
 
 ### Linux x64 on Ubuntu 22.04
 
@@ -104,8 +109,8 @@ The completed SDK is saved before runner tests, so an unrelated test failure doe
 force another V8 build. Every runner still compiles/links and runs the full tests,
 GLIBC 2.35 guard, one-V8 guard and normalized crate-package verification. The existing
 120-minute build limit and coverage floor are unchanged. Manual and tag CI runs include
-all four platforms. The current workflow adds macOS to PR builds only for the legacy
-`release/0.8.8` head; an ordinary `release/0.8.10` PR does not establish macOS acceptance.
+all four platforms. PRs from any `release/*` head also include all four platforms;
+ordinary PR heads use Linux x64/arm64 and Windows x64. Inspect actual results for the final head.
 
 Use the locked graph and confirm it links one V8:
 
@@ -118,15 +123,16 @@ Internal builds may reuse independently verified `RUSTY_V8_ARCHIVE`,
 `RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH` and
 `RUSTY_V8_SRC_BINDING_SHA256` inputs. Those local overrides do not prove a clean
 portable install; release CI and normalized-package checks remain required.
-The reviewed DOM source overrides above are required for this local RC graph. Switching
-to a registry-only graph is a later release step after the required producer crates are
-published; keep that separate from SDK restoration. Historical benchmark receipts retain
-their recorded graph and are not new measurements of this candidate.
+The current release graph is registry-only. Do not enable optional producer-source
+overrides for final package/platform acceptance. Historical benchmark receipts retain
+their recorded graph and are not new measurements of a later release graph.
 See [the release procedure](../RELEASING.md) before tagging or publishing.
 
-The current Vitest batch records 1,719 passing broad native checks and one upstream
-DOM UTF-16LE TextDecoder failure. Its final affected gate passes 968 checks; see
-[current fixes and validation](VITEST-5.1.2-FIXES.md) for precise source and branch scope.
+The earlier Vitest fix receipt records 1,719 passing broad native checks and one upstream
+DOM UTF-16LE TextDecoder failure at its recorded producer revision. Its affected gate
+passed 968 checks; see [that source-bound receipt](VITEST-5.1.2-FIXES.md).
+Later consumer acceptance, selected optimization checks and remaining publication gates
+are described in [0.8.10 release notes](RELEASE-NOTES-v0.8.10.md).
 The earlier [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) retains
 its own source/test inventory. Neither changed-branch result replaces the full Linux
 release coverage gate or cross-platform acceptance.
@@ -188,8 +194,8 @@ publish packages; `v*` tag publishing remains enabled.
 - **Pull requests** (`.github/workflows/ci.yml`): the `build` job builds and runs the Rust tests on
   ubuntu (x64, arm64) and Windows x64, plus the smoke test, the CLI compatibility/type tests and
   the native DOM compatibility fixtures on linux x64. The workflow currently includes
-  aarch64-apple-darwin for the legacy `release/0.8.8` PR head, manual runs and `v*` tag
-  pushes; other PR heads, including `release/0.8.10`, omit it.
+  aarch64-apple-darwin for all `release/*` PR heads, manual runs and `v*` tag
+  pushes; other PR heads omit it.
 - **Windows experimental — nonblocking.** The separate `windows-experimental.yml`
   workflow installs dependencies, builds the runner and runs locked Rust tests on
   Windows, including platform path fixtures. Its actual results are informational;

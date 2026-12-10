@@ -3,6 +3,9 @@ name = "turbo-test"
 version = "0.8.10"
 edition = "2021"
 license = "MIT"
+repository = "https://github.com/miaskiewicz/turbo-test"
+homepage = "https://github.com/miaskiewicz/turbo-test"
+documentation = "https://github.com/miaskiewicz/turbo-test/blob/main/docs/USAGE.md"
 description = "A blazing-fast native test runner — drop-in replacement for Vitest"
 
 [[bin]]
@@ -110,9 +113,3 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tarpaulin)"] }
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-
-[patch.crates-io]
-turbo-dom = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3" }
-turbo-dom-layout = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3" }
-turbo-dom-browser-env = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3" }
-turbo-dom-raster = { git = "https://github.com/miaskiewicz/turbo-dom", rev = "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3" }

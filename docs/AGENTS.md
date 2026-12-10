@@ -1,16 +1,16 @@
 # Agent workflow
 
 Start with the [README](../README.md) and [build guide](BUILDING.md).
-The 0.8.10 release branch is a local release candidate. Confirm registry/tag state
+The 0.8.10 release uses registry dependencies. Confirm registry/tag state
 before publication; branch inclusion is not a publication receipt.
 Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run
 
-The current RC uses a reviewed DOM 0.8.10 source pin and the V8 158 fork.
-Prepare the exact clean producer checkout and generated overrides for the local lock graph;
-SDK restoration and dependency source preparation are separate steps.
-Follow [source preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).
+The 0.8.10 release uses verified published DOM-family 0.8.10 registry crates and the V8 158 fork.
+No local DOM overrides are required. SDK restoration is separate from registry resolution;
+producer-source preparation is an explicit optional development mode.
+Follow [build preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).
 The build script preserves explicit `RUSTY_V8_*` inputs; it does not guess an SDK archive.
 
 ```sh
@@ -55,11 +55,11 @@ profiles at a recorded persistent location. Recapture for a changed source/depen
 
 ## Dependencies and release safety
 
-Prepare all DOM overrides together with `scripts/agent/prepare-local-dom.py`; never edit
-Cargo’s global Git cache. Preserve unrelated user configuration. The old pin-drop helper
-is not a complete registry migration procedure: direct exact-version requirements and
-local overrides must be handled together. Follow [RELEASING.md](../RELEASING.md) after the
-required packages are actually published.
+Keep the release graph registry-only and never edit Cargo’s global Git cache. Optional
+producer development must prepare all reviewed overrides together with
+`scripts/agent/prepare-local-dom.py` in a separate checkout. Preserve user configuration.
+The published producer handoff is verified; build, test and package gates remain release
+requirements. Follow [RELEASING.md](../RELEASING.md) for acceptance checks.
 
 Keep the one-V8 check green. Versions in both manifests and both lock roots must agree;
 every release needs its changelog entry. Never bypass commit hooks. Commit/push, PR/main

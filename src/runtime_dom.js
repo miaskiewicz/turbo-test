@@ -21,6 +21,8 @@ globalThis.sessionStorage = new __Storage();
 // (addEventListener deduplicated, on<type> handlers holding the slot of their first set).
 if (typeof globalThis.FileReader === 'undefined') {
   const EVENTS = ['loadstart', 'progress', 'load', 'abort', 'error', 'loadend'];
+  // Keep the full host codec before DOM or page globals replace it.
+  const Decoder = globalThis.TextDecoder;
   const invalidState = () => {
     const e = new globalThis.DOMException('The object is in an invalid state.', 'InvalidStateError');
     Object.defineProperty(e, 'code', { value: 11, configurable: true });
@@ -38,12 +40,12 @@ if (typeof globalThis.FileReader === 'undefined') {
   };
   const labelEncoding = (label) => {
     if (label === undefined) return 'utf-8';
-    try { return new globalThis.TextDecoder(String(label)).encoding; } catch { return 'utf-8'; }
+    try { return new Decoder(String(label)).encoding; } catch { return 'utf-8'; }
   };
   // the encoding readAsText decodes with: a UTF-8 / UTF-16 BOM wins, then the label, then UTF-8
   const textOf = (b, label) => {
     const enc = bomEncoding(b) || labelEncoding(label);
-    return new globalThis.TextDecoder(enc).decode(b);
+    return new Decoder(enc).decode(b);
   };
   // bytes[] -> FileReader#result for the four read kinds
   const binaryString = (bytes) => {

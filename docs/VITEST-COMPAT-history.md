@@ -206,7 +206,7 @@ that does not resolve rejects as vitest's does: `Cannot find module '/sub/x.js' 
 
 Native addons (`.node`) load through turbo-test's own Node-API host, which implements every
 Node-API function up to version 10 with Node 26's semantics; see
-[docs/node-api.md](docs/node-api.md) for the inventory and the few host differences.
+[Node-API inventory](node-api.md) for the inventory and the few host differences.
 Matchers build their failure message only when the assertion fails, as vitest does: a passing
 assertion never formats its operands. A failed built-in matcher throws what vitest 4.1.12 throws
 (turbo-test#71): chai's `AssertionError` (`actual` / `expected` / `showDiff`) with vitest's message —

@@ -1,5 +1,9 @@
 # Vitest 5.1.2 release fixes
 
+This is the source-bound Vitest fix receipt, preceding later producer repins and selected
+performance changes. Its counts, hashes, decoder failure and review rounds apply to its
+recorded graph. See [current 0.8.10 release notes](RELEASE-NOTES-v0.8.10.md) for later work.
+
 The [original audit](VITEST-5.1.2-PARITY-AUDIT.md) is an immutable red baseline.
 This work fixes its 26 finding families and checks adjacent paths against real
 Vitest 5.1.2 on Node 26.11.0, with Node and jsdom 31.0.1 profiles. It does not
@@ -92,7 +96,7 @@ Two formal adversarial review/fix rounds are complete. The final paired inventor
 matches **580/580** comparisons: 288 API, 48 benchmark and 244 flow checks across
 Node/jsdom. The final affected instrumented gate passes 968 native checks and
 covers **116/116 Rust** and **556/556 JavaScript** changed branch outcomes. All
-12 changed production file hashes match the final source; the launcher MIME
+12 changed production file hashes match the receipt's measured source; the launcher MIME
 resolver adds no branch. The strict gate has no missed or unmeasured outcomes.
 
 The broad native run passes **1,719** checks and retains **one upstream DOM fail**.
@@ -119,4 +123,5 @@ See the [validation receipt](evidence/vitest-5.1.2-validation.json),
 [changed branch outcomes](evidence/vitest-5.1.2-changed-branches.json), and
 [final byte timing](evidence/byte-fast-api-v0.8.10-vitest-final.json).
 Linux whole-project Rust coverage at 99.75% remains a separate release gate.
-The DOM decoder failure still blocks full acceptance. No PR, tag or package is published.
+The recorded DOM decoder failure was retained without a runner workaround. Later pins
+need their own acceptance checks; this receipt does not establish current publication status.

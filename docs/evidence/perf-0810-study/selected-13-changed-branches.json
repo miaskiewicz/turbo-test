@@ -1,0 +1,142 @@
+{
+  "base": "0a381fb68046edd3133ced0bad80a5360556faa1",
+  "sourceHashes": {
+    "src/lib.rs": "3ae2ab268f0ba463f77aed32a5aac08a3c4db121496514718e14223e17231d9b",
+    "src/runtime.js": "91f583b70d203d8a23dd93623ac80bb454f7e7cffc086ac18ca5294bbfaf153c",
+    "src/stable_file.rs": "730b0d8409631dda9af9916956411a5a31cf3eb14c3bfe4cc036301823a7f68a",
+    "src/ts_cjs_interop.rs": "6c75a8bc6bbf53c07eea8af4139477a72e73f484a4a26a1c7c6e53fbe301c3cc"
+  },
+  "productionFiles": [
+    "src/lib.rs",
+    "src/runtime.js",
+    "src/stable_file.rs",
+    "src/ts_cjs_interop.rs"
+  ],
+  "rust": [
+    {
+      "file": "src/stable_file.rs",
+      "line": 59,
+      "column": 8,
+      "counts": [
+        58,
+        17
+      ]
+    },
+    {
+      "file": "src/stable_file.rs",
+      "line": 62,
+      "column": 8,
+      "counts": [
+        1,
+        16
+      ]
+    },
+    {
+      "file": "src/stable_file.rs",
+      "line": 30,
+      "column": 8,
+      "counts": [
+        1,
+        75
+      ]
+    },
+    {
+      "file": "src/ts_cjs_interop.rs",
+      "line": 126,
+      "column": 9,
+      "counts": [
+        6,
+        44
+      ]
+    },
+    {
+      "file": "src/ts_cjs_interop.rs",
+      "line": 129,
+      "column": 8,
+      "counts": [
+        5,
+        1
+      ]
+    },
+    {
+      "file": "src/ts_cjs_interop.rs",
+      "line": 106,
+      "column": 12,
+      "counts": [
+        2,
+        69
+      ]
+    },
+    {
+      "file": "src/ts_cjs_interop.rs",
+      "line": 115,
+      "column": 8,
+      "counts": [
+        50,
+        12
+      ]
+    },
+    {
+      "file": "src/ts_cjs_interop.rs",
+      "line": 67,
+      "column": 12,
+      "counts": [
+        5,
+        70
+      ]
+    },
+    {
+      "file": "src/ts_cjs_interop.rs",
+      "line": 78,
+      "column": 12,
+      "counts": [
+        262,
+        2
+      ]
+    },
+    {
+      "file": "src/ts_cjs_interop.rs",
+      "line": 78,
+      "column": 40,
+      "counts": [
+        1,
+        1
+      ]
+    }
+  ],
+  "javascript": [
+    {
+      "file": "src/runtime.js",
+      "line": 6507,
+      "parserLine": 6509,
+      "column": 2,
+      "type": "if",
+      "counts": [
+        74,
+        16
+      ]
+    }
+  ],
+  "summary": {
+    "rust": {
+      "covered": 20,
+      "total": 20,
+      "percent": 100
+    },
+    "javascript": {
+      "covered": 2,
+      "total": 2,
+      "percent": 100
+    }
+  },
+  "missed": [],
+  "unmeasuredJavaScript": [],
+  "recorded_at": "2026-12-10T01:46:32.961703+00:00",
+  "scope": "Selected1+3 production diff vs frozen0a381; macOS arm64 LLVM branch outcomes and Istanbul real runtime counters. Separate from Linux whole-source Tarpaulin gate.",
+  "tests": {
+    "library_passed": 863,
+    "integration_passed": 2,
+    "failed": 0
+  },
+  "raw_work": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/coverage-selected13-v1"
+}

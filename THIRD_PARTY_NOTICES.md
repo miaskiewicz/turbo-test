@@ -1,7 +1,8 @@
 # Third-party notices
 
-The native benchmark engine embeds Tinybench 6.2.3. Its bundled type declarations
-come from the same package.
+The native benchmark engine embeds the unmodified Tinybench 6.2.3 module in
+`vendor/tinybench-6.2.3/index.js`. Its bundled type declarations come from the same
+package. The vendor README records the source checksum.
 
 MIT License
 

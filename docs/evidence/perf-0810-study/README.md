@@ -22,14 +22,79 @@ stay source-bound. All five [Inspector-enabled profiles](five-a2e-diagnostic.md)
 predecessor. They retain their original source labels. The runner files targeted by Astra
 are unchanged; the final producer's traversal/bootstrap/codec/helper changes are distinct.
 The [five measured Astra proposals](astra-five-proposals.md) include first-touch,
-recent-config and small-copy losses. Five independent local trial branches now have
-source/test drafts. Pure source checks and reference fixtures have passed; full native
-and five-consumer trial gates remain pending. No experimental application win is claimed.
+recent-config and small-copy losses. All five independent first-cut trial binaries now
+pass their native/source gates and all five consumer suites; see the
+[source-verified functional receipt](experimental-functional-62e5.json).
+No experimental application win or merge acceptance is claimed by that receipt.
 The reusable tooling is validated separately in [the tooling receipt](../perf-tooling-0810/README.md).
 The frame change has [two scoped adversarial review passes](frame-reviews.md).
 The [trial build-source correction](build-source-guard.md) invalidates shared-target v1
 trial attribution. Isolated targets and runtime source probes now guard every candidate;
-all functional trial gates are being rerun. No experimental app timing has started.
+all functional trial gates passed after rebuilding. Experimental timing is in progress.
+
+The user then reduced the timing scope: use a relevant hotspot-backed workload for each
+experiment, rather than time every repository for every cut. All five proposals have direct
+Flux APIs evidence, so the active study uses Flux Node/Jest cold and warm blocks against the
+same ordinary control (ten planned blocks, 80 measured runs). Payroll's completed first-cut
+blocks remain Vitest side-effect data, not evidence that the Jest path became faster.
+The unused UI block stopped after its live run drained; both retained runs passed, but the
+partial block is not a valid eight-run result. No native run was terminated.
+The scope change and prior raw data are retained under the durable work root.
+
+The [first completed experimental result](experimental-02-jest-state-62e5.md), direct Jest
+mock-state construction, reduces measured Flux RSS and recorded instructions in every pair.
+Speed remains inconclusive; it is a candidate for confirmation, not an accepted merge.
+The [source-cache first cut](experimental-05-source-lru-62e5.md) is also complete: cold
+timing is poor and warm point estimates are favorable, with substantial host/run variation.
+Keep/drop decisions wait until all five first cuts finish, per the user's later direction.
+The [leaf TS config-cache first cut](experimental-03-tsconfig-leaf-62e5.md) is complete:
+both wall/CPU point summaries favor it, and recorded instructions fall in every pair;
+pair timing remains variable. The user provisionally shortlisted Jest mock state and TS
+config cache, without a final keep or merge decision.
+
+The user later [rejected bytecode reuse](experimental-01-bytecode-memo-62e5.md), the fourth
+cut in execution order, during its warm block. All completed tests passed; the partial warm
+block is retained without a full-block timing claim. The [Buffer copy first cut](experimental-04-buffer-copy-62e5.md)
+is now complete: cold favors B and warm favors stock, with all 16 measured runs passing.
+The user requests both exact combinations: Jest mock state + TS config, and Jest mock
+state + TS config + Buffer, against the same stock control. Each uses a fresh source-owned build,
+correctness checks and separate cold/warm blocks. The selected 1 + 3 study is complete.
+
+Both builds and [both-environment correctness](combined-correctness-20261210.json) now pass:
+each combo passes 7,551 UI native-DOM tests and 42,311 Flux Node/Jest tests. The user
+explicitly expanded combo timing to both repositories; each gets cold and warm `ABBABAAB`
+blocks. The timing study is `combo-two-envs-62e5-20261210-v2`, with the same frozen stock control.
+The [1 + 3 UI DOM portion](combined-06-dom-62e5.md) is complete: cold is near neutral,
+warm wall median is 8.79% faster and CPU median 8.44% lower, all 16 measured runs passing.
+The [complete 1 + 3 both-environment result](combined-06-jest-tsconfig-62e5.md) is now saved:
+Flux cold wall/CPU medians improve 5.38%/7.36%, warm 9.08%/7.65%, with Node peak RSS
+32.05%/43.09% lower. All 32 measured runs pass. The user selected only 1 + 3 for RC integration, after
+[100% changed-production-branch coverage and one completed adversarial review/fix round](selected-13-review.md).
+The [rejected triple](combined-07-dom-62e5.md) has two complete DOM blocks and an
+incomplete passing Node cold prefix; it has no full Node timing result.
+
+Midnight changed 27 date-bearing parameterized Flux titles in eight unchanged source files.
+Counts, statuses, ancestry and source were unchanged. Fresh independent stock runs in both
+environments established the December 10 case reference, preserving exact current titles.
+No assertion, test clock or date normalization was changed. The original reference and
+the stopped three-way comparison remain retained; the same immutable three-way Node run
+matches today's independent stock case vector exactly. Eight new guard checks verify
+the scoped two-repo reference rejects missing/failed/empty/source-changed workloads and
+still rejects changed dates or statuses in actual comparisons.
+
+The first combo timing attempt overlapped generated primary-cache cleanup by 8.6 seconds.
+That attempt was retained as invalid, its live native run drained, and all timing restarted
+under the fresh v2 label after cleanup completed. None of its performance values is used.
+
+User-visible execution numbers are 1 Jest state, 2 source cache, 3 TS config, 4 bytecode reuse
+(rejected) and 5 Buffer copy. Artifact filenames retain the original independent proposal IDs.
+After those experiments, the user requests publication confirmation from the DOM chat,
+then a final consumer repin/rebuild. Keep the timing control frozen until timing finishes;
+do not mix a new dependency origin or final release binary into an existing block.
+
+A failed first cut may get a follow-up when the data identifies a specific cause and remedy.
+Keep its source, build, correctness and timing records separate, compare with the same stock
+control, and retain the failed cut. Do not select only favorable samples or blend versions.
 
 ## Workloads and correctness
 
@@ -73,7 +138,7 @@ experiments use A = that new ordinary build and B = one patch with the same prod
 source snapshot on both sides. Retain the old811f controls and results separately; never
 mix graphs or label the old version study as new62e5 timings. Diagnostic builds never enter timing.
 
-Each repository gets two separate blocks, each in exact order `A B B A B A A B`:
+Each selected timing workload gets two separate blocks, each in exact order `A B B A B A A B`:
 
 - Runner-cold: every invocation has a new transform-cache directory and new short TMPDIR,
   including empty duration history. No measured invocation reuses either side's prior cache.
@@ -107,11 +172,13 @@ behavior-checked microbenchmarks with raw controls, sample order and checksums. 
 shows potential, not an application win.
 
 After the version comparison finishes, implement each proposal on its own branch from
-the frozen release control. Use TDD and pass all five correctness suites for all five
-branches before experimental timing. Then run the same cold/warm blocks against the
-unchanged plain 0.8.10 binary. The user clarified that 100% changed-production-branch
-coverage is required only for candidates selected to merge, before their review/fix
-rounds and merge. Rejected trials do not need that coverage gate. Retain every trial
+the frozen release control. Use TDD; all five first cuts passed all five correctness suites
+before experimental timing. After the user's scope reduction, follow-up cuts need focused
+semantic regressions and the selected full workload. Run the same cold/warm blocks against
+the unchanged plain 0.8.10 binary. Validate the final accepted combined release against all
+five workloads. The user clarified that 100% changed-production-branch
+coverage is required only for candidates selected to merge, before their one review/fix
+round and merge. Rejected trials do not need that coverage gate. Retain every trial
 and its raw evidence. Do not change tests, isolation, mock defaults, teardown, coverage
 floors or fallback behavior to improve a result.
 

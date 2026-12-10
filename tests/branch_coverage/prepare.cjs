@@ -20,7 +20,12 @@ for(const name of new Set([...tracked,...added])) {
  fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);
 }
 const modules=path.join(out,'node_modules');if(!fs.existsSync(modules))fs.symlinkSync(path.join(root,'node_modules'),modules,'dir');
-fs.mkdirSync(path.join(out,'.cargo'),{recursive:true});fs.copyFileSync(path.join(root,'.cargo/config.toml'),path.join(out,'.cargo/config.toml'));
+fs.mkdirSync(path.join(out,'.cargo'),{recursive:true});
+for(const name of ['config','config.toml']) {
+ const source=path.join(root,'.cargo',name),target=path.join(out,'.cargo',name);
+ if(fs.existsSync(source))fs.copyFileSync(source,target);
+ else fs.rmSync(target,{force:true});
+}
 const productionPaths=['src','cli.js','index.js','raster.js','scripts/vue-transform.cjs','scripts/npm-build.cjs','scripts/release-preflight.cjs'];
 const changed=new Set([...git('diff','--name-only',base,'--',...productionPaths).trim().split('\n'),...added.filter(name=>name.startsWith('src/'))]);
 const scope={root,overlay:out,base,files:{},javascriptBranches:{},javascriptLineMaps:{},sourceHashes:{}};

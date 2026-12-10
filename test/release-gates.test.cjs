@@ -122,9 +122,9 @@ test('Linux baseline SDK restores only an exact verified input key before source
 
 test('release PR runs all four platforms without a second manual workflow',()=>{
  const expression=workflow.match(/^        include: \$\{\{ (.+) \}\}$/m)[1];
- const matrix=new Function('github','fromJSON','return '+expression);
- for(const [event,branch,count] of [['pull_request','release/0.8.8',4],['pull_request','feature',3],['workflow_dispatch','',4],['push','',4]]){
-  const targets=matrix({event_name:event,head_ref:branch},JSON.parse);
+ const matrix=new Function('github','fromJSON','startsWith','return '+expression);
+ for(const [event,branch,count] of [['pull_request','release/0.8.8',4],['pull_request','release/0.8.10',4],['pull_request','release/0.9.0',4],['pull_request','release-notes',3],['pull_request','feature',3],['workflow_dispatch','',4],['push','',4]]){
+  const targets=matrix({event_name:event,head_ref:branch},JSON.parse,(value,prefix)=>value.startsWith(prefix));
   assert.equal(targets.length,count,event+':'+branch);
   if(count===4)assert.ok(targets.some(target=>target.target==='aarch64-apple-darwin'));
  }

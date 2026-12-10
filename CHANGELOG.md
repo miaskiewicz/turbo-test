@@ -22,15 +22,33 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Document capture/reanalysis in the root agent guide and performance guide;
   run the profiling parser/provenance tests in CI.
 
-## [0.8.10] — Local release candidate
+## [0.8.10] — 2026-12-10
+
+### Performance
+
+- Build Jest mock state directly, preserving its key order, descriptors, independent
+  histories and framework-specific reset behavior without constructing then deleting
+  Vitest-only fields.
+- Reuse parsed leaf TypeScript config options in a bounded 128-entry memo. Recheck
+  file generations; parse normally for recent, uncertain, changed or inherited files.
+- Retain the full balanced cold/warm DOM and Node [selected-combination results](docs/evidence/perf-0810-study/combined-06-jest-tsconfig-62e5.md).
+  Local warm medians improve about 9%; cold DOM is near neutral. These are scoped
+  local measurements, not a fixed speed guarantee. Only experiments 1 and 3 are selected.
+
 
 ### Changed
 
-- Pin the turbo-dom 0.8.10 candidate at `62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3`;
-  use revision-checked local source overrides during release testing.
+- Use published turbo-dom 0.8.10 crates with registry checksums and V8 158.0.0.
+  Remove reviewed-source overrides without changing unrelated locked dependency versions.
 
 ### Fixed
 
+- Bundle the pinned Tinybench engine for Rust package builds without `node_modules`,
+  and include its bytes in build-cache identity.
+- Refresh the locked Serde family to 1.0.230 and pin-project-lite to 0.2.19 after
+  their previous releases were yanked; preserve other locked package versions.
+- Keep FileReader's full host decoder when DOM setup or page code replaces the exposed
+  TextDecoder. Preserve legacy labels, UTF-16 BOM detection and invalid-label fallback.
 - Advance fallback animation frames with a frame deadline and performance timestamp,
   preventing repeated resize/frame work from starving later DOM timers. Preserve
   host-provided frame APIs and the separate Node zero-delay timer setting.

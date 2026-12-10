@@ -248,10 +248,12 @@ it('reads parsed and created SVG and MathML namespace identity from the native t
   document.body.innerHTML='<svg><circle id="round"/></svg><math><mi>x</mi></math>';
   const svg=document.body.firstElementChild,circle=svg.firstElementChild,math=svg.nextElementSibling;
   expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg');expect(circle.namespaceURI).toBe(svg.namespaceURI);
-  expect(Object.getPrototypeOf(svg)).toBe(SVGSVGElement.prototype);expect(Object.getPrototypeOf(circle)).toBe(SVGElement.prototype);
+  expect(Object.getPrototypeOf(svg)).toBe(SVGSVGElement.prototype);expect(Object.getPrototypeOf(circle)).toBe(SVGCircleElement.prototype);
+  expect(Object.getPrototypeOf(SVGCircleElement.prototype)).toBe(SVGGeometryElement.prototype);
   expect(math.namespaceURI).toBe('http://www.w3.org/1998/Math/MathML');
   const created=document.createElementNS('http://www.w3.org/2000/svg','path');created.setAttribute('viewBox','0 0 2 2');
-  expect(created.namespaceURI).toBe(svg.namespaceURI);expect(Object.getPrototypeOf(created)).toBe(SVGElement.prototype);
+  expect(created.namespaceURI).toBe(svg.namespaceURI);expect(Object.getPrototypeOf(created)).toBe(SVGPathElement.prototype);
+  expect(Object.getPrototypeOf(SVGPathElement.prototype)).toBe(SVGGeometryElement.prototype);
   expect(created.getAttribute('viewBox')).toBe('0 0 2 2');expect(created.cloneNode(true).namespaceURI).toBe(svg.namespaceURI);
   expect(document.body.namespaceURI).toBe('http://www.w3.org/1999/xhtml');
 });

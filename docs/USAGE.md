@@ -8,10 +8,10 @@ npx turbo-test
 npx turbo-test src/button.test.tsx --jobs 4
 ```
 
-The 0.8.10 branch is a local release candidate; the command above installs the
-registry's published package, not unpublished RC fixes. Read the [README](../README.md)
-for current status and the [changelog](../CHANGELOG.md#0810--local-release-candidate)
-for branch changes. See [Vitest fixes and validation](VITEST-5.1.2-FIXES.md) for the newer batch.
+This guide describes version 0.8.10. Check the installed package version when comparing
+behavior with the [README](../README.md), [changelog](../CHANGELOG.md#0810--2026-12-10)
+and [0.8.10 release notes](RELEASE-NOTES-v0.8.10.md). The
+[Vitest fix receipt](VITEST-5.1.2-FIXES.md) records that source-bound validation batch.
 
 | Task | Guide |
 | --- | --- |

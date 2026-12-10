@@ -1,0 +1,91 @@
+{
+  "scope": "Frozen five-consumer source snapshots on registry-only selected1+3 plus captured FileReader host codec, before byte-identical Tinybench dependency relocation and targeted yanked-lock refresh. Exact source/binary proof retained; not relabeled as later-build timing.",
+  "raw": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/prepublish/selected13-all5-registry-final.json",
+  "repos": {
+    "payroll-app": {
+      "passed": true,
+      "inputs_unchanged": true,
+      "matches_frozen": true,
+      "counts": {
+        "numTotalTests": 39397,
+        "numPassedTests": 39396,
+        "numFailedTests": 0,
+        "numPendingTests": 1,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 8660,
+        "numPassedTestSuites": 8660,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "source_sha256": "ac1583220146a667e7aa986999b81e2da5a3675c5ba4daee9bab659d69f823f5"
+    },
+    "ui-design-components": {
+      "passed": true,
+      "inputs_unchanged": true,
+      "matches_frozen": true,
+      "counts": {
+        "numTotalTests": 7551,
+        "numPassedTests": 7551,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 2008,
+        "numPassedTestSuites": 2008,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "source_sha256": "d0bed07ff4be7e6552bec791941ad765a44db3967dd55142a5856785135a7bb4"
+    },
+    "website-global": {
+      "passed": true,
+      "inputs_unchanged": true,
+      "matches_frozen": true,
+      "counts": {
+        "numTotalTests": 2012,
+        "numPassedTests": 2007,
+        "numFailedTests": 0,
+        "numPendingTests": 5,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 527,
+        "numPassedTestSuites": 527,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "source_sha256": "b17fc88b70fb029522f91fe4b74205c27e11da2339163b2c7739292548ee96b9"
+    },
+    "standalone-chat-app": {
+      "passed": true,
+      "inputs_unchanged": true,
+      "matches_frozen": true,
+      "counts": {
+        "numTotalTests": 785,
+        "numPassedTests": 785,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 176,
+        "numPassedTestSuites": 176,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "source_sha256": "690945485c61011896a61d3d6a3594d8d6a55c272738c6b6675a7958d41c38d4"
+    },
+    "flux-apis": {
+      "passed": true,
+      "inputs_unchanged": true,
+      "matches_frozen": true,
+      "counts": {
+        "numTotalTests": 42311,
+        "numPassedTests": 42311,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 9702,
+        "numPassedTestSuites": 9702,
+        "numFailedTestSuites": 0,
+        "success": true
+      },
+      "source_sha256": "da529ecff092c2b20381a3c7f6ed3ec278a7abdfac0987c62a3ef619a352fff6"
+    }
+  }
+}

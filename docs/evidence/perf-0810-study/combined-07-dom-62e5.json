@@ -1,0 +1,225 @@
+{
+  "study": "combo-two-envs-62e5-20261210-v2",
+  "trial": "07-combined-jest-tsconfig-buffer",
+  "ordinary_control_sha256": "3a96f5142dccc19b70763fdbbd41c8b3e36716579db24207ec8e727f4564a804",
+  "completed_blocks": 2,
+  "expected_blocks": 4,
+  "complete": false,
+  "decision": "Rejected by user; keep only combination 1+3. Full DOM blocks retained; Node cold stopped after four passing runs; no complete Node timing claim.",
+  "cohorts": {
+    "07-combined-jest-tsconfig-buffer/ui-design-components/cold": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/combo-two-envs-62e5-20261210-v2-07-combined-jest-tsconfig-buffer/ui-design-components/cold/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            93.42,
+            107.39,
+            101.02,
+            99.72
+          ],
+          "B": [
+            115.37,
+            136.53,
+            100.27,
+            99.35
+          ],
+          "A_median": 100.37,
+          "B_median": 107.82,
+          "median_reduction_percent": -7.422536614526232,
+          "mean_reduction_percent": -12.444278421118149,
+          "neighbor_pair_reductions_percent": [
+            -23.49603939199316,
+            -27.134742527237176,
+            0.7424272421302724,
+            0.37103890894505387
+          ]
+        },
+        "cpu": {
+          "A": [
+            893.8299999999999,
+            1019.27,
+            963.69,
+            950.08
+          ],
+          "B": [
+            1057.67,
+            1190.98,
+            961.67,
+            947.35
+          ],
+          "A_median": 956.885,
+          "B_median": 1009.6700000000001,
+          "median_reduction_percent": -5.516336863886484,
+          "mean_reduction_percent": -8.64413998907725,
+          "neighbor_pair_reductions_percent": [
+            -18.330107514851846,
+            -16.846370441590565,
+            0.20961097448350952,
+            0.28734422364432577
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            1230159872,
+            1261387776,
+            1231323136,
+            1232257024
+          ],
+          "B": [
+            1250000896,
+            1247199232,
+            1268858880,
+            1243070464
+          ],
+          "A_median": 1231790080.0,
+          "B_median": 1248600064.0,
+          "median_reduction_percent": -1.3646792804176577,
+          "mean_reduction_percent": -1.0898137463339452,
+          "neighbor_pair_reductions_percent": [
+            -1.6128817442030874,
+            1.1248360155346915,
+            -3.0484072704047627,
+            -0.8775312121896972
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            1440499939273,
+            1438807039982,
+            1443506164333,
+            1438918156018
+          ],
+          "B": [
+            1441347484755,
+            1444886846353,
+            1440464907644,
+            1441499495935
+          ],
+          "A_median": 1439709047645.5,
+          "B_median": 1441423490345.0,
+          "median_reduction_percent": -0.11908258146351436,
+          "mean_reduction_percent": -0.11224812030790066,
+          "neighbor_pair_reductions_percent": [
+            -0.05883689814161208,
+            -0.4225588422945181,
+            0.2106853967198119,
+            -0.17939449204973368
+          ]
+        }
+      }
+    },
+    "07-combined-jest-tsconfig-buffer/ui-design-components/warm": {
+      "raw_comparison": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/comparisons/combo-two-envs-62e5-20261210-v2-07-combined-jest-tsconfig-buffer/ui-design-components/warm/comparison.json",
+      "validity": "coordinator accepted full correctness and input checks",
+      "metrics": {
+        "real": {
+          "A": [
+            23.63,
+            24.53,
+            25.76,
+            23.72
+          ],
+          "B": [
+            35.82,
+            33.85,
+            27.82,
+            23.61
+          ],
+          "A_median": 24.125,
+          "B_median": 30.835,
+          "median_reduction_percent": -27.81347150259068,
+          "mean_reduction_percent": -24.027038099139688,
+          "neighbor_pair_reductions_percent": [
+            -51.58696572154042,
+            -37.99429270281287,
+            -7.996894409937894,
+            0.4637436762225944
+          ]
+        },
+        "cpu": {
+          "A": [
+            120.62,
+            125.28,
+            130.82999999999998,
+            121.82000000000001
+          ],
+          "B": [
+            173.47,
+            164.03,
+            141.16,
+            121.66999999999999
+          ],
+          "A_median": 123.55000000000001,
+          "B_median": 152.595,
+          "median_reduction_percent": -23.508700930797243,
+          "mean_reduction_percent": -20.41520409186639,
+          "neighbor_pair_reductions_percent": [
+            -43.81528768031835,
+            -30.93071519795658,
+            -7.895742566689612,
+            0.12313249055986297
+          ]
+        },
+        "maximum resident set size": {
+          "A": [
+            1334296576,
+            1357332480,
+            1372291072,
+            1367343104
+          ],
+          "B": [
+            1370423296,
+            1332641792,
+            1371865088,
+            1364738048
+          ],
+          "A_median": 1362337792.0,
+          "B_median": 1367580672.0,
+          "median_reduction_percent": -0.38484434850061255,
+          "mean_reduction_percent": -0.15475206486916804,
+          "neighbor_pair_reductions_percent": [
+            -2.7075479806972114,
+            1.819059689782121,
+            0.03104181093149805,
+            0.19051955521471875
+          ]
+        },
+        "instructions retired": {
+          "A": [
+            1450426885230,
+            1459652738507,
+            1464244944351,
+            1464980153667
+          ],
+          "B": [
+            1449193914460,
+            1455107661748,
+            1460458495056,
+            1462190556386
+          ],
+          "A_median": 1461948841429.0,
+          "B_median": 1457783078402.0,
+          "median_reduction_percent": 0.28494588243785923,
+          "mean_reduction_percent": 0.2115678953861333,
+          "neighbor_pair_reductions_percent": [
+            0.08500744039948716,
+            0.3113806893308646,
+            0.25859398112371146,
+            0.19041877625559644
+          ]
+        }
+      }
+    }
+  },
+  "scope": "UI DOM complete; Flux Node pending. No triple selection.",
+  "candidate_variant": "combo07-62e5-v1",
+  "candidate_head": "f608c2757a35bd669d6f5d65c73c1c5fe7230cea",
+  "candidate_binary_sha256": "08b54f945d80a22d03d73eb7dd05a75c81094abe2afce7d2e434be377e656d2e",
+  "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+  "sdk_sha256": {
+    "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "correctness_receipt": "combined-correctness-20261210.json"
+}

@@ -4,10 +4,12 @@ A native Rust + V8 test runner for Vitest suites, with experimental Jest support
 Run existing JavaScript, TypeScript, JSX and TSX tests using your project’s config.
 DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a browser.
 
-**Version 0.8.10 local RC** adds Unix stream sockets, HTTP socketPath clients,
+**Version 0.8.10** adds Unix stream sockets, HTTP socketPath clients,
 VM dynamic imports, stream consumers, Console module aliases, supported crypto
-algorithm lists, and byte Fast API paths. Full acceptance is blocked by the local
-DOM RC rejecting legacy TextDecoder labels; see `tests/data/compat-0810/dom-decoder.test.cjs`.
+algorithm lists, and byte Fast API paths. It also adds direct Jest mock-state construction,
+a bounded leaf TS config cache and a FileReader fallback that retains the host decoder.
+The DOM family uses published 0.8.10 registry crates. See [0.8.10 release notes](docs/RELEASE-NOTES-v0.8.10.md)
+for features, limits and source-bound validation.
 
 **Vitest 5.1.2 parity:** the [audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) preserves the
 red baseline. The release work adds fixes for assertion awaiting, polling deadlines,
@@ -179,7 +181,7 @@ pools. Arbitrary Vite transform plugins and all upstream runtime APIs are not su
 Unsupported static captures fail explicitly.
 
 Read [Node/DOM limits](docs/JEST-AND-NODE.md#compatibility-notes), the
-[API matrix](vitest.compat.md), and the [current changelog](CHANGELOG.md#0810--local-release-candidate)
+[API matrix](vitest.compat.md), and the [current changelog](CHANGELOG.md#0810--2026-12-10)
 before moving a suite that depends on specialized runtime behavior.
 
 ## Validation and performance
@@ -191,12 +193,18 @@ historical receipts, not proof for every later pin.
 For new CPU/resource studies, use the [reusable hotspot workflow](docs/PERFORMANCE-PROFILING.md).
 Save source-bound compact reports and retain raw captures; diagnostic profiling is separate from A/B timing.
 
+The [selected Jest + TS config comparison](docs/evidence/perf-0810-study/combined-06-jest-tsconfig-62e5.md)
+records complete UI DOM and Flux Node/Jest cold/warm blocks on its frozen 62e5 graph.
+Those measurements do not transfer to a later producer pin or guarantee other workloads.
+Buffer, bytecode and source-LRU experiments are not part of the selected combination.
+
 The preceding [0.8.10 Jest audit receipt](docs/evidence/jest-node-parity-v0.8.10.json)
 records 1,701 passing Rust checks and one upstream DOM TextDecoder failure at its recorded
 producer revision. Its changed-production branch result applies to that audit diff,
 not the later Vitest worktree or whole-project Linux coverage gate. The
 [Vitest 5.1.2 audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) remains the original red baseline;
-see [current fixes and validation](docs/VITEST-5.1.2-FIXES.md) for the later batch. Older Vitest oracles
+see [the Vitest fix receipt](docs/VITEST-5.1.2-FIXES.md) for the later batch and
+[0.8.10 release notes](docs/RELEASE-NOTES-v0.8.10.md) for subsequent integration. Older Vitest oracles
 retain their recorded version and scope.
 
 Vitest run-error policy: unhandled errors exit 1 by default. To retain diagnostics
@@ -207,10 +215,10 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The release candidate pins turbo-dom 0.8.10 at `62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3`
-with revision-checked local overrides from `scripts/agent/prepare-local-dom.py`. V8 stays 158. Source builds
-use the matching verified SDK and that exact producer checkout. Prepare the local
-crate overrides with `python3 scripts/agent/prepare-local-dom.py --producer ../turbo-dom`. See [building and quality gates](docs/BUILDING.md)
+The 0.8.10 release uses published turbo-dom family 0.8.10 crates in a registry-only
+lock graph, verified against producer `934b67ef`. Generated DOM overrides and Git patches
+are removed. V8 stays 158 with explicit checksum-verified SDK inputs. Local producer source
+preparation is an optional development path, separate from the release graph. See [building and quality gates](docs/BUILDING.md)
 and [release procedure](RELEASING.md).
 Rust coverage keeps the configured Linux floor at **99.75%** (`tarpaulin.toml`); Rust/JS complexity stays **≤7**.
 

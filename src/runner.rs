@@ -11596,7 +11596,7 @@ fn native_write(
 }
 
 // Tinybench runs inside V8, so its Node engine floor does not constrain npm consumers.
-const TINYBENCH_SOURCE: &str = include_str!("../node_modules/tinybench/dist/index.js");
+const TINYBENCH_SOURCE: &str = include_str!("../vendor/tinybench-6.2.3/index.js");
 fn benchmark_factory_source() -> &'static str {
     static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     SOURCE.get_or_init(|| {

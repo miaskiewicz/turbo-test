@@ -1,0 +1,129 @@
+{
+  "scope": [
+    "ui-design-components",
+    "flux-apis"
+  ],
+  "all_selected_pass": true,
+  "meaning": "Both exact combo binaries pass full UI DOM and Flux Node/Jest; not a new all-five-consumer proof.",
+  "reference": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/frozen-reference-combos-20261210.json",
+  "reference_sha256": "ba12fdccd7c95171adf66a03684a2afc4655deebfb7346da6f038875ee54ad9c",
+  "calendar_date_utc": "2026-12-10",
+  "reviewed_date_title_changes": 27,
+  "strict_case_policy": "Exact current titles, ancestry, statuses, counts and source; no new date normalization. Old date9 proof/mismatch retained.",
+  "combos": {
+    "06-combined-jest-tsconfig": {
+      "head": "7987505ac36fa818c9ba4786fe134766dd5bc345",
+      "binary_sha256": "a0a09680dd507f90e95ad6fe16fed4327ba1febb8d085ba1bb84cdcf281dd181",
+      "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+      "sdk_sha256": {
+        "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+        "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+      },
+      "actual_source_probe": {
+        "expected": "0.8.10-2e85f7b2838ecb0d",
+        "observed": [
+          "0.8.10-2e85f7b2838ecb0d"
+        ],
+        "helper_source_matches": true,
+        "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/combo06-62e5-v1/build/binary-source-probe"
+      },
+      "focused_native_tests": 22,
+      "repos": {
+        "ui-design-components": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "matches_frozen": true,
+          "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/validate/combo06-62e5-v1-day10-two-envs-v1/ui-design-components/result.json",
+          "reused_same_immutable_run": false,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        "flux-apis": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "matches_frozen": true,
+          "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/validate/combo06-62e5-v1-day10-two-envs-v1/flux-apis/result.json",
+          "reused_same_immutable_run": false,
+          "counts": {
+            "numTotalTests": 42311,
+            "numPassedTests": 42311,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 9702,
+            "numPassedTestSuites": 9702,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        }
+      }
+    },
+    "07-combined-jest-tsconfig-buffer": {
+      "head": "f608c2757a35bd669d6f5d65c73c1c5fe7230cea",
+      "binary_sha256": "08b54f945d80a22d03d73eb7dd05a75c81094abe2afce7d2e434be377e656d2e",
+      "dom_revision": "62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3",
+      "sdk_sha256": {
+        "RUSTY_V8_ARCHIVE": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+        "RUSTY_V8_SRC_BINDING_PATH": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+      },
+      "actual_source_probe": {
+        "expected": "0.8.10-9dd50ea4cb153bed",
+        "observed": [
+          "0.8.10-9dd50ea4cb153bed"
+        ],
+        "helper_source_matches": true,
+        "raw_probe": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/trial-checks/combo07-62e5-v1/build/binary-source-probe"
+      },
+      "focused_native_tests": 30,
+      "repos": {
+        "ui-design-components": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "matches_frozen": true,
+          "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/validate/combo07-62e5-v1-day10-two-envs-v1/ui-design-components/result.json",
+          "reused_same_immutable_run": false,
+          "counts": {
+            "numTotalTests": 7551,
+            "numPassedTests": 7551,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 2008,
+            "numPassedTestSuites": 2008,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        },
+        "flux-apis": {
+          "passed": true,
+          "inputs_unchanged": true,
+          "matches_frozen": true,
+          "raw_result": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/validate/combo07-62e5-v1/flux-apis/result.json",
+          "reused_same_immutable_run": true,
+          "counts": {
+            "numTotalTests": 42311,
+            "numPassedTests": 42311,
+            "numFailedTests": 0,
+            "numPendingTests": 0,
+            "numTodoTests": 0,
+            "numTotalTestSuites": 9702,
+            "numPassedTestSuites": 9702,
+            "numFailedTestSuites": 0,
+            "success": true
+          }
+        }
+      }
+    }
+  },
+  "first_timing_attempt_invalidated": "/Users/grzegorz/github-flux/turbo-test/.local-work/app-perf-0810/combination-launch-overlap-invalidation.json",
+  "accepted_timing_study": "combo-two-envs-62e5-20261210-v2"
+}

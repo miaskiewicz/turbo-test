@@ -1,10 +1,13 @@
 # v0.8.9 release notes
 
+Historical notes for 0.8.9. Validation and temporary pin descriptions below concern that
+release's preparation, not the current branch. See [0.8.10 release notes](RELEASE-NOTES-v0.8.10.md).
+
 turbo-test 0.8.9 bumps the DOM environment to turbo-dom 0.8.9 and adds Node-only
 HTTPS clients, descriptor-backed filesystem streams, decorator-under-coverage fixes
 and a Vitest unhandled-error opt-out. Validated against the four Flux DOM apps and the
-flux-apis backend with no test or perf regression; the Rust coverage (99.80%) and
-complexity (cc ≤ 7) floors are unchanged.
+flux-apis backend in that release's validation. Current release gates are documented in
+[building](BUILDING.md#gates-and-ci); historical results do not replace them.
 
 ## turbo-dom 0.8.9 (DOM environment)
 
@@ -20,9 +23,9 @@ restore that no longer fires a spurious `select` event, element property-source
 tagging, host listener introspection, and npm packaging/perf fixes
 (turbo-dom miaskiewicz/turbo-dom#568, #601–#612).
 
-Until turbo-dom 0.8.9 is published, this branch resolves the family through a
-`[patch.crates-io]` pinned to the local RC worktree; that patch must be dropped for
-a registry-only pin before tagging. Re-validated against the four Flux DOM apps
+During 0.8.9 preparation, that branch resolved the family through a
+`[patch.crates-io]` pinned to the local RC worktree, pending registry migration.
+Its recorded validation used the four Flux DOM apps
 (payroll-app, standalone-chat-app, website-global, ui-design-components) and the
 flux-apis backend jest suite with no test or perf regression.
 

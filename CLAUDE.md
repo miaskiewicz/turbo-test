@@ -87,11 +87,12 @@ Commit compact profile JSON and Markdown findings; keep raw captures at a record
   `turbo_dom_browser_env::browser_env::{install, enabled, reset, flush_ownership}`. Fix DOM behaviour there.
 - V8 is turbo-dom's rusty_v8 fork `turbo-dom-v8` (aliased `v8`). No V8 source is vendored
   here. `bash scripts/check-single-v8.sh` must pass (one turbo-dom-v8, no v8/v8x/turbo-surf-v8).
-- The 0.8.10 RC uses the reviewed DOM revision in `Cargo.toml` and revision-checked local
-  overrides prepared by `scripts/agent/prepare-local-dom.py`. Follow
-  [BUILDING.md](docs/BUILDING.md) for source and matching checksum-verified SDK preparation.
-  Registry-only publication is a separate migration in [RELEASING.md](RELEASING.md);
-  the tag's `release-guard` requires a registry-only lockfile.
+- The 0.8.10 release uses verified published DOM-family 0.8.10 crates and a registry-only
+  lockfile; Git patches and generated DOM overrides are removed. Producer-source prep
+  is an explicit optional development mode, not a release requirement. Follow
+  [BUILDING.md](docs/BUILDING.md) for registry builds and explicit checksum-verified V8 158
+  SDK inputs. [RELEASING.md](RELEASING.md) describes the required release checks and
+  the tag's registry-only guard.
 
 ## Coverage CLI (v0.2.3+)
 `--coverage` `--coverage-dir DIR` `--coverage-thresholds lines=,functions=,branches=,statements=`

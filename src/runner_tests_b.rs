@@ -1982,3 +1982,27 @@ fn jest_context_expect_keeps_the_shared_assertion_contract() {
         );
     });
 }
+
+#[test]
+fn dom_fallback_keeps_a_host_file_reader_without_touching_its_codec() {
+    with_context(|scope, _| {
+        run_js(
+            scope,
+            r#"
+          globalThis.FileReader=class HostFileReader { read() { return 42; } };
+          globalThis.__providedReader=FileReader;
+          Object.defineProperty(globalThis,'TextDecoder',{
+            configurable:true,get(){throw new Error('unused fallback codec read');}
+          });
+        "#,
+        );
+        crate::runtime_profile::install_dom(scope);
+        assert_eq!(
+            eval(
+                scope,
+                "String(FileReader===__providedReader && new FileReader().read()===42)"
+            ),
+            "true"
+        );
+    });
+}

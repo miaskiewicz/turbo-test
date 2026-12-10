@@ -1,7 +1,7 @@
 # Legacy native addon bridge
 
 Experimental opt-in support for selected packages with NAN/V8 addons, implemented on
-`release/0.8.8`. The bridge runs the package and its wrapper code in a compatible Node
+the historical `release/0.8.8` branch and retained in 0.8.10. The bridge runs the package and its wrapper code in a compatible Node
 process; it is not an in-process C++ ABI shim. Most backend tests do not need it, and
 cross-process calls add overhead. Current [object](LEGACY-ADDON-OBJECTS.md) and
 [async/lifetime](LEGACY-ADDON-ASYNC.md) contracts define the bounded supported surface.
