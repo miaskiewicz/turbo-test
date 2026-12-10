@@ -17,14 +17,12 @@ fn server() -> (Server, String) {
 }
 fn server_with_protocol(protocol: &str) -> (Server, String) {
     let script = common::repo_root().join("tests/data/https-089/server.cjs");
-    let directory = std::env::temp_dir().join(format!(
-        "tt-tls-{}-{}",
-        std::process::id(),
+    let directory = fixture_directory(
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
-    ));
+            .as_nanos(),
+    );
     let mut child = Command::new("node")
         .env("TT_HTTPS_FIXTURE_DIR", &directory)
         .env("TT_HTTPS_FIXTURE_PROTOCOL", protocol)
@@ -38,6 +36,20 @@ fn server_with_protocol(protocol: &str) -> (Server, String) {
         .unwrap();
     assert!(port.trim().parse::<u16>().unwrap() > 0);
     (Server(child, directory), port.trim().to_owned())
+}
+fn fixture_directory(timestamp: u128) -> std::path::PathBuf {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static SEQUENCE: AtomicUsize = AtomicUsize::new(0);
+    let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!(
+        "tt-tls-{}-{timestamp}-{sequence}",
+        std::process::id()
+    ))
+}
+#[test]
+fn tls_server_directories_stay_unique_when_the_wall_clock_does_not_move() {
+    let names: std::collections::HashSet<_> = (0..128).map(|_| fixture_directory(17)).collect();
+    assert_eq!(names.len(), 128);
 }
 #[test]
 fn tls12_verifies_handshake_signatures_when_certificate_checks_are_opted_out() {
