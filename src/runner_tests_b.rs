@@ -1770,6 +1770,22 @@ fn projects_without_global_scripts_do_not_run_a_hook() {
     assert!(vitest_global_scripts(&root).is_empty());
 }
 #[test]
+fn unselected_vitest_config_keeps_global_setup_order_and_missing_paths() {
+    let root = scratch("vitest-unselected-global-setup");
+    assert!(selected_run_config().is_none());
+    std::fs::write(
+        root.join("vitest.config.cjs"),
+        "module.exports = {test:{globalSetup:['./first.cjs','./nested/../missing.cjs']}};",
+    )
+    .unwrap();
+    std::fs::write(root.join("first.cjs"), "module.exports = () => {};").unwrap();
+    assert_eq!(
+        vitest_global_scripts(&root),
+        [root.join("first.cjs"), root.join("missing.cjs")]
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
 fn global_setup_bridge_requires_a_settled_async_contract() {
     with_context(|scope, _| {
         run_js(

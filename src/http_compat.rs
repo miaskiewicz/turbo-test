@@ -1188,6 +1188,34 @@ mod tests {
         );
     }
     #[test]
+    fn flush_backpressure_keeps_sent_bytes_and_surfaces_later_socket_errors() {
+        struct Flush(std::io::ErrorKind);
+        impl Write for Flush {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                panic!("already-sent bytes must not be written again");
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Err(self.0.into())
+            }
+        }
+        let mut sent = 3;
+        assert!(!flush_output(
+            &mut Flush(std::io::ErrorKind::WouldBlock),
+            b"abc",
+            &mut sent,
+        )
+        .unwrap());
+        assert_eq!(sent, 3);
+        let error = flush_output(
+            &mut Flush(std::io::ErrorKind::ConnectionReset),
+            b"abc",
+            &mut sent,
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "ECONNRESET");
+        assert_eq!(sent, 3);
+    }
+    #[test]
     fn injected_io_failures_preserve_progress_and_error_codes() {
         struct Writer(std::io::Result<usize>);
         impl Write for Writer {

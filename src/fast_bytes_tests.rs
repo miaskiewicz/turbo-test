@@ -34,6 +34,13 @@ fn optimized_byte_calls_execute_and_fallbacks_preserve_storage() {
       if(__ttFastWrite(a,0,0,true,0) || __ttFastWrite(a,0,7,true,0)) return 'failure 7';
       if(__ttFastAscii('é',b)!==-1 || __ttFastAscii('€',b)!==-1) return 'failure 8';
       if(__ttFastAscii('ab',new Uint8Array(new ArrayBuffer(1)))!==-1) return 'failure 9';
+      let coerced = 0;
+      const output = new Uint8Array([19,20,21]);
+      const invalid = {toString(){coerced++;throw Error('must not coerce');}};
+      for (const source of [null, undefined, 42, invalid]) {
+        if (__ttFastAscii(source,output)!==-1) return 'invalid ASCII source accepted';
+      }
+      if(coerced || String(output)!=='19,20,21') return 'invalid ASCII source changed storage';
       const small = new Uint8Array(4);
       const wroteSmall = __ttFastWrite(small,0,4,true,42);
       if(small[0] !== (wroteSmall ? 42 : 0)) return 'small write was lost';
