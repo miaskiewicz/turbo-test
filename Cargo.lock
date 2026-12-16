@@ -622,7 +622,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -3592,9 +3592,9 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "53ee18517cea78b598492dac1fabcfb2fbd1e146af1fdd1c81c82917245d2abe"
+checksum = "5eabb1eae7e02ebfcec08f4641800264a2590d5bd62d4e6cc336af25cfdf67b9"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -3604,15 +3604,17 @@ dependencies = [
  "smallvec",
  "smol_str",
  "unicode-bidi",
+ "xml",
 ]
 
 [[package]]
 name = "turbo-dom-browser-env"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a96547b2eab92283bba70a0624f70c86c0b9deee5744bd0607dbc65a31ffd875"
+checksum = "de710c77890cd77028bf7f6491059bcf6cf23319cff42f554a864f86df889b07"
 dependencies = [
  "cssparser",
+ "encoding_rs",
  "kurbo",
  "lightningcss",
  "psl",
@@ -3623,24 +3625,29 @@ dependencies = [
  "turbo-dom",
  "turbo-dom-layout",
  "turbo-dom-v8",
+ "unicode-bidi",
+ "unicode-properties",
+ "unicode-script",
  "url",
- "xml",
 ]
 
 [[package]]
 name = "turbo-dom-layout"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c1bca0076119e151cea1f32d5fbadcf53c5d4d4dc03042d40fc24e95fa2e383"
+checksum = "51abe732ac2a9e28875743477b565e59078775d35f1e47396908713ce62835dd"
 dependencies = [
  "core-foundation",
  "core-text",
+ "cssparser",
  "encoding_rs",
  "jpeg-decoder",
+ "kurbo",
  "png 0.18.1",
  "resvg",
  "rustybuzz",
  "self_cell",
+ "svgtypes",
  "taffy",
  "thiserror",
  "turbo-dom",
@@ -3650,9 +3657,9 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-raster"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "374c53019572f627c755f04434703996883c784e83f70432967d0d4a12fa02ba"
+checksum = "5966cbc0a8a7b5aea36b5289f319f00b0958c74fbe72f9dae56353b1ef344a17"
 dependencies = [
  "image",
  "serde_json",

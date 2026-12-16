@@ -912,6 +912,7 @@ fn loop_order_project(name: &str, config: &str, want: &str) -> Project {
         "a.test.js",
         &format!(
             "import {{ expect, it }} from 'vitest';\n\
+             import {{ MessageChannel }} from 'node:worker_threads';\n\
              it('order', async () => {{\n\
                const log = [];\n\
                setTimeout(() => log.push('timeout0'), 0);\n\

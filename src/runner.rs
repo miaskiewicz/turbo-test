@@ -3748,6 +3748,18 @@ fn set_mock_prepass(scope: &mut v8::PinScope, on: bool) {
 fn setup_dom(scope: &mut v8::PinScope, entry: &Path) {
     crate::runtime_profile::install_dom(scope);
     turbo_dom_browser_env::browser_env::install(scope);
+    // The test host supplies its URL; a browser document starts at about:blank.
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "document").unwrap();
+    let document = global.get(scope, key.into()).unwrap();
+    let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+    assert!(
+        turbo_dom_browser_env::host_internals::seed_primary_document_location(
+            scope,
+            document,
+            "http://localhost/",
+        )
+    );
     // jsdom's media by default (vitest parity); Chrome's with --chrome-media,
     // TURBO_CHROME_MEDIA=1 or test.chromeMedia: true
     turbo_dom_browser_env::browser_env::set_media_mode(
@@ -13392,24 +13404,13 @@ fn mock_externalizable(factory: &str) -> bool {
 pub fn run_test_file(entry: &Path) -> Result<TestReport, String> {
     crate::fs_watch::reset();
     LOAD_ERROR.with(|e| e.borrow_mut().take());
-    // Per-file native-DOM lifecycle: reset the thread-local DOM (fresh document per file) and, when
-    // debugging (TURBO_RUST_DOM_LOG), dump the missing-member access log — on ANY exit incl. a load
-    // failure (the surface React/testing-library touched is recorded during the failed load).
-    // A file on the reuse path keeps the worker's document: it is installed once per worker, as
-    // vitest `isolate: false` keeps one environment (turbo-test#150), and dropped with the worker.
-    struct DomGuard;
-    impl Drop for DomGuard {
+    struct FileGuard;
+    impl Drop for FileGuard {
         fn drop(&mut self) {
             crate::fs_watch::reset();
-            if on_reuse_path() && DOM_INSTALLED.with(|d| d.get()) {
-                return;
-            }
-            if turbo_dom_browser_env::browser_env::enabled() {
-                turbo_dom_browser_env::browser_env::reset();
-            }
         }
     }
-    let _dom_guard = DomGuard;
+    let _file_guard = FileGuard;
 
     let entry_abs = crate::canon::canonicalize(entry).map_err(|e| format!("{e}"))?;
     prepare_entry_thread_locals(&entry_abs);
@@ -13828,6 +13829,7 @@ fn run_test_file_isolated(entry_abs: &Path, plan: &EntryPlan) -> Result<TestRepo
     let setup_start = std::time::Instant::now();
     let isolate = &mut v8::Isolate::new(isolate_params());
     let _backend_cleanup = FreshBackendCleanup;
+    let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
     isolate.set_host_initialize_import_meta_object_callback(import_meta_callback);
     isolate.set_host_import_module_dynamically_callback(dynamic_import_callback);
     crate::heap_guard::install(isolate);
@@ -13881,6 +13883,7 @@ fn run_test_file_isolated(entry_abs: &Path, plan: &EntryPlan) -> Result<TestRepo
 
     // drop all Globals while the isolate is still alive
     clear_registry();
+    turbo_dom_browser_env::browser_env::reset_isolate(scope);
     result.map(|mut r| {
         r.setup_us = setup_us;
         r
@@ -14147,6 +14150,7 @@ fn run_test_file_reused(entry_abs: &Path, plan: &EntryPlan) -> Result<TestReport
     let (outcome, recycle) = REUSE_ISO.with(|iso_cell| {
         let mut iso_b = iso_cell.borrow_mut();
         let isolate = iso_b.as_mut().unwrap();
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope, isolate);
 
         // get-or-create the persistent context (framework snapshot already baked in)
@@ -14220,6 +14224,7 @@ fn finish_worker_fixtures() -> Result<(), String> {
         let Some(isolate) = slot.as_mut() else {
             return Ok(());
         };
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope,isolate);
         let context = REUSE_CTX.with(|cell| {
             cell.borrow()
@@ -14267,9 +14272,11 @@ pub fn end_worker_reuse() {
     // files on this thread, so a handle outliving its isolate would not stay harmless).
     SETUP_MOCK_SNAPSHOT.with(|s| s.borrow_mut().clear());
     // The worker's document (kept across its files, turbo-test#150) goes with its isolate.
-    if DOM_INSTALLED.with(|d| d.get()) && turbo_dom_browser_env::browser_env::enabled() {
-        turbo_dom_browser_env::browser_env::reset();
-    }
+    REUSE_ISO.with(|cell| {
+        if let Some(isolate) = cell.borrow().as_ref() {
+            turbo_dom_browser_env::browser_env::reset_isolate(isolate);
+        }
+    });
     REUSE_CTX.with(|c| {
         let _ = c.borrow_mut().take();
     });
@@ -14304,13 +14311,13 @@ fn run_fresh_with(
     run: impl FnOnce(&Path) -> Result<TestReport, String>,
 ) -> Result<TestReport, String> {
     let saved = REGISTRY.with(|r| std::mem::take(&mut *r.borrow_mut()));
+    let saved_dom = DOM_INSTALLED.with(|installed| installed.get());
     FORCE_FRESH.with(|f| f.set(true));
     // Panic-safe: a V8/loader panic must NOT lose the saved reuse registry or strand FORCE_FRESH.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(entry)));
     FORCE_FRESH.with(|f| f.set(false));
-    // The fresh run installed (and dropped) its own document in this thread's DOM slot, which
-    // the worker's document shares: the next reused file installs the worker's document again.
-    DOM_INSTALLED.with(|d| d.set(false));
+    // The native guard restored the cached isolate's own document.
+    DOM_INSTALLED.with(|installed| installed.set(saved_dom));
     // On success the fresh path already cleared its registry; on panic it may hold handles to the
     // now-dead fresh isolate. Either way, swap the saved reuse registry back in and FORGET the
     // fresh one (don't drop — its isolate is gone, dropping would assert).
@@ -14361,6 +14368,7 @@ impl JestGlobalRealm {
         let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
         let abs = crate::canon::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let isolate = &mut self.isolate;
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope, isolate);
         let context = v8::Local::new(scope, &self.context);
         let scope = &mut v8::ContextScope::new(scope, context);
@@ -14377,6 +14385,7 @@ impl JestGlobalRealm {
     pub fn run_vitest(&mut self, path: Option<&Path>, root_dir: &Path) -> Result<(), String> {
         let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
         let isolate = &mut self.isolate;
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope, isolate);
         let context = v8::Local::new(scope, &self.context);
         let scope = &mut v8::ContextScope::new(scope, context);
