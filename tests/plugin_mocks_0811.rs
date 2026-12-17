@@ -149,7 +149,7 @@ require('jest-localstorage-mock');
 const mock=require('jest-fetch-mock');
 test('parallel generated modules are complete',async()=>{
  clock.advanceTo(11); expect(Date.now()).toBe(11); clock.clear();
- localStorage.setItem('key','value'); expect(localStorage.getItem('key')).toBe('value');
+ localStorage.setItem('payload','value'); expect(localStorage.getItem('payload')).toBe('value');
  mock.enableMocks(); mock.mockResponseOnce('ok');
  expect(await (await fetch('http://example.test')).text()).toBe('ok'); mock.disableMocks();
 });

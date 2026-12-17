@@ -54,7 +54,7 @@ fn cached_source(spec: &str, source: &str, dir: &std::path::Path) -> Option<Path
     if std::fs::read_to_string(&path).ok().as_deref() != Some(source) {
         return None;
     }
-    path.canonicalize().ok()
+    crate::canon::canonicalize(&path).ok()
 }
 
 pub(crate) fn resolve(spec: &str) -> Option<PathBuf> {

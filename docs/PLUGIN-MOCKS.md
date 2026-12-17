@@ -58,3 +58,7 @@ The fixture lock pins transitive packages and esbuild. Bundle hashes, dependency
 license notices live in `vendor/plugin-mocks/`. Raw representative oracles live in
 `docs/evidence/plugin-mocks-0811/`. Native enabled/disabled/installed/isolation regressions are
 `tests/plugin_mocks_0811.rs`.
+
+Storage names matching immutable methods (such as `key`) cannot hold values in the upstream
+mock. `setItem('key', 'value')` throws; it does not replace the method. This differs from
+browser Storage. The reserved-key edge is asserted in both real-package and bundled oracles.
