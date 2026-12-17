@@ -125,6 +125,10 @@ fn missing_arms_stay_zero_and_fail_a_branch_threshold() {
             .any(|s| s.ends_with(",0")),
         "{l}"
     );
+    assert!(
+        section(&l, "Inline.vue").contains("DA:4,0"),
+        "unexecuted return line must stay zero: {l}"
+    );
 }
 #[test]
 fn unsupported_preprocessor_mapping_is_a_clear_failure() {

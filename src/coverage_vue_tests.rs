@@ -4,18 +4,20 @@ use crate::coverage;
 use serde_json::json;
 
 fn map(name: &str, mappings: &str, content: &str) -> Value {
-    json!({"version":3,"sources":[format!("/virtual/vue-coverage/{name}")],"sourcesContent":[content],"mappings":mappings})
+    json!({"version":3,"sources":[path(name).to_string_lossy().to_string()],"sourcesContent":[content],"mappings":mappings})
 }
 fn payload(name: &str, mappings: &str, content: &str) -> Value {
     json!({"source":content,"map":map(name,mappings,content),"generatedMap":{"mappings":mappings}})
 }
 fn path(name: &str) -> PathBuf {
-    PathBuf::from(format!("/virtual/vue-coverage/{name}"))
+    std::env::temp_dir()
+        .join("turbo-vue-coverage-unit")
+        .join(name)
 }
 
 #[test]
 fn projection_keeps_unmapped_boundaries_and_original_source_indices() {
-    let value = json!({"sources":["/virtual/vue-coverage/Main.vue","/virtual/vue-coverage/template.html"],
+    let value = json!({"sources":[path("Main.vue"),path("template.html")],
         "sourcesContent":["one\ntwo","external"],"mappings":"AAAA,K;ACAA"});
     let projection = Projection::new(&value).unwrap();
     assert_eq!(projection.position((0, 0)).unwrap().1, (0, 0));
@@ -90,7 +92,7 @@ fn source_filters_keep_dependencies_and_test_files_out() {
     }
     assert!(source_allowed(Path::new("/p/Component.vue")));
     let projection = Projection::new(
-        &json!({"sources":["/p/node_modules/pkg/x.js"],"sourcesContent":["x"],"mappings":"AAAA"}),
+        &json!({"sources":[path("node_modules/pkg/x.js")],"sourcesContent":["x"],"mappings":"AAAA"}),
     )
     .unwrap();
     assert!(projection.position((0, 0)).is_none());
