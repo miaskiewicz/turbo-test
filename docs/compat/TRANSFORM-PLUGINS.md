@@ -35,7 +35,9 @@ module.exports = {
 ```
 
 A string `tsconfig` option selects that real project file for native resolution
-and transforms, including its inherited compiler options. Native transforms stay
+and transforms, including its inherited compiler options. Plain paths use the
+invocation working directory, as ts-jest does; a `<rootDir>` prefix uses the Jest
+config root. Native transforms stay
 in use: no TypeScript program/checker is started. Explicit `diagnostics` values
 other than `false`, `isolatedModules: false`, `useESM: true`, inline tsconfig
 objects, Babel/AST transformers, and other ts-jest options are rejected when this

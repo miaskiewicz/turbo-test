@@ -47,6 +47,10 @@ fn evaluate_config(dir: &Path, forced: Option<&Path>, mode: &str) -> Result<Stri
     let mut command = std::process::Command::new(node);
     command.args(["-e", CONFIG_HELPER, "--", mode]);
     command.arg(dir).current_dir(dir);
+    command.env(
+        "__TT_CONFIG_INVOKE_CWD",
+        std::env::current_dir().map_err(|error| error.to_string())?,
+    );
     if let Some(path) = forced {
         command.arg(path);
     }

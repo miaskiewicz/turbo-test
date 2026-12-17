@@ -71,3 +71,17 @@ test('shared evaluated metadata sees reporter declarations once', async () => {
     assert.deepEqual(await evaluateReporterMetadata(directory, path.join(directory, 'none.mjs')), { hasReporters: false });
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('ts-jest project path uses invocation cwd or rootDir prefix', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'tt-project-cwd-'));
+  try {
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(path.join(directory, 'config'));
+    writeFileSync(path.join(directory, 'tsconfig.json'), '{}');
+    writeFileSync(path.join(directory, 'config', 'jest.config.cjs'), "module.exports={transform:{ts:['ts-jest',{tsconfig:'./tsconfig.json',diagnostics:false}]}};");
+    const filename = path.join(directory, 'config', 'jest.config.cjs');
+    assert.equal((await evaluate(path.dirname(filename), filename, directory)).project, path.join(directory, 'tsconfig.json'));
+    const rootConfig = { transform: { ts: ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json' }] } };
+    assert.equal(tsJestOptions(rootConfig, path.join(directory, 'config'), directory), path.join(directory, 'tsconfig.json'));
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});

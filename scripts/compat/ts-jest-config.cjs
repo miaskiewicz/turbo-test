@@ -54,7 +54,9 @@ function tsJestOptions(config, directory, rootDir) {
   for (const [name, value] of Object.entries(options)) checkTsOption(name, value);
   if (options.tsconfig === undefined) return null;
   if (typeof options.tsconfig !== 'string') throw new Error('ts-jest tsconfig must be a file path');
-  const project = path.resolve(directory, options.tsconfig.replaceAll('<rootDir>', rootDir));
+  const project = options.tsconfig.startsWith('<rootDir>')
+    ? path.resolve(path.join(rootDir, options.tsconfig.slice(9)))
+    : path.resolve(directory, options.tsconfig);
   if (!fs.statSync(project).isFile()) throw new Error('ts-jest tsconfig is not a file');
   return project;
 }
@@ -67,21 +69,21 @@ async function evaluateReporterMetadata(directory, forced) {
   if (!config || typeof config !== 'object') throw new Error('Config must export an object or an object-returning function');
   return reporterMetadata(config);
 }
-async function evaluate(directory, forced) {
+async function evaluate(directory, forced, invocationCwd = directory) {
   const filename = configPath(directory, forced);
   const config = await readConfig(filename);
   if (!config || typeof config !== 'object') throw new Error('Jest config must export an object or an object-returning function');
   if (config.projects) throw new Error('TURBO_TS_JEST_COMPAT does not support Jest projects');
   if (config.rootDir !== undefined && typeof config.rootDir !== 'string') throw new Error('rootDir must be a string');
   const rootDir = path.resolve(path.dirname(filename), config.rootDir || '.');
-  const project = tsJestOptions(config, path.dirname(filename), rootDir);
+  const project = tsJestOptions(config, invocationCwd, rootDir);
   return { configDir: path.dirname(filename), rootDir, project, moduleNameMapper: checkMapper(config.moduleNameMapper), ...reporterMetadata(config) };
 }
 module.exports = { checkMapper, evaluate, tsJestOptions, readConfig, evaluateReporterMetadata };
 const mode = process.argv[1];
 if (mode === '--turbo-ts-jest-config' || mode === '--turbo-reporter-config') {
   const read = mode === '--turbo-ts-jest-config' ? evaluate : evaluateReporterMetadata;
-  read(process.argv[2], process.argv[3]).then(value => process.stdout.write(JSON.stringify(value))).catch(error => {
+  read(process.argv[2], process.argv[3], process.env.__TT_CONFIG_INVOKE_CWD).then(value => process.stdout.write(JSON.stringify(value))).catch(error => {
     process.stderr.write('Plugin config compatibility: ' + error.message + '\n');
     process.exitCode = 1;
   });
