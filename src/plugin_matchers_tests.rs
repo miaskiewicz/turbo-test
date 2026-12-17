@@ -177,7 +177,7 @@ fn termination_without_a_guest_exception_reports_failure_and_is_recoverable() {
         let name = v8::String::new(scope, "stopPlugin").unwrap();
         let global = scope.get_current_context().global(scope);
         global.set(scope, name.into(), callback.into()).unwrap();
-        let result = evaluate(scope, "STOP_FLAG", "stopPlugin();");
+        let result = evaluate(scope, "STOP_FLAG", "stopPlugin(); for (;;) {}");
         scope.cancel_terminate_execution();
         let error = result.unwrap_err();
         assert!(error.contains("STOP_FLAG installation failed"));

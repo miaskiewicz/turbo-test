@@ -14,7 +14,7 @@ const PLUGINS: [(&str, &str); 3] = [
     ),
 ];
 
-const CAPTURE_FLAGS: [&str; 7] = [
+const CAPTURE_FLAGS: [&str; 8] = [
     "TURBO_JEST_DOM",
     "TURBO_JEST_EXTENDED",
     "TURBO_EMOTION",
@@ -22,6 +22,7 @@ const CAPTURE_FLAGS: [&str; 7] = [
     "TURBO_AXE",
     "TURBO_MOCK_EXTENDED",
     "TURBO_WEBSOCKET_MOCK",
+    "TURBO_FETCH_MOCK",
 ];
 
 fn capture_enabled(lookup: &mut dyn FnMut(&str) -> Option<String>) -> bool {

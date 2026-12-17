@@ -72,3 +72,12 @@ adapter. The current native payload receipts above include that exact adapter.
 Unit VM tests execute the owned files by their actual filenames; generator unit
 cases use synthetic package metadata with real esbuild and make no upstream
 semantic-parity claim. Strict Istanbul and Rust branch maps are separate gates.
+
+## Owned unit branches
+
+unit-branches.json records 21 passing Node unit cases and a strict Istanbul map
+for all five owned JS/generator files at ad500f4: 34/34 branches, 83/83 statements,
+69/69 lines and 17/17 functions. Both implicit branch outcomes are required; this
+is not inferred from V8’s coarser branch counts. No branch or source suppression
+is used. Thirteen Rust unit cases await root’s integrated build and nightly
+branch map; no Rust 100% coverage claim is made by this receipt.

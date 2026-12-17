@@ -1,0 +1,219 @@
+{
+  "sourceCommit": "ad500f4",
+  "nodeUnitTests": {
+    "passed": 21,
+    "failed": 0
+  },
+  "strictIstanbul": {
+    "success": true,
+    "summary": {
+      "lines": {
+        "total": 69,
+        "covered": 69,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 83,
+        "covered": 83,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 17,
+        "covered": 17,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 34,
+        "covered": 34,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": "Unknown"
+      }
+    },
+    "files": [
+      {
+        "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-matchers/turbo-test/src/plugin_framework_capture.js",
+        "summary": {
+          "lines": {
+            "total": 1,
+            "covered": 1,
+            "skipped": 0,
+            "pct": 100
+          },
+          "functions": {
+            "total": 0,
+            "covered": 0,
+            "skipped": 0,
+            "pct": 100
+          },
+          "statements": {
+            "total": 1,
+            "covered": 1,
+            "skipped": 0,
+            "pct": 100
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "mode": "file",
+        "declaredBranchLines": null
+      },
+      {
+        "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-matchers/turbo-test/src/plugin_matcher_expect.js",
+        "summary": {
+          "lines": {
+            "total": 2,
+            "covered": 2,
+            "skipped": 0,
+            "pct": 100
+          },
+          "functions": {
+            "total": 1,
+            "covered": 1,
+            "skipped": 0,
+            "pct": 100
+          },
+          "statements": {
+            "total": 3,
+            "covered": 3,
+            "skipped": 0,
+            "pct": 100
+          },
+          "branches": {
+            "total": 4,
+            "covered": 4,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "mode": "file",
+        "declaredBranchLines": null
+      },
+      {
+        "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-matchers/turbo-test/src/plugin_matcher_install.js",
+        "summary": {
+          "lines": {
+            "total": 12,
+            "covered": 12,
+            "skipped": 0,
+            "pct": 100
+          },
+          "functions": {
+            "total": 2,
+            "covered": 2,
+            "skipped": 0,
+            "pct": 100
+          },
+          "statements": {
+            "total": 14,
+            "covered": 14,
+            "skipped": 0,
+            "pct": 100
+          },
+          "branches": {
+            "total": 6,
+            "covered": 6,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "mode": "file",
+        "declaredBranchLines": null
+      },
+      {
+        "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-matchers/turbo-test/src/plugin_emotion_snapshots.js",
+        "summary": {
+          "lines": {
+            "total": 6,
+            "covered": 6,
+            "skipped": 0,
+            "pct": 100
+          },
+          "functions": {
+            "total": 1,
+            "covered": 1,
+            "skipped": 0,
+            "pct": 100
+          },
+          "statements": {
+            "total": 7,
+            "covered": 7,
+            "skipped": 0,
+            "pct": 100
+          },
+          "branches": {
+            "total": 4,
+            "covered": 4,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "mode": "file",
+        "declaredBranchLines": null
+      },
+      {
+        "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-matchers/turbo-test/scripts/build-plugin-matchers.mjs",
+        "summary": {
+          "lines": {
+            "total": 48,
+            "covered": 48,
+            "skipped": 0,
+            "pct": 100
+          },
+          "functions": {
+            "total": 13,
+            "covered": 13,
+            "skipped": 0,
+            "pct": 100
+          },
+          "statements": {
+            "total": 58,
+            "covered": 58,
+            "skipped": 0,
+            "pct": 100
+          },
+          "branches": {
+            "total": 20,
+            "covered": 20,
+            "skipped": 0,
+            "pct": 100
+          }
+        },
+        "mode": "file",
+        "declaredBranchLines": null
+      }
+    ],
+    "uncovered": [],
+    "manifestSha256": "50641f75682167184eeec78cc987e21c45c45f684eab906328467338999296c3",
+    "rawAggregate": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811/coverage/matcher-strict-ad500f4/profiles/aggregate.json",
+    "rawAggregateSha256": "45449e7c3b708cf71badd16bc19e8f6158273d2b102026a1ca102dee6274a1ec",
+    "tools": [
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811/coverage/js-tools/preload.mjs",
+        "sha256": "f377a087aa9e358fba578109f886be172fc0ccded9e05ad29cbca1290c9d7bd2"
+      },
+      {
+        "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811/coverage/js-tools/aggregate.cjs",
+        "sha256": "9bff1d937094a2ed3b9325fe5eadbf134d917034e9fdb1ae828122797a755243"
+      }
+    ]
+  },
+  "rustUnits": {
+    "added": 13,
+    "execution": "pending root integrated native build",
+    "branchCoverage": "pending root nightly map"
+  },
+  "upstreamVendor": "Excluded from owned-code branch scope; generated entries only unconditionally call the fully measured owned adapter."
+}
