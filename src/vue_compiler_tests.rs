@@ -113,3 +113,15 @@ fn compiled_cache_reclaims_old_results_at_its_limit_and_keeps_the_new_result() {
     });
     COMPILED.with(|cache| cache.borrow_mut().clear());
 }
+
+#[test]
+fn compatibility_mode_is_explicit_and_rejects_unknown_values() {
+    assert_eq!(compatibility_flag(None), Ok(false));
+    assert_eq!(compatibility_flag(Some("")), Ok(false));
+    assert_eq!(compatibility_flag(Some("0")), Ok(false));
+    assert_eq!(compatibility_flag(Some("1")), Ok(true));
+    assert_eq!(
+        compatibility_flag(Some("yes")),
+        Err("Unsupported TURBO_VUE_COMPAT value: \"yes\"; expected 0 or 1".to_owned())
+    );
+}

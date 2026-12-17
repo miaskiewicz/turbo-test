@@ -1,0 +1,43 @@
+{
+  "base": "c301da0c6f65225f48316fa079ce83a317efa75f",
+  "scope": [
+    "#500",
+    "#502"
+  ],
+  "baseline": {
+    "binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/app-perf-d4d16b9f0/binaries/B-turbo-test-0.8.11-d4d16b9f0-matched",
+    "domSource": "d4d16b9f05886d881eda33dd2ca9450a491c740e1c9",
+    "tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "snapshotCount": 3,
+    "snapshotBytesEqualToVitest": true,
+    "note": "Baseline binary predates this feature change; not proof of new native integration."
+  },
+  "realOracle": {
+    "command": "node test/fixtures/plugin-vue-serializers/node_modules/vitest/vitest.mjs run --root test/fixtures/plugin-vue-serializers",
+    "tests": 7,
+    "passed": 7,
+    "failed": 0,
+    "files": 2,
+    "note": "External Pug and inline CSS-module rendering use separate fixtures; combined external Pug $style binding exposes a pinned @vitejs/plugin-vue 6.0.11 oracle corner (missing render), not certified here."
+  },
+  "nodeHelpers": {
+    "command": "node --test test/vue-transform.test.mjs tests/oracles/plugin-vue-serializers.test.mjs",
+    "tests": 13,
+    "passed": 13,
+    "failed": 0
+  },
+  "newNativeIntegration": "Pending parent integration build and tests/oracles/plugin-vue-native.test.mjs",
+  "limits": [
+    "SFC coverage composition remains an explicit error",
+    "No arbitrary Vite hook/Babel/CSS asset URL pipeline",
+    "Selected serializers require real installed packages"
+  ],
+  "files": {
+    "test/fixtures/plugin-vue-serializers/package-lock.json": "6803b39bf72e82f87f34b27d1ebae542218085505953026766e8d515dd011fdf",
+    "test/fixtures/plugin-vue-serializers/__snapshots__/serializers.test.mjs.snap": "7a2c035c1be7b1f1470ba0547fd0593ced868b4d74bbef42fb11881eaa0475c5",
+    "src/plugin_snapshot_serializers.js": "91672930f8e405b4f22467a09d64405c0ece54cedef96243a2a944a7628116c1",
+    "scripts/vue-transform.cjs": "f86ba181682eec13b83c160da2d223e749e987698b47874a2cde4c2b0680d7ff"
+  }
+}

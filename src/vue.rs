@@ -124,7 +124,10 @@ fn request_or_terminate(child: &mut std::process::Child, input: &[u8]) -> Result
 fn invoke(path: &Path, source: &str) -> Result<String, String> {
     let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
     let filename = path.to_str().ok_or("Vue SFC paths must be valid UTF-8")?;
-    let input = serde_json::json!({ "filename": filename, "source": source }).to_string();
+    let input = serde_json::json!({
+        "filename": filename, "source": source, "compat": compatibility_enabled()?
+    })
+    .to_string();
     let mut child = Command::new(node)
         .args(["--eval", COMPILER])
         .stdin(Stdio::piped())
@@ -147,7 +150,25 @@ fn invoke(path: &Path, source: &str) -> Result<String, String> {
         .ok_or_else(|| "Vue compiler returned no code".into())
 }
 
+fn compatibility_flag(value: Option<&str>) -> Result<bool, String> {
+    match value {
+        None | Some("") | Some("0") => Ok(false),
+        Some("1") => Ok(true),
+        Some(value) => Err(format!(
+            "Unsupported TURBO_VUE_COMPAT value: {value:?}; expected 0 or 1"
+        )),
+    }
+}
+
+fn compatibility_enabled() -> Result<bool, String> {
+    compatibility_flag(std::env::var("TURBO_VUE_COMPAT").ok().as_deref())
+}
+
 fn compiled(path: &Path, source: &str) -> Result<String, String> {
+    // External blocks and preprocessors may read files outside the SFC.
+    if compatibility_enabled()? {
+        return invoke(path, source);
+    }
     let key = (path.to_path_buf(), stamp(path, source));
     if let Some(code) = COMPILED.with(|cache| cache.borrow().get(&key).cloned()) {
         return Ok(code);
