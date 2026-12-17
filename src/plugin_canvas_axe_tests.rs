@@ -82,11 +82,9 @@ fn installed_engine_entry_and_bytes_define_project_specific_adapter_cache_identi
     let jest_source = std::fs::read_to_string(&jest).unwrap();
     assert!(jest_source.contains("const jestMode = true"));
     assert!(jest_source.contains(&serde_json::to_string(&entry).unwrap()));
-    assert!(
-        std::fs::read_to_string(vitest)
-            .unwrap()
-            .contains("const jestMode = false")
-    );
+    assert!(std::fs::read_to_string(vitest)
+        .unwrap()
+        .contains("const jestMode = false"));
     assert_eq!(adapter("jest-axe", &from, &cache), Some(jest.clone()));
     std::fs::write(&entry, b"/* changed engine bytes */").unwrap();
     assert_ne!(adapter("jest-axe", &from, &cache), Some(jest));
@@ -158,11 +156,9 @@ fn installer_propagates_flags_and_js_failures_and_recovers_for_the_next_setup() 
         "delete globalThis.HTMLCanvasElement; delete globalThis.__ttInstallCanvasMock;",
     )
     .unwrap();
-    assert!(
-        install_with_options(scope, Ok(true), Ok(false))
-            .unwrap_err()
-            .contains("requires a DOM environment")
-    );
+    assert!(install_with_options(scope, Ok(true), Ok(false))
+        .unwrap_err()
+        .contains("requires a DOM environment"));
     // A configured embedder hook is invoked exactly according to its switches.
     run_script(scope, "globalThis.canvasInstallCount=0;globalThis.axeInstallCount=0;globalThis.__ttInstallCanvasMock=()=>{canvasInstallCount++};globalThis.__ttInstallAxeMatcher=()=>{axeInstallCount++};").unwrap();
     install_with_options(scope, Ok(true), Ok(false)).unwrap();
@@ -173,16 +169,12 @@ fn installer_propagates_flags_and_js_failures_and_recovers_for_the_next_setup() 
         "if(canvasInstallCount!==2||axeInstallCount!==2)throw Error('wrong installation count')",
     )
     .unwrap();
-    assert!(
-        run_script(scope, "if (")
-            .unwrap_err()
-            .contains("SyntaxError")
-    );
-    assert!(
-        run_script(scope, "throw new Error('unit setup failure')")
-            .unwrap_err()
-            .contains("unit setup failure")
-    );
+    assert!(run_script(scope, "if (")
+        .unwrap_err()
+        .contains("SyntaxError"));
+    assert!(run_script(scope, "throw new Error('unit setup failure')")
+        .unwrap_err()
+        .contains("unit setup failure"));
     run_script(scope, "globalThis.setupRecovered=true").unwrap();
     assert_eq!(install_error(None), "optional canvas/axe setup: ");
     assert_eq!(
