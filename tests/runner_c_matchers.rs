@@ -80,6 +80,26 @@ fn failed_matchers_throw_what_vitest_throws() {
 }
 
 #[test]
+fn error_snapshots_require_a_throw_even_during_update() {
+    let p = Project::new("rc-error-snapshot-throw");
+    let source = r#"test('inline', () => expect(() => {}).toThrowErrorMatchingInlineSnapshot(`undefined`));
+test('new inline', () => expect(() => 123).toThrowErrorMatchingInlineSnapshot());
+test('file', () => expect(() => 123).toThrowErrorMatchingSnapshot());
+test('value', () => expect(42).toThrowErrorMatchingInlineSnapshot(`42`));"#;
+    p.file("snap.test.js", source);
+    let r = turbo_test(&p.dir, &["--reporter", "json", "-u", "snap.test.js"], &[]);
+    assert_eq!(r.code, Some(1), "{}", r.all());
+    let report = common::json_report(&r);
+    assert_eq!(report["numFailedTests"], 4, "{}", r.all());
+    assert_eq!(report["snapshot"]["total"], 0);
+    assert!(!p.path("__snapshots__/snap.test.js.snap").exists());
+    assert_eq!(
+        std::fs::read_to_string(p.path("snap.test.js")).unwrap(),
+        source
+    );
+}
+
+#[test]
 fn snapshot_files_are_vitests() {
     // turbo-test#73: turbo-test wrote (and expected) its own snapshot format, so a file vitest
     // wrote mismatched. `f.test.js.snap` is the file vitest 4.1.12 writes for `f.test.js`.

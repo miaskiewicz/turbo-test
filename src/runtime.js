@@ -5770,6 +5770,19 @@ function __toThrowVitestValue(c, testers, expected, threw, err) {
   }
   c(threw && __equals(err, expected, [...testers, __iterableEquality]), 'expected a thrown value to equal #{exp}', 'expected a thrown value not to equal #{exp}', expected, err);
 }
+// Only a real throw may create a snapshot. Vitest also accepts a thrown undefined.
+function __throwSnapshotValue(actual, promise) {
+  if (typeof actual !== 'function') {
+    if (promise) return actual;
+    throw new Error(`expected must be a function, received ${typeof actual}`);
+  }
+  try {
+    actual();
+  } catch (error) {
+    if (!globalThis.__ttJestProject || error !== undefined) return error;
+  }
+  throw new Error(globalThis.__ttJestProject ? 'Received function did not throw' : "snapshot function didn't throw");
+}
 // The jest-style matchers of one call on a chai Assertion (__attachMatcher): `actual`, `negated`,
 // `message` and `promise` are the assertion's object / negate / message / promise flags.
 function makeExpect(actual, negated, message, promise, localExpect, owner) {
@@ -5917,15 +5930,11 @@ function makeExpect(actual, negated, message, promise, localExpect, owner) {
     },
     // vitest snapshots the thrown value itself (`[TypeError: boom]`)
     toThrowErrorMatchingSnapshot(hint) {
-      let thrown;
-      if (typeof actual === 'function') { try { actual(); } catch (e) { thrown = e; } }
-      else thrown = actual;
+      const thrown = __throwSnapshotValue(actual, promise);
       makeExpect(thrown,undefined,undefined,undefined,localExpect,owner).toMatchSnapshot(hint);
     },
     toThrowErrorMatchingInlineSnapshot(expected) {
-      let thrown;
-      if (typeof actual === 'function') { try { actual(); } catch (e) { thrown = e; } }
-      else thrown = actual;
+      const thrown = __throwSnapshotValue(actual, promise);
       makeExpect(thrown,undefined,undefined,undefined,localExpect,owner).toMatchInlineSnapshot(expected, undefined, undefined, 'toThrowErrorMatchingInlineSnapshot');
     },
     toHaveLength(n) {

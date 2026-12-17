@@ -97,3 +97,48 @@ test('Response status wiring selects strict host mode and preserves disabled coe
   assert.equal(state.status({ status: 201 }), 201);
   assert.throws(() => state.status({ status: 999 }), /200 to 599/);
 });
+
+function errorSnapshotMatchers(actual, promise, jest, writes) {
+  const context = vm.createContext({
+    actual, promise, __ttJestProject: jest, localExpect: undefined, owner: undefined,
+    makeExpect(value) {
+      return {
+        toMatchSnapshot: hint => writes.push(['file', value, hint]),
+        toMatchInlineSnapshot: (expected, _props, _hint, name) => writes.push([name, value, expected]),
+      };
+    },
+  });
+  const helper = extract('function __throwSnapshotValue(', '\n}\n');
+  execute('\n'.repeat(helper.line - 1) + helper.code, context);
+  const methods = extract('    toThrowErrorMatchingSnapshot(hint) {', '\n    },\n    toHaveLength');
+  const body = methods.code.slice(0, -'    toHaveLength'.length);
+  execute('\n'.repeat(methods.line - 2) + 'globalThis.matchers = {\n' + body + '};', context);
+  return context.matchers;
+}
+
+test('error snapshots never record non-throwing callbacks or bare values', () => {
+  const writes = [];
+  let calls = 0;
+  const regular = errorSnapshotMatchers(() => { calls++; return 42; }, '', false, writes);
+  assert.throws(() => regular.toThrowErrorMatchingSnapshot(), /snapshot function didn't throw/);
+  assert.throws(() => regular.toThrowErrorMatchingInlineSnapshot('undefined'), /snapshot function didn't throw/);
+  assert.equal(calls, 2);
+  const invalid = errorSnapshotMatchers(42, '', false, writes);
+  assert.throws(() => invalid.toThrowErrorMatchingInlineSnapshot('42'), /expected must be a function, received number/);
+  const jest = errorSnapshotMatchers(() => { throw undefined; }, '', true, writes);
+  assert.throws(() => jest.toThrowErrorMatchingSnapshot(), /Received function did not throw/);
+  assert.deepEqual(writes, []);
+});
+
+test('error snapshots preserve thrown values and promise rejection reasons', () => {
+  const writes = [];
+  const error = new Error('boom');
+  errorSnapshotMatchers(() => { throw error; }, '', true, writes).toThrowErrorMatchingSnapshot('hint');
+  errorSnapshotMatchers(() => { throw undefined; }, '', false, writes).toThrowErrorMatchingInlineSnapshot('undefined');
+  errorSnapshotMatchers(error, 'rejects', false, writes).toThrowErrorMatchingInlineSnapshot('[Error: boom]');
+  assert.deepEqual(writes, [
+    ['file', error, 'hint'],
+    ['toThrowErrorMatchingInlineSnapshot', undefined, 'undefined'],
+    ['toThrowErrorMatchingInlineSnapshot', error, '[Error: boom]'],
+  ]);
+});
