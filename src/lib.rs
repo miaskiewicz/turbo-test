@@ -48,6 +48,7 @@ pub(crate) mod native_cancellation;
 pub mod node_compat;
 pub mod parse_error;
 pub(crate) mod plugin_deep_ws;
+pub(crate) mod plugin_matchers;
 mod plugin_mocks;
 pub(crate) mod plugin_transforms;
 pub mod pnpm_ancestor;

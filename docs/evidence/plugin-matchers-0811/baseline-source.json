@@ -1,0 +1,8 @@
+{
+  "consumerBase": "c301da0c6f65225f48316fa079ce83a317efa75f",
+  "nativeBinary": "/private/tmp/turbo-test-matched-d4d16b9f0/B/target/release/turbo-test",
+  "nativeBinarySha256": "62bfe4934685c458e0d1ebf152d328fd3c207770361b4a277a313a4cd7fc2bf1",
+  "domCandidate": "d4d16b9f05886d881eda33dd2ca9450a491c740e",
+  "node": "26.11.0",
+  "payloadValidation": "exact new bundle files loaded as explicit fixture setup on unchanged native binary; Rust flag wiring requires integrated-source build"
+}

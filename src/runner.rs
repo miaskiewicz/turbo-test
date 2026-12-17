@@ -13962,6 +13962,7 @@ fn prepare_fresh_env(
     //     mock / stub switches (turbo-test#183), for the setup files too (a literal that
     //     does not evaluate is left out, as vitest would fail earlier)
     apply_runtime_config(scope, entry_abs);
+    crate::plugin_matchers::install(scope)?;
     if jest_inject_globals_false(entry_abs) {
         remove_framework_globals(scope);
     }
@@ -14073,6 +14074,7 @@ fn run_reused_file(
     if DOM_INSTALLED.with(|d| d.get()) {
         set_environment_modes(scope, entry_abs);
     }
+    crate::plugin_matchers::install(scope)?;
     // Setup files run ONCE per worker (vitest isolate:false semantics): their hooks,
     // matchers and mocks persist across files. After the first run we snapshot the hook
     // baseline (restored each file) and the setup-registered mock paths (kept on reset).

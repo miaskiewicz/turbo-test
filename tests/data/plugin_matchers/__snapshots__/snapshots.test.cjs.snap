@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Emotion serializes DOM rules and stable class names 1`] = `
+.emotion-0 {
+  color: red;
+}
+
+.emotion-0:hover {
+  color: blue;
+}
+
+<div
+  class="emotion-0"
+>
+  hello &lt;world&gt;
+</div>
+`;
