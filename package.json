@@ -1,7 +1,7 @@
 {
   "name": "@miaskiewicz/turbo-test",
   "version": "0.8.10",
-  "description": "A blazing-fast native test runner — a drop-in replacement for vitest, ~5-12x faster vs jsdom. Rust + V8, oxc transform, all-Rust DOM (rtdom), native V8 coverage.",
+  "description": "A blazing-fast native test runner \u2014 a drop-in replacement for vitest, ~5-12x faster vs jsdom. Rust + V8, oxc transform, all-Rust DOM (rtdom), native V8 coverage.",
   "license": "MIT",
   "main": "index.js",
   "types": "index.d.ts",
@@ -24,7 +24,8 @@
       "types": "./raster.d.ts",
       "import": "./raster.js",
       "require": "./raster.js"
-    }
+    },
+    "./types/vitest-mock-extended.d.ts": "./types/vitest-mock-extended.d.ts"
   },
   "files": [
     "cli.js",
