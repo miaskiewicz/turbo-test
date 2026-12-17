@@ -3,10 +3,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
 
-const ALLOWED = new Set([
-  'dimensions', 'expandProps', 'icon', 'ref', 'memo', 'titleProp', 'descProp',
-  'svgProps', 'replaceAttrValues', 'exportType', 'namedExport',
-]);
+const isBoolean = value => typeof value === 'boolean';
+const isString = value => typeof value === 'string';
+const CHECKS = {
+  dimensions: isBoolean, ref: isBoolean, memo: isBoolean,
+  titleProp: isBoolean, descProp: isBoolean,
+  expandProps: value => [true, false, 'start', 'end'].includes(value),
+  icon: value => isBoolean(value) || isString(value) || (typeof value === 'number' && Number.isFinite(value)),
+  svgProps: stringMap, replaceAttrValues: stringMap,
+  exportType: value => ['named', 'default'].includes(value),
+  namedExport: value => isString(value) && /^[A-Za-z_$][\w$]*$/.test(value),
+};
+function stringMap(value) {
+  if (!value || Array.isArray(value) || typeof value !== 'object') return false;
+  return Object.values(value).every(isString);
+}
 function objectOptions(value) {
   const options = value === undefined || value === '' ? {} : JSON.parse(value);
   if (!options || Array.isArray(options) || typeof options !== 'object') throw new Error('TURBO_SVGR_OPTIONS must be a JSON object');
@@ -15,7 +26,8 @@ function objectOptions(value) {
 function optionsFor(value) {
   const options = objectOptions(value);
   for (const key of Object.keys(options)) {
-    if (!ALLOWED.has(key)) throw new Error(`Unsupported TURBO_SVGR_OPTIONS key: ${key}`);
+    if (!Object.hasOwn(CHECKS, key)) throw new Error(`Unsupported TURBO_SVGR_OPTIONS key: ${key}`);
+    if (!CHECKS[key](options[key])) throw new Error(`Invalid TURBO_SVGR_OPTIONS value: ${key}`);
   }
   return options;
 }
