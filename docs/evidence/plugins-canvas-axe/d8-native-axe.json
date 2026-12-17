@@ -69,5 +69,21 @@
     "Representative two-rule native integration, not all axe rules/browser layout parity.",
     "Native binary source identity is exact 1aff4c6 with d8 producer, separate from later source-only unit helper refactors.",
     "No Rust branch coverage claim in this receipt."
-  ]
+  ],
+  "explicitFallbackResolutionProof": {
+    "jest": {
+      "raw": "/private/tmp/tt-canvas-axe-d8-fallback-isolated/fallback-jest-resolved.json",
+      "sha256": "49c83e86a3bbefc91f93e53d432c4f6b26c7dd5d794a2c6f4eecce0a9ad393f2",
+      "passed": 2,
+      "failed": 0,
+      "assertion": "require.resolve selects __turbo_axe generated adapter, not an installed upstream plugin"
+    },
+    "vitest": {
+      "raw": "/private/tmp/tt-canvas-axe-d8-fallback-isolated/fallback-vitest-resolved.json",
+      "sha256": "695b2aa670498c64bf48f02925aac99e7caa570f74577e61c5c421caf4feb13b",
+      "passed": 2,
+      "failed": 0,
+      "assertion": "require.resolve selects __turbo_axe generated adapter, not an installed upstream plugin"
+    }
+  }
 }

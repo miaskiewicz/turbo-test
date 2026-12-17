@@ -1,0 +1,21 @@
+const PublicMatrix=DOMMatrix,PublicReadOnly=DOMMatrixReadOnly;
+const PrivateMatrix=require('jest-canvas-mock/lib/classes/DOMMatrix').default;
+const Context=require('jest-canvas-mock/lib/classes/CanvasRenderingContext2D').default;
+require('jest-canvas-mock');
+test('real installed mock gets host scalars and keeps all spy authority',()=>{
+expect(DOMMatrix).toBe(PublicMatrix);expect(DOMMatrixReadOnly).toBe(PublicReadOnly);expect(CanvasRenderingContext2D).toBe(Context);
+const proto=HTMLCanvasElement.prototype,get=proto.getContext,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),spy=ctx.setTransform;
+expect(jest.isMockFunction(get)).toBe(true);expect(proto.getContext).toBe(get);
+const matrix=new DOMMatrix([2,0,0,3,4,5]);ctx.setTransform(matrix);expect(ctx.setTransform).toBe(spy);expect(spy.mock.calls.at(-1)[0]).toBe(matrix);
+const hostEvent=JSON.parse(JSON.stringify(ctx.__getEvents().at(-1)));ctx.setTransform(new PrivateMatrix([2,0,0,3,4,5]));expect(ctx.__getEvents().at(-1)).toEqual(hostEvent);
+ctx.setTransform(new DOMMatrixReadOnly([3,0,0,4,5,6]));expect(ctx.getTransform().a).toBe(3);
+expect(()=>ctx.setTransform({a:2,d:3})).toThrow('setTransform');
+spy.mockImplementationOnce(()=> 'once');expect(ctx.setTransform(matrix)).toBe('once');ctx.setTransform(matrix);expect(ctx.getTransform().a).toBe(2);
+spy.mockImplementation(value=>{expect(value).toBe(matrix);return 'custom'});expect(ctx.setTransform(matrix)).toBe('custom');
+spy.mockReset();globalThis.__ttInstallCanvasMock();expect(spy.getMockImplementation()).toBe(undefined);expect(ctx.setTransform(matrix)).toBe(undefined);
+spy.mockRestore();expect(spy.getMockImplementation()).toBe(undefined);
+get.mockReturnValueOnce('once-context');expect(canvas.getContext('2d')).toBe('once-context');expect(canvas.getContext('2d')).toBe(ctx);
+get.mockImplementation(()=> 'custom-context');expect(canvas.getContext('2d')).toBe('custom-context');get.mockReset();globalThis.__ttInstallCanvasMock();expect(canvas.getContext('2d')).toBe(undefined);
+get.mockRestore();expect(canvas.getContext('2d')).toBe(undefined);
+proto.getContext=null;globalThis.__ttInstallCanvasMock();expect(proto.getContext).toBe(null);
+});

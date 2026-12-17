@@ -1,0 +1,1 @@
+globalThis.originalMatrix=DOMMatrix;globalThis.originalReadOnly=DOMMatrixReadOnly;

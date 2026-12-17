@@ -84,3 +84,26 @@ external project containing only genuine axe-core. The accidental broader red
 run is also retained: it exposed an existing installed canvas mock/runner
 DOMMatrix class-brand seam, independently reproduced on DOM 0.8.10. It is not
 a new DOM producer defect and does not invalidate these isolated axe checks.
+
+## Host matrix compatibility follow-up
+
+The flagged native recorder now accepts captured host DOMMatrix/ReadOnly values
+and forwards six scalar fields, while spy history keeps the original object.
+Real jest-canvas-mock and vitest-canvas-mock classes get a prototype bridge before
+their constructors bind their own spies. Public constructors and all spy APIs
+remain unchanged. A rejected uncommitted spy-interception design could have
+confused queued-once implementations; it was not shipped.
+
+Actual D8-native new-source injection passed two Jest/native cases and one real
+Vitest case covering private-class snapshot equivalence, constructor/spy identity,
+once/custom override order, framework-specific reset/restore and native spyOn
+restoration. `d8-native-matrix-bridge.json` records scope and raw evidence.
+The newly compiled combined binary still needs the eighth native integration
+regression; these injection results are not mislabeled as that build.
+
+Strict Istanbul was rerun on all revised JS: 155/155 branches, 218/218 statements,
+62/62 functions, 151/151 lines from ten passing unit contracts, no exclusions.
+`unit-branch-coverage.json` now records the new source hashes and fresh run.
+Actual fallback resolution checks also passed two assertions per framework: real
+engine behavior and generated-adapter path, retained separately from earlier
+ancestor-contaminated trials.
