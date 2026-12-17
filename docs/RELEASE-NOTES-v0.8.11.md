@@ -2,8 +2,7 @@
 
 This branch adds explicit compatibility modes for issues #489–#505 and adopts the
 turbo-dom 0.8.11 host contract. These notes describe local release work, not a
-published package. The package and Cargo manifests still say **0.8.10** pending
-the coordinated release version bump. Existing defaults stay in place; finding an
+published package. The package, Cargo and root lock versions are **0.8.11**. Existing defaults stay in place; finding an
 installed plugin never turns on a new compatibility mode.
 
 ## Choose only the modes your suite needs
@@ -63,29 +62,35 @@ It also sets the test URL before guest code runs; turbo-dom itself now starts at
 `about:blank`. These are runner host-contract fixes, not DOM behavior shims.
 
 The local candidate uses real packaged DOM-family 0.8.11 archives from producer
-`d8ded834bfb8b4070e8b0e0b3f8aed0ebc78d259`, including the Screen fix used by real
-axe integration. The receipt is `local-rc-0.8.11-d8ded834b-20261217T050821Z/CANDIDATE.json`
+`8110270e7447645647171c6c9d1144e7fca2f0d8`, including the Screen fix used by real
+axe integration and the later canvas/touch corrections. The receipt is `local-rc-0.8.11-8110270e7-20261217T144818Z/CANDIDATE.json`
 in the producer evidence directory. This is an unpublished local candidate, not
 proof of a final registry release. The single V8 158 graph and verified SDK remain
 required. [Build guidance](BUILDING.md) separates published builds from local candidates.
 
 ## Verification status and release gates
 
-Source-bound real axe evidence covers installed Jest/Vitest and missing-package
-adapter paths against the d8 candidate. Focused native Vue, serializer, source-map,
-mock, matcher, reporter and transform checks are retained in each feature guide.
-The initial SFC mapping failures and review findings have corrective commits;
-one bounded adversarial review/fix round is complete. Final producer-pin and
-whole-project release acceptance remain separate required checks.
+The current 811 archive candidate passed a fresh ordinary release build and
+normalized Cargo package verification against the verified local packages.
+The complete locked Rust run covered 234 target summaries: 1,910 tests passed;
+its only failure was the real-jsdom FileReader oracle reading state after a fixed
+30ms delay. The fixture now waits for `loadend` with a bounded watchdog, and its
+recompiled focused harness passes. Codec/state assertions are unchanged.
 
-Current local JavaScript checks report 249 primary passes, 52 legacy passes and
-two known skips. Strict authored-JavaScript coverage records 126 tests with
-586/586 branch outcomes, 675/675 lines, 880/880 statements and 199/199 functions.
-The final Rust library run passes 968 tests; the transform target passes 17,
-with the eight-case Vue and eight-case canvas targets also passing their latest
-focused runs. The documented Vue local-CI command passes all 38 checks with the
-required native Chai/esbuild paths supplied. The ordinary release build, Clippy
-with warnings denied, formatting, and complexity checks pass locally.
+Fresh local Node checks pass 249 primary tests and 52 legacy tests, with two known
+legacy skips. The nine native DOM fixtures pass all 52 tests; native Vue checks
+pass 38. Four genuine axe runs pass installed/fallback Jest and Vitest paths,
+without screen injection or engine substitution. All nine pinned plugin oracle
+commands and the real Vue oracle pass. Clean npm 10/11 lock installs, formatting,
+Clippy with warnings denied, both complexity limits of 7 and the one-V8 guard pass.
+The npm payload includes the adapted types and full bundled license notices.
+
+The [local release receipt](evidence/release-0.8.11-local.json) keeps exact archive,
+SDK, source, binary and command identities, including the original red runs.
+Clean published-registry validation remains blocked: all four DOM 0.8.11 API
+requests returned 404. The three non-macOS binaries, strict four-target npm pack
+check and Linux 99.75% whole-project coverage gate remain pending. No remote CI,
+PR, tag or publication was started by these checks.
 
 Changed Rust production coverage records **1,723/1,723 executable lines**,
 **360/360 compiler-mapped branch outcomes**, and **1,964/1,964 executable regions**.
@@ -109,10 +114,10 @@ behavior. The final library and matcher targets pass 968 and 21 tests. Existing
 Jest error serialization and primitive-value differences are not expanded into
 full Jest snapshot parity by this repair.
 
-The producer pin remains an unpublished local candidate. Final producer-pin
-validation and whole-project release acceptance remain separate; this local
+The producer pin remains an unpublished local candidate. Any later final producer archive needs its own pin validation. Whole-project
+release acceptance remains separate; this local
 macOS changed-code gate does not replace the Linux Rust 99.75% project gate,
-platform CI or a coordinated release version bump. No complete plugin parity
+platform CI or published-registry validation. No complete plugin parity
 or published release is claimed.
 
 The earlier 80 valid balanced cold/warm A/B samples compared DOM source
@@ -138,5 +143,5 @@ native integration targets. A fixture oracle pass is not a native runner pass.
 Use a fresh source-specific Cargo target and stage Cargo's actual executable before
 launching tests. [Release checks](../RELEASING.md) still require the unchanged
 Linux Rust coverage floor of 99.75%, complexity limits of 7, one-V8, package,
-platform, lint and test gates. Final version bump, registry publication and tagging
-remain separate release steps.
+platform, lint and test gates. Registry publication and tagging remain separate
+release steps; the coordinated root version bump is already 0.8.11.

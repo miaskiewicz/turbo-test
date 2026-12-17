@@ -3,7 +3,8 @@
 Turbo-test runs supported Vitest test APIs in its own Rust/V8 runtime. It does not
 load the real Vitest runner. DOM suites use turbo-dom; Node suites use the native
 Node compatibility layer. This guide describes the current release branch, including
-explicit v0.8.11 candidate modes. The manifests remain 0.8.10 until release.
+explicit v0.8.11 candidate modes. All root manifests and lock versions are 0.8.11;
+publication remains pending.
 
 ## Run a suite
 

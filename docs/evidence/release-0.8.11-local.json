@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "releaseCandidate": "0.8.11",
+  "baseBeforeReleasePreparation": "3fcc14d900a531f25700120baf8a0c52153c3c95",
+  "versions": {
+    "package": "0.8.11",
+    "npmLock": "0.8.11",
+    "npmLockRoot": "0.8.11",
+    "cargo": "0.8.11",
+    "cargoLock": "0.8.11"
+  },
+  "metadataSha256": {
+    "package.json": "e3c904173ca92e5e06104fcfa18e23cd7da8b9b2461694e9c3cbcd593013dc61",
+    "package-lock.json": "39ea031d05f653250e66113e63f98a3f7a6e755026cb57633878108e628dc95c",
+    "Cargo.toml": "3f1b6c40bef5daccee4e487972dc09d825b9b960c363e858949b13cc1294fcab",
+    "Cargo.lock": "34e6f056bd4050a8f266239f6a06be6d6750dccc72c8dff669cac000922ce14c",
+    "tests/data/file_reader_codec/codec.test.cjs": "ce2f859e7d7641ee358ae7631485c5bb8d50a1a59348b4be9c4adf3b5bdd683e"
+  },
+  "sourceRoot": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+  "targetOwnership": {
+    "source": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+    "purpose": "v0.8.11 opt-in issue integration; new source-owned target"
+  },
+  "producer": {
+    "sourceCommit": "8110270e7447645647171c6c9d1144e7fca2f0d8",
+    "receipt": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-8110270e7-20261217T144818Z/rust-artifacts-receipt.json",
+    "vendorReceipt": "/Users/grzegorz/github-flux/turbo-dom/.evidence/consumer-vendor-8110270e7/receipt.json",
+    "immutableVendor": "/private/tmp/rc0811-release-vendor-8110270e7",
+    "allSixArchiveHashesVerified": true,
+    "onlyFourDomPackagesChanged": true,
+    "genuinePublishedV8TinyPreserved": true,
+    "archives": [
+      {
+        "package": "turbo-dom-0.8.11",
+        "sha256": "c5467db01940243a7d7ab3a27eaa1bf2a1c3210e694b757429bb05fa9c181deb"
+      },
+      {
+        "package": "turbo-dom-browser-env-0.8.11",
+        "sha256": "2038486f37712a616f771020bee8f54eaed739d2e6304785bc879e07f58bf26f"
+      },
+      {
+        "package": "turbo-dom-layout-0.8.11",
+        "sha256": "4dede72877107e78e7fb33c7f475267336f3510d9830f311d511e39f1e77778a"
+      },
+      {
+        "package": "turbo-dom-raster-0.8.11",
+        "sha256": "6b62103c757e824c0ad6405c38b753613641133eadd0b0530d4927dcffcd0322"
+      },
+      {
+        "package": "turbo-dom-tiny-skia-0.11.4",
+        "sha256": "013f1561b35d97a4757459e5ac31918092d63219a2c1cf1c02f27adc5cbe7fb1"
+      },
+      {
+        "package": "turbo-dom-v8-158.0.0",
+        "sha256": "570ffdc2204ac2fa339e886ef82d0f400b1ba6b0dd7bb176f8fdab8a932f0b9d"
+      }
+    ]
+  },
+  "sdk": {
+    "archive": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/librusty_v8.a",
+      "sha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+      "bytes": 158522496
+    },
+    "binding": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/src_binding.rs",
+      "sha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+      "bytes": 40745
+    }
+  },
+  "tools": {
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "node": "v26.11.0",
+    "npmMatrix": [
+      "10.9.11",
+      "11.20.0"
+    ]
+  },
+  "binary": {
+    "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+    "cargoReportedExecutable": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target/release/turbo-test",
+    "sha256": "e641cf7955963bfd3ef22562e76a8746cdcb58035f43d7d64a0b229fc3e1fc17",
+    "bytes": 103602496,
+    "version": "turbo-test/0.8.11"
+  },
+  "gates": {
+    "releaseBuild": "PASS: cargo build --release --locked --offline --bin turbo-test --message-format=json",
+    "rustTests": {
+      "command": "cargo test --locked --offline --no-fail-fast --message-format=json",
+      "initialExitCode": 101,
+      "initialTargetSummaries": 234,
+      "initialPassed": 1910,
+      "initialFailed": 1,
+      "initialIgnored": 0,
+      "onlyInitialFailure": "file_reader_codec: real jsdom oracle was still LOADING after a fixed 30ms wait.",
+      "correctiveChange": "Test-only await of loadend; handler before read, finally-cleared 5s watchdog, unchanged codec/state assertions.",
+      "focusedCommand": "cargo test --locked --offline --test file_reader_codec --message-format=json",
+      "focusedExitCode": 0,
+      "focusedPassed": 1,
+      "currentAcceptance": "All initially passed targets retained. The only failed target was fixed and its focused recheck passed. No second full-suite run is claimed."
+    },
+    "nodeCompatibilityAndTypes": {
+      "command": "npm test",
+      "primaryPassed": 249,
+      "legacyPassed": 52,
+      "legacyKnownSkipped": 2,
+      "failed": 0,
+      "exitCode": 0
+    },
+    "nativeDomFixtures": {
+      "files": 9,
+      "passed": 52,
+      "failed": 0
+    },
+    "nativeVue": {
+      "passed": 38,
+      "failed": 0
+    },
+    "genuineAxe": {
+      "installedJest": 1,
+      "installedVitest": 1,
+      "fallbackJest": 1,
+      "fallbackVitest": 1,
+      "screenInjection": false,
+      "engineSubstitute": false
+    },
+    "realVueOracle": {
+      "passed": 5,
+      "files": 2
+    },
+    "upstreamOracleCommands": [
+      {
+        "name": "svgr",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+        "command": [
+          "npm",
+          "test",
+          "--prefix",
+          "tests/data/svgr_503"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "matchers-jest",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+        "command": [
+          "npm",
+          "run",
+          "oracle:jest",
+          "--prefix",
+          "tests/data/plugin_matchers"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "matchers-vitest",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+        "command": [
+          "npm",
+          "run",
+          "oracle:vitest",
+          "--prefix",
+          "tests/data/plugin_matchers"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "transform",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+        "command": [
+          "node",
+          "scripts/compat/transform-oracle.mjs",
+          "tests/data/plugin-transforms-oracle"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "reporter",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+        "command": [
+          "node",
+          "tests/data/reporter_plugins/oracle.cjs",
+          "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-release-0811/reporter-upstream"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "deep-websocket",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/tests/plugin-deep-ws",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "oracle.test.ts"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "canvas-prepare",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/tests/data/plugin_canvas_axe_oracle",
+        "command": [
+          "node",
+          "prepare.cjs"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "canvas-jest",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/tests/data/plugin_canvas_axe_oracle",
+        "command": [
+          "node",
+          "node_modules/jest/bin/jest.js",
+          "--runInBand",
+          "--config",
+          "{\"testEnvironment\": \"jsdom\", \"testMatch\": [\"**/oracle.test.cjs\", \"**/canvas.test.cjs\", \"**/adapter.test.cjs\", \"**/transform-oracle.test.cjs\"]}"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "canvas-vitest",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/tests/data/plugin_canvas_axe_oracle",
+        "command": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--config",
+          "vitest.config.mjs"
+        ],
+        "exitCode": 0
+      }
+    ],
+    "nativeCommands": [
+      {
+        "name": "dom-nine",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+        "command": [
+          "node",
+          "cli.js",
+          "--reporter",
+          "json",
+          "fixtures/compat/constructable-stylesheet.test.ts",
+          "fixtures/compat/control-dirty-values.test.ts",
+          "fixtures/compat/css-style-declaration.test.ts",
+          "fixtures/compat/css-stylesheet-contracts.test.ts",
+          "fixtures/compat/cssom-grammar.test.ts",
+          "fixtures/compat/dom-prototype.test.ts",
+          "fixtures/compat/namespace-attributes.test.ts",
+          "fixtures/compat/reflected-attributes.test.ts",
+          "fixtures/compat/ui-event-contracts.test.ts"
+        ],
+        "extraEnv": {},
+        "exitCode": 0
+      },
+      {
+        "name": "vue",
+        "cwd": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+        "command": [
+          "npm",
+          "run",
+          "test:plugin-vue"
+        ],
+        "extraEnv": {},
+        "exitCode": 0
+      },
+      {
+        "name": "axe-installed-jest",
+        "cwd": "/private/tmp/turbo-test-0811-axe-native/installed-jest",
+        "command": [
+          "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+          "--compat",
+          "jest",
+          "--environment",
+          "turbo-dom",
+          "--reporter",
+          "json",
+          "native-jest.test.cjs"
+        ],
+        "extraEnv": {
+          "TURBO_AXE": "1"
+        },
+        "exitCode": 0
+      },
+      {
+        "name": "axe-installed-vitest",
+        "cwd": "/private/tmp/turbo-test-0811-axe-native/installed-vitest",
+        "command": [
+          "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+          "--compat",
+          "vitest",
+          "--environment",
+          "turbo-dom",
+          "--reporter",
+          "json",
+          "native-vitest.test.mjs"
+        ],
+        "extraEnv": {
+          "TURBO_AXE": "1"
+        },
+        "exitCode": 0
+      },
+      {
+        "name": "axe-fallback-jest",
+        "cwd": "/private/tmp/turbo-test-0811-axe-native/fallback-jest",
+        "command": [
+          "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+          "--compat",
+          "jest",
+          "--environment",
+          "turbo-dom",
+          "--reporter",
+          "json",
+          "native-jest.test.cjs"
+        ],
+        "extraEnv": {
+          "TURBO_AXE": "1"
+        },
+        "exitCode": 0
+      },
+      {
+        "name": "axe-fallback-vitest",
+        "cwd": "/private/tmp/turbo-test-0811-axe-native/fallback-vitest",
+        "command": [
+          "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+          "--compat",
+          "vitest",
+          "--environment",
+          "turbo-dom",
+          "--reporter",
+          "json",
+          "native-vitest.test.mjs"
+        ],
+        "extraEnv": {
+          "TURBO_AXE": "1"
+        },
+        "exitCode": 0
+      }
+    ],
+    "quality": {
+      "format": "PASS: cargo fmt --check",
+      "clippy": "PASS: cargo clippy --locked --offline --all-targets -- -D warnings",
+      "rustComplexity": "PASS: npm run complexity:rust, limit 7",
+      "jsComplexity": "PASS: npm run complexity:js, limit 7",
+      "singleV8": "PASS: bash scripts/check-single-v8.sh; exactly turbo-dom-v8 158.0.0"
+    },
+    "npm10And11": {
+      "cleanCiAndLs": "PASS in separate package/lock-only temporary projects; existing dependency symlinks preserved",
+      "locksUnchanged": true
+    },
+    "cargoPackage": {
+      "command": "cargo package --locked --offline --allow-dirty -p turbo-test",
+      "exitCode": 0,
+      "verificationEnabled": true,
+      "scope": "Normalized package compiled against verified local candidate archives. Not proof of published-registry availability.",
+      "files": 1943,
+      "compressedMiB": 3.0,
+      "warning": "macOS debug linker compact-unwind table cannot encode the large __eh_frame section; package verification still passed."
+    },
+    "npmPackageInventory": {
+      "name": "@miaskiewicz/turbo-test",
+      "version": "0.8.11",
+      "files": 39,
+      "licenseAndTypeFiles": [
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md",
+        "types/mock-extended-api.d.ts",
+        "types/vitest-mock-extended.d.ts",
+        "vendor/plugin-deep-ws/LICENSE-deep",
+        "vendor/plugin-deep-ws/LICENSE-websocket",
+        "vendor/plugin-deep-ws/LICENSE-mock-socket",
+        "vendor/plugin-mocks/LICENSES.txt",
+        "vendor/plugin-matchers/THIRD_PARTY_LICENSES.txt"
+      ],
+      "noCacheOrDependencies": true,
+      "binaries": [
+        "bin/turbo-test-darwin-arm64"
+      ],
+      "strictFourPlatformPackCheck": "BLOCKED:onlyactualmacOSarm64binaryavailable"
+    }
+  },
+  "retainedCoverage": {
+    "receipt": "docs/evidence/opt-in-0811-coverage.json",
+    "selectedProductionFilesShaVerifiedUnchanged": 32,
+    "sourceIdentityReceipt": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-release-0811/coverage-source-identity.json",
+    "rust": {
+      "executableChangedLines": "1723/1723",
+      "compilerBranchOutcomes": "360/360",
+      "executableRegions": "1964/1964"
+    },
+    "javascript": {
+      "lines": "675/675",
+      "branches": "586/586",
+      "statements": "880/880",
+      "functions": "199/199"
+    },
+    "limits": "These are retained source-bound measurements with exact current source SHA equality, not a new whole-project or Linux coverage run. Rust does not map every match/loop/? into branch records. DOM-only package repin and release metadata/docs do not change these authored production source bytes."
+  },
+  "blockers": [
+    {
+      "gate": "Clean published registry graph",
+      "evidence": [
+        {
+          "name": "turbo-dom",
+          "url": "https://crates.io/api/v1/crates/turbo-dom/0.8.11",
+          "status": 404
+        },
+        {
+          "name": "turbo-dom-layout",
+          "url": "https://crates.io/api/v1/crates/turbo-dom-layout/0.8.11",
+          "status": 404
+        },
+        {
+          "name": "turbo-dom-raster",
+          "url": "https://crates.io/api/v1/crates/turbo-dom-raster/0.8.11",
+          "status": 404
+        },
+        {
+          "name": "turbo-dom-browser-env",
+          "url": "https://crates.io/api/v1/crates/turbo-dom-browser-env/0.8.11",
+          "status": 404
+        }
+      ],
+      "reason": "All four DOM 0.8.11 version API requests returned HTTP 404. Local real archives are verified; publication and clean registry package/platform validation remain pending."
+    },
+    {
+      "gate": "Four-platform artifact assembly and strict npm pack",
+      "reason": "Only the genuine macOS arm64 binary exists locally. Strict pack preflight exits 1 because Linux x64, Linux arm64 and Windows x64 artifacts are absent. No placeholders used."
+    },
+    {
+      "gate": "Linux whole-project coverage floor",
+      "reason": "Configured Linux tarpaulin 99.75% gate was not run on this macOS host. Earlier selected-code coverage is not a substitute. Remote CI was not started."
+    }
+  ],
+  "testEnvironmentCorrection": {
+    "firstNodeRun": {
+      "passed": 210,
+      "failed": 39,
+      "cause": "Our normalized Cargo package source under target/package contained duplicate fixtures."
+    },
+    "directRepro": "Same binary and absolute names.test.ts filter collected original plus normalized copy: 6 tests. Moving only that generated verified source outside checkout restored 3 tests.",
+    "preservedNormalizedSource": "/private/tmp/turbo-test-0811-normalized-verified-source",
+    "cleanNodeRecheck": "249 primary + 52 legacy passes, 2 known skips. Red results retained."
+  },
+  "evidenceRoot": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-release-0811",
+  "proofFiles": [
+    "build.jsonl",
+    "build.log",
+    "binary.json",
+    "rust-tests.jsonl",
+    "rust-tests.log",
+    "file-reader-recheck.jsonl",
+    "file-reader-recheck.log",
+    "npm-test.log",
+    "npm-test-clean.log",
+    "oracle-results.json",
+    "native-results.json",
+    "cargo-package.log",
+    "cargo-package-list.txt",
+    "npm-pack.json",
+    "pack-preflight.log",
+    "package-license-inventory.json",
+    "npm-lock-matrix.json",
+    "graph-diff.json",
+    "coverage-source-identity.json",
+    "registry-availability.json"
+  ],
+  "notPerformed": [
+    "remote CI",
+    "PR creation",
+    "tagging",
+    "publication",
+    "main merge"
+  ],
+  "published": false
+}

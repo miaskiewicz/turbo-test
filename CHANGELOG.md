@@ -5,19 +5,25 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
-### v0.8.11 candidate — opt-in compatibility
+## [0.8.11] — Opt-in compatibility (unreleased)
+
+### Added
 
 - Add explicit matcher, mock, accessibility, canvas, reporter, transform and
   serializer modes for issues #489–#505. Real upstream bundles are used where
   documented; installed mock packages keep priority. Defaults remain unchanged.
+### Changed
+
 - Adopt turbo-dom 0.8.11 host contracts: Node worker ports stay separate from
   browser ports, JS execution selects its DOM isolate, and the runner sets the
   test URL before guest code. The local producer candidate is unpublished.
 - Document all flags, bounded behavior, pinned fixtures and pending checks in
-  [the candidate notes](docs/RELEASE-NOTES-v0.8.11.md). The manifests still say
-  0.8.10. The bounded adversarial review/fix round is complete. Changed-code
+  [the release notes](docs/RELEASE-NOTES-v0.8.11.md). All root manifest and lock
+  versions are 0.8.11. The bounded adversarial review/fix round is complete. Changed-code
   line and compiler-branch gates pass; platform/project release gates and final
   producer-pin validation remain separate. Historical timings are not current-branch proof.
+### Fixed
+
 - Keep the invocation working directory when evaluating nested Jest config, so
   computed ts-jest path mappings match real Jest rather than resolving under
   the config directory.
@@ -25,7 +31,13 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
   value is not a function, including update mode. Failed assertions no longer
   write bogus snapshots; valid promise and falsy-throw Vitest cases keep working.
 
-### Documentation and test references
+### Tests
+
+- Wait for FileReader’s actual `loadend` event in the codec oracle instead of
+  reading state after a fixed delay, so host load cannot turn an unfinished
+  successful read into a false regression. Preserve all codec/state assertions.
+
+### Documentation
 
 - Use Vitest 5.1.2 as the current parity reference. Retain executable Node/jsdom
   probes and a ranked gap ledger. Retain the original red baseline; scoped fixes

@@ -1,18 +1,18 @@
 # Source builds and development
 
-[Back to README](../README.md). Scope: the registry-only 0.8.10 release. See the
-[changelog](../CHANGELOG.md#0810--2026-12-10) and
+[Back to README](../README.md). Scope: the 0.8.11 release candidate and historical registry builds. See the
+[changelog](../CHANGELOG.md#0811--opt-in-compatibility-unreleased) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
-## v0.8.11 candidate work
+## v0.8.11 release candidate
 
 The local release branch adds explicit compatibility modes. Defaults remain as
 before. See the [complete flag and limit table](RELEASE-NOTES-v0.8.11.md) before
-enabling one. This branch is not a published 0.8.11 package; final source, coverage
-and release gates remain pending.
+enabling one. All five root versions are 0.8.11. This branch is not a published package;
+registry availability and final platform/release gates remain separate.
 
 The current local candidate stages real producer 0.8.11 archives from
-`d8ded834bfb8b4070e8b0e0b3f8aed0ebc78d259`. A registry-looking lock entry is not
+`8110270e7447645647171c6c9d1144e7fca2f0d8`. A registry-looking lock entry is not
 proof that those candidate archives have been published. Use its verified producer
 receipt and a separate checksum-verified local source configuration for candidate
 builds. Keep that configuration out of the publication graph and preserve user
@@ -24,6 +24,16 @@ For feature development, run `npm run plugin-fixtures:install -- --all` after
 `npm ci`; each isolated fixture uses its committed lock. This does not install
 these optional packages into the root manifest. Detailed feature guides list
 upstream and native checks separately.
+
+The [0.8.11 local gate receipt](evidence/release-0.8.11-local.json) records the
+verified archive/SDK hashes and actual local results. It distinguishes local
+archive package verification from unavailable published-registry packages and
+four-platform/Linux gates. No local override is shipped in the npm or Rust package.
+
+Run source-tree fixture checks before `cargo package`, or keep its generated
+normalized source outside the checkout afterward. That source contains another
+copy of the fixtures and can be collected by fixture-path filters. Preserve the
+crate and verification evidence when relocating generated source.
 
 ## Where it sits: turbo-dom is the shared base
 

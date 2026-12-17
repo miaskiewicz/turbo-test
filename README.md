@@ -4,10 +4,10 @@ A native Rust + V8 test runner for Vitest suites, with experimental Jest support
 Run existing JavaScript, TypeScript, JSX and TSX tests using your project’s config.
 DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a browser.
 
-**v0.8.11 work in progress:** this branch adds 17 explicit plugin compatibility
+**v0.8.11 release candidate:** this branch adds 17 explicit plugin compatibility
 modes and the turbo-dom 0.8.11 host integration. Defaults stay unchanged. The
-package version remains 0.8.10 until the release bump; the local DOM candidate is
-unpublished. See [0.8.11 candidate notes](docs/RELEASE-NOTES-v0.8.11.md) for all
+package and Cargo versions are 0.8.11; the local DOM candidate is
+unpublished. See [0.8.11 release notes](docs/RELEASE-NOTES-v0.8.11.md) for all
 flags, dependency needs, limits and pending validation. This is not a final release
 or a claim that every gate has passed.
 
@@ -169,7 +169,7 @@ pools. Arbitrary Vite transform plugins and all upstream runtime APIs are not su
 Unsupported static captures fail explicitly.
 
 Read [Node/DOM limits](docs/JEST-AND-NODE.md#compatibility-notes), the
-[Vitest guide](vitest.compat.md), and the [current changelog](CHANGELOG.md#0810--2026-12-10)
+[Vitest guide](vitest.compat.md), and the [current changelog](CHANGELOG.md#0811--opt-in-compatibility-unreleased)
 before moving a suite that depends on specialized runtime behavior.
 
 ## Validation and performance
@@ -193,11 +193,12 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The 0.8.10 release uses published turbo-dom family 0.8.10 crates in a registry-only
-lock graph, verified against producer `934b67ef`. Generated DOM overrides and Git patches
-are removed. V8 stays 158 with explicit checksum-verified SDK inputs. Local producer source
-preparation is an optional development path, separate from the release graph. See [building and quality gates](docs/BUILDING.md)
-and [release procedure](RELEASING.md).
+The 0.8.11 candidate uses checksum-verified packaged turbo-dom family 0.8.11 crates
+from producer `8110270e7447645647171c6c9d1144e7fca2f0d8`. V8 stays 158 with explicit
+verified SDK inputs. The local candidate source replacement is separate from
+published registry availability. See [building and quality gates](docs/BUILDING.md)
+and [release procedure](RELEASING.md). Publication still needs the final registry,
+Linux coverage and four-platform gates.
 Rust coverage keeps the configured Linux floor at **99.75%** (`tarpaulin.toml`); Rust/JS complexity stays **≤7**.
 
 [Agent workflow](docs/AGENTS.md). [Usage guide](docs/USAGE.md).

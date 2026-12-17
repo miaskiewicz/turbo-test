@@ -4,11 +4,17 @@ The release publishes `@miaskiewicz/turbo-test` on npm and `turbo-test` on
 crates.io. This repository has no PyPI release. The `vX.Y.Z` tag runs the four
 supported binary builds, their tests, and both registry publications.
 
-The 0.8.10 release branch is `release/0.8.10`. All five root version locations are
-0.8.10. The producer's four DOM-family 0.8.10 packages have been
-downloaded and checked against API checksums and VCS revision `934b67ef`. Git patches
-and identified generated local overrides are removed; the lock graph is registry-only.
-Registry provenance does not replace the build, test, package and platform gates below.
+The current candidate is 0.8.11 on `codex/release-turbo-dom-0.8.11`.
+All five root version locations are 0.8.11. The local candidate uses the four
+verified actual producer 0.8.11 archives from `8110270e7447645647171c6c9d1144e7fca2f0d8`,
+with genuine published V8/Tiny-Skia packages. The exact local receipt is recorded
+in the release evidence. Its private directory-source replacement is not proof
+of registry availability. Remove that local override only when published package
+checksums match the final handoff; then complete clean registry/platform checks.
+
+The [local 0.8.11 receipt](docs/evidence/release-0.8.11-local.json) records completed
+local gates and the remaining registry, Linux and platform blockers. It is not
+a publication approval or a whole-project coverage receipt.
 
 Complete local pre-release checks, open the release PR and require every required PR CI
 gate to pass on its final head. Only then merge reviewed changes, tag the final main
@@ -38,9 +44,10 @@ exactly one `turbo-dom-v8` in the graph and no `v8`, `v8x` or `turbo-surf-v8`.
 
 The historical v0.8.7 release used published DOM 0.8.7 crates and V8 150.4.2.
 The historical v0.8.8 registry migration is not proof of the current candidate's graph.
-The current three direct DOM requirements are `=0.8.10`; layout resolves transitively.
-The four DOM crates now resolve from the registry, as do the existing V8 and Tiny-Skia
-entries. Migration changed no dependency name/version inventory. V8 remains 158.0.0.
+The current three direct DOM requirements are `=0.8.11`; layout resolves transitively.
+The lock records registry sources; local candidate checks use the verified archive
+directory until those packages are published. V8 and Tiny-Skia retain genuine registry
+checksums. V8 remains 158.0.0.
 Follow [current registry build and SDK preparation](docs/BUILDING.md) for the separate
 checksum-verified SDK tools revision and explicit SDK inputs. Producer-source overrides
 remain an optional development path and are excluded from release acceptance.
@@ -105,10 +112,10 @@ release helper; V8 158 requires explicit matching archive and binding inputs. In
 Run the shared nonpublishing preflight on the final candidate:
 
 ```sh
-node scripts/release-preflight.cjs versions . 0.8.10
+node scripts/release-preflight.cjs versions . 0.8.11
 node scripts/release-preflight.cjs artifacts artifacts bin
 npm pack --dry-run --ignore-scripts --json > pack-preview.json
-node scripts/release-preflight.cjs pack pack-preview.json 0.8.10
+node scripts/release-preflight.cjs pack pack-preview.json 0.8.11
 ```
 
 The artifact and pack commands require the actual four CI-built binaries, not placeholder
@@ -137,7 +144,7 @@ that the intended tag is still unused. Run the full nonpublishing workflow on th
 registry graph before considering publication:
 
 ```sh
-gh workflow run ci.yml --repo miaskiewicz/turbo-test --ref release/0.8.10
+gh workflow run ci.yml --repo miaskiewicz/turbo-test --ref codex/release-turbo-dom-0.8.11
 ```
 
 Branch dispatch cannot publish; both publication jobs require a pushed version tag. Inspect
