@@ -8,7 +8,7 @@ Vitest 5.1.2 and TypeScript 5.9.3. Install with `npm ci` in
 `tests/plugin-deep-ws`, then run `npx vitest run oracle.test.ts`.
 The same fixture passes with the existing turbo-test d4 candidate in Vitest mode.
 
-The four cases cover typed nested mocks, argument-specific async returns, unmatched
+The seven cases cover typed nested mocks, argument-specific async returns, unmatched
 arguments, async rejection, reset of implementation and calls, WebSocket connection,
 bidirectional messages, close and server cleanup/reuse. TypeScript no-emit checking
 also passes. Assertions exercise the actual packages and mock-socket server; no real
@@ -35,6 +35,6 @@ is an in-memory server, not a network transport. React act integration remains o
 
 Bundles were generated with esbuild 0.28.2, `--bundle --platform=node --format=esm
 --external:vitest`, from the pinned entry points in this fixture. Package notices stay
-alongside the bundles. The same four oracle tests pass using these bundles through
+alongside the bundles. The same seven oracle tests pass using these bundles through
 `bundle.config.mjs`; native resolver integration still needs the integrated runner build.
 Source-content hashes isolate generated module caches across bundle changes.

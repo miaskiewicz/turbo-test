@@ -43,3 +43,27 @@ test('socket clean permits same URL again', async () => {
  next.send('again');
  await expect(second).toReceiveMessage('again');
 });
+test('deep mocks are independent', () => {
+ const first = mockDeep<{ nested: { get(x: string): number } }>();
+ const second = mockDeep<{ nested: { get(x: string): number } }>();
+ first.nested.get.calledWith('x').mockReturnValue(3);
+ expect(first.nested.get('x')).toBe(3);
+ expect(second.nested.get('x')).toBeUndefined();
+ expect(second.nested.get).toHaveBeenCalledTimes(1);
+ expect(() => expect(second.nested.get).not.toHaveBeenCalled()).toThrow();
+});
+test('socket server errors reach client', async () => {
+ const server = new WS('ws://localhost:12347');
+ const client = new WebSocket('ws://localhost:12347');
+ await server.connected;
+ const error = new Promise(resolve => client.onerror = event => resolve(event.type));
+ server.error();
+ expect(await error).toBe('error');
+});
+test('socket rejects invalid message assertion', async () => {
+ const server = new WS('ws://localhost:12348');
+ const client = new WebSocket('ws://localhost:12348');
+ await server.connected;
+ client.send('actual');
+ await expect(expect(server).toReceiveMessage('wrong')).rejects.toThrow();
+});
