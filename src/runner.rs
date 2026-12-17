@@ -12363,7 +12363,17 @@ fn runtime_prelude() -> String {
         }
     }
     append_boolean_flags(&mut prelude);
+    append_fetch_mock_flag(&mut prelude);
     prelude
+}
+
+/// Host mode stays fixed even when guest code stubs process or edits its environment.
+fn append_fetch_mock_flag(prelude: &mut String) {
+    let enabled = matches!(
+        std::env::var("TURBO_FETCH_MOCK").as_deref(),
+        Ok("1" | "true")
+    );
+    prelude.push_str(&format!("globalThis.__TT_FETCH_MOCK={enabled};"));
 }
 
 /// Emit `globalThis.__TT_X=true;` for every boolean knob the runtime reads from env/config.

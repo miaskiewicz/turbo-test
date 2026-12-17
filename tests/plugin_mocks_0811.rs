@@ -53,6 +53,15 @@ test('no adapter resolves with disabled flags',()=>{
  expect(globalThis.fetchMock).toBeUndefined();
  expect(new Response(null,{status:999}).status).toBe(999);
  expect(new Response(null,{status:0}).status).toBe(200);
+ const originalProcess=globalThis.process;
+ try {
+  globalThis.process=undefined;
+  expect(new Response('body',{status:999}).status).toBe(999);
+  globalThis.process={};
+  expect(new Response('body',{status:999}).status).toBe(999);
+  delete globalThis.process;
+  expect(new Response('body',{status:999}).status).toBe(999);
+ } finally { globalThis.process=originalProcess; }
 });
 "#);
     let run = turbo_test(
@@ -181,4 +190,32 @@ test('explicit cleanup restores real clock and empty storage',()=>{
     );
     assert_eq!(run.code, Some(0), "{}", run.all());
     assert_eq!(json_report(&run)["numPassedTests"], 2, "{}", run.all());
+}
+
+#[test]
+fn fetch_mode_is_captured_from_host_not_mutable_guest_process() {
+    let p = Project::new("plugin-mocks-host-mode");
+    p.file(
+        "mode.test.cjs",
+        r#"
+test('host flag survives guest env changes and process removal',()=>{
+ const original=globalThis.process;
+ try {
+  original.env.TURBO_FETCH_MOCK='0';
+  expect(()=>new Response(null,{status:999})).toThrow();
+  globalThis.process=undefined;
+  expect(()=>new Response(null,{status:999})).toThrow();
+  globalThis.process={};
+  expect(()=>new Response(null,{status:999})).toThrow();
+ } finally { globalThis.process=original; }
+});
+"#,
+    );
+    let run = turbo_test(
+        &p.dir,
+        &["--environment", "node", "--reporter", "json"],
+        FLAGS,
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 1, "{}", run.all());
 }
