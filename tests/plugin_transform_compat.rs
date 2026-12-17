@@ -238,3 +238,22 @@ fn same_cache_ts_jest_project_reloads_parent_metadata() {
         assert_eq!(json_report(&result)["numPassedTests"], 1);
     }
 }
+
+#[test]
+fn default_ts_jest_project_discovers_inherited_metadata_without_explicit_project() {
+    let p = Project::new("plugin-default-metadata");
+    p.with_esbuild().with_typescript();
+    p.file("package.json", "{}");
+    p.file("base.json", r#"{"compilerOptions":{"target":"ES2021","module":"CommonJS","experimentalDecorators":true,"emitDecoratorMetadata":true}}"#);
+    p.file("tsconfig.json", r#"{"extends":"./base.json"}"#);
+    p.file(
+        "jest.config.cjs",
+        "module.exports={testEnvironment:'node',preset:'ts-jest'};",
+    );
+    p.file("metadata.test.ts", "let captured; Reflect.metadata=(key,type)=>(target,name)=>{captured=type;}; function field(){if(captured!==Number)throw new Error('inherited metadata missing');} class Model{@field score!:number;} test('default metadata',()=>expect(captured).toBe(Number));");
+    let off = run(&p, &[]);
+    assert_ne!(off.code, Some(0), "{}", off.all());
+    let on = run(&p, &[("TURBO_TS_JEST_COMPAT", "1")]);
+    assert_eq!(on.code, Some(0), "{}", on.all());
+    assert_eq!(json_report(&on)["numPassedTests"], 1);
+}

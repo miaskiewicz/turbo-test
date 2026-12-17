@@ -201,3 +201,30 @@ test('compiler identity changes for inherited target, metadata and JSX options a
     assert.deepEqual(JSON.parse(result.stdout), snapshots[3]);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('default tsconfig lookup matches real ts-jest rootDir rather than cwd or config directory', { skip: !installed && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, async () => {
+  const directory = mkdtempSync(path.join(fixture, 'default-project-'));
+  try {
+    const { mkdirSync } = await import('node:fs');
+    const project = createRequire(path.join(fixture, 'package.json'));
+    const { ConfigSet } = project('ts-jest');
+    const ts = project('typescript');
+    for (const name of ['app/nested', 'invocation', 'config']) mkdirSync(path.join(directory, name), { recursive: true });
+    for (const [name, target] of [['app', 'ES2021'], ['invocation', 'ES5'], ['config', 'ES2018']]) {
+      writeFileSync(path.join(directory, name, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target, module: 'CommonJS', esModuleInterop: true } }));
+      writeFileSync(path.join(directory, name, 'input.ts'), 'export const value = 1;');
+    }
+    const rootDir = path.join(directory, 'app/nested');
+    const cwd = path.join(directory, 'invocation');
+    mkdirSync(path.join(rootDir, 'tsconfig.json'));
+    const upstream = new ConfigSet({ cwd, rootDir, globals: { 'ts-jest': { diagnostics: false } } });
+    assert.equal(upstream.tsconfigFilePath, path.join(directory, 'app/tsconfig.json'));
+    assert.equal(upstream.parsedTsConfig.options.target, ts.ScriptTarget.ES2021);
+    const config = path.join(directory, 'config/jest.config.cjs');
+    writeFileSync(config, "module.exports={rootDir:'../app/nested',preset:'ts-jest'};");
+    const native = await evaluate(path.dirname(config), config, cwd);
+    assert.equal(native.project, upstream.tsconfigFilePath);
+    assert.equal(native.compiler.compilerOptions.target, upstream.parsedTsConfig.options.target);
+    assert.equal(tsJestOptions({}, cwd, rootDir), upstream.tsconfigFilePath);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});

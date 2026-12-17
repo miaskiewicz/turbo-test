@@ -34,6 +34,10 @@ module.exports = {
 };
 ```
 
+When `tsconfig` is omitted, the flag searches for `tsconfig.json` from Jest's
+resolved `rootDir` up through its parents, as the real ts-jest does. No project
+means native transforms keep their default options. A discovered project requires
+the project's installed TypeScript and receives the same resolved cache identity.
 A string `tsconfig` option selects that real project file for native resolution
 and transforms, including its inherited compiler options. Plain paths use the
 invocation working directory, as ts-jest does; a `<rootDir>` prefix uses the Jest

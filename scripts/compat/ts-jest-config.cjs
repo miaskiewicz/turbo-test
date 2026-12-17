@@ -51,10 +51,20 @@ function checkTsOption(name, value) {
   const [expected, message] = optionChecks[name];
   if (value !== expected) throw new Error(message);
 }
+function nearestProject(rootDir) {
+  let directory = path.resolve(rootDir);
+  while (true) {
+    const filename = path.join(directory, 'tsconfig.json');
+    if (fs.statSync(filename, { throwIfNoEntry: false })?.isFile()) return filename;
+    const parent = path.dirname(directory);
+    if (parent === directory) return null;
+    directory = parent;
+  }
+}
 function tsJestOptions(config, directory, rootDir) {
   const options = transformOptions(config);
   for (const [name, value] of Object.entries(options)) checkTsOption(name, value);
-  if (options.tsconfig === undefined) return null;
+  if (options.tsconfig === undefined) return nearestProject(rootDir);
   if (typeof options.tsconfig !== 'string') throw new Error('ts-jest tsconfig must be a file path');
   const project = options.tsconfig.startsWith('<rootDir>')
     ? path.resolve(path.join(rootDir, options.tsconfig.slice(9)))
@@ -106,7 +116,7 @@ async function evaluate(directory, forced, invocationCwd = directory) {
   const compiler = compilerConfiguration(project);
   return { configDir: path.dirname(filename), rootDir, project, emitDecoratorMetadata: compiler.emitDecoratorMetadata, compilerIdentity: compiler.identity, moduleNameMapper: checkMapper(config.moduleNameMapper), compiler, ...reporterMetadata(config) };
 }
-module.exports = { checkMapper, evaluate, tsJestOptions, readConfig, evaluateReporterMetadata, compilerMetadata, compilerConfiguration, evaluateCompilerProject };
+module.exports = { checkMapper, evaluate, tsJestOptions, readConfig, evaluateReporterMetadata, compilerMetadata, compilerConfiguration, evaluateCompilerProject, nearestProject };
 const mode = process.argv[1];
 const readers = { '--turbo-ts-jest-config': evaluate, '--turbo-reporter-config': evaluateReporterMetadata, '--turbo-compiler-project': evaluateCompilerProject };
 if (Object.hasOwn(readers, mode)) {
