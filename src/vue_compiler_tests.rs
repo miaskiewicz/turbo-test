@@ -203,3 +203,119 @@ fn mapped_coverage_mode_requires_explicit_vue_and_valid_compatibility() {
     assert_eq!(super::coverage_mode_for(true, Some("1")), Ok(true));
     assert!(super::coverage_mode_for(true, Some("invalid")).is_err());
 }
+
+#[test]
+fn coverage_source_read_failures_preserve_filesystem_and_utf8_errors() {
+    let fixture = VueFixture::new();
+    let missing = fixture.0.join("missing-component.vue");
+    let expected = std::fs::read_to_string(&missing).unwrap_err().to_string();
+    assert_eq!(coverage_javascript(&missing, false).unwrap_err(), expected);
+
+    let corrupt = fixture.0.join("corrupt-component.vue");
+    std::fs::write(&corrupt, [0xff, 0xfe]).unwrap();
+    let expected = std::fs::read_to_string(&corrupt).unwrap_err().to_string();
+    assert_eq!(coverage_javascript(&corrupt, true).unwrap_err(), expected);
+    assert_eq!(std::fs::read(corrupt).unwrap(), [0xff, 0xfe]);
+}
+
+#[test]
+fn invalid_unicode_component_paths_fail_before_compiler_request_serialization() {
+    use std::os::unix::ffi::OsStringExt;
+    let fixture = VueFixture::new();
+    let path = fixture
+        .0
+        .join(std::ffi::OsString::from_vec(b"invalid-\xff.vue".to_vec()));
+    let source = "<template><p>valid source at invalid path</p></template>";
+    std::fs::write(&path, source).unwrap();
+    assert_eq!(
+        invoke(&path, source, true).unwrap_err(),
+        "Vue SFC paths must be valid UTF-8"
+    );
+    assert_eq!(
+        coverage_javascript(&path, false).unwrap_err(),
+        "Vue SFC paths must be valid UTF-8"
+    );
+    assert_eq!(std::fs::read_to_string(path).unwrap(), source);
+}
+
+fn assert_compiler_protocol_failure(mode: &str, component: &Path) {
+    match mode {
+        "json" => {
+            let expected = serde_json::from_slice::<serde_json::Value>(b"not-json\n")
+                .unwrap_err()
+                .to_string();
+            assert_eq!(invoke_payload("{}").unwrap_err(), expected);
+        }
+        "code" => assert_eq!(
+            coverage_javascript(component, false).unwrap_err(),
+            "Vue compiler returned no code"
+        ),
+        "metadata" => assert_eq!(
+            coverage_javascript(component, true).unwrap_err(),
+            "Vue coverage map requires string source"
+        ),
+        unexpected => panic!("unknown compiler protocol scenario: {unexpected}"),
+    }
+}
+
+fn protocol_compiler(dir: &Path, mode: &str, payload: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let path = dir.join(format!("protocol-{mode}.sh"));
+    let script = format!(
+        "#!/bin/sh\n[ \"$1\" = '--eval' ] || exit 17\n/bin/cat >/dev/null\n/bin/cat <<'TT_VUE_PROTOCOL'\n{payload}\nTT_VUE_PROTOCOL\n"
+    );
+    std::fs::write(&path, script).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path
+}
+
+#[test]
+fn coverage_compiler_rejects_successful_malformed_protocols() {
+    const CHILD: &str = "TT_VUE_PROTOCOL_UNIT_CHILD";
+    const DIRECTORY: &str = "TT_VUE_PROTOCOL_UNIT_DIRECTORY";
+    if let Ok(mode) = std::env::var(CHILD) {
+        let component = PathBuf::from(std::env::var_os(DIRECTORY).unwrap()).join("Protocol.vue");
+        assert_compiler_protocol_failure(&mode, &component);
+        return;
+    }
+    let fixture = VueFixture::new();
+    let component = fixture.0.join("Protocol.vue");
+    std::fs::write(
+        &component,
+        "<template><p>real component source</p></template>",
+    )
+    .unwrap();
+    for (mode, payload) in [
+        ("json", "not-json"),
+        ("code", "{}"),
+        ("metadata", r#"{"code":"export default {};","coverage":{}}"#),
+    ] {
+        let compiler = protocol_compiler(&fixture.0, mode, payload);
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "vue::compiler_tests::coverage_compiler_rejects_successful_malformed_protocols",
+                "--nocapture",
+            ])
+            .env(CHILD, mode)
+            .env(DIRECTORY, &fixture.0)
+            .env("TURBO_NODE_EXECUTABLE", compiler)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{mode}: {}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed"),
+            "the exact protocol test must run: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
+    assert_eq!(
+        std::fs::read_to_string(component).unwrap(),
+        "<template><p>real component source</p></template>"
+    );
+}
