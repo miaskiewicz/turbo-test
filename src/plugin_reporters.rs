@@ -225,12 +225,12 @@ fn vars(file: &str, title: &str, ancestors: &[String], suite: &str) -> Vec<(&'st
                 .to_string_lossy()
                 .into_owned(),
         ),
-        ("title", title.into()),
+        ("suitename", suite.into()),
         (
             "classname",
             ancestors.join(&env("JEST_JUNIT_ANCESTOR_SEPARATOR", " ")),
         ),
-        ("suitename", suite.into()),
+        ("title", title.into()),
     ]
 }
 
