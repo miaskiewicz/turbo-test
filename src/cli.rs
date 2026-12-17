@@ -2149,6 +2149,10 @@ pub fn run(mut opts: Options) -> i32 {
         eprintln!("turbo-test: {error}");
         return 2;
     }
+    run_prepared(opts)
+}
+
+fn run_prepared(opts: Options) -> i32 {
     if let Some(code) = apply_cli_prelude(&opts) {
         return code;
     }
