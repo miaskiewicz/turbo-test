@@ -110,6 +110,9 @@ for the three real Vite React/SWC rendering/path modes. The fixture's Jest cases
 include an intentional failing assertion to compare source-line diagnostics;
 select `--testNamePattern 'path helper'` for the passing case and
 `--testNamePattern 'failure diagnostic'` for the deliberate failure.
+The separate `diagnostics.config.cjs` uses real ts-jest full checking and rejects
+`diagnostics.test.ts` with TS2322 at line 3. Unchanged native transpilation runs
+that source; the new flag rejects `diagnostics: true` explicitly, as documented.
 
 `cargo test --locked --test plugin_transform_compat` covers actual native CLI
 flag-on/off/off-again isolation, mapper insertion order, selected-project JSX,

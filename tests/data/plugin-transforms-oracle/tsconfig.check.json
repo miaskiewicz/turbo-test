@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.base.json","compilerOptions":{"isolatedModules":false,"types":[]},"include":["diagnostics.test.ts"]}
