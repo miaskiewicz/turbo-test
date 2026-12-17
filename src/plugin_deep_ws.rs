@@ -37,7 +37,7 @@ fn resolve_with(
     }
     let actual = std::fs::read_to_string(&path).ok()?;
     (actual == source)
-        .then(|| path.canonicalize().ok())
+        .then(|| crate::canon::canonicalize(&path).ok())
         .flatten()
 }
 
