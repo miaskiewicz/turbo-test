@@ -4,6 +4,13 @@ A native Rust + V8 test runner for Vitest suites, with experimental Jest support
 Run existing JavaScript, TypeScript, JSX and TSX tests using your project’s config.
 DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a browser.
 
+**v0.8.11 work in progress:** this branch adds 17 explicit plugin compatibility
+modes and the turbo-dom 0.8.11 host integration. Defaults stay unchanged. The
+package version remains 0.8.10 until the release bump; the local DOM candidate is
+unpublished. See [0.8.11 candidate notes](docs/RELEASE-NOTES-v0.8.11.md) for all
+flags, dependency needs, limits and pending validation. This is not a final release
+or a claim that every gate has passed.
+
 **Version 0.8.10** adds Unix stream sockets, HTTP socketPath clients,
 VM dynamic imports, stream consumers, Console module aliases, supported crypto
 algorithm lists, and byte Fast API paths. It also adds direct Jest mock-state construction,
@@ -37,7 +44,9 @@ npx turbo-test src/button.test.tsx --jobs 4
 
 Replace `vitest run` with `turbo-test` in `package.json`. The runner reads supported fields
 from `vitest.config.*` / `vite.config.*`, or Jest config when no Vitest config applies.
-Config discovery supports static forms; it does not evaluate arbitrary config expressions.
+Config discovery supports static forms by default. The explicit
+`TURBO_TS_JEST_COMPAT=1` mode evaluates the selected Jest config in Node; see
+[transform compatibility](docs/compat/TRANSFORM-PLUGINS.md) for its scope and limits.
 See [configuration and aliases](docs/CONFIGURATION.md).
 
 Use `environment: 'node'` for backend tests and `jsdom`, `happy-dom` or `turbo-dom` for DOM

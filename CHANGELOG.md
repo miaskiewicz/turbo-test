@@ -5,6 +5,19 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
+### Planned v0.8.11 — opt-in compatibility
+
+- Add explicit matcher, mock, accessibility, canvas, reporter, transform and
+  serializer modes for issues #489–#505. Real upstream bundles are used where
+  documented; installed mock packages keep priority. Defaults remain unchanged.
+- Adopt turbo-dom 0.8.11 host contracts: Node worker ports stay separate from
+  browser ports, JS execution selects its DOM isolate, and the runner sets the
+  test URL before guest code. The local producer candidate is unpublished.
+- Document all flags, bounded behavior, pinned fixtures and pending checks in
+  [the candidate notes](docs/RELEASE-NOTES-v0.8.11.md). The manifests still say
+  0.8.10. Full feature acceptance, aggregate branch coverage and final producer
+  pin validation remain pending; historical timings are not current-branch proof.
+
 ### Documentation and test references
 
 - Use Vitest 5.1.2 as the current parity reference. Retain executable Node/jsdom

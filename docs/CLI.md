@@ -4,6 +4,18 @@
 [changelog](../CHANGELOG.md#0810--2026-12-10) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
+## v0.8.11 candidate work
+
+The local release branch adds explicit compatibility modes. Defaults remain as
+before. See the [complete flag and limit table](RELEASE-NOTES-v0.8.11.md) before
+enabling one. This branch is not a published 0.8.11 package; final source, coverage
+and release gates remain pending.
+
+For example, `TURBO_REPORTER_COMPAT=1 turbo-test --reporter html --outputFile
+reports/tests.html` selects the opt-in HTML test report. `--coverage-reporter html`
+still means the separate HTML coverage report. See [reporter options](PLUGIN-REPORTERS.md)
+for supported names, environment options and errors.
+
 ## Coverage
 
 ```bash

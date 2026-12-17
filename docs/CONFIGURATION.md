@@ -4,6 +4,19 @@
 [changelog](../CHANGELOG.md#0810--2026-12-10) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
+## v0.8.11 candidate work
+
+The local release branch adds explicit compatibility modes. Defaults remain as
+before. See the [complete flag and limit table](RELEASE-NOTES-v0.8.11.md) before
+enabling one. This branch is not a published 0.8.11 package; final source, coverage
+and release gates remain pending.
+
+Plugin discovery does not activate a mode. Missing-package mock adapters preserve
+installed-package resolution. Selected Jest config evaluation requires
+`TURBO_TS_JEST_COMPAT=1`; normal discovery stays static. See
+[transform compatibility](compat/TRANSFORM-PLUGINS.md) before running project
+config code in the host Node process.
+
 ## Runtime switches
 
 Behavior switches are environment variables. Raster support is compiled into standard
