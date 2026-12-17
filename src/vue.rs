@@ -182,10 +182,17 @@ pub(crate) fn coverage_enabled() -> bool {
 }
 
 pub(crate) fn coverage_mode() -> Result<bool, String> {
-    if !enabled(Path::new(".")) {
+    coverage_mode_for(
+        enabled(Path::new(".")),
+        std::env::var("TURBO_VUE_COMPAT").ok().as_deref(),
+    )
+}
+
+fn coverage_mode_for(vue: bool, value: Option<&str>) -> Result<bool, String> {
+    if !vue {
         return Ok(false);
     }
-    compatibility_flag(std::env::var("TURBO_VUE_COMPAT").ok().as_deref())
+    compatibility_flag(value)
 }
 
 fn compatibility_flag(value: Option<&str>) -> Result<bool, String> {

@@ -192,3 +192,14 @@ fn default_compile_memo_keeps_valid_output_and_invalid_flags_do_not_start_compil
         "{invalid}"
     );
 }
+
+#[test]
+fn mapped_coverage_mode_requires_explicit_vue_and_valid_compatibility() {
+    assert_eq!(super::coverage_mode_for(false, Some("1")), Ok(false));
+    assert_eq!(super::coverage_mode_for(false, Some("invalid")), Ok(false));
+    for value in [None, Some(""), Some("0")] {
+        assert_eq!(super::coverage_mode_for(true, value), Ok(false));
+    }
+    assert_eq!(super::coverage_mode_for(true, Some("1")), Ok(true));
+    assert!(super::coverage_mode_for(true, Some("invalid")).is_err());
+}

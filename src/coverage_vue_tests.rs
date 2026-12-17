@@ -4,18 +4,20 @@ use crate::coverage;
 use serde_json::json;
 
 fn map(name: &str, mappings: &str, content: &str) -> Value {
-    json!({"version":3,"sources":[format!("/virtual/vue-coverage/{name}")],"sourcesContent":[content],"mappings":mappings})
+    json!({"version":3,"sources":[path(name).to_string_lossy().to_string()],"sourcesContent":[content],"mappings":mappings})
 }
 fn payload(name: &str, mappings: &str, content: &str) -> Value {
     json!({"source":content,"map":map(name,mappings,content),"generatedMap":{"mappings":mappings}})
 }
 fn path(name: &str) -> PathBuf {
-    PathBuf::from(format!("/virtual/vue-coverage/{name}"))
+    std::env::temp_dir()
+        .join("turbo-vue-coverage-unit")
+        .join(name)
 }
 
 #[test]
 fn projection_keeps_unmapped_boundaries_and_original_source_indices() {
-    let value = json!({"sources":["/virtual/vue-coverage/Main.vue","/virtual/vue-coverage/template.html"],
+    let value = json!({"sources":[path("Main.vue"),path("template.html")],
         "sourcesContent":["one\ntwo","external"],"mappings":"AAAA,K;ACAA"});
     let projection = Projection::new(&value).unwrap();
     assert_eq!(projection.position((0, 0)).unwrap().1, (0, 0));
@@ -37,6 +39,7 @@ fn malformed_map_shapes_and_paths_are_explicit_errors() {
         json!({}),
         json!({"sources":[],"sourcesContent":[]}),
         json!({"sources":["relative.vue"],"sourcesContent":["text"],"mappings":"AAAA"}),
+        json!({"sources":[std::path::MAIN_SEPARATOR.to_string()],"sourcesContent":["text"],"mappings":"AAAA"}),
         json!({"sources":[7],"sourcesContent":["text"],"mappings":"AAAA"}),
         json!({"sources":["/absolute.vue"],"sourcesContent":[7],"mappings":"AAAA"}),
         json!({"sources":["/absolute.vue"],"sourcesContent":[],"mappings":"AAAA"}),
@@ -89,8 +92,9 @@ fn source_filters_keep_dependencies_and_test_files_out() {
         assert!(!source_allowed(Path::new(name)));
     }
     assert!(source_allowed(Path::new("/p/Component.vue")));
+    assert!(!source_allowed(Path::new(std::path::MAIN_SEPARATOR_STR)));
     let projection = Projection::new(
-        &json!({"sources":["/p/node_modules/pkg/x.js"],"sourcesContent":["x"],"mappings":"AAAA"}),
+        &json!({"sources":[path("node_modules/pkg/x.js")],"sourcesContent":["x"],"mappings":"AAAA"}),
     )
     .unwrap();
     assert!(projection.position((0, 0)).is_none());
@@ -173,12 +177,23 @@ fn ordinary_sources_keep_original_record_ids_and_positions() {
 }
 
 #[test]
-fn generated_range_sampling_prefers_nested_and_same_start_shorter_ranges() {
-    let ranges = [(0, 20, 1), (4, 15, 2), (4, 9, 3), (9, 15, 0)];
-    assert_eq!(count_at(&ranges, 5), Some(3));
-    assert_eq!(count_at(&ranges, 10), Some(0));
-    assert_eq!(count_at(&ranges, 30), None);
-    assert!(count_at(&[], 0).is_none());
+fn projected_range_sampling_prefers_nested_and_same_start_shorter_ranges() {
+    let ranges = [
+        ((0, 0), (0, 20), 1),
+        ((0, 4), (0, 15), 2),
+        ((0, 4), (0, 9), 3),
+        ((0, 9), (0, 15), 0),
+    ];
+    assert_eq!(
+        coverage::innermost(&ranges, (0, 5)).map(|entry| entry.2),
+        Some(3)
+    );
+    assert_eq!(
+        coverage::innermost(&ranges, (0, 10)).map(|entry| entry.2),
+        Some(0)
+    );
+    assert!(coverage::innermost(&ranges, (0, 30)).is_none());
+    assert!(coverage::innermost(&[], (0, 0)).is_none());
 }
 
 #[test]
@@ -270,4 +285,105 @@ fn upper_bounds_and_all_vlq_overflow_paths_are_rejected() {
     ] {
         assert!(checked_position(&state, 1).is_err());
     }
+}
+
+#[test]
+fn unmapped_branches_and_truncated_generated_rows_never_invent_hits() {
+    let file = path("unmapped-branch.vue");
+    let mut value = payload("unmapped-branch.vue", "AAAA,K", "const x = 1;");
+    value["generatedMap"]["mappings"] = json!("AAAA;AAAA");
+    register(&file, &value).unwrap();
+    let meta = coverage::build_meta(&file, "const x = 1;", "original", 0).unwrap();
+    lines(&meta, &[]);
+    lines(&meta, &[(0, 12, 1)]);
+    let generated = BranchCC {
+        decision: (0, 6),
+        arms: vec![(0, 7), (0, 8)],
+        implicit_else: false,
+    };
+    branch(&file, &meta, &generated, 0, 0, true, 1);
+    assert!(!coverage::BR_COV
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|files| files.contains_key(&file)));
+    assert_eq!(
+        coverage::COV.lock().unwrap().as_ref().unwrap()[&file].len(),
+        1
+    );
+    assert!(Projection::new(&map("negative-line.vue", "AADA", "x")).is_err());
+    assert!(values("").is_err());
+}
+
+#[test]
+fn branch_location_search_is_bounded_to_the_condition_not_generated_bodies() {
+    let projection = Projection::new(&map("condition.vue", "A,IAAA,M", "shown")).unwrap();
+    let condition = BranchCC {
+        decision: (0, 0),
+        arms: vec![(0, 12), (0, 20)],
+        implicit_else: false,
+    };
+    assert_eq!(projection.branch_position(&condition).unwrap().1, (0, 0));
+    let generated = BranchCC {
+        decision: (0, 0),
+        arms: vec![(0, 3)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&generated).is_none());
+    let after = BranchCC {
+        decision: (0, 11),
+        arms: vec![(0, 13)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&after).is_none());
+    let no_later_arm = BranchCC {
+        decision: (0, 0),
+        arms: vec![(0, 0)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&no_later_arm).is_none());
+    let mapped = BranchCC {
+        decision: (0, 5),
+        arms: vec![(0, 12)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&mapped).is_some());
+}
+
+#[test]
+fn multi_line_condition_search_excludes_the_first_arm_position() {
+    let projection = Projection::new(&map("multi-condition.vue", "A;AAAA", "x")).unwrap();
+    assert!(projection.first_mapped((0, 0), (2, 0)).is_some());
+    assert!(projection.first_mapped((0, 0), (1, 0)).is_none());
+    assert!(projection.first_mapped((2, 0), (0, 0)).is_none());
+}
+
+#[test]
+fn unused_vue_inventory_excludes_erased_type_declarations_only() {
+    let source="declare function phantom():void; function actual(){return 1;} abstract class Base {abstract missing():void; present(){return 2;}}";
+    let syntax = Path::new("component.vue.ts");
+    let runtime = crate::coverage_branch::runtime_function_starts(syntax, source);
+    assert!(!runtime
+        .iter()
+        .any(|entry| entry.1 == "phantom" || entry.1 == "missing"));
+    assert!(runtime.iter().any(|entry| entry.1 == "actual"));
+    assert!(runtime.iter().any(|entry| entry.1 == "present"));
+    assert!(crate::coverage_branch::function_starts(syntax, source)
+        .iter()
+        .any(|entry| entry.1 == "phantom"));
+}
+
+#[test]
+fn closing_brace_mapping_does_not_credit_an_unexecuted_template_token() {
+    let file = path("closing-brace.vue");
+    let mut value = payload("closing-brace.vue", "KAAA", "Z");
+    value["source"] = json!("abcdeZ");
+    value["generatedMap"]["mappings"] = json!("AAAA,KAAK;AAAA");
+    register(&file, &value).unwrap();
+    let meta = coverage::build_meta(&file, "abcdeZ\n}", "authored", 0).unwrap();
+    lines(&meta, &[(0, 8, 1), (5, 6, 0)]);
+    assert_eq!(
+        coverage::COV.lock().unwrap().as_ref().unwrap()[&file][&1],
+        0
+    );
 }

@@ -93,8 +93,32 @@ impl Projection {
             .partition_point(|segment| segment.column <= column)
             .checked_sub(1)?;
         let position = row[index].original?;
-        let source = self.sources.get(position.source)?;
+        let source = &self.sources[position.source];
         source_allowed(&source.path).then_some((source, (position.line, position.column)))
+    }
+
+    fn first_mapped(&self, start: OrigPos, end: OrigPos) -> Option<(&Source, OrigPos)> {
+        self.rows
+            .iter()
+            .enumerate()
+            .skip(start.0 as usize)
+            .take_while(|(line, _)| *line <= end.0 as usize)
+            .flat_map(|(line, row)| row.iter().map(move |segment| (line as u32, segment.column)))
+            .filter(|&position| position >= start && position < end)
+            .find_map(|position| self.position(position))
+    }
+
+    fn branch_position(&self, branch: &BranchCC) -> Option<(&Source, OrigPos)> {
+        if let Some(position) = self.position(branch.decision) {
+            return Some(position);
+        }
+        let end = branch
+            .arms
+            .iter()
+            .copied()
+            .filter(|&position| position > branch.decision)
+            .min()?;
+        self.first_mapped(branch.decision, end)
     }
 
     fn line(&self, position: OrigPos, count: u64) {
@@ -129,7 +153,7 @@ fn source((name, content): (&Value, &Value)) -> Result<Source, String> {
         name.as_str()
             .ok_or("Vue coverage source path must be a string")?,
     );
-    if !path.is_absolute() {
+    if !path.is_absolute() || path.file_name().is_none() {
         return Err("Vue coverage source paths must be absolute".into());
     }
     let content = content
@@ -145,7 +169,10 @@ fn source((name, content): (&Value, &Value)) -> Result<Source, String> {
 }
 
 fn source_allowed(path: &Path) -> bool {
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let Some(name) = path.file_name() else {
+        return false;
+    };
+    let name = name.to_string_lossy();
     !path
         .components()
         .any(|part| part.as_os_str() == "node_modules")
@@ -232,7 +259,7 @@ fn generated_column(delta: i64, state: &mut State) -> Result<u32, String> {
         .generated
         .checked_add(delta)
         .ok_or("Vue coverage generated column overflows")?;
-    if next < state.generated || next < 0 {
+    if next < state.generated {
         return Err("Unsorted Vue coverage mappings".into());
     }
     state.generated = next;
@@ -277,25 +304,18 @@ fn checked_position(state: &State, sources: usize) -> Result<Position, String> {
 /// Sample each authored token, rather than assigning generated helper lines to a nearby source.
 pub(super) fn lines(meta: &ScriptMeta, ranges: &[(usize, usize, i64)]) {
     let Some(projection) = &meta.vue else { return };
+    let original_ranges = super::orig_ranges(meta, ranges);
     for (line, segments) in meta.segments.iter().enumerate().skip(meta.header_end) {
-        let Some(&start) = meta.line_start.get(line + meta.prefix) else {
+        let Some(_) = meta.line_start.get(line + meta.prefix) else {
             continue;
         };
-        for &(column, original_line, original_column) in segments {
-            let offset = start + column as usize;
-            if let Some(count) = count_at(ranges, offset) {
-                projection.line((original_line, original_column), count.max(0) as u64);
+        for &(_, original_line, original_column) in segments {
+            let position = (original_line, original_column);
+            if let Some((_, _, count)) = super::innermost(&original_ranges, position) {
+                projection.line(position, count.max(0) as u64);
             }
         }
     }
-}
-
-fn count_at(ranges: &[(usize, usize, i64)], offset: usize) -> Option<i64> {
-    ranges
-        .iter()
-        .filter(|&&(start, end, _)| start <= offset && offset < end)
-        .max_by_key(|&&(start, end, _)| (start, std::cmp::Reverse(end)))
-        .map(|entry| entry.2)
 }
 
 #[derive(Hash, Eq, PartialEq)]
@@ -326,7 +346,7 @@ pub(super) fn branch(
     let Some(projection) = &meta.vue else {
         return super::record_branch(file, block, arm, branch.decision.0 + 1, reached, count);
     };
-    if let Some((source, position)) = projection.position(branch.decision) {
+    if let Some((source, position)) = projection.branch_position(branch) {
         let block = site_id(
             &source.path,
             Site::Branch(position, branch.arms.len(), branch.implicit_else),
@@ -366,7 +386,9 @@ fn zero(file: &Path, component: &Compilation) {
     let (branches, statements) = crate::coverage_branch::extract_all(&syntax, &component.source);
     zero_branches(&component.projection, &component.source, &branches);
     zero_statements(&component.projection, &component.source, &statements);
-    for (offset, name) in crate::coverage_branch::function_starts(&syntax, &component.source) {
+    for (offset, name) in
+        crate::coverage_branch::runtime_function_starts(&syntax, &component.source)
+    {
         component.projection.function(
             Some(super::byte_to_linecol(&component.source, offset)),
             &name,
@@ -381,8 +403,16 @@ fn zero_branches(
     branches: &[crate::coverage_branch::RawBranch],
 ) {
     for branch in branches {
-        let position = super::byte_to_linecol(source, branch.decision);
-        if let Some((source, position)) = projection.position(position) {
+        let decision = BranchCC {
+            decision: super::byte_to_linecol(source, branch.decision),
+            arms: branch
+                .arms
+                .iter()
+                .map(|&offset| super::byte_to_linecol(source, offset))
+                .collect(),
+            implicit_else: branch.implicit_else,
+        };
+        if let Some((source, position)) = projection.branch_position(&decision) {
             let id = site_id(
                 &source.path,
                 Site::Branch(position, branch.arms.len(), branch.implicit_else),
