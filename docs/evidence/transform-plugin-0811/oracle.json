@@ -1,0 +1,99 @@
+{
+  "issues": [
+    492,
+    501
+  ],
+  "oraclePackages": {
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react-swc": "4.3.3",
+    "esbuild": "0.28.2",
+    "jest": "30.5.2",
+    "oxc-transform-react": "0.156.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vite-tsconfig-paths": "6.1.1",
+    "vitest": "5.1.2"
+  },
+  "oracleLockSha256": "1cf4db2f995408b4033e69b06df719f70304214d6288b94ba1b3f4c5ee879d30",
+  "baseline": {
+    "domSource": "d4d16b9f05886d881eda33dd2ca9450a491c740e",
+    "runner": "unchanged matched B baseline from retained prior study",
+    "newChangesValidatedNatively": false
+  },
+  "nodeHelperTests": {
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0
+  },
+  "complexity": {
+    "max": 7,
+    "rust": "passed",
+    "js": "passed"
+  },
+  "results": {
+    "jestPass": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-pass.json",
+      "sha256": "ad53368ca8ef231b2f2233d5108050098ab951018f09139b5465f1cf1b2300b5",
+      "passed": 1,
+      "failed": 0,
+      "total": 2
+    },
+    "jestIntentionalFail": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-fail.json",
+      "sha256": "6a94a30b9bef0b33d3e4c11c27239e2bed9cc8c61c11d727cc6dafe201afb517",
+      "passed": 0,
+      "failed": 1,
+      "total": 2
+    },
+    "vitestPass": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/.evidence/transform-oracle/vitest-pass.json",
+      "sha256": "b7d20f1c7acc0a8839a8fd8e362fd890ecf1735dfe2653655385730fb4c0cfa6",
+      "passed": 1,
+      "failed": 0,
+      "total": 1
+    },
+    "nativeBaselineReact": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/native-baseline-react.json",
+      "sha256": "f8feaf02fff3f41d322117a275e51d1978f54463359497cfe4bfa2529b770ba8",
+      "passed": 1,
+      "failed": 0,
+      "total": 1
+    },
+    "vitePluginModes": [
+      {
+        "name": "react-automatic",
+        "type": "main",
+        "props": {
+          "data-kind": "oracle",
+          "child": "span",
+          "text": "hello"
+        },
+        "alias": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/src/value.ts"
+      },
+      {
+        "name": "react-classic",
+        "type": "main",
+        "props": {
+          "data-kind": "oracle",
+          "child": "span",
+          "text": "hello"
+        },
+        "alias": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/src/value.ts"
+      },
+      {
+        "name": "react-swc",
+        "type": "main",
+        "props": {
+          "data-kind": "oracle",
+          "child": "span",
+          "text": "hello"
+        },
+        "alias": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/src/value.ts"
+      }
+    ]
+  },
+  "nativeIntegrationPending": "Parent integration build and tests/plugin_transform_compat.rs plus plugin_transforms unit tests"
+}
