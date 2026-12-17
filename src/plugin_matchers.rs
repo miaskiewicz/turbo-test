@@ -31,19 +31,27 @@ pub(crate) fn install(scope: &mut v8::PinScope) -> Result<(), String> {
         std::env::var("TURBO_EMOTION_SNAPSHOTS").ok().as_deref(),
     )?;
     for (name, source) in PLUGINS {
-        let active = enabled(name, std::env::var(name).ok().as_deref())?;
-        if active || (name == "TURBO_EMOTION" && snapshots) {
+        if selected(name, snapshots)? {
             evaluate(scope, name, source)?;
         }
     }
-    if snapshots {
-        evaluate(
-            scope,
-            "TURBO_EMOTION_SNAPSHOTS",
-            include_str!("plugin_emotion_snapshots.js"),
-        )?;
+    install_snapshots(scope, snapshots)
+}
+
+fn selected(name: &str, snapshots: bool) -> Result<bool, String> {
+    let active = enabled(name, std::env::var(name).ok().as_deref())?;
+    Ok(active || (name == "TURBO_EMOTION" && snapshots))
+}
+
+fn install_snapshots(scope: &mut v8::PinScope, snapshots: bool) -> Result<(), String> {
+    if !snapshots {
+        return Ok(());
     }
-    Ok(())
+    evaluate(
+        scope,
+        "TURBO_EMOTION_SNAPSHOTS",
+        include_str!("plugin_emotion_snapshots.js"),
+    )
 }
 
 fn evaluate(scope: &mut v8::PinScope, name: &str, source: &str) -> Result<(), String> {
