@@ -137,6 +137,8 @@ function installContext(overrides = {}) {
 test('matcher loader creates state once and preserves the existing state object', () => {
   const { context } = installContext();
   let loads = 0;
+  assert.equal(Object.getOwnPropertyDescriptor(context, '__ttLoadPinnedMatcher').enumerable, false);
+  assert.equal(Object.getOwnPropertyDescriptor(context, '__ttExtendPinnedMatchers').enumerable, false);
   context.__ttLoadPinnedMatcher('dom', () => { loads++; });
   const state = context.__ttPinnedMatcherInstalled;
   assert.equal(Object.getPrototypeOf(state), null);
