@@ -162,3 +162,36 @@ fn opted_in_transforms_map_imported_module_failure_frames_too() {
         }
     }
 }
+
+#[test]
+fn opted_in_metadata_lowering_keeps_imported_throw_position() {
+    let p = Project::new("compat-metadata-frames-492");
+    p.with_esbuild().with_typescript();
+    p.file("package.json", "{}");
+    p.file(
+        "jest.config.cjs",
+        "module.exports={testEnvironment:'node'};",
+    );
+    p.file("tsconfig.json", r#"{"compilerOptions":{"target":"ES2021","module":"CommonJS","experimentalDecorators":true,"emitDecoratorMetadata":true}}"#);
+    p.file("helper.ts", "Reflect.metadata=(key,value)=>(target)=>{target[key]=value;};\nfunction tag(target: Function) {}\n@tag\nexport class Service {\n  fail() {\n    throw new Error('decorator failure');\n  }\n}\n");
+    p.file(
+        "pkg.test.ts",
+        "import {Service} from './helper';\ntest('decorator failure',()=>new Service().fail());\n",
+    );
+    for flag in ["TURBO_TS_JEST_COMPAT", "TURBO_VITE_COMPAT"] {
+        let env = [
+            ("TURBO_LEGACY_REPORTER", "0"),
+            ("NO_COLOR", "1"),
+            (flag, "1"),
+        ];
+        for arguments in [&[][..], &[][..], &["--coverage"][..]] {
+            let result = turbo_test(&p.dir, arguments, &env);
+            assert_eq!(result.code, Some(1), "{flag}: {}", result.all());
+            assert!(
+                result.all().contains("helper.ts:6:11"),
+                "{flag}: {}",
+                result.all()
+            );
+        }
+    }
+}
