@@ -931,7 +931,8 @@ fn resolve_queried_spec(spec: &str, qpos: usize, from_dir: &Path, esm: bool) -> 
         if crate::svgr::enabled() {
             let path = resolve_spec_as_uncached(base, from_dir, esm)
                 .unwrap_or_else(|| from_dir.join(base));
-            return crate::svgr::resolve(&path, &cache_dir());
+            let react = resolve_spec("react", from_dir);
+            return crate::svgr::resolve(&path, &cache_dir(), react.as_deref());
         }
         return svgr_stub_path(from_dir);
     }

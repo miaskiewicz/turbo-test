@@ -14,7 +14,13 @@ const filename = fileURLToPath(new URL('./icon.svg', import.meta.url));
 const source = await readFile(filename, 'utf8');
 const react = require.resolve('react');
 async function component(code, named = 'default') {
-  const concrete = code.replace(/from (["'])react\1/g, `from ${JSON.stringify(react)}`).split(JSON.stringify(react)).join(JSON.stringify(pathToFileURL(react).href));
+  const ast = require('@babel/core').parseSync(code, { configFile: false, babelrc: false });
+  let concrete = code;
+  for (const node of ast.program.body.slice().reverse()) {
+    if (node.type !== 'ImportDeclaration') continue;
+    if (node.source.value !== 'react' && node.source.value !== react) continue;
+    concrete = concrete.slice(0, node.source.start) + JSON.stringify(pathToFileURL(react).href) + concrete.slice(node.source.end);
+  }
   return (await import(`data:text/javascript;base64,${Buffer.from(concrete).toString('base64')}`))[named];
 }
 async function compare(options, props = {}, named = 'default') {
@@ -90,4 +96,23 @@ test('invalid option values are rejected even when upstream coerces them', async
   assert.match(upstreamExport.code, /default/);
   const upstreamExpand = await svgr({ svgrOptions: { runtimeConfig: false, expandProps: 'garbage' } }).load.call({}, `${filename}?react`);
   assert.match(upstreamExpand.code, /\.\.\.props/);
+});
+test('host-resolved React path wins over Node package resolution', async () => {
+  const code = await compile({ filename, source, react: '/virtual/project/react-alias.js' });
+  assert.match(code, /from "\/virtual\/project\/react-alias.js"/);
+  assert.doesNotMatch(code, /node_modules\/react/);
+});
+test('React import binding never rewrites SVG text or attributes', async () => {
+  const samples = [
+    "<svg><text>from 'react'</text></svg>",
+    "<svg><path data-note=\"from 'react'\" /></svg>",
+    "<svg><text>import X from 'react'</text><path data-note=\"import X from 'react'\" /></svg>",
+  ];
+  for (const content of samples) {
+    const code = await compile({ filename, source: content });
+    const Comp = await component(code);
+    const html = renderToStaticMarkup(React.createElement(Comp));
+    assert.match(html, /from (?:&#x27;|')react(?:&#x27;|')/);
+    assert.doesNotMatch(html, /node_modules|Users|file:\/\//);
+  }
 });

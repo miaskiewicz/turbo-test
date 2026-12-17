@@ -10,11 +10,12 @@ pub(crate) fn enabled() -> bool {
     std::env::var("TURBO_SVGR").as_deref() == Ok("1")
 }
 
-fn input(path: &Path) -> Result<String, String> {
+fn input(path: &Path, react: Option<&Path>) -> Result<String, String> {
     crate::run_history::capture_resolution_input(path);
     let source = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
     Ok(serde_json::json!({
         "filename": path,
+        "react": react,
         "source": source,
         "options": std::env::var("TURBO_SVGR_OPTIONS").unwrap_or_default(),
     })
@@ -35,8 +36,8 @@ fn send(child: &mut std::process::Child, input: &[u8]) -> Result<(), String> {
     result
 }
 
-fn compile(path: &Path) -> Result<String, String> {
-    let input = input(path)?;
+fn compile(path: &Path, react: Option<&Path>) -> Result<String, String> {
+    let input = input(path, react)?;
     let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
     let mut child = Command::new(node)
         .args(["--eval", COMPILER])
@@ -71,8 +72,8 @@ fn capture_inputs(value: &serde_json::Value) {
 }
 
 /// Errors remain executable load errors; the legacy stub never masks a failed real transform.
-pub(crate) fn resolve(path: &Path, cache: &Path) -> Option<PathBuf> {
-    let source = compile(path).unwrap_or_else(|error| {
+pub(crate) fn resolve(path: &Path, cache: &Path, react: Option<&Path>) -> Option<PathBuf> {
+    let source = compile(path, react).unwrap_or_else(|error| {
         let message = format!("SVGR transform failed for {}: {error}", path.display());
         format!(
             "throw new Error({});",
