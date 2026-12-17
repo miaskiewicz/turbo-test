@@ -12335,6 +12335,7 @@ fn runtime_prelude() -> String {
         }
     }
     append_boolean_flags(&mut prelude);
+    crate::plugin_matchers::append_capture_flag(&mut prelude);
     prelude
 }
 

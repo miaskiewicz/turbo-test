@@ -14,6 +14,30 @@ const PLUGINS: [(&str, &str); 3] = [
     ),
 ];
 
+const CAPTURE_FLAGS: [&str; 7] = [
+    "TURBO_JEST_DOM",
+    "TURBO_JEST_EXTENDED",
+    "TURBO_EMOTION",
+    "TURBO_EMOTION_SNAPSHOTS",
+    "TURBO_AXE",
+    "TURBO_MOCK_EXTENDED",
+    "TURBO_WEBSOCKET_MOCK",
+];
+
+fn capture_enabled(lookup: &mut dyn FnMut(&str) -> Option<String>) -> bool {
+    CAPTURE_FLAGS
+        .iter()
+        .any(|name| matches!(lookup(name).as_deref(), Some("1" | "true")))
+}
+
+/// Capture host flags before guest setup can replace process or mutate its env.
+pub(crate) fn append_capture_flag(prelude: &mut String) {
+    let active = capture_enabled(&mut |name| std::env::var(name).ok());
+    prelude.push_str(&format!(
+        "globalThis.__TT_MATCHER_PLUGIN_CAPTURES={active};"
+    ));
+}
+
 fn enabled(name: &str, value: Option<&str>) -> Result<bool, String> {
     match value {
         None | Some("0" | "false") => Ok(false),

@@ -28,6 +28,10 @@ pub(crate) fn shared_runtime_source() -> String {
         &[
             ("/* __TT_NODE_BUFFER_LIMITS__ */", &buffer_limits),
             (
+                "/* __TT_PLUGIN_FRAMEWORK_CAPTURE__ */",
+                include_str!("plugin_framework_capture.js"),
+            ),
+            (
                 "/* __TT_PLUGIN_MATCHER_INSTALL__ */",
                 include_str!("plugin_matcher_install.js"),
             ),

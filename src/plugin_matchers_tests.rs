@@ -185,3 +185,29 @@ fn termination_without_a_guest_exception_reports_failure_and_is_recoverable() {
         checked(scope, "1 + 1");
     });
 }
+
+#[test]
+fn host_capture_requires_an_explicit_supported_matcher_flag() {
+    assert!(!capture_enabled(&mut |_| None));
+    for value in ["0", "false", "", "yes", "TRUE"] {
+        assert!(!capture_enabled(&mut |_| Some(value.into())));
+    }
+    for target in CAPTURE_FLAGS {
+        for value in ["1", "true"] {
+            assert!(capture_enabled(
+                &mut |name| (name == target).then(|| value.into())
+            ));
+        }
+    }
+}
+
+#[test]
+fn host_capture_prelude_is_installed_before_guest_process_changes() {
+    with_scope(|scope| {
+        let mut prelude = String::new();
+        append_capture_flag(&mut prelude);
+        assert!(prelude.starts_with("globalThis.__TT_MATCHER_PLUGIN_CAPTURES="));
+        checked(scope, &prelude);
+        checked(scope, "if (typeof __TT_MATCHER_PLUGIN_CAPTURES !== 'boolean') throw Error('host flag missing');");
+    });
+}

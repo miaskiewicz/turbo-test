@@ -10,10 +10,8 @@ const EXPECT_PATH = path.join(ROOT, 'src/plugin_matcher_expect.js');
 const SNAPSHOT_PATH = path.join(ROOT, 'src/plugin_emotion_snapshots.js');
 const EXPECT_SOURCE = fs.readFileSync(EXPECT_PATH, 'utf8');
 const SNAPSHOT_SOURCE = fs.readFileSync(SNAPSHOT_PATH, 'utf8');
-const FLAGS = ['TURBO_JEST_DOM', 'TURBO_JEST_EXTENDED', 'TURBO_EMOTION', 'TURBO_EMOTION_SNAPSHOTS', 'TURBO_AXE', 'TURBO_MOCK_EXTENDED', 'TURBO_WEBSOCKET_MOCK'];
-
-function matcherContext(env = {}) {
-  const context = vm.createContext({ process: { env }, __ttPluginExpect: { marker: 'private' } });
+function matcherContext(active = false) {
+  const context = vm.createContext({ __TT_MATCHER_PLUGIN_CAPTURES: active, __ttPluginExpect: { marker: 'private' } });
   new vm.Script(EXPECT_SOURCE, { filename: EXPECT_PATH }).runInContext(context);
   return context;
 }
@@ -32,40 +30,44 @@ function runSnapshot(context) {
   new vm.Script(SNAPSHOT_SOURCE, { filename: SNAPSHOT_PATH }).runInContext(context);
 }
 
-test('visible framework expect avoids looking up plugin flags', () => {
-  const context = matcherContext(new Proxy({}, { get() { throw new Error('must not inspect flags'); } }));
+test('visible framework expect avoids reading the capture flag', () => {
+  const context = matcherContext();
+  Object.defineProperty(context, '__TT_MATCHER_PLUGIN_CAPTURES', { get() { throw new Error('must not inspect capture flag'); } });
   context.expect = { marker: 'visible' };
   assert.equal(context.__ttMatcherExpect(), context.expect);
 });
 
-test('hidden framework is unavailable while every new flag is off or malformed', () => {
-  for (const value of [undefined, '0', 'false', '', 'yes', 'TRUE', true]) {
-    const env = Object.fromEntries(FLAGS.map(name => [name, value]));
-    const context = matcherContext(env);
-    assert.equal(context.__ttMatcherExpect(), undefined);
-  }
+test('hidden framework remains unavailable when host capture is disabled', () => {
+  const context = matcherContext(false);
+  assert.equal(context.__ttMatcherExpect(), undefined);
+  context.process = { env: { TURBO_JEST_DOM: '1' } };
+  assert.equal(context.__ttMatcherExpect(), undefined);
 });
 
-test('each explicit matcher plugin flag enables the private API', () => {
-  for (const name of FLAGS) {
-    for (const value of ['1', 'true']) {
-      const context = matcherContext({ [name]: value });
-      assert.equal(context.__ttMatcherExpect(), context.__ttPluginExpect, `${name}=${value}`);
-    }
-  }
-});
-
-test('the first enabled flag stops the search and visible expect still wins', () => {
-  const env = new Proxy({ TURBO_JEST_DOM: '1' }, {
-    get(target, key) {
-      if (key !== 'TURBO_JEST_DOM') throw new Error('must short-circuit flag search');
-      return target[key];
-    },
-  });
-  const context = matcherContext(env);
+test('enabled host capture survives a missing guest process or changed env', () => {
+  const context = matcherContext(true);
+  assert.equal(context.process, undefined);
+  assert.equal(context.__ttMatcherExpect(), context.__ttPluginExpect);
+  context.process = { env: { TURBO_JEST_DOM: '0' } };
+  assert.equal(context.__ttMatcherExpect(), context.__ttPluginExpect);
+  context.process = undefined;
   assert.equal(context.__ttMatcherExpect(), context.__ttPluginExpect);
   context.expect = { marker: 'visible' };
   assert.equal(context.__ttMatcherExpect(), context.expect);
+});
+
+test('framework captures keep expect, vi and jest hidden and stable', () => {
+  const filename = path.join(ROOT, 'src/plugin_framework_capture.js');
+  const values = { expect: { marker: 'expect' }, vi: { marker: 'vi' }, jest: { marker: 'jest' } };
+  const context = vm.createContext({ ...values });
+  new vm.Script(fs.readFileSync(filename, 'utf8'), { filename }).runInContext(context);
+  context.expect = context.vi = context.jest = undefined;
+  for (const [name, value] of Object.entries(values)) {
+    const descriptor = Object.getOwnPropertyDescriptor(context, '__ttPlugin' + name[0].toUpperCase() + name.slice(1));
+    assert.equal(descriptor.value, value);
+    assert.equal(descriptor.enumerable, false);
+    assert.equal(descriptor.writable, false);
+  }
 });
 
 test('Emotion registers exactly one serializer with the private framework API', () => {

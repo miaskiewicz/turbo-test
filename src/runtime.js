@@ -11817,5 +11817,4 @@ globalThis.__ttInstallJsdomComputedStyle = () => {
   } catch (e) {}
 };
 
-// Keep the framework API when Jest hides public globals.
-Object.defineProperty(globalThis, '__ttPluginExpect', { value: globalThis.expect });
+/* __TT_PLUGIN_FRAMEWORK_CAPTURE__ */
