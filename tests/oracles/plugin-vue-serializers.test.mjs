@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -66,9 +67,11 @@ test('external template asset paths keep the external file directory', () => {
 const pluginCode = readFileSync(new URL('../../src/plugin_snapshot_serializers.js', import.meta.url), 'utf8');
 function installer(flag, resolve = (_, name) => require.resolve(name)) {
   const plugins = [];
-  const host = { process: { env: { TURBO_SERIALIZER_COMPAT: flag } }, __ttEntryDir: root, __ttResolveSpec: resolve };
-  const install = new Function('globalThis', '__snapSerializers', pluginCode + '; return globalThis.__ttInstallSnapshotCompat;')(host, plugins);
-  return { plugins, host, install };
+  const host = { __TT_SERIALIZER_COMPAT: flag, __ttEntryDir: root, __ttResolveSpec: resolve };
+  const context = vm.createContext({ globalThis: host, __snapSerializers: plugins });
+  const script = new vm.Script(pluginCode, { filename: fileURLToPath(new URL('../../src/plugin_snapshot_serializers.js', import.meta.url)), importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER });
+  script.runInContext(context);
+  return { plugins, host, install: host.__ttInstallSnapshotCompat, task: () => vm.runInContext('__ttSnapshotCompatTask()', context) };
 }
 test('off path never probes installed packages', async () => {
   const state = installer(undefined, () => { throw new Error('must not resolve'); });
@@ -86,7 +89,7 @@ test('explicit selection loads actual serializers; manual order and duplicates s
   assert.equal(state.plugins[3], require('jest-serializer-html'));
   await state.install();
   assert.equal(state.plugins.length, 4);
-  state.host.process.env.TURBO_SERIALIZER_COMPAT = '';
+  state.host.__TT_SERIALIZER_COMPAT = '';
   await state.install();
   assert.deepEqual(state.plugins, [manual]);
 });
@@ -103,5 +106,58 @@ test('invalid real serializer exports fail before partial registration', async (
     const state = installer('html,vue', (_, name) => name === 'jest-serializer-html' ? require.resolve(name) : path);
     await assert.rejects(state.install(), /Invalid snapshot serializer from vue3-snapshot-serializer/);
     assert.deepEqual(state.plugins, []);
+  } finally { rmSync(dir, { recursive: true }); }
+});
+test('captured flag works without a guest process and off startup adds no task', async () => {
+  let resolves = 0;
+  const state = installer(undefined, (_, name) => { resolves++; return require.resolve(name); });
+  assert.equal(state.task(), undefined);
+  assert.equal(resolves, 0);
+  state.host.__TT_SERIALIZER_COMPAT = 'html';
+  const task = state.task();
+  assert.equal(typeof task.then, 'function');
+  await task;
+  assert.equal(state.plugins.length, 1);
+  state.host.__TT_SERIALIZER_COMPAT = '';
+  const cleanup = state.task();
+  assert.equal(typeof cleanup.then, 'function');
+  await cleanup;
+  assert.deepEqual(state.plugins, []);
+  assert.equal(state.task(), undefined);
+});
+test('manual copy of an automatic plugin is never registered twice', async () => {
+  const state = installer('html');
+  const html = require('jest-serializer-html');
+  state.plugins.push(html);
+  await state.install();
+  assert.deepEqual(state.plugins, [html]);
+  state.host.__TT_SERIALIZER_COMPAT = '';
+  await state.install();
+  assert.deepEqual(state.plugins, [html]);
+});
+test('removing an automatic plugin manually does not splice unrelated plugins', async () => {
+  const state = installer('html');
+  await state.install();
+  state.plugins.length = 0;
+  const manual = { test: () => false, print: () => 'manual' };
+  state.plugins.push(manual);
+  state.host.__TT_SERIALIZER_COMPAT = '';
+  await state.install();
+  assert.deepEqual(state.plugins, [manual]);
+});
+test('named exports and invalid test/print methods get real module validation', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'turbo-serializer-shapes-'));
+  try {
+    const named = join(dir, 'named.mjs');
+    writeFileSync(named, 'export const test = () => true; export const print = () => "named";');
+    const state = installer('html', () => named);
+    await state.install();
+    assert.equal(state.plugins[0].print(), 'named');
+    const invalid = join(dir, 'bad-test.mjs');
+    writeFileSync(invalid, 'export default { test: 1, print: () => "invalid" };');
+    await assert.rejects(installer('html', () => invalid).install(), /Invalid snapshot serializer/);
+    const printOnly = join(dir, 'print-only.mjs');
+    writeFileSync(printOnly, 'export default { test: () => true, print: 1, serialize: 1 };');
+    await assert.rejects(installer('html', () => printOnly).install(), /Invalid snapshot serializer/);
   } finally { rmSync(dir, { recursive: true }); }
 });
