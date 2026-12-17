@@ -220,3 +220,26 @@ fn coverage_all_keeps_unused_sfc_branches_and_fails_closed_on_bad_sources() {
         r.all()
     );
 }
+
+#[test]
+fn unicode_and_mixed_cjs_esm_compilations_keep_their_own_offsets() {
+    let p = project("vue-coverage-unicode-mixed");
+    p.file("Unicode.vue","<script lang='ts'>\nconst label='😀'; export function unicode(flag:boolean){return flag ? label : 'no'}\nexport default {props:{shown:Boolean}}\n</script>\n<template><p title='😀' v-if='shown'>yes</p><p v-else>no</p></template>\n");
+    p.file("mixed.test.mjs","import{createRequire}from'node:module';import{createSSRApp}from'vue';import{renderToString}from'@vue/server-renderer';const cjs=createRequire(import.meta.url)('./Unicode.vue');const esm=await import('./Unicode.vue');test('CJS after ESM compile',async()=>{expect(cjs.unicode(true)).toBe('😀');expect(await renderToString(createSSRApp(cjs.default,{shown:true}))).toContain('>yes<')});test('ESM other arms',async()=>{expect(esm.unicode(false)).toBe('no');expect(await renderToString(createSSRApp(esm.default,{shown:false}))).toContain('>no<')});");
+    let (r, lcov) = run(&p, &[], FLAGS);
+    assert_eq!(r.code, Some(0), "{}", r.all());
+    assert_eq!(json_report(&r)["numPassedTests"], 2);
+    let own = section(&lcov, "Unicode.vue");
+    assert!(own.contains("DA:2,"), "{lcov}");
+    assert!(own.contains("DA:5,"), "{lcov}");
+    assert!(
+        own.lines().filter(|row| row.starts_with("BRDA:")).count() >= 4,
+        "{lcov}"
+    );
+    assert!(
+        own.lines()
+            .filter(|row| row.starts_with("BRDA:"))
+            .all(|row| row.rsplit(',').next().unwrap().parse::<u64>().unwrap_or(0) > 0),
+        "{lcov}"
+    );
+}
