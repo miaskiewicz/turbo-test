@@ -32,8 +32,9 @@ async function readConfig(filename) {
 }
 function transformOptions(config) {
   const transforms = Object.values(config.transform || {});
-  const entry = transforms.find(value => Array.isArray(value) && /(?:^|[/\\\\])ts-jest(?:$|[/\\\\])/.test(value[0]));
-  if (entry) return entry[1] || {};
+  const entries = transforms.filter(value => Array.isArray(value) && /(?:^|[/\\\\])ts-jest(?:$|[/\\\\])/.test(value[0]));
+  if (entries.length > 1) throw new Error('Multiple ts-jest transform entries are unsupported');
+  if (entries.length) return entries[0][1] || {};
   if (config.globals) return config.globals['ts-jest'] || {};
   return {};
 }

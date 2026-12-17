@@ -121,6 +121,7 @@ fn react_args_for(
     {
         return Err("React option strings must not be empty".into());
     }
+    validate_react_values(options)?;
     let runtime = options
         .get("jsxRuntime")
         .and_then(|v| v.as_str())
@@ -130,6 +131,35 @@ fn react_args_for(
         "classic" => classic_args(options),
         _ => Err("jsxRuntime must be automatic or classic".into()),
     }
+}
+
+fn validate_react_values(
+    options: &serde_json::Map<String, serde_json::Value>,
+) -> Result<(), String> {
+    let identifier =
+        fancy_regex::Regex::new(r"^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$")
+            .unwrap();
+    for key in ["jsxFactory", "jsxFragment"] {
+        if let Some(value) = options.get(key) {
+            if !identifier
+                .is_match(value.as_str().unwrap())
+                .unwrap_or(false)
+            {
+                return Err(format!("{key} must be an identifier or dotted identifier"));
+            }
+        }
+    }
+    if options
+        .get("jsxImportSource")
+        .and_then(|value| value.as_str())
+        .is_some_and(|text| {
+            text.chars()
+                .any(|character| character.is_whitespace() || character == '\0')
+        })
+    {
+        return Err("jsxImportSource must not contain whitespace or NUL".into());
+    }
+    Ok(())
 }
 
 fn automatic_args(
@@ -248,6 +278,8 @@ mod tests {
             r#"{"jsxFactory":"h"}"#,
             r#"{"jsxRuntime":"classic","jsxImportSource":"react"}"#,
             r#"{"jsxImportSource":""}"#,
+            r#"{"jsxRuntime":"classic","jsxFactory":"a b"}"#,
+            r#"{"jsxImportSource":"a b"}"#,
         ] {
             assert!(react_args_for(&options(input)).is_err(), "{input}");
         }
