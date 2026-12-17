@@ -4848,7 +4848,7 @@ class Asymmetric {
     this.inverse = inverse;
   }
   getMatcherContext() {
-    return { ...globalThis.expect.getState(), equals: __equals, isNot: this.inverse, customTesters: __customTesters, utils: __matcherUtilsFull() };
+    return { ...__ttMatcherExpect().getState(), equals: __equals, isNot: this.inverse, customTesters: __customTesters, utils: __matcherUtilsFull() };
   }
 }
 class __StringContaining extends Asymmetric {
@@ -6167,7 +6167,7 @@ function __matcherUtilsFull() {
 }
 function __matcherState(isNot, promise, localExpect) {
   return {
-    ...(localExpect || globalThis.expect).getState(),
+    ...(localExpect || __ttMatcherExpect()).getState(),
     customTesters: __customTesters,
     isNot,
     utils: __matcherUtilsFull(),
@@ -6429,10 +6429,17 @@ globalThis.expect.not = {
   schemaMatching: (expected) => new __SchemaMatching(expected, true),
 };
 // every jest-style matcher (built-in and expect.extend) gets expect.<name> / expect.not.<name>
+const __ttMatcherPluginFlags = ['TURBO_JEST_DOM', 'TURBO_JEST_EXTENDED', 'TURBO_EMOTION', 'TURBO_EMOTION_SNAPSHOTS', 'TURBO_AXE', 'TURBO_MOCK_EXTENDED', 'TURBO_WEBSOCKET_MOCK'];
+function __ttMatcherExpect() {
+  if (globalThis.expect) return globalThis.expect;
+  const active = __ttMatcherPluginFlags.some(name => ['1', 'true'].includes(globalThis.process.env[name]));
+  return active ? globalThis.__ttPluginExpect : undefined;
+}
 function __addAsymmetric(name, matcher) {
+  const target = __ttMatcherExpect();
   const CustomMatcher = __customAsymmetric(name, matcher);
-  Object.defineProperty(globalThis.expect, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(false, ...sample) });
-  Object.defineProperty(globalThis.expect.not, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(true, ...sample) });
+  Object.defineProperty(target, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(false, ...sample) });
+  Object.defineProperty(target.not, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(true, ...sample) });
 }
 for (const name of Object.keys(__jestMatchers)) __addAsymmetric(name, __jestMatchers[name]);
 
@@ -11813,3 +11820,6 @@ globalThis.__ttInstallJsdomComputedStyle = () => {
     Object.defineProperty(w, 'getComputedStyle', { value: getComputedStyle, writable: true, configurable: true, enumerable: true });
   } catch (e) {}
 };
+
+// Keep the framework API when Jest hides public globals.
+Object.defineProperty(globalThis, '__ttPluginExpect', { value: globalThis.expect });

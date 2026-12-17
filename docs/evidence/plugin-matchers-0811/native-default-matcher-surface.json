@@ -1,0 +1,502 @@
+{
+  "toAppearAfter": {
+    "static": false,
+    "instance": false
+  },
+  "toAppearBefore": {
+    "static": false,
+    "instance": false
+  },
+  "toBeChecked": {
+    "static": false,
+    "instance": false
+  },
+  "toBeDisabled": {
+    "static": false,
+    "instance": false
+  },
+  "toBeEmpty": {
+    "static": false,
+    "instance": false
+  },
+  "toBeEmptyDOMElement": {
+    "static": false,
+    "instance": false
+  },
+  "toBeEnabled": {
+    "static": false,
+    "instance": false
+  },
+  "toBeInTheDOM": {
+    "static": false,
+    "instance": false
+  },
+  "toBeInTheDocument": {
+    "static": false,
+    "instance": false
+  },
+  "toBeInvalid": {
+    "static": false,
+    "instance": false
+  },
+  "toBePartiallyChecked": {
+    "static": false,
+    "instance": false
+  },
+  "toBePartiallyPressed": {
+    "static": false,
+    "instance": false
+  },
+  "toBePressed": {
+    "static": false,
+    "instance": false
+  },
+  "toBeRequired": {
+    "static": false,
+    "instance": false
+  },
+  "toBeValid": {
+    "static": false,
+    "instance": false
+  },
+  "toBeVisible": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByAltText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByDisplayValue": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByLabelText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByPlaceholderText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByRole": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByTestId": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyByTitle": {
+    "static": false,
+    "instance": false
+  },
+  "toContainElement": {
+    "static": false,
+    "instance": false
+  },
+  "toContainHTML": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByAltText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByDisplayValue": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByLabelText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByPlaceholderText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByRole": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByTestId": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByText": {
+    "static": false,
+    "instance": false
+  },
+  "toContainOneByTitle": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveAccessibleDescription": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveAccessibleErrorMessage": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveAccessibleName": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveAttribute": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveClass": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveDescription": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveDisplayValue": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveErrorMessage": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveFocus": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveFormValues": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveRole": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveSelection": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveStyle": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveTextContent": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveValue": {
+    "static": false,
+    "instance": false
+  },
+  "pass": {
+    "static": false,
+    "instance": false
+  },
+  "toBeAfter": {
+    "static": false,
+    "instance": false
+  },
+  "toBeAfterOrEqualTo": {
+    "static": false,
+    "instance": false
+  },
+  "toBeArray": {
+    "static": false,
+    "instance": false
+  },
+  "toBeArrayOfSize": {
+    "static": false,
+    "instance": false
+  },
+  "toBeBefore": {
+    "static": false,
+    "instance": false
+  },
+  "toBeBeforeOrEqualTo": {
+    "static": false,
+    "instance": false
+  },
+  "toBeBetween": {
+    "static": false,
+    "instance": false
+  },
+  "toBeBigInt": {
+    "static": false,
+    "instance": false
+  },
+  "toBeBoolean": {
+    "static": false,
+    "instance": false
+  },
+  "toBeDate": {
+    "static": false,
+    "instance": false
+  },
+  "toBeDateString": {
+    "static": false,
+    "instance": false
+  },
+  "toBeEmptyObject": {
+    "static": false,
+    "instance": false
+  },
+  "toBeEven": {
+    "static": false,
+    "instance": false
+  },
+  "toBeExtensible": {
+    "static": false,
+    "instance": false
+  },
+  "toBeFalse": {
+    "static": false,
+    "instance": false
+  },
+  "toBeFinite": {
+    "static": false,
+    "instance": false
+  },
+  "toBeFrozen": {
+    "static": false,
+    "instance": false
+  },
+  "toBeFunction": {
+    "static": false,
+    "instance": false
+  },
+  "toBeHexadecimal": {
+    "static": false,
+    "instance": false
+  },
+  "toBeInteger": {
+    "static": false,
+    "instance": false
+  },
+  "toBeNaN": {
+    "static": false,
+    "instance": true
+  },
+  "toBeNegative": {
+    "static": false,
+    "instance": false
+  },
+  "toBeNil": {
+    "static": false,
+    "instance": false
+  },
+  "toBeNumber": {
+    "static": false,
+    "instance": false
+  },
+  "toBeObject": {
+    "static": false,
+    "instance": false
+  },
+  "toBeOdd": {
+    "static": false,
+    "instance": false
+  },
+  "toBeOneOf": {
+    "static": true,
+    "instance": true
+  },
+  "toBePositive": {
+    "static": false,
+    "instance": false
+  },
+  "toBeSealed": {
+    "static": false,
+    "instance": false
+  },
+  "toBeString": {
+    "static": false,
+    "instance": false
+  },
+  "toBeSymbol": {
+    "static": false,
+    "instance": false
+  },
+  "toBeTrue": {
+    "static": false,
+    "instance": false
+  },
+  "toBeValidDate": {
+    "static": false,
+    "instance": false
+  },
+  "toBeWithin": {
+    "static": false,
+    "instance": false
+  },
+  "toChange": {
+    "static": false,
+    "instance": false
+  },
+  "toChangeBy": {
+    "static": false,
+    "instance": false
+  },
+  "toChangeTo": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAllEntries": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAllKeys": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAllValues": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyEntries": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyKeys": {
+    "static": false,
+    "instance": false
+  },
+  "toContainAnyValues": {
+    "static": false,
+    "instance": false
+  },
+  "toContainEntries": {
+    "static": false,
+    "instance": false
+  },
+  "toContainEntry": {
+    "static": false,
+    "instance": false
+  },
+  "toContainKey": {
+    "static": false,
+    "instance": false
+  },
+  "toContainKeys": {
+    "static": false,
+    "instance": false
+  },
+  "toContainValue": {
+    "static": false,
+    "instance": false
+  },
+  "toContainValues": {
+    "static": false,
+    "instance": false
+  },
+  "toEndWith": {
+    "static": false,
+    "instance": false
+  },
+  "toEqualCaseInsensitive": {
+    "static": false,
+    "instance": false
+  },
+  "toHaveBeenCalledAfter": {
+    "static": false,
+    "instance": true
+  },
+  "toHaveBeenCalledBefore": {
+    "static": false,
+    "instance": true
+  },
+  "toHaveBeenCalledOnce": {
+    "static": false,
+    "instance": true
+  },
+  "toHaveBeenCalledExactlyOnceWith": {
+    "static": false,
+    "instance": true
+  },
+  "toInclude": {
+    "static": false,
+    "instance": false
+  },
+  "toIncludeAllMembers": {
+    "static": false,
+    "instance": false
+  },
+  "toIncludeAllPartialMembers": {
+    "static": false,
+    "instance": false
+  },
+  "toIncludeSamePartialMembers": {
+    "static": false,
+    "instance": false
+  },
+  "toIncludeAnyMembers": {
+    "static": false,
+    "instance": false
+  },
+  "toIncludeMultiple": {
+    "static": false,
+    "instance": false
+  },
+  "toIncludeRepeated": {
+    "static": false,
+    "instance": false
+  },
+  "toIncludeSameMembers": {
+    "static": false,
+    "instance": false
+  },
+  "toReject": {
+    "static": false,
+    "instance": false
+  },
+  "toResolve": {
+    "static": false,
+    "instance": false
+  },
+  "toSatisfy": {
+    "static": true,
+    "instance": true
+  },
+  "toSatisfyAll": {
+    "static": false,
+    "instance": false
+  },
+  "toSatisfyAny": {
+    "static": false,
+    "instance": false
+  },
+  "toStartWith": {
+    "static": false,
+    "instance": false
+  },
+  "toThrowWithMessage": {
+    "static": false,
+    "instance": false
+  },
+  "toEqualIgnoringWhitespace": {
+    "static": false,
+    "instance": false
+  },
+  "toPartiallyContain": {
+    "static": false,
+    "instance": false
+  },
+  "toBeInRange": {
+    "static": false,
+    "instance": false
+  },
+  "fail": {
+    "static": true,
+    "instance": false
+  },
+  "toHaveStyleRule": {
+    "static": false,
+    "instance": false
+  }
+}
