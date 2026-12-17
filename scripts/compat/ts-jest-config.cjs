@@ -66,11 +66,11 @@ function reporterMetadata(config) {
 }
 async function evaluateReporterMetadata(directory, forced) {
   const config = await readConfig(configPath(directory, forced));
-  if (!config || typeof config !== 'object') throw new Error('Config must export an object or an object-returning function');
+  if (!config || Array.isArray(config) || typeof config !== 'object') throw new Error('Config must export an object or an object-returning function');
   return reporterMetadata(config);
 }
 function checkJestConfig(config) {
-  if (!config || typeof config !== 'object') throw new Error('Jest config must export an object or an object-returning function');
+  if (!config || Array.isArray(config) || typeof config !== 'object') throw new Error('Jest config must export an object or an object-returning function');
   if (config.projects) throw new Error('TURBO_TS_JEST_COMPAT does not support Jest projects');
   if (config.rootDir !== undefined && typeof config.rootDir !== 'string') throw new Error('rootDir must be a string');
 }

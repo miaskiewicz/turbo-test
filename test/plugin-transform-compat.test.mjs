@@ -34,6 +34,8 @@ test('config errors, async exports and package config stay explicit', async () =
     await assert.rejects(evaluate(directory, path.join(directory, 'bad.cjs')), /targets/);
     writeFileSync(path.join(directory, 'projects.cjs'), "module.exports = {projects: ['one']};");
     await assert.rejects(evaluate(directory, path.join(directory, 'projects.cjs')), /does not support Jest projects/);
+    writeFileSync(path.join(directory, 'array.cjs'), 'module.exports = [];');
+    await assert.rejects(evaluate(directory, path.join(directory, 'array.cjs')), /must export an object/);
     writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ jest: { moduleNameMapper: { '^pkg$': 'target' } } }));
     assert.deepEqual((await evaluate(directory, path.join(directory, 'package.json'))).moduleNameMapper, { '^pkg$': 'target' });
   } finally { rmSync(directory, { recursive: true, force: true }); }
