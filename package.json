@@ -25,7 +25,8 @@
       "import": "./raster.js",
       "require": "./raster.js"
     },
-    "./types/vitest-mock-extended.d.ts": "./types/vitest-mock-extended.d.ts"
+    "./types/vitest-mock-extended.d.ts": "./types/vitest-mock-extended.d.ts",
+    "./types/mock-extended-api.d.ts": "./types/mock-extended-api.d.ts"
   },
   "files": [
     "cli.js",
