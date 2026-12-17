@@ -164,3 +164,59 @@ fn invalid_compiler_and_compatibility_values_fail_without_a_fake_report() {
         r.all()
     );
 }
+
+#[test]
+fn coverage_all_keeps_unused_sfc_branches_and_fails_closed_on_bad_sources() {
+    let p = project("vue-coverage-all");
+    p.file(
+        "coverage.test.mjs",
+        include_str!("data/vue_coverage_0811/coverage.test.mjs"),
+    );
+    p.file("Unused.vue","<script>export function never(value){if(value)return 1;return 2;}export default {};</script><template><p>unused</p></template>");
+    let (r, lcov) = run(
+        &p,
+        &["--coverage-all", "--coverage-thresholds", "branches=100"],
+        FLAGS,
+    );
+    assert_ne!(r.code, Some(0), "{}", r.all());
+    assert_eq!(json_report(&r)["numPassedTests"], 4);
+    let unused = section(&lcov, "Unused.vue");
+    assert!(
+        unused
+            .lines()
+            .filter(|row| row.starts_with("DA:"))
+            .all(|row| row.ends_with(",0")),
+        "{lcov}"
+    );
+    assert!(
+        unused
+            .lines()
+            .filter(|row| row.starts_with("BRDA:"))
+            .count()
+            >= 2,
+        "{lcov}"
+    );
+    assert!(
+        unused
+            .lines()
+            .filter(|row| row.starts_with("BRDA:"))
+            .all(|row| row.ends_with(",0")),
+        "{lcov}"
+    );
+    p.file(
+        "Unsupported.vue",
+        "<template lang='pug'>p not mapped</template>",
+    );
+    let (r, _) = run(&p, &["--coverage-all"], FLAGS);
+    assert_ne!(r.code, Some(0), "{}", r.all());
+    assert!(
+        r.all().contains("Vue coverage-all compile failed"),
+        "{}",
+        r.all()
+    );
+    assert!(
+        r.all().contains("cannot map preprocessed pug templates"),
+        "{}",
+        r.all()
+    );
+}

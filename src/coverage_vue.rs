@@ -105,6 +105,7 @@ impl Projection {
 
     pub(super) fn function(&self, position: Option<OrigPos>, name: &str, count: u64) {
         if let Some((source, (line, _))) = position.and_then(|position| self.position(position)) {
+            let name = if name.is_empty() { "(anonymous)" } else { name };
             super::record_fn(&source.path, line + 1, name, count);
         }
     }
@@ -347,3 +348,59 @@ pub(super) fn statement(file: &Path, meta: &ScriptMeta, position: OrigPos, index
 #[cfg(test)]
 #[path = "coverage_vue_tests.rs"]
 mod tests;
+
+/// Compile unexecuted SFCs too; a failed compiler cannot disappear from the denominator.
+pub(super) fn zero_component(file: &Path) -> Result<(), String> {
+    crate::vue::load(file, true)?;
+    let component = compiled(file).ok_or("Vue coverage compiler returned no projection")?;
+    zero(file, &component);
+    Ok(())
+}
+
+fn zero(file: &Path, component: &Compilation) {
+    let (_, rows) = super::parse_mappings_full(&component.mappings);
+    for &(_, line, column) in rows.iter().flatten() {
+        component.projection.line((line, column), 0);
+    }
+    let syntax = file.with_extension("vue.ts");
+    let (branches, statements) = crate::coverage_branch::extract_all(&syntax, &component.source);
+    zero_branches(&component.projection, &component.source, &branches);
+    zero_statements(&component.projection, &component.source, &statements);
+    for (offset, name) in crate::coverage_branch::function_starts(&syntax, &component.source) {
+        component.projection.function(
+            Some(super::byte_to_linecol(&component.source, offset)),
+            &name,
+            0,
+        );
+    }
+}
+
+fn zero_branches(
+    projection: &Projection,
+    source: &str,
+    branches: &[crate::coverage_branch::RawBranch],
+) {
+    for branch in branches {
+        let position = super::byte_to_linecol(source, branch.decision);
+        if let Some((source, position)) = projection.position(position) {
+            let id = site_id(
+                &source.path,
+                Site::Branch(position, branch.arms.len(), branch.implicit_else),
+            );
+            for arm in 0..branch.arms.len() {
+                super::record_branch(&source.path, id, arm as u32, position.0 + 1, false, 0);
+            }
+        }
+    }
+}
+
+fn zero_statements(projection: &Projection, source: &str, statements: &[u32]) {
+    for &offset in statements {
+        if let Some((source, position)) =
+            projection.position(super::byte_to_linecol(source, offset))
+        {
+            let id = site_id(&source.path, Site::Statement(position));
+            super::record_stmt(&source.path, id, position.0 + 1, 0);
+        }
+    }
+}

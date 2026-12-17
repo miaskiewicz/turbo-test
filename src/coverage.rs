@@ -1192,10 +1192,13 @@ impl Row {
 /// Walk the cwd for source files matching the include globs that were never executed, and inject
 /// them into COV with every non-blank line counted at zero hits. Called when `--coverage-all` /
 /// `coverage.all: true` is set, so the report denominator reflects the full source surface.
-fn inject_unexecuted_files() {
+fn inject_unexecuted_files() -> bool {
     let inc = INCLUDE.lock().unwrap().clone();
     if inc.is_empty() {
-        return;
+        return true;
+    }
+    if !valid_vue_coverage_mode() {
+        return false;
     }
     let exc = EXCLUDE.lock().unwrap().clone();
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -1208,9 +1211,40 @@ fn inject_unexecuted_files() {
         .unwrap_or_default();
     for file in discover_source_files(&cwd, &inc, &exc) {
         if !existing.contains(&canonical(&file)) {
-            inject_zero_file(&file, &std::fs::read_to_string(&file).unwrap_or_default());
+            if !inject_unexecuted_file(&file) {
+                return false;
+            }
         }
     }
+    true
+}
+
+fn valid_vue_coverage_mode() -> bool {
+    if let Err(error) = crate::vue::coverage_mode() {
+        eprintln!("Vue coverage-all configuration: {error}");
+        return false;
+    }
+    true
+}
+
+fn inject_unexecuted_file(file: &Path) -> bool {
+    let source = std::fs::read_to_string(file).unwrap_or_default();
+    scan_ignore_directive(file, &source);
+    if is_ignored(file) {
+        return true;
+    }
+    if crate::vue::is_component(file) && crate::vue::coverage_enabled() {
+        if let Err(error) = vue::zero_component(file) {
+            eprintln!(
+                "Vue coverage-all compile failed: {}: {error}",
+                file.display()
+            );
+            return false;
+        }
+    } else {
+        inject_zero_file(file, &source);
+    }
+    true
 }
 
 fn canonical(p: &Path) -> PathBuf {
@@ -1252,16 +1286,25 @@ fn inject_zero_file(file: &Path, src: &str) {
 /// tools' config files (`vite.config.ts`, not `app.config.ts`), `test/` / `tests/` at the root,
 /// `__tests__` / `__mocks__`, and anything that is not a JS/TS source.
 fn default_coverage_excluded(rel: &str) -> bool {
-    const SOURCE: [&str; 8] = ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"];
     let name = rel.rsplit('/').next().unwrap_or(rel);
     let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
     let first_dir = rel.split('/').next().filter(|_| rel.contains('/'));
-    !SOURCE.contains(&ext)
+    !source_extension(ext)
         || stem.ends_with(".d")
         || is_test_stem(stem.strip_suffix("-d").unwrap_or(stem))
         || is_tool_config(stem)
         || matches!(first_dir, Some("test" | "tests"))
         || rel.split('/').any(|c| c == "__tests__" || c == "__mocks__")
+}
+
+fn source_extension(extension: &str) -> bool {
+    let vue = extension == "vue" && crate::vue::coverage_enabled();
+    source_extension_with_vue(extension, vue)
+}
+
+fn source_extension_with_vue(extension: &str, vue: bool) -> bool {
+    const SOURCE: [&str; 8] = ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"];
+    SOURCE.contains(&extension) || (vue && extension == "vue")
 }
 
 /// `a.test`, `a-spec`, `a.bench` …: a test / benchmark marker as the stem's last part.
@@ -1317,8 +1360,8 @@ fn is_coverable(path: &Path, root: &Path, inc: &[String], exc: &[String]) -> boo
 /// passed (or no thresholds were configured), `false` if any threshold was unmet — the caller
 /// turns a `false` into a non-zero process exit.
 pub fn report() -> bool {
-    if ALL.load(Ordering::Relaxed) {
-        inject_unexecuted_files();
+    if ALL.load(Ordering::Relaxed) && !inject_unexecuted_files() {
+        return false;
     }
     let g = COV.lock().unwrap();
     let map = g.as_ref();

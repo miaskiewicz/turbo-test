@@ -178,8 +178,14 @@ fn coverage_javascript(path: &Path, as_cjs: bool) -> Result<String, String> {
 }
 
 pub(crate) fn coverage_enabled() -> bool {
-    enabled(Path::new("."))
-        && compatibility_flag(std::env::var("TURBO_VUE_COMPAT").ok().as_deref()) == Ok(true)
+    coverage_mode() == Ok(true)
+}
+
+pub(crate) fn coverage_mode() -> Result<bool, String> {
+    if !enabled(Path::new(".")) {
+        return Ok(false);
+    }
+    compatibility_flag(std::env::var("TURBO_VUE_COMPAT").ok().as_deref())
 }
 
 fn compatibility_flag(value: Option<&str>) -> Result<bool, String> {

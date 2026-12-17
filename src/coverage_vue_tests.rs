@@ -123,6 +123,7 @@ fn projection_records_authored_lines_functions_branches_and_statements_only() {
     lines(&meta, &[(0, 12, 3), (5, 12, 0)]);
     let projection = meta.vue.as_ref().unwrap();
     projection.function(Some((0, 0)), "choose", 2);
+    projection.function(Some((0, 0)), "", 1);
     projection.function(Some((0, 6)), "generated", 2);
     projection.function(None, "unmapped", 2);
     let branch_meta = BranchCC {
@@ -137,7 +138,7 @@ fn projection_records_authored_lines_functions_branches_and_statements_only() {
     let count = coverage::COV.lock().unwrap();
     assert_eq!(count.as_ref().unwrap()[&file][&1], 3);
     let functions = coverage::FN_COV.lock().unwrap();
-    assert_eq!(functions.as_ref().unwrap()[&file].len(), 1);
+    assert_eq!(functions.as_ref().unwrap()[&file].len(), 2);
     let branches = coverage::BR_COV.lock().unwrap();
     assert_eq!(branches.as_ref().unwrap()[&file].len(), 2);
     assert!(branches.as_ref().unwrap()[&file]
@@ -195,4 +196,78 @@ fn source_sites_merge_the_same_authored_branch_across_components() {
         site_id(&file, Site::Branch((2, 3), 2, false)),
         site_id(&file, Site::Branch((2, 3), 2, true))
     );
+}
+
+#[test]
+fn unused_components_project_zero_counts_without_generated_helpers() {
+    let file = path("never.vue");
+    let code = "function choose(value) { if(value) return 1; return 2; }";
+    register(&file, &payload("never.vue", "AAAA", code)).unwrap();
+    zero(&file, &compiled(&file).unwrap());
+    assert!(coverage::COV.lock().unwrap().as_ref().unwrap()[&file]
+        .values()
+        .all(|&count| count == 0));
+    assert!(coverage::BR_COV.lock().unwrap().as_ref().unwrap()[&file]
+        .values()
+        .all(|entry| !entry.1 && entry.2 == 0));
+    assert!(coverage::FN_COV.lock().unwrap().as_ref().unwrap()[&file]
+        .values()
+        .all(|&count| count == 0));
+    let hidden = path("never-generated.vue");
+    let mut value = payload("never-generated.vue", "A", code);
+    value["generatedMap"]["mappings"] = json!("AAAA");
+    register(&hidden, &value).unwrap();
+    zero(&hidden, &compiled(&hidden).unwrap());
+    assert!(!coverage::COV
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .contains_key(&hidden));
+}
+
+#[test]
+fn coverage_source_extensions_only_enable_vue_explicitly() {
+    for extension in ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"] {
+        assert!(coverage::source_extension_with_vue(extension, false));
+    }
+    assert!(coverage::source_extension_with_vue("vue", true));
+    assert!(!coverage::source_extension_with_vue("vue", false));
+    assert!(!coverage::source_extension_with_vue("html", true));
+}
+
+#[test]
+fn ignored_unexecuted_files_do_not_need_a_compiler() {
+    let file = path("ignored-unexecuted.vue");
+    coverage::mark_ignored(&file);
+    assert!(coverage::inject_unexecuted_file(&file));
+    let missing = path("missing-zero.js");
+    assert!(coverage::inject_unexecuted_file(&missing));
+}
+
+#[test]
+fn upper_bounds_and_all_vlq_overflow_paths_are_rejected() {
+    let mut pending = (0, 64);
+    assert!(advance(0, &mut pending).is_err());
+    let mut pending = (0, 60);
+    assert!(advance(16, &mut pending).is_err());
+    let mut pending = (u64::MAX, 0);
+    assert!(advance(1, &mut pending).is_err());
+    let mut state = State {
+        generated: u32::MAX as i64,
+        ..Default::default()
+    };
+    assert!(generated_column(1, &mut state).is_err());
+    for state in [
+        State {
+            line: u32::MAX as i64 + 1,
+            ..Default::default()
+        },
+        State {
+            column: u32::MAX as i64 + 1,
+            ..Default::default()
+        },
+    ] {
+        assert!(checked_position(&state, 1).is_err());
+    }
 }
