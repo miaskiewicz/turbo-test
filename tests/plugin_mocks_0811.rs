@@ -53,6 +53,15 @@ test('no adapter resolves with disabled flags',()=>{
  expect(globalThis.fetchMock).toBeUndefined();
  expect(new Response(null,{status:999}).status).toBe(999);
  expect(new Response(null,{status:0}).status).toBe(200);
+ const originalProcess=globalThis.process;
+ try {
+  globalThis.process=undefined;
+  expect(new Response('body',{status:999}).status).toBe(999);
+  globalThis.process={};
+  expect(new Response('body',{status:999}).status).toBe(999);
+  delete globalThis.process;
+  expect(new Response('body',{status:999}).status).toBe(999);
+ } finally { globalThis.process=originalProcess; }
 });
 "#);
     let run = turbo_test(

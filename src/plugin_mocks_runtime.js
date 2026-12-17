@@ -1,6 +1,6 @@
 // Strict backend Response checks only for the explicit fetch adapter mode.
 function __ttFetchMockEnabled() {
-  const flag = globalThis.process.env.TURBO_FETCH_MOCK;
+  const flag = globalThis.process?.env?.TURBO_FETCH_MOCK;
   return flag === '1' || flag === 'true';
 }
 function __ttMockResponseInit(init) {
