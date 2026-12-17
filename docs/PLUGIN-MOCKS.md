@@ -28,8 +28,9 @@ clear(); // real clock resumes; Date wrapper remains, as in the real package
 
 The date adapter changes Date only, not timers. Use the runner's existing fake timers when
 scheduled callbacks must advance too. Normal imported package state persists within a file;
-call its clear/reset/restore methods explicitly as in Jest/Vitest. File reset and isolate reuse
-must not carry the adapter clock or storage state into another test file.
+call its clear/reset/restore methods explicitly as in Jest/Vitest. Fresh isolates have independent clock and storage state. Explicit isolate reuse shares package
+state, as real Vitest `isolate: false` does. Use `afterEach` cleanup (`clear()` and storage
+`clear()`) before expecting a clean clock or storage in the next reused file.
 
 `jest-localstorage-mock` replaces storage with method spies and `__STORE__`. Its empty-string
 read returns null (an upstream mock quirk), unlike ordinary browser Storage. With the flag off,
@@ -37,7 +38,11 @@ normal turbo-dom storage stays unchanged. `jest.clearAllMocks` clears spy histor
 contents need `localStorage.clear()` and `sessionStorage.clear()`.
 
 Fetch mocks retain upstream matchers, response/error handling, call history, and restoration.
-They use turbo-test's real fetch/Request/Response/Headers. The optional cross-fetch fallback
+They use turbo-test's real fetch/Request/Response/Headers. With `TURBO_FETCH_MOCK=1|true`,
+the runner-owned Node Response shim also validates constructor status conversion/range and
+null-body statuses against real Node. This fixes invalid mock response diagnostics for both
+installed and bundled packages under that explicit mode. The flag leaves a preexisting DOM
+Response implementation alone. With the flag off, the existing Response behavior stays. The optional cross-fetch fallback
 is external: deliberately deleting these native primitives requires installing cross-fetch.
 There is no fabricated network response or hand-written accessibility-style success shortcut.
 Actual requests still need ordinary network access. The flag does not enable mocks globally;

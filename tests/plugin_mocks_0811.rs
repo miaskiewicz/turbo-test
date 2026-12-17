@@ -20,6 +20,10 @@ fn pinned_missing_package_adapters_run_real_oracle_cases() {
         "fetch.test.mjs",
         include_str!("../fixtures/plugin-mocks/fetch.vitest.test.mjs"),
     );
+    p.file(
+        "response.test.cjs",
+        include_str!("../fixtures/plugin-mocks/response-contract.test.cjs"),
+    );
     let run = turbo_test(
         &p.dir,
         &[
@@ -35,7 +39,7 @@ fn pinned_missing_package_adapters_run_real_oracle_cases() {
         FLAGS,
     );
     assert_eq!(run.code, Some(0), "{}", run.all());
-    assert_eq!(json_report(&run)["numPassedTests"], 6, "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 11, "{}", run.all());
 }
 
 #[test]
@@ -47,6 +51,8 @@ test('no adapter resolves with disabled flags',()=>{
  for(const name of names) expect(()=>require(name)).toThrow();
  expect(Date.__OriginalDate__).toBeUndefined();
  expect(globalThis.fetchMock).toBeUndefined();
+ expect(new Response(null,{status:999}).status).toBe(999);
+ expect(new Response(null,{status:0}).status).toBe(200);
 });
 "#);
     let run = turbo_test(
@@ -97,7 +103,7 @@ test('explicit opt-in never shadows installed versions',()=>{
 }
 
 #[test]
-fn file_reset_rebuilds_adapter_clock_and_storage_state() {
+fn fresh_files_isolate_adapter_clock_and_storage_state() {
     let p = Project::new("plugin-mocks-isolation");
     for name in ["a", "b"] {
         p.file(
@@ -108,6 +114,60 @@ test('file starts with clean adapter state',()=>{
  expect(Date.now()).toBeGreaterThan(1000000000);
  expect(localStorage.length).toBe(0);
  clock.advanceTo(17);localStorage.setItem('leak','no');
+});
+"#,
+        );
+    }
+    let flags = FLAGS.to_vec();
+    let run = turbo_test(
+        &p.dir,
+        &["--environment", "node", "--reporter", "json", "--jobs", "1"],
+        &flags,
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 2, "{}", run.all());
+}
+
+#[test]
+fn adapters_publish_complete_sources_for_parallel_workers() {
+    let p = Project::new("plugin-mocks-parallel");
+    for index in 0..12 {
+        p.file(
+            &format!("parallel-{index}.test.cjs"),
+            r#"
+const clock = require('jest-date-mock');
+require('jest-localstorage-mock');
+const mock=require('jest-fetch-mock');
+test('parallel generated modules are complete',async()=>{
+ clock.advanceTo(11); expect(Date.now()).toBe(11); clock.clear();
+ localStorage.setItem('key','value'); expect(localStorage.getItem('key')).toBe('value');
+ mock.enableMocks(); mock.mockResponseOnce('ok');
+ expect(await (await fetch('http://example.test')).text()).toBe('ok'); mock.disableMocks();
+});
+"#,
+        );
+    }
+    let run = turbo_test(
+        &p.dir,
+        &["--environment", "node", "--reporter", "json", "--jobs", "4"],
+        FLAGS,
+    );
+    assert_eq!(run.code, Some(0), "{}", run.all());
+    assert_eq!(json_report(&run)["numPassedTests"], 12, "{}", run.all());
+}
+
+#[test]
+fn reused_files_restore_clock_and_storage_with_package_cleanup() {
+    let p = Project::new("plugin-mocks-reuse-cleanup");
+    for name in ["a", "b"] {
+        p.file(
+            &format!("{name}.test.cjs"),
+            r#"
+const clock = require('jest-date-mock'); require('jest-localstorage-mock');
+afterEach(()=>{clock.clear();localStorage.clear();sessionStorage.clear();});
+test('explicit cleanup restores real clock and empty storage',()=>{
+ expect(Date.now()).toBeGreaterThan(1000000000); expect(localStorage.length).toBe(0);
+ clock.advanceTo(17); localStorage.setItem('leak','no');
 });
 "#,
         );

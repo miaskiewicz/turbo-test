@@ -1821,7 +1821,8 @@ if (typeof globalThis.fetch === 'undefined') {
     text() { return __consumeBodyText(this._body); }
     clone() { return new globalThis.Request(this.url, { method: this.method, headers: this.headers, body: this._body }); }
   };
-  const __responseStatus = (init) => (init && init.status) || 200;
+  /* __TT_PLUGIN_MOCKS__ */
+  const __responseStatus = (init, body) => __ttFetchMockEnabled() ? __ttMockResponseStatus(init, body) : (init && init.status) || 200;
   const __responseStatusText = (init, status) => (init && init.statusText) || globalThis.__STATUS_TEXT[status] || '';
   const __responseHeaders = (init) => {
     if (init && init.headers instanceof globalThis.Headers) return init.headers;
@@ -1832,7 +1833,7 @@ if (typeof globalThis.fetch === 'undefined') {
       this.body = body;
       this._body = body;
       this.bodyUsed = false;
-      this.status = __responseStatus(init);
+      this.status = __responseStatus(init, body);
       this.statusText = __responseStatusText(init, this.status);
       this.ok = this.status >= 200 && this.status < 300;
       this.headers = __responseHeaders(init);

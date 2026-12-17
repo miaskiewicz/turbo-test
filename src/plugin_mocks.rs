@@ -46,6 +46,8 @@ pub(crate) fn resolve(spec: &str) -> Option<PathBuf> {
         "cjs"
     };
     let path = dir.join(format!("{:016x}.{ext}", hash.finish()));
-    std::fs::write(&path, source).ok()?;
-    Some(path)
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(source) {
+        crate::runner::write_atomic(&path, source);
+    }
+    path.canonicalize().ok()
 }

@@ -1259,7 +1259,7 @@ static ATOMIC_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// Write a cache file atomically (temp + rename) so parallel workers never read a half-written
 /// transform — a same-content content-addressed write racing across jobs otherwise corrupts it.
-fn write_atomic(path: &Path, content: &str) {
+pub(crate) fn write_atomic(path: &Path, content: &str) {
     let seq = ATOMIC_SEQ.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_extension(format!("tmp{}-{}", std::process::id(), seq));
     if std::fs::write(&tmp, content).is_ok() {
