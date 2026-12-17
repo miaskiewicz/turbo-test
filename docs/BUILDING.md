@@ -4,6 +4,27 @@
 [changelog](../CHANGELOG.md#0810--2026-12-10) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
+## v0.8.11 candidate work
+
+The local release branch adds explicit compatibility modes. Defaults remain as
+before. See the [complete flag and limit table](RELEASE-NOTES-v0.8.11.md) before
+enabling one. This branch is not a published 0.8.11 package; final source, coverage
+and release gates remain pending.
+
+The current local candidate stages real producer 0.8.11 archives from
+`d8ded834bfb8b4070e8b0e0b3f8aed0ebc78d259`. A registry-looking lock entry is not
+proof that those candidate archives have been published. Use its verified producer
+receipt and a separate checksum-verified local source configuration for candidate
+builds. Keep that configuration out of the publication graph and preserve user
+Cargo settings. The published 0.8.10 instructions below remain historical/current
+published-release guidance. Never substitute a later producer source without
+recording and validating the new exact graph.
+
+For feature development, run `npm run plugin-fixtures:install -- --all` after
+`npm ci`; each isolated fixture uses its committed lock. This does not install
+these optional packages into the root manifest. Detailed feature guides list
+upstream and native checks separately.
+
 ## Where it sits: turbo-dom is the shared base
 
 Since 0.6.0 the browser engine lives in one place,
