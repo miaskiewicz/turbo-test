@@ -37,6 +37,7 @@ fn projection_keeps_unmapped_boundaries_and_original_source_indices() {
 fn malformed_map_shapes_and_paths_are_explicit_errors() {
     for value in [
         json!({}),
+        json!({"sources":[]}),
         json!({"sources":[],"sourcesContent":[]}),
         json!({"sources":["relative.vue"],"sourcesContent":["text"],"mappings":"AAAA"}),
         json!({"sources":[std::path::MAIN_SEPARATOR.to_string()],"sourcesContent":["text"],"mappings":"AAAA"}),
@@ -386,4 +387,16 @@ fn closing_brace_mapping_does_not_credit_an_unexecuted_template_token() {
         coverage::COV.lock().unwrap().as_ref().unwrap()[&file][&1],
         0
     );
+}
+
+#[test]
+fn unexecuted_vue_with_mode_disabled_never_starts_a_compiler() {
+    let _mode = crate::vue::runtime_flag(Some("0"));
+    let file = path("disabled-unexecuted.vue");
+    assert!(coverage::inject_unexecuted_file(&file));
+    assert!(!coverage::COV
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|files| files.contains_key(&file)));
 }

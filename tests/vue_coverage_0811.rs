@@ -302,3 +302,30 @@ fn external_script_blocks_keep_the_real_module_coverage_path() {
     );
     assert!(!lcov.contains(".vue.ts"), "{lcov}");
 }
+
+#[test]
+fn coverage_all_rejects_invalid_mode_after_successful_plain_js_tests() {
+    let p = project("vue-coverage-all-invalid-mode");
+    p.file("plain.js", "export const value=42;");
+    p.file(
+        "plain.test.mjs",
+        "import{value}from'./plain.js';test('plain still runs',()=>expect(value).toBe(42));",
+    );
+    let (r, _) = run(
+        &p,
+        &["--coverage-all"],
+        &[("TURBO_VUE", "1"), ("TURBO_VUE_COMPAT", "invalid")],
+    );
+    assert_eq!(r.code, Some(1), "{}", r.all());
+    assert_eq!(test_report(&p)["numPassedTests"], 1);
+    assert!(
+        r.all().contains("Vue coverage-all configuration"),
+        "{}",
+        r.all()
+    );
+    assert!(
+        r.all().contains("Unsupported TURBO_VUE_COMPAT"),
+        "{}",
+        r.all()
+    );
+}
