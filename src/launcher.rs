@@ -2012,6 +2012,13 @@ fn plan_files(
             outcome: Err(1),
         };
     }
+    if let Err(error) = push_ts_jest_mapper(&cwd, forced.as_deref(), &mut env) {
+        return Plan {
+            env,
+            messages: vec![error],
+            outcome: Err(1),
+        };
+    }
     config_env(&opts, proc_cwd, &cwd, forced.as_deref(), &mut env);
     config_forward(&cwd, forced.as_deref(), &mut forward);
 
@@ -2311,6 +2318,28 @@ fn launcher_flag(key: &str, opts: &mut Opts, take_val: &mut dyn FnMut() -> Optio
         _ => return false,
     }
     true
+}
+
+/// Evaluate only when explicitly requested; never discover installed plugins.
+fn push_ts_jest_mapper(
+    cwd: &Path,
+    forced: Option<&Path>,
+    env: &mut Vec<(&'static str, String)>,
+) -> Result<(), String> {
+    if let Some(project) = crate::plugin_transforms::validate_vite(cwd)? {
+        env.push(("TURBO_TSCONFIG_PROJECT", project));
+    }
+    if !crate::plugin_transforms::ts_jest_enabled() {
+        return Ok(());
+    }
+    let source = forced
+        .map(Path::to_path_buf)
+        .or_else(|| crate::plugin_transforms::jest_config(cwd))
+        .ok_or("TURBO_TS_JEST_COMPAT requires a Jest config")?;
+    let dir = source.parent().unwrap_or(cwd);
+    let value = crate::plugin_transforms::evaluated_mapper(dir, Some(&source))?;
+    env.push(("TURBO_EVALUATED_MAPPER", value));
+    Ok(())
 }
 
 /// The runner env `plan` derives from `opts` and the vitest config.

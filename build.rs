@@ -26,6 +26,7 @@ fn build_id() -> String {
     files.push("build.rs".into());
     // embedded by src/vue.rs (include_str!), so its content is part of what the build runs
     files.push(EMBEDDED_OUTSIDE_SRC.into());
+    files.push("scripts/compat/ts-jest-config.cjs".into());
     files.push(EMBEDDED_TINYBENCH.into());
     files.sort();
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -41,6 +42,7 @@ fn main() {
     println!("cargo:rerun-if-changed=Cargo.lock");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={EMBEDDED_OUTSIDE_SRC}");
+    println!("cargo:rerun-if-changed=scripts/compat/ts-jest-config.cjs");
     println!("cargo:rerun-if-changed={EMBEDDED_TINYBENCH}");
     println!("cargo:rustc-env=TT_BUILD_ID={}", build_id());
     // Export the binary's dynamic symbols so dlopen'd native (.node) addons can resolve
