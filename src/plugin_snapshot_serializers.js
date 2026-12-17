@@ -36,7 +36,7 @@ async function __ttProjectSerializer(name) {
 }
 globalThis.__ttInstallSnapshotCompat = async () => {
   __ttRemoveCompatSerializers();
-  const names = __ttSerializerNames(globalThis.process.env.TURBO_SERIALIZER_COMPAT);
+  const names = __ttSerializerNames(globalThis.__TT_SERIALIZER_COMPAT);
   const loaded = [];
   for (const name of names) loaded.push(await __ttProjectSerializer(name));
   // Manual/config plugins win. Later names win among opt-in plugins.
@@ -46,3 +46,8 @@ globalThis.__ttInstallSnapshotCompat = async () => {
     __ttCompatSerializers.push(plugin);
   }
 };
+
+function __ttSnapshotCompatTask() {
+  if (globalThis.__TT_SERIALIZER_COMPAT || __ttCompatSerializers.length) return globalThis.__ttInstallSnapshotCompat();
+  return undefined;
+}
