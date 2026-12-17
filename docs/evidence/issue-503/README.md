@@ -59,3 +59,19 @@ explicitly instead of reaching a serde serialization panic.
 Rust unit execution and actual instrumented Rust branch coverage remain pending
 root's combined source-specific build. No 100% Rust claim is made from the Node
 report or from source inspection.
+
+## Strict JavaScript branch result
+
+The central Istanbul preloader/aggregate gate passed on the actual helper:
+**34/34 branches, 49/49 lines, 60/60 statements, 16/16 functions**, with all
+16 unit/oracle tests passing. No selected-line filter, baseline exclusion or
+coverage suppression was used. `strict-js-branches.json` pins the exact helper
+hash and retained raw profiles. This supersedes the pending strict-JS statement
+above; the V8 range report remains secondary evidence.
+
+The Rust map reported six of six explicit branches but three uncovered code
+regions. Follow-up tests now exercise a real `/usr/bin/false` child closing its
+input reader during a large request, invoke-error propagation through compilation,
+and the wait-output I/O error boundary. The last uses a normal `io::Result<Output>`
+handler, without forcing a racy OS wait failure. Rust's final measured result is
+still pending root's rerun.
