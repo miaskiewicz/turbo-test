@@ -58,7 +58,7 @@ function templatePart(...args) {
   return templateResult(...args).code;
 }
 function templateResult(compiler, descriptor, filename, id, bindings, compat) {
-  if (!descriptor.template) return { code: '', map: null }; 
+  if (!descriptor.template) return { code: '', map: null };
   const block = templateBlock(descriptor.template, filename, compat);
   const template = compiler.compileTemplate({
     source: block.content, filename: block.filename, id,
