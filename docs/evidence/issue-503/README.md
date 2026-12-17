@@ -38,3 +38,22 @@ edits only actual `ImportDeclaration` source ranges. Both helper and oracle use
 that safe approach. Adversarial text/attribute cases pass without content edits.
 The missing-dependency native fixture now uses ESM dynamic import and checks
 both the transform error and the actual missing `@svgr/core` package diagnostic.
+
+## Unit branch coverage follow-up
+
+`node --experimental-test-coverage --test-coverage-include='**/scripts/svgr-transform.cjs' --test tests/data/svgr_503/oracle.test.mjs`
+passes 16 tests and reports **100% lines, 100% branches, 100% functions**
+for the handwritten helper. `coverage-node.txt` retains the actual Node 26 report.
+These include actual standalone/embedded helper children and a project exposing
+only the real Vite plugin, so its transitive compiler fallback is exercised.
+
+`src/svgr_tests.rs` adds eight direct unit tests for compiler request bytes and
+UTF-8 paths, real pipes, missing/broken pipe cleanup, missing Node, the compiler
+JSON/exit protocol, error quoting, content cache identity/write failure and actual
+compiler output. Pipe testing exposed an early-return child cleanup bug; all
+request failures now kill and reap the owned child. Non-UTF-8 paths now fail
+explicitly instead of reaching a serde serialization panic.
+
+Rust unit execution and actual instrumented Rust branch coverage remain pending
+root's combined source-specific build. No 100% Rust claim is made from the Node
+report or from source inspection.
