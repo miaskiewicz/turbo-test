@@ -245,13 +245,7 @@ pub fn render_junit(names: &[PathBuf], res: &[FileResult]) -> String {
         .filter(|case| case.status != "todo")
         .count();
     let failures: u32 = res.iter().map(|r| r.failed).sum();
-    let errors = if env("JEST_JUNIT_REPORT_TEST_SUITE_ERRORS", "false") == "true" {
-        res.iter()
-            .filter(|r| r.failed_file && r.tests.is_empty())
-            .count()
-    } else {
-        0
-    };
+    let errors: usize = res.iter().map(junit_error_count).sum();
     let suites = res
         .iter()
         .map(|r| junit_suite(&names[r.idx].to_string_lossy(), r))
@@ -269,17 +263,61 @@ fn junit_suite(file: &str, result: &FileResult) -> String {
         .map_or("undefined", String::as_str);
     let values = vars(file, title, &[], title);
     let name = template(&env("JEST_JUNIT_SUITE_NAME", "{title}"), &values);
-    let cases = result
+    let mut cases = result
         .tests
         .iter()
         .map(|case| junit_case(file, title, case))
         .collect::<String>();
+    let extras = extra_errors(result);
+    for (name, message) in &extras {
+        cases.push_str(&error_case(name, message));
+    }
     let pending = result
         .tests
         .iter()
         .filter(|case| skipped(&case.status))
         .count();
-    format!("\n<testsuite name=\"{}\" tests=\"{}\" failures=\"{}\" errors=\"0\" skipped=\"{pending}\" time=\"{}\">{cases}\n</testsuite>", escape(&name), result.tests.iter().filter(|case| case.status != "todo").count(), result.failed, result.dur_ms / 1000.0)
+    format!("\n<testsuite name=\"{}\" tests=\"{}\" failures=\"{}\" errors=\"{}\" skipped=\"{pending}\" time=\"{}\">{cases}\n</testsuite>", escape(&name), result.tests.iter().filter(|case| case.status != "todo").count(), result.failed, extras.len(), result.dur_ms / 1000.0)
+}
+
+fn junit_error_count(result: &FileResult) -> usize {
+    if !result.tests.is_empty() {
+        return extra_errors(result).len();
+    }
+    usize::from(result.failed_file && env("JEST_JUNIT_REPORT_TEST_SUITE_ERRORS", "false") == "true")
+}
+
+fn extra_errors(result: &FileResult) -> Vec<(String, String)> {
+    let mut errors: Vec<_> = result
+        .suite_errors
+        .iter()
+        .map(|suite| {
+            let message = suite
+                .errors
+                .iter()
+                .map(|error| error.message.as_str())
+                .collect::<Vec<_>>()
+                .join("\n");
+            (suite.name.clone(), message)
+        })
+        .collect();
+    if !result.file_message.is_empty() {
+        errors.push(("file error".into(), result.file_message.clone()));
+    }
+    errors.extend(
+        result
+            .unhandled_errors
+            .iter()
+            .map(|message| ("unhandled error".into(), message.clone())),
+    );
+    if result.failed_file && result.failed == 0 && errors.is_empty() {
+        errors.push(("file failure".into(), result.line.clone()));
+    }
+    errors
+}
+
+fn error_case(name: &str, message: &str) -> String {
+    format!("<testcase classname=\"Test suite failed\" name=\"{}\" time=\"0\"><error>{}</error></testcase>", escape(name), escape(message))
 }
 
 fn junit_load_error(file: &str, result: &FileResult) -> String {

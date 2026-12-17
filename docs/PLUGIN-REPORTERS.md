@@ -48,7 +48,9 @@ this opt-in follows that quirk. Ordinary `junit` when the flag is off retains
 its existing TODO-as-skipped behavior. Failed test messages remain failures.
 Load/collection failures keep a failing process exit code. Like jest-junit,
 they need `JEST_JUNIT_REPORT_TEST_SUITE_ERRORS=true` for a synthetic `<error>`
-case in XML. No such error is converted to a passing run.
+case in XML. No such error is converted to a passing run. Hook/file/run-level
+errors beside collected tests also get synthetic error cases and error counters;
+this keeps runner-specific failures visible even when individual tests passed.
 
 ## HTML options
 

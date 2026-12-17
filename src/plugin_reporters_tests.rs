@@ -171,3 +171,16 @@ fn parsed_config_reporters_fail_before_the_suite() {
     let error = validate_config_metadata(&serde_json::json!({"hasReporters": true})).unwrap_err();
     assert!(error.contains("does not load config reporters or reporter tuples"));
 }
+
+#[test]
+fn junit_retains_hook_and_run_level_errors_beside_passing_cases() {
+    let names = [PathBuf::from("hooks.test.ts")];
+    let mut result = fixture();
+    result.failed = 0;
+    result.file_message = "hook <failure>".into();
+    result.unhandled_errors = vec!["unhandled & error".into()];
+    let xml = render_junit(&names, &[result]);
+    assert!(xml.contains("errors=\"2\""));
+    assert!(xml.contains("<error>hook &lt;failure&gt;</error>"));
+    assert!(xml.contains("<error>unhandled &amp; error</error>"));
+}
