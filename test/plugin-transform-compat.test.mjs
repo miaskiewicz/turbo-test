@@ -74,7 +74,7 @@ test('shared evaluated metadata sees reporter declarations once', async () => {
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
-test('ts-jest project path uses invocation cwd or rootDir prefix', async () => {
+test('ts-jest project path uses invocation cwd or rootDir prefix', { skip: !installed && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'tt-project-cwd-'));
   try {
     const { mkdirSync } = await import('node:fs');
