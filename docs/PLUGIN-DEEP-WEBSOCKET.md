@@ -39,10 +39,12 @@ alongside the bundles. The same seven oracle tests pass using these bundles thro
 `bundle.config.mjs`; native resolver integration still needs the integrated runner build.
 Source-content hashes isolate generated module caches across bundle changes.
 
-For package-free type checking, path-map `vitest-mock-extended` to
-`@miaskiewicz/turbo-test/types/vitest-mock-extended.d.ts` in your tsconfig (use the
-resolved node_modules file path). This ships the actual upstream 6.0.1 declarations
-with imports adapted to turbo-test's Mock type and licensed ts-essentials helpers.
-The strict no-skipLibCheck fixture checks valid nested async stubs and rejects wrong
-arguments, wrong async values, and missing members. It also runs from an isolated
-source directory with no mock package installed; receipt: `types-absent.json`.
+For package-free type checking, add
+`@miaskiewicz/turbo-test/types/vitest-mock-extended.d.ts` to `compilerOptions.types`.
+Do not put the mock package in `compilerOptions.paths`: runtime TypeScript path
+resolution would select the declaration file instead of the real module or fallback.
+The ambient entry reexports the shipped upstream API with adapted Mock imports and
+licensed ts-essentials helpers. Strict checking rejects wrong arguments, wrong async
+values and missing members. The SAME runtime fixture passes strict tsc and native
+runner with no mock package installed. Flag off fails; an installed sentinel package
+wins with the flag on. See `ambient-runtime.json` for exact commands/source paths.
