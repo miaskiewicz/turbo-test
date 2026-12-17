@@ -21,7 +21,7 @@ TURBO_CACHE_DIR=/private/tmp/svgr-503-baseline-cache \
   --reporter json baseline.test.js
 ```
 
-`npm test --prefix tests/data/svgr_503`: 11/11 real upstream/helper oracle cases passed.
+`npm test --prefix tests/data/svgr_503`: 12/12 real upstream/helper oracle cases passed.
 Invalid supported-option values now reject explicitly. The real oracle confirms upstream coerces `ref:"yes"`, `expandProps:"garbage"` and `exportType:"wrong"`; this intentional stricter contract is documented.
 See `oracle.txt`; exact versions and tarball integrity are in the fixture lock.
 `npx --yes oxlint@1.87.0 -c .oxlintrc.complexity.json scripts/svgr-transform.cjs`
@@ -31,3 +31,10 @@ passes the complexity-seven rule. `cargo fmt --all -- --check` and
 New native source has not yet been built in this worktree. Root will run
 `cargo test --locked --test svgr_503` in its combined source-specific build.
 The baseline is not proof of the new Rust path.
+
+Hard-review regression: valid SVG text/attributes containing `from 'react'`
+previously hit a broad import regex. React binding now parses generated JSX and
+edits only actual `ImportDeclaration` source ranges. Both helper and oracle use
+that safe approach. Adversarial text/attribute cases pass without content edits.
+The missing-dependency native fixture now uses ESM dynamic import and checks
+both the transform error and the actual missing `@svgr/core` package diagnostic.

@@ -138,8 +138,9 @@ fn missing_compiler_dependencies_are_load_errors() {
     passed(
         &p,
         r#"
-test('missing packages are explicit', () => {
- expect(()=>require('./icon.svg?react')).toThrow('SVGR transform failed');
+test('missing packages are explicit', async () => {
+ await expect(import('./icon.svg?react')).rejects.toThrow('SVGR transform failed');
+ await expect(import('./icon.svg?react')).rejects.toThrow("Cannot find module '@svgr/core'");
 });"#,
         &[("TURBO_SVGR", "1")],
     );
@@ -196,5 +197,25 @@ test('React alias is the exact renderer instance', () => {
  expect(Icon({}).props.children[1].props['data-alias']).toBe(true);
 });"#,
         &[("TURBO_SVGR", "1"), ("TURBO_ALIAS", &alias)],
+    );
+}
+
+#[test]
+fn react_import_binding_keeps_svg_text_and_attributes_literal() {
+    let p = project("svgr-503-react-literals");
+    p.file(
+        "literal.svg",
+        r#"<svg><text>from 'react'</text><path data-note="import X from 'react'" /></svg>"#,
+    );
+    passed(
+        &p,
+        r#"
+import Icon from './literal.svg?react';
+test('SVG literals are content, never module imports', () => {
+ const svg=Icon({});
+ expect(svg.props.children[0].props.children).toBe("from 'react'");
+ expect(svg.props.children[1].props['data-note']).toBe("import X from 'react'");
+});"#,
+        &[("TURBO_SVGR", "1")],
     );
 }

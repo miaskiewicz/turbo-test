@@ -34,27 +34,38 @@ function optionsFor(value) {
 function projectRequire(filename) {
   return createRequire(path.resolve(filename));
 }
-function dependency(req, name) {
-  try { return req(name); } catch (original) {
+function dependencyRequire(req, name) {
+  try { req.resolve(name); return req; } catch (original) {
     let plugin;
     try { plugin = req.resolve('vite-plugin-svgr'); } catch { throw original; }
-    return createRequire(plugin)(name);
+    return createRequire(plugin);
   }
 }
-function reactImport(code, filename, resolved) {
+function dependency(req, name) {
+  return dependencyRequire(req, name)(name);
+}
+function reactImport(code, filename, resolved, babel) {
   const react = resolved || projectRequire(filename).resolve('react');
-  return code.replace(/from (["'])react\1/g, `from ${JSON.stringify(react)}`);
+  const ast = babel.parseSync(code, { configFile: false, babelrc: false, parserOpts: { plugins: ['jsx'] } });
+  let output = code;
+  for (const node of ast.program.body.slice().reverse()) {
+    if (node.type !== 'ImportDeclaration' || node.source.value !== 'react') continue;
+    output = output.slice(0, node.source.start) + JSON.stringify(react) + output.slice(node.source.end);
+  }
+  return output;
 }
 async function compile(input) {
   const req = projectRequire(input.filename);
   const { transform } = dependency(req, '@svgr/core');
   const jsx = dependency(req, '@svgr/plugin-jsx');
   const esbuild = dependency(req, 'esbuild');
+  const jsxPath = dependencyRequire(req, '@svgr/plugin-jsx').resolve('@svgr/plugin-jsx');
+  const babel = createRequire(jsxPath)('@babel/core');
   const options = optionsFor(input.options);
   const code = await transform(input.source, { ...options, plugins: [jsx], runtimeConfig: false }, {
     filePath: input.filename, caller: { name: 'turbo-test' },
   });
-  return esbuild.transformSync(reactImport(code, input.filename, input.react), {
+  return esbuild.transformSync(reactImport(code, input.filename, input.react, babel), {
     loader: 'jsx', format: 'esm', jsx: 'transform', sourcefile: input.filename,
   }).code;
 }
