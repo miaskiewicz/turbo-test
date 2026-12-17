@@ -98,4 +98,28 @@ test('matcher input errors retain real diagnostics', async () => {
 });
 
 
+test('all DOM query matcher families retain positive and negative behavior', () => {
+  document.body.innerHTML = '<section><label for="name">Name</label><input id="name" value="Ada" placeholder="User"><img alt="Cat"><button data-testid="save" title="Tip">Save</button></section>';
+  const root = document.querySelector('section');
+  for (const [family, value] of [['AltText', 'Cat'], ['DisplayValue', 'Ada'], ['LabelText', 'Name'], ['PlaceholderText', 'User'], ['Role', 'button'], ['TestId', 'save'], ['Text', 'Save'], ['Title', 'Tip']]) {
+    expect(root)['toContainOneBy' + family](value);
+    expect(root)['toContainAnyBy' + family](value);
+    expect(root).not['toContainAnyBy' + family]('missing');
+  }
+  expect(() => expect(root).toContainOneByText('missing')).toThrow(/missing/);
+});
+
+test('DOM ordering and accessible error and pressed states', () => {
+  document.body.innerHTML = '<p id="error">Bad value</p><input aria-invalid="true" aria-errormessage="error"><button aria-pressed="true">On</button><button aria-pressed="mixed">Mixed</button><div><!-- empty --></div>';
+  const input = document.querySelector('input');
+  const [on, mixed] = document.querySelectorAll('button');
+  expect(input).toHaveAccessibleErrorMessage('Bad value');
+  expect(on).toBePressed();
+  expect(mixed).toBePartiallyPressed();
+  expect(input).toAppearBefore(on);
+  expect(on).toAppearAfter(input);
+  expect(document.querySelector('div')).toBeEmptyDOMElement();
+});
+
+
 };
