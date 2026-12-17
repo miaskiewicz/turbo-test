@@ -62,22 +62,23 @@ It also sets the test URL before guest code runs; turbo-dom itself now starts at
 `about:blank`. These are runner host-contract fixes, not DOM behavior shims.
 
 The local candidate uses real packaged DOM-family 0.8.11 archives from producer
-`1729f26f9d1cd63c7d731d410ae258e7b4c21a42`, including the Screen fix used by real
-axe integration and the later canvas/touch corrections. The receipt is `local-rc-0.8.11-1729f26f9-20261217T200917Z/rust-artifacts-receipt.json`
+`4ad6519a211d9ac2b7e0b31e2d207eead64fe99d`, including the Screen fix used by real
+axe integration and the later canvas/touch corrections. The receipt is `local-rc-0.8.11-4ad6519a2-20261217T233514Z/rust-artifacts-receipt.json`
 in the producer evidence directory. This is an unpublished local candidate, not
 proof of a final registry release. The single V8 158 graph and verified SDK remain
 required. [Build guidance](BUILDING.md) separates published builds from local candidates.
 
 ## Verification status and release gates
 
-The final Rust package pin `1729f26f9d1cd63c7d731d410ae258e7b4c21a42` passes
+The final Rust package pin `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d` passes
 an ordinary locked release build with two jobs and the verified V8 SDK. The new
 binary reports `turbo-test/0.8.11`. The [build-only receipt](evidence/final-dom-0.8.11-build.json)
 records all six actual archive hashes, source identity, command, SDK and binary
 hashes. No suites or coverage were rerun for this repin; the earlier checks below
 retain their recorded producer/source identities. This build does not claim final
 producer CI, registry publication or complete platform acceptance. The old 811
-ordinary/staged binary bytes remain in verified APFS clones; perf assets are unchanged.
+ordinary/staged binary bytes remain saved; the previous1729binary and
+[build receipt](evidence/final-dom-0.8.11-1729-build.json) are retained too. Perf assets are unchanged.
 
 The earlier 811 archive candidate passed a fresh ordinary release build and
 normalized Cargo package verification against the verified local packages.

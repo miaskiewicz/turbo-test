@@ -194,7 +194,7 @@ hook, load, coverage and Jest task failures still fail.
 ## Build and contribute
 
 The 0.8.11 candidate uses checksum-verified packaged turbo-dom family 0.8.11 crates
-from producer `1729f26f9d1cd63c7d731d410ae258e7b4c21a42`. V8 stays 158 with explicit
+from producer `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d`. V8 stays 158 with explicit
 verified SDK inputs. The local candidate source replacement is separate from
 published registry availability. See [building and quality gates](docs/BUILDING.md)
 and [release procedure](RELEASING.md). The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)

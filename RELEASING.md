@@ -8,7 +8,7 @@ The current candidate is 0.8.11 on `codex/release-turbo-dom-0.8.11`.
 All five root version locations are 0.8.11. The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)
 records the ordinary release build only; no new full test/coverage run or final producer
 CI is inferred from this repin. The local candidate uses the four
-verified actual producer 0.8.11 archives from `1729f26f9d1cd63c7d731d410ae258e7b4c21a42`,
+verified actual producer 0.8.11 archives from `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d`,
 with genuine published V8/Tiny-Skia packages. The exact local receipt is recorded
 in the release evidence. Its private directory-source replacement is not proof
 of registry availability. Remove that local override only when published package

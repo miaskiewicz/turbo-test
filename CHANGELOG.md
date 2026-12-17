@@ -18,6 +18,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Adopt turbo-dom 0.8.11 host contracts: Node worker ports stay separate from
   browser ports, JS execution selects its DOM isolate, and the runner sets the
   test URL before guest code. The local producer candidate is unpublished.
+- Refresh verified local DOM packages to producer `4ad6519a2`; the ordinary
+  release binary builds and reports0.8.11. Prior full-suite/coverage receipts
+  retain their original source; this dependency repin repeats build checks only.
 - Document all flags, bounded behavior, pinned fixtures and pending checks in
   [the release notes](docs/RELEASE-NOTES-v0.8.11.md). All root manifest and lock
   versions are 0.8.11. The bounded adversarial review/fix round is complete. Changed-code
