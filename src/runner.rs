@@ -12366,6 +12366,7 @@ fn runtime_prelude() -> String {
     append_boolean_flags(&mut prelude);
     append_fetch_mock_flag(&mut prelude);
     append_serializer_compat_flag(&mut prelude);
+    crate::plugin_matchers::append_capture_flag(&mut prelude);
     prelude
 }
 

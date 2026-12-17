@@ -32,6 +32,10 @@ pub(crate) fn shared_runtime_source() -> String {
                 include_str!("plugin_mocks_runtime.js"),
             ),
             (
+                "/* __TT_PLUGIN_FRAMEWORK_CAPTURE__ */",
+                include_str!("plugin_framework_capture.js"),
+            ),
+            (
                 "/* __TT_PLUGIN_MATCHER_INSTALL__ */",
                 include_str!("plugin_matcher_install.js"),
             ),
