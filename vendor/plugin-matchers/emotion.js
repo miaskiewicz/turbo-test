@@ -1,6 +1,4 @@
-(() => {
-const installed = globalThis.__ttPinnedMatcherInstalled ||= Object.create(null);
-if (installed.emotion) return;
+globalThis.__ttLoadPinnedMatcher('emotion', () => {
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -14,6 +12,10 @@ if (installed.emotion) return;
     } catch (e) {
       throw mod = 0, e;
     }
+  };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
   };
   var __copyProps = (to, from2, except, desc) => {
     if (from2 && typeof from2 === "object" || typeof from2 === "function") {
@@ -3031,6 +3033,13 @@ if (installed.emotion) return;
     }
   });
 
+  // tests/data/plugin_matchers/node_modules/@emotion/jest/dist/emotion-jest.esm.js
+  var emotion_jest_esm_exports = {};
+  __export(emotion_jest_esm_exports, {
+    createSerializer: () => createSerializer,
+    matchers: () => matchers
+  });
+
   // tests/data/plugin_matchers/node_modules/@babel/runtime/helpers/esm/extends.js
   function _extends() {
     return _extends = Object.assign ? Object.assign.bind() : function(n) {
@@ -4117,11 +4126,7 @@ if (installed.emotion) return;
 
   // tests/data/plugin_matchers/pinned-emotion.js
   var import_pretty_format = __toESM(require_build());
-  var expect = globalThis.__ttPluginExpect || globalThis.expect;
-  expect.extend(matchers);
-  for (const plugin of [import_pretty_format.plugins.DOMElement, import_pretty_format.plugins.DOMCollection]) expect.addSnapshotSerializer(plugin);
-  Object.defineProperty(globalThis, "__ttPinnedEmotionSerializer", { value: createSerializer });
+  globalThis.__ttExtendPinnedMatchers("emotion", emotion_jest_esm_exports, import_pretty_format.plugins);
 })();
 
-installed.emotion = true;
-})();
+});

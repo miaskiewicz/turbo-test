@@ -12,3 +12,6 @@ distributions ship it. Node-only oracle dependencies are not embedded.
 Emotion embeds real pretty-format 27.5.1 DOM plugins. Its automatic snapshot
 serializer is installed separately to avoid duplicate registration when a project
 already configures the real Emotion serializer.
+
+All handwritten registration/reuse branches live in src/plugin_matcher_install.js;
+bundle entries only call that adapter. The owned adapter has direct unit coverage.

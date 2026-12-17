@@ -6,22 +6,22 @@
       "name": "dom",
       "entry": "@testing-library/jest-dom/matchers",
       "file": "dom.js",
-      "sha256": "5bf14282d066a71971e2a3f52ce1867ed8b46478890a34af7d146ffa2ab5494b",
-      "bytes": 550570
+      "sha256": "2e1270a040fdf60d4203a2b0b15588c7a13e4b1eb39d5725e937d682f3217169",
+      "bytes": 550449
     },
     {
       "name": "extended",
       "entry": "jest-extended",
       "file": "extended.js",
-      "sha256": "cd475193595844dd7079318e4824e0985e8f559778cce64c2694130cd983757b",
-      "bytes": 299341
+      "sha256": "06e75508039588057fd551d05d3b442a5c4d20daf04c6be6c32c750a20ffdadc",
+      "bytes": 299220
     },
     {
       "name": "emotion",
       "entry": "@emotion/jest",
       "file": "emotion.js",
-      "sha256": "f69e25a49328a7adac65cebcd726b973816f965c6401f0fa6f47917b0a4e74ee",
-      "bytes": 149974
+      "sha256": "c0751d397b7a639fdfe4691950a9e0d93b7d1f3f02062d1d7959c1c217bbb0c1",
+      "bytes": 150024
     }
   ],
   "packages": [

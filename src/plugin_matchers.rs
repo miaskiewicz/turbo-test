@@ -26,20 +26,27 @@ fn enabled(name: &str, value: Option<&str>) -> Result<bool, String> {
 
 /// Install after DOM and host setup, before user setup files. Errors are load errors.
 pub(crate) fn install(scope: &mut v8::PinScope) -> Result<(), String> {
+    install_with(scope, &mut |name| std::env::var(name).ok())
+}
+
+fn install_with(
+    scope: &mut v8::PinScope,
+    lookup: &mut dyn FnMut(&str) -> Option<String>,
+) -> Result<(), String> {
     let snapshots = enabled(
         "TURBO_EMOTION_SNAPSHOTS",
-        std::env::var("TURBO_EMOTION_SNAPSHOTS").ok().as_deref(),
+        lookup("TURBO_EMOTION_SNAPSHOTS").as_deref(),
     )?;
     for (name, source) in PLUGINS {
-        if selected(name, snapshots)? {
+        if selected(name, lookup(name).as_deref(), snapshots)? {
             evaluate(scope, name, source)?;
         }
     }
     install_snapshots(scope, snapshots)
 }
 
-fn selected(name: &str, snapshots: bool) -> Result<bool, String> {
-    let active = enabled(name, std::env::var(name).ok().as_deref())?;
+fn selected(name: &str, value: Option<&str>, snapshots: bool) -> Result<bool, String> {
+    let active = enabled(name, value)?;
     Ok(active || (name == "TURBO_EMOTION" && snapshots))
 }
 
@@ -71,19 +78,5 @@ fn evaluate(scope: &mut v8::PinScope, name: &str, source: &str) -> Result<(), St
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn flags_require_an_explicit_supported_value() {
-        for value in [None, Some("0"), Some("false")] {
-            assert_eq!(enabled("FLAG", value), Ok(false));
-        }
-        for value in [Some("1"), Some("true")] {
-            assert_eq!(enabled("FLAG", value), Ok(true));
-        }
-        for value in ["", "yes", "TRUE", "2"] {
-            assert!(enabled("FLAG", Some(value)).unwrap_err().contains("FLAG"));
-        }
-    }
-}
+#[path = "plugin_matchers_tests.rs"]
+mod tests;

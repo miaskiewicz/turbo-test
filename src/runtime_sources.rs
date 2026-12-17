@@ -27,6 +27,14 @@ pub(crate) fn shared_runtime_source() -> String {
         include_str!("runtime.js"),
         &[
             ("/* __TT_NODE_BUFFER_LIMITS__ */", &buffer_limits),
+            (
+                "/* __TT_PLUGIN_MATCHER_INSTALL__ */",
+                include_str!("plugin_matcher_install.js"),
+            ),
+            (
+                "/* __TT_PLUGIN_MATCHER_EXPECT__ */",
+                include_str!("plugin_matcher_expect.js"),
+            ),
             ("/* __TT_NODE_JSON__ */", include_str!("node_json.js")),
             ("/* __TT_VITEST_V5__ */", include_str!("vitest_v5.js")),
             ("/* __TT_VITEST_BENCH__ */", include_str!("vitest_bench.js")),
