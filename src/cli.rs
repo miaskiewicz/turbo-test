@@ -2619,7 +2619,12 @@ fn reporter_env(reporter: Reporter, human: bool) -> crate::colors::Colors {
     if colors.on {
         std::env::set_var("TURBO_COLORS", "1");
     }
-    if human || reporter == Reporter::Junit {
+    if human
+        || matches!(
+            reporter,
+            Reporter::Junit | Reporter::JestJunit | Reporter::Html | Reporter::Silent
+        )
+    {
         std::env::set_var("TURBO_CAPTURE_LOGS", "1");
         std::env::set_var("TURBO_TASK_LOCATION", "1");
         std::env::set_var("TURBO_ERROR_FRAMES", "1");
