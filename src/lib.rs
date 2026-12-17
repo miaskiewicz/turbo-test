@@ -48,6 +48,7 @@ pub(crate) mod native_cancellation;
 pub mod node_compat;
 pub mod parse_error;
 pub mod pnpm_ancestor;
+mod plugin_canvas_axe;
 pub mod rsa_compat;
 mod run_history;
 pub mod runner;

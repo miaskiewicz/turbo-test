@@ -1,0 +1,136 @@
+// Optional recorder around the SDK's real canvas context. No paint implementation here.
+(() => {
+  const contexts = new Set();
+  const names = {
+    fillRect: ['x', 'y', 'width', 'height'], clearRect: ['x', 'y', 'width', 'height'],
+    strokeRect: ['x', 'y', 'width', 'height'], moveTo: ['x', 'y'], lineTo: ['x', 'y'],
+    rect: ['x', 'y', 'width', 'height'], arc: ['x', 'y', 'radius', 'startAngle', 'endAngle', 'anticlockwise'],
+    arcTo: ['x1', 'y1', 'x2', 'y2', 'radius'],
+    quadraticCurveTo: ['cpx', 'cpy', 'x', 'y'],
+    bezierCurveTo: ['cp1x', 'cp1y', 'cp2x', 'cp2y', 'x', 'y'],
+    ellipse: ['x', 'y', 'radiusX', 'radiusY', 'rotation', 'startAngle', 'endAngle', 'anticlockwise'],
+    translate: ['x', 'y'], scale: ['x', 'y'], rotate: ['angle'],
+    transform: ['a', 'b', 'c', 'd', 'e', 'f'], setTransform: ['a', 'b', 'c', 'd', 'e', 'f'],
+    fillText: ['text', 'x', 'y', 'maxWidth'], strokeText: ['text', 'x', 'y', 'maxWidth'],
+    measureText: ['text'], setLineDash: ['segments'],
+  };
+  const paths = new Set(['closePath', 'moveTo', 'lineTo', 'rect', 'arc', 'arcTo', 'quadraticCurveTo', 'bezierCurveTo', 'ellipse']);
+  const draws = new Set(['fillRect', 'strokeRect', 'clearRect', 'fill', 'stroke', 'drawImage', 'fillText', 'strokeText', 'putImageData']);
+  const identity = () => [1, 0, 0, 1, 0, 0];
+  const event = (type, transform, props) => ({ type, transform: transform.slice(), props });
+  const initialPath = () => [event('beginPath', identity(), {})];
+  const newState = () => ({ events: [], draws: [], path: initialPath(), matrix: identity(), stack: [] });
+  const reset = (state) => Object.assign(state, newState());
+  function multiply(a, b) {
+    return [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1],
+      a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3],
+      a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+  }
+  const matrices = {
+    translate: (a) => [1, 0, 0, 1, Number(a[0]), Number(a[1])],
+    scale: (a) => [Number(a[0]), 0, 0, Number(a[1]), 0, 0],
+    rotate: (a) => [Math.cos(a[0]), Math.sin(a[0]), -Math.sin(a[0]), Math.cos(a[0]), 0, 0],
+    transform: (a) => a.slice(0, 6).map(Number),
+  };
+  function updateStack(state, type) {
+    if (type === 'save') state.stack.push(state.matrix.slice());
+    if (type === 'restore' && state.stack.length) state.matrix = state.stack.pop();
+  }
+  function updateMatrix(state, type, args) {
+    updateStack(state, type);
+    if (matrices[type]) state.matrix = multiply(state.matrix, matrices[type](args));
+    if (type === 'resetTransform') state.matrix = identity();
+    if (type === 'setTransform' && args.length === 6) state.matrix = args.map(Number);
+  }
+  function properties(type, args, state) {
+    if (type === 'stroke') return { path: state.path.slice() };
+    if (type === 'fill') return { path: state.path.slice(), fillRule: args[0] || 'nonzero' };
+    if (!names[type]) return args.length ? { args: args.slice() } : {};
+    const props = {};
+    names[type].forEach((key, index) => { if (index < args.length) props[key] = args[index]; });
+    return props;
+  }
+  function record(state, type, args) {
+    updateMatrix(state, type, args);
+    const item = event(type, state.matrix, properties(type, args, state));
+    if (type === 'beginPath') state.path = [item];
+    if (paths.has(type)) state.path.push(item);
+    if (draws.has(type)) state.draws.push(item);
+    state.events.push(item);
+  }
+  function helpers(ctx, state) {
+    const methods = {
+      __getEvents: () => state.events.slice(), __getDrawCalls: () => state.draws.slice(),
+      __getPath: () => state.path.slice(), __clearEvents: () => { state.events = []; },
+      __clearDrawCalls: () => { state.draws = []; },
+      __clearPath: () => { state.path = [event('beginPath', state.matrix, {})]; },
+      __getClippingRegion: () => { throw new Error('TURBO_CANVAS_MOCK does not support clipping-region snapshots; use the installed canvas mock package'); },
+    };
+    for (const [name, value] of Object.entries(methods)) Object.defineProperty(ctx, name, { value, configurable: true });
+  }
+  function wrapMethod(ctx, name, descriptor, state) {
+    const original = descriptor.value;
+    const implementation = function (...args) {
+      let result;
+      state.muted = true;
+      try { result = Reflect.apply(original, this, args); } finally { state.muted = false; }
+      record(state, name, args);
+      return result;
+    };
+    Object.defineProperty(ctx, name, { ...descriptor, value: (globalThis.__ttPluginVi || globalThis.vi).fn(implementation) });
+  }
+  function wrapProperty(ctx, name, descriptor, state) {
+    Object.defineProperty(ctx, name, { ...descriptor, set(value) {
+      Reflect.apply(descriptor.set, this, [value]);
+      if (!state.muted) state.events.push(event(name, state.matrix, { value: Reflect.apply(descriptor.get, this, []) }));
+    } });
+  }
+  function wrapDescriptor(ctx, name, descriptor, state) {
+    if (typeof descriptor.value === 'function') wrapMethod(ctx, name, descriptor, state);
+    if (descriptor.get && descriptor.set && descriptor.configurable) wrapProperty(ctx, name, descriptor, state);
+  }
+  function decorate(ctx) {
+    if (!ctx || typeof ctx.__getEvents === 'function') return ctx;
+    const state = newState();
+    contexts.add(state);
+    for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(ctx))) {
+      wrapDescriptor(ctx, name, descriptor, state);
+    }
+    helpers(ctx, state);
+    return ctx;
+  }
+  function installCanvas() {
+    if (!globalThis.HTMLCanvasElement) throw new Error('TURBO_CANVAS_MOCK requires a DOM environment');
+    const prototype = globalThis.HTMLCanvasElement.prototype;
+    if (prototype.getContext.__ttNativeCanvasRecorder) return;
+    const original = prototype.getContext;
+    const wrapped = function (...args) {
+      const result = Reflect.apply(original, this, args);
+      return args[0] === '2d' ? decorate(result) : result;
+    };
+    Object.defineProperty(wrapped, '__ttNativeCanvasRecorder', { value: true });
+    Object.defineProperty(prototype, 'getContext', { ...Object.getOwnPropertyDescriptor(prototype, 'getContext'), value: wrapped });
+  }
+  function violations(results) {
+    if (!results || !Array.isArray(results.violations)) throw new TypeError('Expected real axe results with a violations array');
+    const levels = results.toolOptions?.impactLevels;
+    if (!Array.isArray(levels) || !levels.length) return results.violations;
+    return results.violations.filter((item) => levels.includes(item.impact));
+  }
+  function toHaveNoViolations(results) {
+    const actual = violations(results);
+    return { pass: actual.length === 0, actual, message: () => {
+      if (!actual.length) return 'Expected at least one accessibility violation';
+      return actual.map((item) => `${item.id}: ${item.help}\n${item.nodes.map((node) => `${node.target.join(', ')}\n${node.html}\n${node.failureSummary || ''}`).join('\n')}`).join('\n\n');
+    } };
+  }
+  globalThis.__ttInstallCanvasMock = installCanvas;
+  globalThis.__ttResetCanvasMock = () => contexts.forEach(reset);
+  globalThis.__ttAxeMatcher = toHaveNoViolations;
+  let axeInstalled = false;
+  globalThis.__ttInstallAxeMatcher = () => {
+    if (axeInstalled) return;
+    (globalThis.__ttPluginExpect || globalThis.expect).extend({ toHaveNoViolations });
+    axeInstalled = true;
+  };
+})();
