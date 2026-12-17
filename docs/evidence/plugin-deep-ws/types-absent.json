@@ -1,0 +1,9 @@
+{
+  "exit": 0,
+  "isolatedSource": "/private/tmp/deep-types-vznum3nj",
+  "mockPackageInstalled": false,
+  "skipLibCheck": false,
+  "strict": true,
+  "negativeExpectErrors": 3,
+  "typescript": "5.9.3"
+}

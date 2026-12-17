@@ -38,3 +38,11 @@ Bundles were generated with esbuild 0.28.2, `--bundle --platform=node --format=e
 alongside the bundles. The same seven oracle tests pass using these bundles through
 `bundle.config.mjs`; native resolver integration still needs the integrated runner build.
 Source-content hashes isolate generated module caches across bundle changes.
+
+For package-free type checking, path-map `vitest-mock-extended` to
+`@miaskiewicz/turbo-test/types/vitest-mock-extended.d.ts` in your tsconfig (use the
+resolved node_modules file path). This ships the actual upstream 6.0.1 declarations
+with imports adapted to turbo-test's Mock type and licensed ts-essentials helpers.
+The strict no-skipLibCheck fixture checks valid nested async stubs and rejects wrong
+arguments, wrong async values, and missing members. It also runs from an isolated
+source directory with no mock package installed; receipt: `types-absent.json`.

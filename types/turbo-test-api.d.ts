@@ -500,7 +500,7 @@ export interface JestFakeTimersConfig {
   advanceTimers?: boolean | number;
   legacyFakeTimers?: boolean;
 }
-export interface JestAPI extends Omit<ViAPI, JestTimerKeys | 'fn' | 'spyOn' | 'mocked'> {
+export interface JestAPI extends Omit<ViAPI, JestTimerKeys | 'fn' | 'spyOn' | 'mocked' | 'doMock'> {
   fn(): JestMock;
   fn<T extends (...args: any[]) => any>(impl?: T): JestMock<T>;
   spyOn(obj: any, method: any, accessType?: 'get' | 'set'): JestMock;
