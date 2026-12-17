@@ -44,6 +44,19 @@ this mode refuses to relabel those positions as Pug coverage. Ordinary Pug tests
 still run. Coverage without `TURBO_VUE_COMPAT=1` retains the previous explicit
 unsupported error. CSS itself is not JavaScript coverage.
 
+With `--coverage-all` and an include glob containing `.vue` files, unused SFCs are
+compiled through the same map pipeline and retain zero hits for authored code.
+A compiler or map failure makes coverage fail, rather than dropping the file from
+the denominator. Existing per-file coverage-ignore directives still apply.
+
+The native decision inventory retains both conditional outcomes, including the
+false outcome of a template `v-if`. The pinned Vitest V8 oracle currently reports
+only one template outcome for that case; its raw counters are retained in
+`docs/evidence/plugin-vue-serializers/vue-coverage-oracle.lcov`. No native outcome is
+removed merely to match that upstream denominator. Generated render/setup wrapper
+declarations remain unmapped and are not presented as authored functions.
+
+
 ## Real snapshot serializers (#500)
 
 Manual `expect.addSnapshotSerializer` and config `snapshotSerializers` already work
