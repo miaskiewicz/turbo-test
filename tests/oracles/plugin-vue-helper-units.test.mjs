@@ -50,7 +50,7 @@ test('script lowering preserves inline bindings and delegates external imports u
   assert.deepEqual(helper.scriptPart(compiler, {}, 'scope', false), { code: 'const __sfc__ = {};', bindings: {} });
   assert.deepEqual(helper.scriptPart(compiler, {}, 'scope', true), { code: 'const __sfc__ = {};', bindings: {} });
   const descriptor = { script: { content: 'export default {}' } };
-  assert.deepEqual(helper.scriptPart(compiler, descriptor, 'scope', true), { code: 'const __sfc__ = {}', bindings: { count: 'setup-let' } });
+  assert.deepEqual(helper.scriptPart(compiler, descriptor, 'scope', true), { code: 'const __sfc__ = {}', bindings: { count: 'setup-let' }, map: undefined });
   assert.equal(compiled.descriptor, descriptor);
   assert.deepEqual(compiled.options, { id: 'scope', inlineTemplate: false, isProd: false });
   assert.deepEqual(rewritten, { content: 'export default {}', binding: '__sfc__', parsers: ['typescript'] });
