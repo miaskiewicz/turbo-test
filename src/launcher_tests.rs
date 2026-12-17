@@ -1947,3 +1947,25 @@ fn discover_jest_empty_roots_and_custom_json_config() {
     t.file("jest.config.js", "module.exports = { roots: [] }");
     assert!(discover(&t.0, None).is_empty());
 }
+
+#[test]
+fn transform_config_read_errors_preserve_io_diagnostic() {
+    let t = Tmp::new("transform-config-read-error");
+    let source = t.0.join("removed-jest.config.cjs");
+    let expected = std::fs::read_to_string(&source).unwrap_err().to_string();
+    assert_eq!(
+        evaluate_ts_jest_config(&source, &t.0).unwrap_err(),
+        expected
+    );
+}
+
+#[test]
+fn reporter_metadata_protocol_rejects_bad_json_instead_of_accepting_defaults() {
+    let error = validate_reporter_metadata("config log before json\n{}").unwrap_err();
+    assert!(
+        error.starts_with("Invalid reporter config metadata:"),
+        "{error}"
+    );
+    assert!(validate_reporter_metadata(r#"{"hasReporters":false}"#).is_ok());
+    assert!(validate_reporter_metadata(r#"{"hasReporters":true}"#).is_err());
+}

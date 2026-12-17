@@ -257,3 +257,55 @@ fn default_ts_jest_project_discovers_inherited_metadata_without_explicit_project
     assert_eq!(on.code, Some(0), "{}", on.all());
     assert_eq!(json_report(&on)["numPassedTests"], 1);
 }
+
+#[test]
+fn ts_jest_requires_config_while_reporter_only_can_use_runner_defaults() {
+    let p = Project::new("plugin-missing-config");
+    p.file(
+        "value.test.js",
+        "test('ordinary defaults',()=>expect(1).toBe(1));",
+    );
+    let ts_jest = run(&p, &[("TURBO_TS_JEST_COMPAT", "1")]);
+    assert_eq!(ts_jest.code, Some(1));
+    assert!(
+        ts_jest
+            .all()
+            .contains("TURBO_TS_JEST_COMPAT requires a Jest config"),
+        "{}",
+        ts_jest.all()
+    );
+    let reporter = run(&p, &[("TURBO_REPORTER_COMPAT", "1")]);
+    assert_eq!(reporter.code, Some(0), "{}", reporter.all());
+    assert_eq!(json_report(&reporter)["numPassedTests"], 1);
+}
+
+#[test]
+fn blank_persistent_typescript_output_falls_back_to_real_oneshot_compiler() {
+    let p = Project::new("plugin-worker-blank");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file(
+        "jest.config.cjs",
+        "module.exports={testEnvironment:'node'};",
+    );
+    p.file("tsconfig.json", r#"{"compilerOptions":{"experimentalDecorators":true,"emitDecoratorMetadata":true,"module":"CommonJS"}}"#);
+    p.file(
+        "node_modules/typescript/package.json",
+        r#"{"name":"typescript","main":"index.js"}"#,
+    );
+    let real = serde_json::to_string(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("node_modules/typescript")
+            .to_string_lossy(),
+    )
+    .unwrap();
+    p.file("node_modules/typescript/index.js", &format!("const ts=require({real}); const fs=require('node:fs'); module.exports={{...ts, transpileModule(...args){{const worker=process.argv.length===2; fs.appendFileSync(__dirname+'/mode.log',worker?'worker-blank\\n':'oneshot-real\\n'); return worker?{{outputText:'   '}}:ts.transpileModule(...args);}}}};"));
+    p.file("model.ts", "Reflect.metadata=(key,value)=>(target)=>{target[key]=value;}; function tag(target){} @tag export class Model{constructor(public value:number){}} export const parameterType=Model['design:paramtypes']?.[0];");
+    p.file("model.test.ts", "import {Model,parameterType} from './model'; test('oneshot preserves metadata after blank worker result',()=>{expect(parameterType).toBe(Number);expect(new Model(42).value).toBe(42);});");
+    let result = run(&p, &[]);
+    assert_eq!(result.code, Some(0), "{}", result.all());
+    assert_eq!(json_report(&result)["numPassedTests"], 1);
+    let modes = std::fs::read_to_string(p.path("node_modules/typescript/mode.log")).unwrap();
+    assert!(modes.contains("worker-blank\n"), "{modes}");
+    assert!(modes.contains("oneshot-real\n"), "{modes}");
+}
