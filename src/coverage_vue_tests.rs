@@ -400,3 +400,45 @@ fn unexecuted_vue_with_mode_disabled_never_starts_a_compiler() {
         .as_ref()
         .is_some_and(|files| files.contains_key(&file)));
 }
+
+#[test]
+fn a_valid_function_offset_without_a_mapping_does_not_invent_source_coverage() {
+    let file = path("function-without-map.js");
+    let code = "function missing() {}\n//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IiJ9";
+    let meta = coverage::build_meta(&file, code, "function missing() {}", 0).unwrap();
+    assert!(meta.code_line(0).is_some());
+    assert!(meta.genmap.is_empty());
+    coverage::map_functions(&file, &meta, &[("missing".into(), 0, 1)]);
+    assert!(!coverage::FN_COV
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|files| files.contains_key(&file)));
+}
+
+#[test]
+fn an_empty_include_list_stops_coverage_all_before_discovery() {
+    const CHILD: &str = "TURBO_TEST_UNIT_EMPTY_COVERAGE_INCLUDE";
+    if std::env::var(CHILD).as_deref() == Ok("isolated-child") {
+        coverage::INCLUDE.lock().unwrap().clear();
+        assert!(coverage::inject_unexecuted_files());
+        assert!(coverage::INCLUDE.lock().unwrap().is_empty());
+        return;
+    }
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "coverage::vue::tests::an_empty_include_list_stops_coverage_all_before_discovery",
+            "--nocapture",
+        ])
+        .env(CHILD, "isolated-child")
+        .output()
+        .unwrap();
+    assert!(
+        child.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&child.stdout),
+        String::from_utf8_lossy(&child.stderr)
+    );
+    assert!(String::from_utf8_lossy(&child.stdout).contains("1 passed"));
+}
