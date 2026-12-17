@@ -16,7 +16,13 @@ ctx.__clearEvents()
 The recorder wraps the SDK context, not a second canvas implementation. Native
 state, fonts, operation recording, return values and thrown errors remain in use.
 Repeated `getContext` calls return the same context. Existing installed canvas
-mocks keep their own contexts and helper implementations.
+mocks keep their own contexts, constructors and helper implementations. Under
+this flag, genuine captured host DOMMatrix/DOMMatrixReadOnly arguments are
+forwarded as six scalar values to setTransform. This bridges installed mocks'
+private matrix class checks without replacing any public matrix constructor.
+A class-prototype adapter runs before the installed mock binds its own spies;
+spy identity, original argument history, queued implementations, custom overrides
+and each framework's reset/restore behavior stay authoritative.
 
 | Surface | Support |
 | --- | --- |
@@ -25,13 +31,15 @@ mocks keep their own contexts and helper implementations.
 | Clear helpers | `__clearEvents`, `__clearDrawCalls`, `__clearPath` |
 | Rectangle/path events | Named primitive arguments; fill/stroke copy the current recorded path |
 | State setters | Record the value read back from the SDK setter |
-| Transform metadata | Numeric translate/scale/rotate/transform/setTransform, save/restore/resetTransform |
+| Transform metadata | Numeric transforms and captured host DOMMatrix/ReadOnly; save/restore/resetTransform |
 | Other native calls | Delegated; recorder uses an `args` array when no named schema exists |
 | Clipping region helper | Explicit unsupported error; use the real installed mock |
 
 This is useful recorder compatibility, not complete jest-canvas-mock emulation.
-Object-form transforms, Path2D fill/stroke/clip snapshots and roundRect snapshots
-throw explicit recorder-unsupported errors before native delegation. Zero-argument
+Unknown object-form transforms, Path2D fill/stroke/clip snapshots and roundRect
+snapshots throw explicit recorder-unsupported errors before native delegation.
+Captured host DOMMatrix/ReadOnly objects are supported and retain their original
+outer spy arguments; installed package-private matrix objects keep their own path. Zero-argument
 setTransform resets recorded identity; six-number transforms are tracked.
 Argument coercion details and every upstream event schema are outside the matched
 snapshot subset. Native argument
@@ -46,8 +54,9 @@ opt-in. Enabling this recorder does not enable raster work or claim browser pixe
 parity. WebGL and OffscreenCanvas are not decorated.
 
 Use the clear helpers to reset their respective records. `vi.clearAllMocks()`
-clears spy calls, independently of event history. `vi.resetAllMocks()` removes
-spy implementations, as it does for explicit `vi.fn` mocks; it does not reset
+clears spy calls, independently of event history. Reset/restore follow the framework's actual mock contract: Vitest function
+mocks return to their initial implementation; Jest function mocks may become
+unimplemented. The adapter does not resurrect a cleared implementation or reset
 native canvas state. A fresh canvas supplies fresh helpers. Normal isolated test
 files get fresh environments. With `isolate:false`, kept contexts/history remain
 kept; repeated installer calls neither clear the DOM nor erase their history.

@@ -156,3 +156,34 @@ fn recorder_rejects_unsupported_snapshots_before_native_calls_and_resets_transfo
     );
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
+
+#[test]
+fn host_matrix_bridge_keeps_constructor_identity_spy_arguments_and_native_spy_restore() {
+    let project = fixture(
+        "canvas-native-host-matrix",
+        r#"
+      test('host matrix bridge',()=>{
+        const Constructor=DOMMatrix,ReadOnly=DOMMatrixReadOnly;
+        const matrix=new Constructor([2,0,0,3,4,5]);
+        const ctx=document.createElement('canvas').getContext('2d');
+        const spy=ctx.setTransform;ctx.setTransform(matrix);
+        expect(ctx.setTransform).toBe(spy);expect(spy.mock.calls.at(-1)[0]).toBe(matrix);
+        expect(ctx.__getEvents().at(-1).transform).toEqual([2,0,0,3,4,5]);
+        ctx.setTransform(new ReadOnly([3,0,0,4,5,6]));
+        expect(ctx.__getEvents().at(-1).transform).toEqual([3,0,0,4,5,6]);
+        expect(DOMMatrix).toBe(Constructor);expect(DOMMatrixReadOnly).toBe(ReadOnly);
+        const prototype=HTMLCanvasElement.prototype,original=prototype.getContext;
+        const getterSpy=jest.spyOn(prototype,'getContext').mockReturnValue(null);
+        expect(document.createElement('canvas').getContext('2d')).toBe(null);
+        getterSpy.mockRestore();expect(prototype.getContext).toBe(original);
+        expect(typeof document.createElement('canvas').getContext('2d').__getEvents).toBe('function');
+      });
+    "#,
+    );
+    let run = turbo_test(
+        &project.dir,
+        &["--compat", "jest", "--environment", "turbo-dom"],
+        &[("TURBO_CANVAS_MOCK", "1")],
+    );
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}

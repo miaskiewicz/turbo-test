@@ -34,13 +34,17 @@ The flag adds no fake timers, DOM resets or automatic rule suppression.
 
 ## Producer dependency
 
-The exact tested candidate `d4d16b9f0` lacks `window.screen`. Genuine axe-core
-fails while generating environment metadata. The fallback reports this gap
-clearly. The same pinned good/bad checks pass with real Jest/Vitest jsdom, and a
-diagnostic-only screen injection isolates the missing host property in the
-native candidate. The runner ships no screen fallback. A verified producer fix
-and actual-archive good/bad rerun are required before claiming native end-to-end
-axe support. Direct installed plugins keep their own original error behavior.
+Historical candidate `d4d16b9f0` lacked `window.screen`, causing real axe-core
+environment reporting to fail. The runner shipped no screen fallback. Producer
+source `d8ded834bfb8b4070e8b0e0b3f8aed0ebc78d259` fixes that native property.
+
+Actual native runner source `1aff4c6` built against that producer passes four
+isolated real-engine checks: installed Jest/Vitest plugins, and engine-only
+Jest/Vitest fallbacks. Good and bad markup, configuration, rejection and body
+restoration all pass without a screen injection. The immutable binary hash and
+exact dependency/source evidence are in
+[the D8 receipt](evidence/plugins-canvas-axe/d8-native-axe.json). Later producer
+changes require their own affected checks; this is not a blanket final-pin claim.
 
 Pinned comparisons cover `image-alt` and `button-name`, real pass/fail results,
 configuration precedence, invalid rule errors and body restoration. They are not

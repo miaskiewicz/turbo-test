@@ -9,12 +9,26 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECORDER = path.join(ROOT, 'src/plugin_canvas_axe.js');
 const ADAPTER = path.join(ROOT, 'src/plugin_axe_adapter.js');
 const plain = value => JSON.parse(JSON.stringify(value));
-function recorder({ privateRefs = true, dom = true } = {}) {
+function recorder({ privateRefs = true, dom = true, Matrix, ReadOnly } = {}) {
   const calls = [];
   const matchers = {};
   const framework = {
     fn(implementation) {
-      const spy = function (...args) { calls.push([this, args]); return Reflect.apply(implementation, this, args); };
+      let current = implementation;
+      const history = [];
+      let once = [];
+      const spy = function (...args) {
+        calls.push([this, args]); history.push(args);
+        const active = once.length ? once.shift() : current;
+        return typeof active === 'function' ? Reflect.apply(active, this, args) : undefined;
+      };
+      spy.mock = { calls: history };
+      spy.getMockImplementation = () => once[0] || current;
+      spy.mockImplementation = value => { current = value; return spy; };
+      spy.mockImplementationOnce = value => { once.push(value); return spy; };
+      spy.mockReturnValueOnce = value => { once.push(() => value); return spy; };
+      spy.mockReset = () => { current = undefined; once = []; history.length = 0; return spy; };
+      spy.mockRestore = () => { current = implementation; once = []; history.length = 0; return spy; };
       return spy;
     },
   };
@@ -23,11 +37,11 @@ function recorder({ privateRefs = true, dom = true } = {}) {
     getContext(kind) { return kind === '2d' ? this.context : 'other-context'; }
   }
   const expect = { extend(value) { Object.assign(matchers, value); } };
-  const host = { HTMLCanvasElement: dom ? Canvas : undefined };
+  const host = { HTMLCanvasElement: dom ? Canvas : undefined, DOMMatrix:Matrix, DOMMatrixReadOnly:ReadOnly };
   Object.assign(host, privateRefs ? { __ttPluginVi: framework, __ttPluginExpect: expect } : { vi: framework, expect });
   vm.createContext(host);
   vm.runInContext(fs.readFileSync(RECORDER, 'utf8'), host, { filename: RECORDER });
-  return { host, Canvas, calls, matchers };
+  return { host, Canvas, calls, matchers, framework };
 }
 function nativeContext() {
   const calls = [];
@@ -129,6 +143,107 @@ test('all supported matrix paths have exact metadata and unsupported forms never
   for (const name of ['fill','stroke','clip']) assert.throws(() => native[name]({}), /Path2D snapshots/);
   assert.throws(() => native.roundRect(0,0,1,1,1), /roundRect/);
   assert.equal(native.calls.length, before);
+});
+
+class HostMatrix {
+  constructor(values) { [this.a,this.b,this.c,this.d,this.e,this.f] = values; }
+}
+class HostReadOnly {
+  constructor(values) { [this.a,this.b,this.c,this.d,this.e,this.f] = values; }
+}
+
+test('captured host matrices bridge native scalars without replacing globals or spy arguments', () => {
+  const { host, Canvas } = recorder({ Matrix:HostMatrix, ReadOnly:HostReadOnly });
+  const before = Object.getOwnPropertyDescriptor(Canvas.prototype,'getContext');
+  host.__ttInstallCanvasMock();
+  const after = Object.getOwnPropertyDescriptor(Canvas.prototype,'getContext');
+  assert.equal(after.enumerable,before.enumerable); assert.equal(after.configurable,before.configurable);
+  assert.equal(host.DOMMatrix,HostMatrix); assert.equal(host.DOMMatrixReadOnly,HostReadOnly);
+  const native = new Canvas(nativeContext()).getContext('2d');
+  const matrix = new HostMatrix([2,0,0,3,4,5]);
+  const readOnly = new HostReadOnly([3,0,0,4,5,6]);
+  native.setTransform(matrix);
+  assert.equal(native.setTransform.mock.calls.at(-1)[0],matrix);
+  assert.deepEqual(native.calls.at(-1)[1],[2,0,0,3,4,5]);
+  assert.deepEqual(plain(native.__getEvents().at(-1).transform),[2,0,0,3,4,5]);
+  native.setTransform(readOnly);
+  assert.deepEqual(plain(native.__getEvents().at(-1).transform),[3,0,0,4,5,6]);
+  const captured = host.DOMMatrix; host.DOMMatrix = class Replaced {}; host.__ttInstallCanvasMock();
+  assert.throws(() => native.setTransform(new host.DOMMatrix()),/object-form transforms/);
+  assert.equal(captured,HostMatrix);
+});
+
+test('installed mock constructors keep all spy state and queued implementations authoritative', () => {
+  const { host, Canvas, framework } = recorder({ Matrix:HostMatrix, ReadOnly:HostReadOnly });
+  host.__ttInstallCanvasMock();
+  class IndependentMatrix { constructor(values) { [this.a,this.b,this.c,this.d,this.e,this.f] = values; } }
+  const accepted = [];
+  class InstalledContext {
+    constructor() { this.setTransform = framework.fn(this.setTransform.bind(this)); }
+    __getEvents() { return []; }
+    setTransform(...args) {
+      if(args.length === 1 && args[0] instanceof IndependentMatrix) args = ['a','b','c','d','e','f'].map(key => args[0][key]);
+      if(args.length !== 6) throw new TypeError('installed mock matrix brand');
+      accepted.push(args); return 'installed-engine';
+    }
+  }
+  host.CanvasRenderingContext2D = InstalledContext;
+  assert.equal(host.CanvasRenderingContext2D,InstalledContext);
+  const ctx = new InstalledContext(), matrixSpy = ctx.setTransform;
+  const getContext = framework.fn(function () { return ctx; });
+  getContext.internal = 'native internal sentinel'; Canvas.prototype.getContext = getContext;
+  assert.equal(Canvas.prototype.getContext,getContext); assert.equal(getContext.internal,'native internal sentinel');
+  const canvas = new Canvas({}); assert.equal(canvas.getContext('2d'),ctx);
+  const matrix = new HostMatrix([2,0,0,3,4,5]);
+  assert.equal(ctx.setTransform(matrix),'installed-engine');
+  assert.equal(matrixSpy.mock.calls.at(-1)[0],matrix); assert.deepEqual(accepted.at(-1),[2,0,0,3,4,5]);
+  const ownMatrix = new IndependentMatrix([4,0,0,5,6,7]); ctx.setTransform(ownMatrix);
+  assert.equal(matrixSpy.mock.calls.at(-1)[0],ownMatrix); assert.deepEqual(accepted.at(-1),[4,0,0,5,6,7]);
+  ctx.setTransform(1,0,0,1,0,0); assert.deepEqual(accepted.at(-1),[1,0,0,1,0,0]);
+  assert.throws(() => ctx.setTransform({a:1}),/installed mock matrix brand/);
+  matrixSpy.mockImplementation(value => { assert.equal(value,matrix); return 'custom override'; });
+  assert.equal(ctx.setTransform(matrix),'custom override');
+  matrixSpy.mockImplementationOnce(value => { assert.equal(value,matrix); return 'once override'; });
+  assert.equal(ctx.setTransform(matrix),'once override'); assert.equal(ctx.setTransform(matrix),'custom override');
+  matrixSpy.mockReset(); host.__ttInstallCanvasMock(); assert.equal(ctx.setTransform(matrix),undefined);
+  matrixSpy.mockRestore(); assert.equal(ctx.setTransform(matrix),'installed-engine');
+  getContext.mockImplementation(function (kind) { assert.equal(this,canvas); assert.equal(kind,'2d'); return 'custom result'; });
+  getContext.mockReturnValueOnce('once result'); assert.equal(canvas.getContext('2d'),'once result');
+  assert.equal(canvas.getContext('2d'),'custom result');
+  getContext.mockReset(); host.__ttInstallCanvasMock(); assert.equal(canvas.getContext('2d'),undefined);
+  getContext.mockRestore(); assert.equal(canvas.getContext('2d'),ctx);
+  Canvas.prototype.getContext = null; host.__ttInstallCanvasMock(); assert.equal(Canvas.prototype.getContext,null);
+  host.CanvasRenderingContext2D = InstalledContext;
+  assert.equal(ctx.setTransform,matrixSpy);
+});
+
+test('constructor observer preserves descriptors, rejects no user constructor and bridges preinstalled classes', () => {
+  const { host, Canvas } = recorder({ Matrix:HostMatrix });
+  Object.defineProperty(host,'CanvasRenderingContext2D',{value:undefined,writable:true,configurable:true,enumerable:false});
+  host.__ttInstallCanvasMock();
+  const descriptor = Object.getOwnPropertyDescriptor(host,'CanvasRenderingContext2D');
+  assert.equal(descriptor.configurable,true); assert.equal(descriptor.enumerable,false);
+  host.__ttInstallCanvasMock();
+  const arrow = () => {}; class NoHelpers {} class MissingMethod { __getEvents() {} }
+  class WrongMethod { __getEvents() {} }
+  Object.defineProperty(WrongMethod.prototype,'setTransform',{value:4,configurable:true});
+  for(const constructor of [null,{},arrow,NoHelpers,MissingMethod,WrongMethod]) {
+    host.CanvasRenderingContext2D = constructor; assert.equal(host.CanvasRenderingContext2D,constructor);
+  }
+  host.CanvasRenderingContext2D = null;
+  Canvas.prototype.getContext = null; host.__ttInstallCanvasMock(); assert.equal(Canvas.prototype.getContext,null);
+  const preinstalled = recorder({Matrix:HostMatrix});
+  class AlreadyInstalled {
+    __getEvents() { return []; }
+    setTransform(...args) { return args; }
+  }
+  preinstalled.host.CanvasRenderingContext2D = AlreadyInstalled;
+  preinstalled.host.__ttInstallCanvasMock();
+  assert.equal(preinstalled.host.CanvasRenderingContext2D,AlreadyInstalled);
+  assert.deepEqual(new AlreadyInstalled().setTransform(new HostMatrix([2,0,0,3,4,5])),[2,0,0,3,4,5]);
+  class ProtectedMethod { __getEvents() {} }
+  Object.defineProperty(ProtectedMethod.prototype,'setTransform',{value:()=>{},configurable:false,writable:false});
+  assert.throws(()=>{host.CanvasRenderingContext2D=ProtectedMethod;},/setTransform/);
 });
 
 test('axe matcher validates result shapes, filtering, diagnostics and private refs', () => {

@@ -1,5 +1,7 @@
 // Optional recorder around the SDK's real canvas context. No paint implementation here.
 (() => {
+  const bridgedClasses = new WeakSet();
+  let matrixTypes = null;
   const names = {
     fillRect: ['x', 'y', 'width', 'height'], clearRect: ['x', 'y', 'width', 'height'],
     strokeRect: ['x', 'y', 'width', 'height'], moveTo: ['x', 'y'], lineTo: ['x', 'y'],
@@ -78,14 +80,53 @@
     }
     if (name === 'roundRect') throw new Error('TURBO_CANVAS_MOCK: roundRect path snapshots are unsupported');
   }
+  function hostMatrixArguments(name, args) {
+    if (name !== 'setTransform' || args.length !== 1) return args;
+    if (!matrixTypes.some(Type => args[0] instanceof Type)) return args;
+    return ['a', 'b', 'c', 'd', 'e', 'f'].map(key => args[0][key]);
+  }
+  function isMockCanvasClass(value) {
+    return typeof value === 'function' && value.prototype && typeof value.prototype.__getEvents === 'function';
+  }
+  function bridgeInstalledClass(value) {
+    if (!isMockCanvasClass(value) || bridgedClasses.has(value)) return value;
+    const prototype = value.prototype;
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, 'setTransform');
+    if (!descriptor || typeof descriptor.value !== 'function') return value;
+    const implementation = descriptor.value;
+    const bridged = function (...args) { return Reflect.apply(implementation, this, hostMatrixArguments('setTransform', args)); };
+    Object.defineProperty(prototype, 'setTransform', { ...descriptor, value: bridged });
+    bridgedClasses.add(value);
+    return value;
+  }
+  function classDescriptor(descriptor) {
+    return { configurable: descriptor?.configurable ?? true, enumerable: descriptor?.enumerable ?? true };
+  }
+  function captureMatrixTypes() {
+    if (matrixTypes) return;
+    matrixTypes = [globalThis.DOMMatrix, globalThis.DOMMatrixReadOnly].filter(Type => typeof Type === 'function');
+  }
+  function observeInstalledClass() {
+    const currentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'CanvasRenderingContext2D');
+    if (currentDescriptor?.get?.__ttCanvasClassObserver) return;
+    let current = globalThis.CanvasRenderingContext2D;
+    if (typeof current === 'function') { bridgeInstalledClass(current); return; }
+    const get = () => current;
+    Object.defineProperty(get, '__ttCanvasClassObserver', { value: true });
+    Object.defineProperty(globalThis, 'CanvasRenderingContext2D', {
+      ...classDescriptor(currentDescriptor),
+      get, set(value) { current = bridgeInstalledClass(value); },
+    });
+  }
   function wrapMethod(ctx, name, descriptor, state) {
     const original = descriptor.value;
     const implementation = function (...args) {
-      unsupportedCall(name, args);
+      const delegated = hostMatrixArguments(name, args);
+      unsupportedCall(name, delegated);
       let result;
       state.muted = true;
-      try { result = Reflect.apply(original, this, args); } finally { state.muted = false; }
-      record(state, name, args);
+      try { result = Reflect.apply(original, this, delegated); } finally { state.muted = false; }
+      record(state, name, delegated);
       return result;
     };
     Object.defineProperty(ctx, name, { ...descriptor, value: (globalThis.__ttPluginVi || globalThis.vi).fn(implementation) });
@@ -101,7 +142,8 @@
     if (descriptor.get && descriptor.set && descriptor.configurable) wrapProperty(ctx, name, descriptor, state);
   }
   function decorate(ctx) {
-    if (!ctx || typeof ctx.__getEvents === 'function') return ctx;
+    if (!ctx || typeof ctx !== 'object') return ctx;
+    if (typeof ctx.__getEvents === 'function') return ctx;
     const state = newState();
     for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(ctx))) {
       wrapDescriptor(ctx, name, descriptor, state);
@@ -112,7 +154,10 @@
   function installCanvas() {
     if (!globalThis.HTMLCanvasElement) throw new Error('TURBO_CANVAS_MOCK requires a DOM environment');
     const prototype = globalThis.HTMLCanvasElement.prototype;
-    if (prototype.getContext.__ttNativeCanvasRecorder) return;
+    captureMatrixTypes();
+    observeInstalledClass();
+    if (isMockCanvasClass(globalThis.CanvasRenderingContext2D)) return;
+    if (typeof prototype.getContext !== 'function' || prototype.getContext.__ttNativeCanvasRecorder) return;
     const original = prototype.getContext;
     const wrapped = function (...args) {
       const result = Reflect.apply(original, this, args);

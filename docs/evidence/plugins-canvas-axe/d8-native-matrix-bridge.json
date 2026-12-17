@@ -1,0 +1,31 @@
+{
+  "mode": "new JavaScript source explicitly injected before project modules into the unchanged D8 native binary; not a new binary-build claim",
+  "binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811/binaries/turbo-test-1aff4c6-dom-d8",
+  "binarySha256": "4dafe348ff58024b7d1a7d50aaca4f8da4fee33507b1e76f8467a60ed3c59b25",
+  "producerSource": "d8ded834bfb8b4070e8b0e0b3f8aed0ebc78d259",
+  "injectedSourceSha256": "9f222d8756a2c949c73240edb6bf59c23f398b632eebd214d507e09790324aa9",
+  "runs": {
+    "native+Jest-installed": {
+      "raw": "/Users/grzegorz/.codex/worktrees/rc0811-opt-canvas-axe/turbo-test/.evidence/canvas-axe-d8-native/bridge-jest/native.json",
+      "sha256": "292273c992f8caf60d1b3b04cdd471c1f9ee0ebb32a3a812dd8f14f76268ac24",
+      "passed": 2,
+      "failed": 0
+    },
+    "Vitest-installed": {
+      "raw": "/Users/grzegorz/.codex/worktrees/rc0811-opt-canvas-axe/turbo-test/.evidence/canvas-axe-d8-native/bridge-vitest/native.json",
+      "sha256": "23a0cf7178ee3eafd7a811b6836e5b091ab42810c265555b37b38afea1248188",
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "preserved": [
+    "public DOMMatrix/DOMMatrixReadOnly and installed CanvasRenderingContext2D constructor identity",
+    "installed method and getContext spy identity with original matrix argument call history",
+    "private package matrix snapshots equivalent to captured host matrix snapshots",
+    "mockImplementationOnce, mockReturnValueOnce, custom implementation order",
+    "Jest reset/restore undefined behavior; Vitest initial-implementation restoration",
+    "native getContext spyOn.mockRestore and nonfunction getContext assignment"
+  ],
+  "design": "Observe installed CanvasRenderingContext2D class assignment under the flag; normalize its prototype method before constructor binds its own untouched spies. Do not inspect or overwrite spy implementations.",
+  "discardedApproach": "Uncommitted getContext-spy implementation rechecking was rejected because getMockImplementation may expose queued-once callbacks and cannot identify base implementation faithfully."
+}
