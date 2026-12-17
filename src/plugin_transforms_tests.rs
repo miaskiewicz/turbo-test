@@ -277,6 +277,7 @@ fn process_environment_cases() {
     #[cfg(unix)]
     fake_process_outputs(&root);
     clear();
+    #[cfg(unix)]
     missing_current_directory(&root);
     std::fs::remove_dir_all(root).unwrap();
 }
@@ -291,9 +292,6 @@ fn missing_current_directory(root: &Path) {
     assert!(evaluated_mapper(root, None).is_err());
     std::env::set_current_dir(previous).unwrap();
 }
-
-#[cfg(not(unix))]
-fn missing_current_directory(_root: &Path) {}
 
 #[cfg(unix)]
 fn fake_process_outputs(root: &Path) {
