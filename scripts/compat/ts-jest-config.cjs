@@ -69,12 +69,15 @@ async function evaluateReporterMetadata(directory, forced) {
   if (!config || typeof config !== 'object') throw new Error('Config must export an object or an object-returning function');
   return reporterMetadata(config);
 }
-async function evaluate(directory, forced, invocationCwd = directory) {
-  const filename = configPath(directory, forced);
-  const config = await readConfig(filename);
+function checkJestConfig(config) {
   if (!config || typeof config !== 'object') throw new Error('Jest config must export an object or an object-returning function');
   if (config.projects) throw new Error('TURBO_TS_JEST_COMPAT does not support Jest projects');
   if (config.rootDir !== undefined && typeof config.rootDir !== 'string') throw new Error('rootDir must be a string');
+}
+async function evaluate(directory, forced, invocationCwd = directory) {
+  const filename = configPath(directory, forced);
+  const config = await readConfig(filename);
+  checkJestConfig(config);
   const rootDir = path.resolve(path.dirname(filename), config.rootDir || '.');
   const project = tsJestOptions(config, invocationCwd, rootDir);
   return { configDir: path.dirname(filename), rootDir, project, moduleNameMapper: checkMapper(config.moduleNameMapper), ...reporterMetadata(config) };
