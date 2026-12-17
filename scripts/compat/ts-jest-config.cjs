@@ -27,7 +27,7 @@ async function readConfig(filename) {
     return path.basename(filename) === 'package.json' ? value.jest : value;
   }
   const loaded = await import(pathToFileURL(filename).href);
-  const value = loaded.default ?? loaded;
+  const value = Object.hasOwn(loaded, 'default') ? loaded.default : loaded;
   return typeof value === 'function' ? await value() : await value;
 }
 function transformOptions(config) {

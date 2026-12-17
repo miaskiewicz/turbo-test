@@ -87,3 +87,61 @@ test('ts-jest project path uses invocation cwd or rootDir prefix', async () => {
     assert.equal(tsJestOptions(rootConfig, path.join(directory, 'config'), directory), path.join(directory, 'tsconfig.json'));
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('all supported config forms and malformed forms get distinct results', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'tt-config-forms-'));
+  try {
+    assert.deepEqual(checkMapper(undefined), {});
+    for (const [name, source, expected] of [
+      ['plain.json', '{"moduleNameMapper":{"^json$":"one"}}', '^json$'],
+      ['named.mjs', 'export const moduleNameMapper = {"^named$":"two"};', '^named$'],
+      ['promise.cjs', 'module.exports = Promise.resolve({moduleNameMapper:{"^promise$":"three"}});', '^promise$'],
+    ]) {
+      writeFileSync(path.join(directory, name), source);
+      assert.deepEqual(Object.keys((await evaluate(directory, path.join(directory, name))).moduleNameMapper), [expected]);
+    }
+    for (const [name, source, error] of [
+      ['null.cjs', 'module.exports=null;', /must export an object/],
+      ['number.cjs', 'module.exports=1;', /must export an object/],
+      ['root.cjs', 'module.exports={rootDir:1};', /rootDir must be a string/],
+    ]) {
+      writeFileSync(path.join(directory, name), source);
+      await assert.rejects(evaluate(directory, path.join(directory, name)), error);
+    }
+    for (const name of ['null.cjs', 'number.cjs']) await assert.rejects(evaluateReporterMetadata(directory, path.join(directory, name)), /must export an object/);
+    writeFileSync(path.join(directory, 'array.cjs'), 'module.exports=[];');
+    await assert.rejects(evaluateReporterMetadata(directory, path.join(directory, 'array.cjs')), /must export an object/);
+    writeFileSync(path.join(directory, 'package.json'), '{"jest":{"moduleNameMapper":{}}}');
+    assert.deepEqual((await evaluate(directory)).moduleNameMapper, {});
+    assert.equal(tsJestOptions({ transform: { a: ['ts-jest'] } }, directory, directory), null);
+    assert.equal(tsJestOptions({ globals: {} }, directory, directory), null);
+    assert.equal(tsJestOptions({ globals: { 'ts-jest': { diagnostics: false, useESM: false } } }, directory, directory), null);
+    assert.equal(tsJestOptions({ transform: { js: 'babel-jest' } }, directory, directory), null);
+    assert.throws(() => tsJestOptions({ transform: { a: ['ts-jest'], b: ['ts-jest'] } }, directory, directory), /Multiple ts-jest/);
+    assert.throws(() => tsJestOptions({ transform: { a: ['ts-jest', { tsconfig: '.' }] } }, directory, directory), /not a file/);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('embedded helper command protocol has success and failing exits', () => {
+  const { spawnSync } = require('node:child_process');
+  const directory = mkdtempSync(path.join(tmpdir(), 'tt-config-protocol-'));
+  const helper = path.resolve(import.meta.dirname, '../scripts/compat/ts-jest-config.cjs');
+  const run = (mode, filename) => spawnSync(process.execPath, ['-e', `require(${JSON.stringify(helper)})`, '--', mode, directory, filename], { encoding: 'utf8' });
+  try {
+    const good = path.join(directory, 'jest.config.cjs');
+    writeFileSync(good, 'module.exports={moduleNameMapper:{"^value$":"first"},reporters:[]};');
+    const mapper = run('--turbo-ts-jest-config', good);
+    assert.equal(mapper.status, 0, mapper.stderr);
+    assert.deepEqual(JSON.parse(mapper.stdout).moduleNameMapper, { '^value$': 'first' });
+    assert.equal(JSON.parse(mapper.stdout).hasReporters, true);
+    const reporter = run('--turbo-reporter-config', good);
+    assert.equal(reporter.status, 0, reporter.stderr);
+    assert.deepEqual(JSON.parse(reporter.stdout), { hasReporters: true });
+    const bad = path.join(directory, 'bad.cjs');
+    writeFileSync(bad, 'module.exports={moduleNameMapper:{bad:123}};');
+    const failure = run('--turbo-ts-jest-config', bad);
+    assert.equal(failure.status, 1);
+    assert.match(failure.stderr, /Plugin config compatibility:.*targets/);
+    assert.equal(failure.stdout, '');
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
