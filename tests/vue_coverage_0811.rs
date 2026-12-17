@@ -270,3 +270,30 @@ fn unicode_and_mixed_cjs_esm_compilations_keep_their_own_offsets() {
         "{lcov}"
     );
 }
+
+#[test]
+fn external_script_blocks_keep_the_real_module_coverage_path() {
+    let p = project("vue-coverage-external-script");
+    p.file("external.js","export function externalChoice(flag){\nif(flag)return 'up';\nreturn 'down';\n}\nexport default {props:{shown:Boolean}};");
+    p.file(
+        "FromScript.vue",
+        "<script src='./external.js'></script><template><p>external script</p></template>",
+    );
+    p.file("external.test.mjs","import component,{externalChoice}from'./FromScript.vue';test('real external script',()=>{expect(component).toBeDefined();expect(externalChoice(true)).toBe('up');expect(externalChoice(false)).toBe('down')});");
+    let (r, lcov) = run(&p, &["--coverage-include", "external.js"], FLAGS);
+    assert_eq!(r.code, Some(0), "{}", r.all());
+    assert_eq!(test_report(&p)["numPassedTests"], 1);
+    let own = section(&lcov, "external.js");
+    assert!(own.contains(",externalChoice"), "{lcov}");
+    assert!(
+        own.lines().filter(|row| row.starts_with("BRDA:")).count() >= 2,
+        "{lcov}"
+    );
+    assert!(
+        own.lines()
+            .filter(|row| row.starts_with("BRDA:"))
+            .all(|row| row.rsplit(',').next().unwrap().parse::<u64>().unwrap_or(0) > 0),
+        "{lcov}"
+    );
+    assert!(!lcov.contains(".vue.ts"), "{lcov}");
+}
