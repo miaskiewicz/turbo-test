@@ -84,6 +84,8 @@ persistent compiler worker when compatibility flags are on so a stale worker
 cannot keep old project options. Caches are separated by selected project/options, the real TypeScript version,
 resolved compiler options, and the content of every config file read by its parser.
 Editing an inherited config at the same path cannot reuse an old transform.
+Configured app transforms retain source maps even without coverage, including
+imported helper failure frames. Coverage remains a separate explicit switch.
 With the flag off, these environment options have no effect.
 
 No arbitrary Vite hooks, Babel plugins, SWC plugins, hot refresh, Vite project
@@ -108,6 +110,9 @@ for the three real Vite React/SWC rendering/path modes. The fixture's Jest cases
 include an intentional failing assertion to compare source-line diagnostics;
 select `--testNamePattern 'path helper'` for the passing case and
 `--testNamePattern 'failure diagnostic'` for the deliberate failure.
+The separate `diagnostics.config.cjs` uses real ts-jest full checking and rejects
+`diagnostics.test.ts` with TS2322 at line 3. Unchanged native transpilation runs
+that source; the new flag rejects `diagnostics: true` explicitly, as documented.
 
 `cargo test --locked --test plugin_transform_compat` covers actual native CLI
 flag-on/off/off-again isolation, mapper insertion order, selected-project JSX,

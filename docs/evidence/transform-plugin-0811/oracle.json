@@ -26,7 +26,7 @@
     "metadataGap": "Inherited emitDecoratorMetadata fails unchanged native d4; flag-only selected compiler metadata override and paired CLI regression added, candidate native verification pending"
   },
   "nodeHelperTests": {
-    "passed": 11,
+    "passed": 13,
     "failed": 0,
     "skipped": 0
   },
@@ -109,9 +109,23 @@
       "passed": 0,
       "failed": 0,
       "suitesFailed": 1
+    },
+    "jestTypeCheckerDiagnostic": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-type-diagnostics.json",
+      "sha256": "6d4eb687d0967402b90d7a9aba3e8e46aec71307faa1aa58838d33f19c24cd7e",
+      "passed": 0,
+      "failed": 0,
+      "suitesFailed": 1
+    },
+    "nativeBaselineNoTypeChecker": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/native-baseline-type-diagnostics.json",
+      "sha256": "63016fc3932394587d57e29da129ca24258cfe1f989a2bf9e134ef86df019d64",
+      "passed": 1,
+      "failed": 0,
+      "suitesFailed": 0
     }
   },
-  "nativeIntegrationPending": "Parent integration build and 9 tests/plugin_transform_compat.rs CLI cases plus plugin_transforms unit branch report",
+  "nativeIntegrationPending": "Parent integration build: plugin_transform_compat13cases plus opted-in coverage_failure_location_444 cases and strictRustunitbranchmap",
   "nodeOracleGeneratorTests": {
     "passed": 6,
     "failed": 0,
@@ -139,5 +153,6 @@
     ],
     "nativeVerification": "pending parent native integration build"
   },
-  "latestImplementationCommit": "21c7a93"
+  "latestImplementationCommit": "374379e",
+  "checkerScope": "Actual pinned ts-jest full checker rejects TS2322 at diagnostics.test.ts3; unchanged native transpiler runs that source. New opt-in explicitly rejects diagnostics:true instead of pretending checker parity."
 }

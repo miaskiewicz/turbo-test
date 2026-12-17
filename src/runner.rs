@@ -4044,7 +4044,7 @@ fn spawn_tsc_stdin(
 ) -> Option<std::process::Output> {
     let mut child = std::process::Command::new("node")
         .current_dir(root)
-        .env("__TT_TSC_COVERAGE", crate::coverage::enabled().to_string())
+        .env("__TT_TSC_COVERAGE", cjs_source_maps_enabled().to_string())
         .env(
             "__TT_COMPAT_TSCONFIG",
             crate::plugin_transforms::selected_tsconfig().unwrap_or_default(),
@@ -4083,7 +4083,7 @@ fn esbuild_format_cjs(root: &Path, js: &str) -> Option<String> {
             "--loader=js",
             "--log-level=silent",
         ])
-        .args(crate::coverage::enabled().then_some("--sourcemap=inline"))
+        .args(cjs_source_maps_enabled().then_some("--sourcemap=inline"))
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
@@ -4371,14 +4371,14 @@ fn esbuild_transform_cjs(file: &Path, prefer_metadata: bool) -> Option<String> {
     // the test / setup file's factory-scope binder (turbo-test#205, #222), as native_transform_cjs
     let raw = with_binder(file, read_app_source(file)?, true);
     let use_meta = wants_decorator_metadata(file, prefer_metadata, &raw);
-    let cov = crate::coverage::enabled();
+    let cov = cjs_source_maps_enabled();
     let cache = mr_cjs_cache_path(file, &root, &raw, use_meta, cov);
     let code = esbuild_transform_cjs_body(file, &root, &raw, use_meta, cov, &cache)?;
     // Under --coverage the entry test file takes the esbuild path (native is skipped) — its
     // transform's inline source map must still reach location.rs so failure frames in it map
     // back to the authored line:col, as the native-transform path does without --coverage
     // (turbo-test#444).
-    maybe_register_entry_map(file, &raw, &code);
+    maybe_register_cjs_map(file, &raw, &code);
     Some(code)
 }
 
@@ -4404,17 +4404,22 @@ fn esbuild_transform_cjs_body(
     esbuild_transform_cjs_plain(file, root, raw, cache, cov)
 }
 
-/// Under --coverage, register the entry test file's esbuild inline source map with location.rs
-/// so failure frames in that file resolve back to the authored source, matching the native path's
-/// behaviour without coverage (turbo-test#444). esbuild emits `//# sourceMappingURL=data:...` at
-/// the end; the finalize passes preserve it, and `cjs_script_origin` already sets the 1-line
-/// wrapper offset for the entry, so a plain `set_map` here lines up with V8's reported line:col.
-fn maybe_register_entry_map(file: &Path, raw: &str, code: &str) {
-    if !crate::coverage::enabled() || !crate::location::is_entry(file) {
+/// Keep opted-in configured transforms mapped for both entries and imported helpers.
+fn maybe_register_cjs_map(file: &Path, raw: &str, code: &str) {
+    if !cjs_source_maps_enabled() {
         return;
     }
-    if let Some(segs) = crate::coverage::inline_segments(code) {
-        crate::location::set_map(file, segs, raw);
+    let entry = crate::location::is_entry(file);
+    if !entry && !(configured_transform_compat() && crate::location::frames_enabled()) {
+        return;
+    }
+    let Some(segments) = crate::coverage::inline_segments(code) else {
+        return;
+    };
+    if entry {
+        crate::location::set_map(file, segments, raw);
+    } else {
+        crate::location::set_module_map(file, segments, 1);
     }
 }
 
@@ -4572,7 +4577,7 @@ fn decorator_tsc_module_kind(file: &Path) -> &'static str {
 
 fn decorator_cjs_via_oxc(file: &Path, root: &Path, raw: &str) -> Option<String> {
     let esm = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if crate::coverage::enabled() {
+        if cjs_source_maps_enabled() {
             crate::transform::transform_decorators_with_metadata_mapped(file, raw)
         } else {
             crate::transform::transform_decorators_with_metadata(file, raw)
@@ -6172,6 +6177,10 @@ fn read_transformed_mr_app(abs: &Path, prefer_metadata: bool) -> Option<Option<S
         }
     }
     esbuild_transform_cjs(abs, prefer_metadata).map(Some)
+}
+
+fn cjs_source_maps_enabled() -> bool {
+    crate::coverage::enabled() || configured_transform_compat()
 }
 
 fn configured_transform_compat() -> bool {

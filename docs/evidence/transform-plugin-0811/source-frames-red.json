@@ -1,0 +1,221 @@
+{
+  "source": "1aff4c6f7c8f5c3b65a6ae3f1ab2eee9a35eec3d",
+  "producerGraph": "parent verified DOM d8 candidate",
+  "binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811/binaries/turbo-test-1aff4c6-dom-d8",
+  "binarySha256": "4dafe348ff58024b7d1a7d50aaca4f8da4fee33507b1e76f8467a60ed3c59b25",
+  "rawProof": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/result.json",
+  "rawProofSha256": "3aba0a07c212e83f719c3c1944b8a1ca52b6da68b9d91691ba24021ccb274e5a",
+  "sourceManifest": [
+    {
+      "fixture": "entry",
+      "name": "jest.config.cjs",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/entry/jest.config.cjs",
+      "sha256": "7970ea7c4874365f6ccb402ef45d55255e9005f43046e88c08a95aea00931911"
+    },
+    {
+      "fixture": "entry",
+      "name": "package.json",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/entry/package.json",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "fixture": "entry",
+      "name": "pkg.test.ts",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/entry/pkg.test.ts",
+      "sha256": "55b4bad88517d817329bb8e5e359570133f83be849ccaf590de7698dd4c3b40b"
+    },
+    {
+      "fixture": "entry",
+      "name": "tsconfig.json",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/entry/tsconfig.json",
+      "sha256": "d27d5027917c96a76417b8bee758334d4a610a963eb6c6f88d8760b7afeb55fe"
+    },
+    {
+      "fixture": "module",
+      "name": "helper.ts",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/module/helper.ts",
+      "sha256": "eead8b1650cafc74c449d0940fde7d1d8a383b5d7ce6885d71331274e43bd1de"
+    },
+    {
+      "fixture": "module",
+      "name": "jest.config.cjs",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/module/jest.config.cjs",
+      "sha256": "7970ea7c4874365f6ccb402ef45d55255e9005f43046e88c08a95aea00931911"
+    },
+    {
+      "fixture": "module",
+      "name": "package.json",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/module/package.json",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "fixture": "module",
+      "name": "pkg.test.ts",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/module/pkg.test.ts",
+      "sha256": "d1de34cbbd46dfdac559349ffbfd7af00c8df6ab7ed1c89ffe199fcc68b6dc35"
+    },
+    {
+      "fixture": "module",
+      "name": "tsconfig.json",
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/red-frames-1aff4c6/source/module/tsconfig.json",
+      "sha256": "d27d5027917c96a76417b8bee758334d4a610a963eb6c6f88d8760b7afeb55fe"
+    }
+  ],
+  "results": [
+    {
+      "fixture": "entry",
+      "flag": "baseline",
+      "run": "plain",
+      "exitCode": 1,
+      "expectedFrame": "4:17",
+      "observedFrames": [
+        "4:17"
+      ],
+      "authoredFramePresent": true
+    },
+    {
+      "fixture": "entry",
+      "flag": "TURBO_TS_JEST_COMPAT",
+      "run": "cold",
+      "exitCode": 1,
+      "expectedFrame": "4:17",
+      "observedFrames": [
+        "5:36"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "entry",
+      "flag": "TURBO_TS_JEST_COMPAT",
+      "run": "warm",
+      "exitCode": 1,
+      "expectedFrame": "4:17",
+      "observedFrames": [
+        "5:36"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "entry",
+      "flag": "TURBO_TS_JEST_COMPAT",
+      "run": "covered",
+      "exitCode": 1,
+      "expectedFrame": "4:17",
+      "observedFrames": [
+        "4:17"
+      ],
+      "authoredFramePresent": true
+    },
+    {
+      "fixture": "entry",
+      "flag": "TURBO_VITE_COMPAT",
+      "run": "cold",
+      "exitCode": 1,
+      "expectedFrame": "4:17",
+      "observedFrames": [
+        "5:36"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "entry",
+      "flag": "TURBO_VITE_COMPAT",
+      "run": "warm",
+      "exitCode": 1,
+      "expectedFrame": "4:17",
+      "observedFrames": [
+        "5:36"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "entry",
+      "flag": "TURBO_VITE_COMPAT",
+      "run": "covered",
+      "exitCode": 1,
+      "expectedFrame": "4:17",
+      "observedFrames": [
+        "4:17"
+      ],
+      "authoredFramePresent": true
+    },
+    {
+      "fixture": "module",
+      "flag": "baseline",
+      "run": "plain",
+      "exitCode": 1,
+      "expectedFrame": "3:9",
+      "observedFrames": [
+        "3:9"
+      ],
+      "authoredFramePresent": true
+    },
+    {
+      "fixture": "module",
+      "flag": "TURBO_TS_JEST_COMPAT",
+      "run": "cold",
+      "exitCode": 1,
+      "expectedFrame": "3:9",
+      "observedFrames": [
+        "26:9"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "module",
+      "flag": "TURBO_TS_JEST_COMPAT",
+      "run": "warm",
+      "exitCode": 1,
+      "expectedFrame": "3:9",
+      "observedFrames": [
+        "26:9"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "module",
+      "flag": "TURBO_TS_JEST_COMPAT",
+      "run": "covered",
+      "exitCode": 1,
+      "expectedFrame": "3:9",
+      "observedFrames": [
+        "26:9"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "module",
+      "flag": "TURBO_VITE_COMPAT",
+      "run": "cold",
+      "exitCode": 1,
+      "expectedFrame": "3:9",
+      "observedFrames": [
+        "26:9"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "module",
+      "flag": "TURBO_VITE_COMPAT",
+      "run": "warm",
+      "exitCode": 1,
+      "expectedFrame": "3:9",
+      "observedFrames": [
+        "26:9"
+      ],
+      "authoredFramePresent": false
+    },
+    {
+      "fixture": "module",
+      "flag": "TURBO_VITE_COMPAT",
+      "run": "covered",
+      "exitCode": 1,
+      "expectedFrame": "3:9",
+      "observedFrames": [
+        "26:9"
+      ],
+      "authoredFramePresent": false
+    }
+  ],
+  "note": "Historical actual red proof. All failures are deliberate assertion/throw cases; no final green or branch-coverage claim."
+}
