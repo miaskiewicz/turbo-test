@@ -39,11 +39,13 @@ that safe approach. Adversarial text/attribute cases pass without content edits.
 The missing-dependency native fixture now uses ESM dynamic import and checks
 both the transform error and the actual missing `@svgr/core` package diagnostic.
 
-## Unit branch coverage follow-up
+## Unit coverage follow-up (strict branch gate pending)
 
 `node --experimental-test-coverage --test-coverage-include='**/scripts/svgr-transform.cjs' --test tests/data/svgr_503/oracle.test.mjs`
-passes 16 tests and reports **100% lines, 100% branches, 100% functions**
-for the handwritten helper. `coverage-node.txt` retains the actual Node 26 report.
+passes 16 tests and reports **100% V8 lines/ranges/functions**
+for the handwritten helper. V8 range coverage is secondary evidence: it can omit
+an unexecuted implicit false edge. This is **not proof of strict branch coverage**.
+The central Istanbul branch-map gate remains pending. `coverage-node.txt` retains the actual Node 26 report.
 These include actual standalone/embedded helper children and a project exposing
 only the real Vite plugin, so its transitive compiler fallback is exercised.
 
