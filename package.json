@@ -51,7 +51,7 @@
     "complexity:js": "npx --yes oxlint@1.87.0 -c .oxlintrc.complexity.json cli.js index.js raster.js src/runtime.js src/runtime_dom.js src/vitest_*.js src/tsc_source_maps.js src/node_*.js src/vite_watch.cjs src/legacy_addon_*.cjs scripts/vue-transform.cjs scripts/npm-build.cjs scripts/release-preflight.cjs scripts/svgr-transform.cjs scripts/bundle-plugin-mocks.mjs src/plugin_*.js scripts/build-plugin-matchers.mjs scripts/compat/ts-jest-config.cjs scripts/compat/transform-oracle.mjs scripts/install-plugin-fixtures.mjs",
     "test:vue-oracle": "vitest run --root tests/data/vue --config oracle.config.mjs",
     "plugin-fixtures:install": "node scripts/install-plugin-fixtures.mjs",
-    "test:plugin-vue": "node --test tests/oracles/plugin-vue-serializers.test.mjs tests/oracles/plugin-vue-native.test.mjs"
+    "test:plugin-vue": "node --test tests/oracles/plugin-vue-helper-units.test.mjs tests/oracles/plugin-vue-maps.test.mjs tests/oracles/plugin-vue-serializers.test.mjs tests/oracles/plugin-vue-native.test.mjs"
   },
   "keywords": [
     "test",

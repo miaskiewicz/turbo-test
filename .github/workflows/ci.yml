@@ -162,7 +162,7 @@ jobs:
         if: runner.os != 'Windows'
         run: npm run test:vue-oracle
 
-      - name: Opt-in Vue and serializer oracles
+      - name: Opt-in Vue helper, source-map and serializer checks
         if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-apple-darwin'
         run: npm run test:plugin-vue
         env:
