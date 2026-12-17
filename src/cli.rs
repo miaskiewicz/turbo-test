@@ -79,6 +79,10 @@ pub enum Reporter {
     Dot,
     Json,
     Junit,
+    JestJunit,
+    Html,
+    Silent,
+    Unsupported,
     Tap,
     TapFlat,
     Verbose,
@@ -87,6 +91,9 @@ pub enum Reporter {
 impl Reporter {
     /// The reporter named by a `--reporter` value (`None` = the flag had no value).
     pub fn parse(v: Option<&str>) -> Reporter {
+        if let Some(reporter) = v.and_then(crate::plugin_reporters::parse) {
+            return reporter;
+        }
         match v {
             Some("json") => Reporter::Json,
             Some("junit") => Reporter::Junit,
@@ -103,7 +110,12 @@ impl Reporter {
     pub fn is_artifact(self) -> bool {
         matches!(
             self,
-            Reporter::Json | Reporter::Junit | Reporter::Tap | Reporter::TapFlat
+            Reporter::Json
+                | Reporter::Junit
+                | Reporter::JestJunit
+                | Reporter::Html
+                | Reporter::Tap
+                | Reporter::TapFlat
         )
     }
 }
@@ -1724,6 +1736,8 @@ pub fn render_artifact(
     match reporter {
         Reporter::Json => Some(render_json(files, res, start_ms, did_update)),
         Reporter::Junit => Some(render_junit(names, res, &junit_root())),
+        Reporter::JestJunit => Some(crate::plugin_reporters::render_junit(names, res)),
+        Reporter::Html => Some(crate::plugin_reporters::render_html(names, res)),
         Reporter::Tap => Some(render_tap(names, res, false)),
         Reporter::TapFlat => Some(render_tap(names, res, true)),
         _ => None,
@@ -1888,7 +1902,8 @@ fn write_incomplete_run_placeholder(opts: &Options) {
     };
     let text = match opts.reporter {
         Reporter::Json => "{\"numTotalTestSuites\":0,\"numPassedTestSuites\":0,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":0,\"numPassedTests\":0,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"testResults\":[],\"success\":false,\"message\":\"turbo-test run did not complete (placeholder — the process crashed or was killed before writing the final report)\"}".to_string(),
-        Reporter::Junit => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites name=\"turbo-test\" tests=\"0\" failures=\"0\" errors=\"1\" time=\"0\">\n  <testsuite name=\"turbo-test\" tests=\"0\" failures=\"0\" errors=\"1\" time=\"0\">\n    <testcase name=\"turbo-test run did not complete\" classname=\"turbo-test\"><error message=\"placeholder\">the process crashed or was killed before writing the final report</error></testcase>\n  </testsuite>\n</testsuites>\n".to_string(),
+        Reporter::Junit | Reporter::JestJunit => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites name=\"turbo-test\" tests=\"0\" failures=\"0\" errors=\"1\" time=\"0\">\n  <testsuite name=\"turbo-test\" tests=\"0\" failures=\"0\" errors=\"1\" time=\"0\">\n    <testcase name=\"turbo-test run did not complete\" classname=\"turbo-test\"><error message=\"placeholder\">the process crashed or was killed before writing the final report</error></testcase>\n  </testsuite>\n</testsuites>\n".to_string(),
+        Reporter::Html => "<!doctype html><meta charset=\"utf-8\"><title>Incomplete test run</title><p>turbo-test run did not complete (placeholder)</p>".into(),
         Reporter::Tap | Reporter::TapFlat => "TAP version 13\n1..0 # turbo-test run did not complete (placeholder)\n".to_string(),
         _ => return,
     };
@@ -2129,7 +2144,11 @@ fn print_meta(text: &str, code: i32) -> i32 {
 
 /// Apply `opts` (env, coverage config), run every file and print the reports. Returns the exit
 /// code (2 = usage: no test files).
-pub fn run(opts: Options) -> i32 {
+pub fn run(mut opts: Options) -> i32 {
+    if let Err(error) = crate::plugin_reporters::prepare(&mut opts) {
+        eprintln!("turbo-test: {error}");
+        return 2;
+    }
     if let Some(code) = apply_cli_prelude(&opts) {
         return code;
     }
@@ -2538,7 +2557,11 @@ fn report_machine(
     hist_path: &Path,
     hist: HashMap<String, f64>,
 ) -> i32 {
-    print!("{}", render_human(opts.reporter, res));
+    if opts.reporter == Reporter::Silent {
+        eprint!("{}", crate::plugin_reporters::render_silent(names, res));
+    } else {
+        print!("{}", render_human(opts.reporter, res));
+    }
     save_durations(hist_path, &update_history(hist, files, res));
 
     let did_update = opts.env.iter().any(|(k, _)| *k == "TURBO_UPDATE_SNAPSHOTS");
@@ -2563,7 +2586,9 @@ fn report_machine(
     // Keep stdout clean for machine artifacts (json/junit/tap) printed to stdout — send the human
     // summary to stderr so it doesn't corrupt the parsed output. Written to --outputFile, the
     // artifact reporters print no footer either (vitest prints only `… report written to …`).
-    if opts.reporter.is_artifact() {
+    if opts.reporter == Reporter::Silent {
+        // Quiet reporter has no footer; failures above still fail the run.
+    } else if opts.reporter.is_artifact() {
         eprintln!("{summary}");
     } else {
         // Human reporters get the vitest-style footer; the turbo diagnostic line follows it.

@@ -62,6 +62,7 @@ pub mod zlib_stream;
 
 pub mod message_port;
 
+pub mod plugin_reporters;
 pub mod process_compat;
 pub mod process_usage;
 
