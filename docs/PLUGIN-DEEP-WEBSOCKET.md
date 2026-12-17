@@ -1,7 +1,7 @@
 # Deep mocks and WebSocket mock baseline (#504, #505)
 
-The real installed packages already work for the tested surface. No new runtime flag or
-replacement implementation is added by this change. Defaults remain unchanged.
+The real installed packages already work for the tested surface. Optional missing-package
+fallback bundles are described below. Defaults remain unchanged.
 
 Pinned fixture dependencies: vitest-mock-extended 6.0.1, vitest-websocket-mock 0.8.0,
 Vitest 5.1.2 and TypeScript 5.9.3. Install with `npm ci` in
@@ -14,9 +14,9 @@ bidirectional messages, close and server cleanup/reuse. TypeScript no-emit check
 also passes. Assertions exercise the actual packages and mock-socket server; no real
 network transport or accessibility/DOM behavior is claimed.
 
-This is baseline evidence, not full issue completion. Not yet established: native
-out-of-the-box equivalents without installed packages, every option/error diagnostic,
-all asymmetric argument cases, and cross-file reused-isolate isolation. Those need
+This baseline and bundled-oracle evidence is not full issue completion. Native resolver
+validation, every option/error diagnostic, all asymmetric argument cases, and cross-file
+reused-isolate isolation are not yet established. Those need
 additional evidence before claiming parity. A new opt-in implementation must preserve
 this working installed-package path and default behavior.
 
