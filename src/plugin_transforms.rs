@@ -121,14 +121,14 @@ fn react_args_for(
     }
     if options
         .values()
-        .any(|value| value.as_str().is_some_and(|text| text.trim().is_empty()))
+        .any(|value| value.as_str().unwrap().trim().is_empty())
     {
         return Err("React option strings must not be empty".into());
     }
     validate_react_values(options)?;
     let runtime = options
         .get("jsxRuntime")
-        .and_then(|v| v.as_str())
+        .map(|value| value.as_str().unwrap())
         .unwrap_or("automatic");
     match runtime {
         "automatic" => automatic_args(options),
@@ -153,15 +153,21 @@ fn validate_react_values(
             }
         }
     }
-    if options
-        .get("jsxImportSource")
-        .and_then(|value| value.as_str())
-        .is_some_and(|text| {
-            text.chars()
-                .any(|character| character.is_whitespace() || character == '\0')
-        })
-    {
-        return Err("jsxImportSource must not contain whitespace or NUL".into());
+    validate_import_source(options)
+}
+
+fn validate_import_source(
+    options: &serde_json::Map<String, serde_json::Value>,
+) -> Result<(), String> {
+    if let Some(value) = options.get("jsxImportSource") {
+        if value
+            .as_str()
+            .unwrap()
+            .chars()
+            .any(|character| character.is_whitespace() || character == '\0')
+        {
+            return Err("jsxImportSource must not contain whitespace or NUL".into());
+        }
     }
     Ok(())
 }
@@ -248,55 +254,5 @@ pub(crate) fn cache_scope(path: std::path::PathBuf) -> std::path::PathBuf {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn options(text: &str) -> serde_json::Map<String, serde_json::Value> {
-        serde_json::from_str::<serde_json::Value>(text)
-            .unwrap()
-            .as_object()
-            .unwrap()
-            .clone()
-    }
-
-    #[test]
-    fn jsx_modes_reject_unknown_and_conflicting_options() {
-        assert_eq!(
-            react_args_for(&options(
-                r#"{"jsxRuntime":"classic","jsxFactory":"h","jsxFragment":"Fragment"}"#
-            ))
-            .unwrap(),
-            [
-                "--jsx=transform",
-                "--jsx-factory=h",
-                "--jsx-fragment=Fragment"
-            ]
-        );
-        assert_eq!(
-            react_args_for(&options(r#"{"jsxImportSource":"preact"}"#)).unwrap(),
-            ["--jsx=automatic", "--jsx-import-source=preact"]
-        );
-        for input in [
-            r#"{"babel":{}}"#,
-            r#"{"jsxRuntime":"other"}"#,
-            r#"{"jsxFactory":"h"}"#,
-            r#"{"jsxRuntime":"classic","jsxImportSource":"react"}"#,
-            r#"{"jsxImportSource":""}"#,
-            r#"{"jsxRuntime":"classic","jsxFactory":"a b"}"#,
-            r#"{"jsxImportSource":"a b"}"#,
-        ] {
-            assert!(react_args_for(&options(input)).is_err(), "{input}");
-        }
-    }
-
-    #[test]
-    fn mapper_protocol_errors_are_not_silent_fallbacks() {
-        assert!(validate_mapper_output("config log\n{}").is_err());
-        assert!(validate_mapper_output("{}").is_err());
-        assert!(validate_mapper_output(r#"{"moduleNameMapper":{"[":"x"}}"#).is_err());
-        assert!(
-            validate_mapper_output(r#"{"moduleNameMapper":{"^@/(.*)$":"<rootDir>/src/$1"}}"#)
-                .is_ok()
-        );
-    }
-}
+#[path = "plugin_transforms_tests.rs"]
+mod tests;
