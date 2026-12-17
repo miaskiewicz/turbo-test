@@ -71,7 +71,8 @@ silently dropping them. The optional tsconfig file is relative to the discovery
 root and must exist. It supplies paths/extends through the existing native
 resolver; it does not execute `vite-tsconfig-paths` hooks.
 
-The options apply to native esbuild transforms, setup bundles, dependency JSX,
+The options select the configured esbuild route instead of the default native
+oxc fast path. They apply to app transforms, setup bundles, dependency JSX,
 and the one-shot TypeScript decorator-metadata path. The latter bypasses the
 persistent compiler worker when compatibility flags are on so a stale worker
 cannot keep old project options. Caches are separated by selected project/options.
