@@ -73,3 +73,21 @@ test('missing dependencies name failure, real package remains installed', async 
   } finally { await rm(dir, { recursive: true, force: true }); }
   assert.equal(JSON.parse(await readFile(path.resolve(path.dirname(require.resolve('vite-plugin-svgr')), '../package.json'), 'utf8')).version, '5.2.0');
 });
+
+test('invalid option values are rejected even when upstream coerces them', async () => {
+  const invalid = [
+    { expandProps: 'garbage' }, { ref: 'yes' }, { exportType: 'wrong' },
+    { svgProps: [] }, { svgProps: { role: 1 } }, { replaceAttrValues: null },
+    { namedExport: 'not-valid' }, { icon: {} }, { memo: 1 },
+  ];
+  for (const options of invalid) {
+    assert.throws(() => optionsFor(JSON.stringify(options)), /Invalid TURBO_SVGR_OPTIONS value/);
+    await assert.rejects(compile({ filename, source, options: JSON.stringify(options) }), /Invalid TURBO_SVGR_OPTIONS value/);
+  }
+  const upstreamRef = await svgr({ svgrOptions: { runtimeConfig: false, ref: 'yes' } }).load.call({}, `${filename}?react`);
+  assert.match(upstreamRef.code, /forwardRef/);
+  const upstreamExport = await svgr({ svgrOptions: { runtimeConfig: false, exportType: 'wrong' } }).load.call({}, `${filename}?react`);
+  assert.match(upstreamExport.code, /default/);
+  const upstreamExpand = await svgr({ svgrOptions: { runtimeConfig: false, expandProps: 'garbage' } }).load.call({}, `${filename}?react`);
+  assert.match(upstreamExpand.code, /\.\.\.props/);
+});

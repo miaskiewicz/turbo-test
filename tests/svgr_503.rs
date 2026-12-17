@@ -144,3 +144,37 @@ test('missing packages are explicit', () => {
         &[("TURBO_SVGR", "1")],
     );
 }
+
+#[test]
+fn invalid_supported_option_values_are_explicit_errors() {
+    let p = project("svgr-503-option-values");
+    for options in [
+        r#"{"expandProps":"garbage"}"#,
+        r#"{"ref":"yes"}"#,
+        r#"{"exportType":"wrong"}"#,
+        r#"{"svgProps":[]}"#,
+    ] {
+        passed(
+            &p,
+            r#"
+test('bad values are rejected', () => {
+ expect(()=>require('./icon.svg?react')).toThrow('Invalid TURBO_SVGR_OPTIONS value:');
+});"#,
+            &[("TURBO_SVGR", "1"), ("TURBO_SVGR_OPTIONS", options)],
+        );
+    }
+}
+
+#[test]
+fn missing_svg_import_is_a_file_load_failure() {
+    let p = project("svgr-503-missing-import");
+    p.file("a.test.js", "import Icon from './missing.svg?react'; test('cannot run',()=>expect(Icon).toBeDefined());");
+    let r = turbo_test(
+        &p.dir,
+        &["--environment", "node", "--reporter", "json"],
+        &[("TURBO_SVGR", "1")],
+    );
+    assert_ne!(r.code, Some(0), "{}", r.all());
+    assert!(r.all().contains("SVGR transform failed"), "{}", r.all());
+    assert_eq!(json_report(&r)["numFailedTestSuites"], 1, "{}", r.all());
+}

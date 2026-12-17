@@ -24,7 +24,13 @@ to the content-free stub.
 `replaceAttrValues`, `exportType` and `namedExport`. Default export is SVGR's
 normal default. Unlike the old stub, it does not also invent a `ReactComponent`
 export; request `{"exportType":"named","namedExport":"ReactComponent"}`
-when that export is required. SVG children, attributes, props and refs come from
+when that export is required. Boolean options require booleans. `expandProps`
+accepts `true`, `false`, `"start"` or `"end"`; `icon` accepts a boolean, string
+or finite number. `svgProps` and `replaceAttrValues` require string-valued JSON
+objects. `exportType` is `"default"` or `"named"`; `namedExport` must be a nonempty
+ASCII JavaScript identifier. Invalid values fail explicitly. This is intentionally
+stricter than upstream's unchecked/coerced values (for example `ref:"yes"`,
+`expandProps:"garbage"` or `exportType:"wrong"`). SVG children, attributes, props and refs come from
 the upstream transform. The generated module binds to the SVG project's React
 instance, including when its cache is outside that project.
 
