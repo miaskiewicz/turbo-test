@@ -31,15 +31,16 @@ node tests/data/plugin_matchers/node_modules/jest/bin/jest.js --config tests/dat
 node tests/data/plugin_matchers/node_modules/vitest/vitest.mjs run --root tests/data/plugin_matchers --config vitest.config.mjs
 ```
 
-Both oracles pass 9/9 with two shared snapshots. Tests include real Emotion-styled
+Both oracles pass 11/11 with two shared snapshots. Tests include real Emotion-styled
 React rendering under act, nested/media CSS rules, expected diagnostic failures,
-invalid matcher inputs, and rejected async matcher assertions. The JSON reports
+invalid matcher inputs, all 16 DOM query matcher families, ordering/pressed/error
+states, and rejected async matcher assertions. The JSON reports
 are retained here. The underlying renderer and matcher packages are real.
 
 ## Native bundled payload checks
 
 The exact new bundle files were explicitly loaded as fixture setup on the unchanged
-native binary. native-bundled-package-coexistence.json records 9/9 passed and both
+native binary. native-bundled-package-coexistence.json records 11/11 passed and both
 oracle snapshots compared unchanged, including real-package registration after
 the bundled matchers. The setup command used --config bundle.config.cjs,
 --environment turbo-dom, --compat vitest, --jobs 1 and isolated TURBO_CACHE_DIR.
@@ -61,3 +62,6 @@ retained in vendor and copied into the shipped THIRD_PARTY_NOTICES.md.
 No full browser, layout, accessibility, React renderer or exhaustive matcher parity
 claim is made. New behavior requires explicit flags. See docs/PLUGIN-MATCHERS.md
 for precedence, limits and the separate automatic Emotion snapshot flag.
+
+The earlier focused native Jest-mode payload run passed 9/9 with both shared
+snapshots; its receipt is native-bundled-package-coexistence-jest.json.

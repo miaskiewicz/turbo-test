@@ -42,8 +42,8 @@ fn passes(p: &Project, args: &[&str], flags: &[(&str, &str)], count: u64) {
 fn enabled_matchers_use_real_pass_fail_async_and_asymmetric_contracts() {
     let p = project("plugin-matchers-enabled");
     checks(&p);
-    passes(&p, &["--reporter", "json", "--compat", "vitest"], &FLAGS, 7);
-    passes(&p, &["--reporter", "json", "--compat", "jest"], &FLAGS, 7);
+    passes(&p, &["--reporter", "json", "--compat", "vitest"], &FLAGS, 9);
+    passes(&p, &["--reporter", "json", "--compat", "jest"], &FLAGS, 9);
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn matchers_survive_reuse_and_new_processes_keep_defaults() {
         &p,
         &["--reporter", "json", "--no-isolate", "--jobs", "1"],
         &FLAGS,
-        14,
+        18,
     );
     let off = project("plugin-matchers-off-after-enabled");
     off.file(
@@ -122,6 +122,25 @@ fn emotion_snapshot_matches_real_jest_and_vitest_oracle() {
         &[("TURBO_EMOTION_SNAPSHOTS", "1")],
         1,
     );
+    let path = "__snapshots__/snapshots.test.cjs.snap";
+    let oracle = std::fs::read_to_string(p.path(path)).unwrap();
+    p.file(path, &oracle.replace("hello &lt;world&gt;", "wrong text"));
+    let mismatch = turbo_test(
+        &p.dir,
+        &["--reporter", "json"],
+        &[("TURBO_EMOTION_SNAPSHOTS", "1")],
+    );
+    assert_ne!(mismatch.code, Some(0), "{}", mismatch.all());
+    assert_eq!(json_report(&mismatch)["numFailedTests"], 1);
+    passes(
+        &p,
+        &["--reporter", "json", "--update"],
+        &[("TURBO_EMOTION_SNAPSHOTS", "1")],
+        1,
+    );
+    let updated = std::fs::read_to_string(p.path(path)).unwrap();
+    assert!(updated.contains("hello &lt;world&gt;"));
+    assert_eq!(updated.matches(".emotion-0 {").count(), 1);
 }
 
 #[test]
