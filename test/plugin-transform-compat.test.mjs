@@ -228,3 +228,29 @@ test('default tsconfig lookup matches real ts-jest rootDir rather than cwd or co
     assert.equal(tsJestOptions({}, cwd, rootDir), upstream.tsconfigFilePath);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('compiler identity tracks real package-extends configs and package entry changes', { skip: !installed && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, () => {
+  const directory = mkdtempSync(path.join(fixture, 'package-project-'));
+  try {
+    const { mkdirSync } = require('node:fs');
+    const packageDir = path.join(directory, 'node_modules/@config/base');
+    mkdirSync(packageDir, { recursive: true });
+    writeFileSync(path.join(directory, 'input.ts'), 'export const value = 1;');
+    const project = path.join(directory, 'tsconfig.json');
+    writeFileSync(project, '{"extends":"@config/base"}');
+    const packageFile = path.join(packageDir, 'package.json');
+    const first = path.join(packageDir, 'first.json');
+    const second = path.join(packageDir, 'second.json');
+    writeFileSync(first, '{"compilerOptions":{"target":"ES2021"}}');
+    writeFileSync(second, '{"compilerOptions":{"target":"ES2022"}}');
+    writeFileSync(packageFile, '{"name":"@config/base","tsconfig":"first.json"}');
+    const before = compilerConfiguration(project);
+    assert.ok(before.configFiles.includes(packageFile), JSON.stringify(before.configFiles));
+    assert.ok(before.configFiles.includes(first));
+    writeFileSync(packageFile, '{"name":"@config/base","tsconfig":"second.json"}');
+    const after = compilerConfiguration(project);
+    assert.ok(after.configFiles.includes(second));
+    assert.notEqual(after.identity, before.identity);
+    assert.notEqual(after.compilerOptions.target, before.compilerOptions.target);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
