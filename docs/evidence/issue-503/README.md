@@ -21,7 +21,7 @@ TURBO_CACHE_DIR=/private/tmp/svgr-503-baseline-cache \
   --reporter json baseline.test.js
 ```
 
-`npm test --prefix tests/data/svgr_503`: 10/10 real upstream oracle cases passed.
+`npm test --prefix tests/data/svgr_503`: 11/11 real upstream/helper oracle cases passed.
 Invalid supported-option values now reject explicitly. The real oracle confirms upstream coerces `ref:"yes"`, `expandProps:"garbage"` and `exportType:"wrong"`; this intentional stricter contract is documented.
 See `oracle.txt`; exact versions and tarball integrity are in the fixture lock.
 `npx --yes oxlint@1.87.0 -c .oxlintrc.complexity.json scripts/svgr-transform.cjs`

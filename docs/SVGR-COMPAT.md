@@ -32,7 +32,8 @@ ASCII JavaScript identifier. Invalid values fail explicitly. This is intentional
 stricter than upstream's unchecked/coerced values (for example `ref:"yes"`,
 `expandProps:"garbage"` or `exportType:"wrong"`). SVG children, attributes, props and refs come from
 the upstream transform. The generated module binds to the SVG project's React
-instance, including when its cache is outside that project.
+instance using the runner's resolved React path (including configured aliases),
+even when its cache is outside that project.
 
 This path uses classic React JSX lowering. It does not execute Vite hooks,
 read `.svgrrc`, run custom Babel/SVGO plugins, or consume a Vite plugin's options.

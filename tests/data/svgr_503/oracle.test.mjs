@@ -91,3 +91,8 @@ test('invalid option values are rejected even when upstream coerces them', async
   const upstreamExpand = await svgr({ svgrOptions: { runtimeConfig: false, expandProps: 'garbage' } }).load.call({}, `${filename}?react`);
   assert.match(upstreamExpand.code, /\.\.\.props/);
 });
+test('host-resolved React path wins over Node package resolution', async () => {
+  const code = await compile({ filename, source, react: '/virtual/project/react-alias.js' });
+  assert.match(code, /from "\/virtual\/project\/react-alias.js"/);
+  assert.doesNotMatch(code, /node_modules\/react/);
+});

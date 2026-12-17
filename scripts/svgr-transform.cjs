@@ -41,8 +41,8 @@ function dependency(req, name) {
     return createRequire(plugin)(name);
   }
 }
-function reactImport(code, filename) {
-  const react = projectRequire(filename).resolve('react');
+function reactImport(code, filename, resolved) {
+  const react = resolved || projectRequire(filename).resolve('react');
   return code.replace(/from (["'])react\1/g, `from ${JSON.stringify(react)}`);
 }
 async function compile(input) {
@@ -54,7 +54,7 @@ async function compile(input) {
   const code = await transform(input.source, { ...options, plugins: [jsx], runtimeConfig: false }, {
     filePath: input.filename, caller: { name: 'turbo-test' },
   });
-  return esbuild.transformSync(reactImport(code, input.filename), {
+  return esbuild.transformSync(reactImport(code, input.filename, input.react), {
     loader: 'jsx', format: 'esm', jsx: 'transform', sourcefile: input.filename,
   }).code;
 }

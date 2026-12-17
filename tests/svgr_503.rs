@@ -178,3 +178,23 @@ fn missing_svg_import_is_a_file_load_failure() {
     assert!(r.all().contains("SVGR transform failed"), "{}", r.all());
     assert_eq!(json_report(&r)["numFailedTestSuites"], 1, "{}", r.all());
 }
+
+#[test]
+fn real_transform_uses_runner_react_alias() {
+    let p = project("svgr-503-react-alias");
+    p.file("custom-react.js", r#"
+import * as actual from './node_modules/react/index.js';
+export const createElement = (...args) => actual.cloneElement(actual.createElement(...args), {'data-alias':true});
+"#);
+    let alias = format!("react\u{1f}{}", p.path("custom-react.js").display());
+    passed(
+        &p,
+        r#"
+import Icon from './icon.svg?react';
+test('React alias is the exact renderer instance', () => {
+ expect(Icon({}).props['data-alias']).toBe(true);
+ expect(Icon({}).props.children[1].props['data-alias']).toBe(true);
+});"#,
+        &[("TURBO_SVGR", "1"), ("TURBO_ALIAS", &alias)],
+    );
+}
