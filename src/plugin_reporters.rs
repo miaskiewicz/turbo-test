@@ -26,10 +26,11 @@ const SILENT_KEYS: &[&str] = &[
 ];
 
 pub fn enabled() -> bool {
-    matches!(
-        std::env::var("TURBO_REPORTER_COMPAT").as_deref(),
-        Ok("1" | "true")
-    )
+    flag_enabled(std::env::var("TURBO_REPORTER_COMPAT").ok().as_deref())
+}
+
+fn flag_enabled(value: Option<&str>) -> bool {
+    matches!(value, Some("1" | "true"))
 }
 
 pub fn parse(name: &str) -> Option<Reporter> {
@@ -75,8 +76,6 @@ pub fn prepare(opts: &mut Options) -> Result<(), String> {
     if opts.output_file.is_none() {
         opts.output_file = default_output(opts.reporter);
     }
-    // Capture guest output. Silent reporting still shows failures, not guest console noise.
-    std::env::set_var("TURBO_CAPTURE_LOGS", "1");
     Ok(())
 }
 
@@ -174,29 +173,36 @@ fn validate_template(template: &str) -> Result<(), String> {
 }
 
 pub fn default_output(reporter: Reporter) -> Option<String> {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    output_path(reporter, |key| std::env::var(key).ok(), &cwd)
+}
+
+fn output_path(
+    reporter: Reporter,
+    get: impl Fn(&str) -> Option<String>,
+    cwd: &Path,
+) -> Option<String> {
     let path = match reporter {
-        Reporter::JestJunit => junit_output(),
-        Reporter::Html => PathBuf::from(env("JEST_HTML_REPORTERS_PUBLIC_PATH", ".")).join(env(
-            "JEST_HTML_REPORTERS_FILE_NAME",
-            "jest_html_reporters.html",
-        )),
+        Reporter::JestJunit => junit_output(&get),
+        Reporter::Html => {
+            PathBuf::from(get("JEST_HTML_REPORTERS_PUBLIC_PATH").unwrap_or_else(|| ".".into()))
+                .join(
+                    get("JEST_HTML_REPORTERS_FILE_NAME")
+                        .unwrap_or_else(|| "jest_html_reporters.html".into()),
+                )
+        }
         _ => return None,
     };
-    let root = env(
-        "TURBO_ROOT",
-        &std::env::current_dir()
-            .unwrap_or_default()
-            .to_string_lossy(),
-    );
+    let root = get("TURBO_ROOT").unwrap_or_else(|| cwd.to_string_lossy().into_owned());
     Some(path.to_string_lossy().replace("<rootDir>", &root))
 }
 
-fn junit_output() -> PathBuf {
-    if let Ok(path) = std::env::var("JEST_JUNIT_OUTPUT_FILE") {
+fn junit_output(get: impl Fn(&str) -> Option<String>) -> PathBuf {
+    if let Some(path) = get("JEST_JUNIT_OUTPUT_FILE") {
         return path.into();
     }
-    PathBuf::from(env("JEST_JUNIT_OUTPUT_DIR", "."))
-        .join(env("JEST_JUNIT_OUTPUT_NAME", "junit.xml"))
+    PathBuf::from(get("JEST_JUNIT_OUTPUT_DIR").unwrap_or_else(|| ".".into()))
+        .join(get("JEST_JUNIT_OUTPUT_NAME").unwrap_or_else(|| "junit.xml".into()))
 }
 
 fn escape(text: &str) -> String {
