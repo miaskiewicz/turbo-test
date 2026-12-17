@@ -180,8 +180,10 @@ fn termination_without_a_guest_exception_reports_failure_and_is_recoverable() {
         let result = evaluate(scope, "STOP_FLAG", "stopPlugin(); for (;;) {}");
         scope.cancel_terminate_execution();
         let error = result.unwrap_err();
-        assert!(error.contains("STOP_FLAG installation failed"));
-        assert!(error.contains("could not compile pinned plugin bundle"));
+        assert_eq!(
+            error,
+            "turbo-test: STOP_FLAG installation failed: execution terminated"
+        );
         checked(scope, "1 + 1");
     });
 }
@@ -210,4 +212,16 @@ fn host_capture_prelude_is_installed_before_guest_process_changes() {
         checked(scope, &prelude);
         checked(scope, "if (typeof __TT_MATCHER_PLUGIN_CAPTURES !== 'boolean') throw Error('host flag missing');");
     });
+}
+
+#[test]
+fn installation_diagnostics_preserve_reported_and_absent_exception_messages() {
+    assert_eq!(
+        installation_error("MISSING", None),
+        "turbo-test: MISSING installation failed: could not compile pinned plugin bundle"
+    );
+    assert_eq!(
+        installation_error("REPORTED", Some("Error: original detail".into())),
+        "turbo-test: REPORTED installation failed: Error: original detail"
+    );
 }

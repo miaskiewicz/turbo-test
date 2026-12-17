@@ -92,14 +92,22 @@ fn evaluate(scope: &mut v8::PinScope, name: &str, source: &str) -> Result<(), St
     let result = v8::String::new(tc, source)
         .and_then(|code| v8::Script::compile(tc, code, None))
         .and_then(|script| script.run(tc));
+    if tc.has_terminated() {
+        return Err(installation_error(
+            name,
+            Some("execution terminated".into()),
+        ));
+    }
     if result.is_some() {
         return Ok(());
     }
-    let message = tc
-        .exception()
-        .map(|error| error.to_rust_string_lossy(tc))
-        .unwrap_or_else(|| "could not compile pinned plugin bundle".into());
-    Err(format!("turbo-test: {name} installation failed: {message}"))
+    let message = tc.exception().map(|error| error.to_rust_string_lossy(tc));
+    Err(installation_error(name, message))
+}
+
+fn installation_error(name: &str, message: Option<String>) -> String {
+    let message = message.unwrap_or_else(|| "could not compile pinned plugin bundle".into());
+    format!("turbo-test: {name} installation failed: {message}")
 }
 
 #[cfg(test)]
