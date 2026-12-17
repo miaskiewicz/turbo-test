@@ -190,6 +190,20 @@ fn unsupported_options_and_write_errors_fail_clearly() {
     );
     assert_eq!(template.code, Some(2));
     assert!(template.stderr.contains("unsupported reporter template"));
+    let bool_error = run(
+        &p,
+        &["--reporter", "silent", "pass.test.cjs"],
+        &[("JEST_SILENT_REPORTER_DOTS", "garbage")],
+    );
+    assert_eq!(bool_error.code, Some(2));
+    assert!(bool_error.stderr.contains("requires true, false, 1 or 0"));
+    let false_dots = run(
+        &p,
+        &["--reporter", "silent", "pass.test.cjs"],
+        &[("JEST_SILENT_REPORTER_DOTS", "false")],
+    );
+    assert_eq!(false_dots.code, Some(0));
+    assert!(false_dots.stderr.is_empty());
     let unknown = run(&p, &["--reporter", "not-real", "pass.test.cjs"], &[]);
     assert_eq!(unknown.code, Some(2));
     assert!(unknown.stderr.contains("unsupported reporter"));

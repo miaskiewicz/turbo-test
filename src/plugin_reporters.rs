@@ -70,9 +70,7 @@ pub fn prepare(opts: &mut Options) -> Result<(), String> {
         return Ok(());
     };
     validate_options(prefix, keys, std::env::vars().map(|(key, _)| key))?;
-    if opts.reporter == Reporter::JestJunit {
-        validate_templates()?;
-    }
+    validate_kind(opts.reporter)?;
     reject_silent_output(opts)?;
     if opts.output_file.is_none() {
         opts.output_file = default_output(opts.reporter);
@@ -80,6 +78,41 @@ pub fn prepare(opts: &mut Options) -> Result<(), String> {
     // Capture guest output. Silent reporting still shows failures, not guest console noise.
     std::env::set_var("TURBO_CAPTURE_LOGS", "1");
     Ok(())
+}
+
+/// Reject config reporter options rather than silently ignoring third-party behavior.
+pub(crate) fn validate_config_metadata(value: &serde_json::Value) -> Result<(), String> {
+    if value["hasReporters"].as_bool() == Some(true) {
+        return Err("TURBO_REPORTER_COMPAT does not load config reporters or reporter tuples; remove reporters from config and use explicit --reporter plus documented environment options".into());
+    }
+    Ok(())
+}
+
+fn validate_kind(reporter: Reporter) -> Result<(), String> {
+    match reporter {
+        Reporter::JestJunit => validate_templates(),
+        Reporter::Silent => validate_silent(),
+        _ => Ok(()),
+    }
+}
+
+fn validate_silent() -> Result<(), String> {
+    for key in SILENT_KEYS {
+        parse_bool(key, &env(key, ""))?;
+    }
+    Ok(())
+}
+
+fn parse_bool(key: &str, value: &str) -> Result<bool, String> {
+    match value {
+        "" | "0" | "false" => Ok(false),
+        "1" | "true" => Ok(true),
+        _ => Err(format!("{key} requires true, false, 1 or 0")),
+    }
+}
+
+fn silent_enabled(key: &str) -> bool {
+    parse_bool(key, &env(key, "")).unwrap_or(false)
 }
 
 fn reject_silent_output(opts: &Options) -> Result<(), String> {
@@ -212,13 +245,7 @@ pub fn render_junit(names: &[PathBuf], res: &[FileResult]) -> String {
         .filter(|case| case.status != "todo")
         .count();
     let failures: u32 = res.iter().map(|r| r.failed).sum();
-    let errors = if env("JEST_JUNIT_REPORT_TEST_SUITE_ERRORS", "false") == "true" {
-        res.iter()
-            .filter(|r| r.failed_file && r.tests.is_empty())
-            .count()
-    } else {
-        0
-    };
+    let errors: usize = res.iter().map(junit_error_count).sum();
     let suites = res
         .iter()
         .map(|r| junit_suite(&names[r.idx].to_string_lossy(), r))
@@ -236,17 +263,61 @@ fn junit_suite(file: &str, result: &FileResult) -> String {
         .map_or("undefined", String::as_str);
     let values = vars(file, title, &[], title);
     let name = template(&env("JEST_JUNIT_SUITE_NAME", "{title}"), &values);
-    let cases = result
+    let mut cases = result
         .tests
         .iter()
         .map(|case| junit_case(file, title, case))
         .collect::<String>();
+    let extras = extra_errors(result);
+    for (name, message) in &extras {
+        cases.push_str(&error_case(name, message));
+    }
     let pending = result
         .tests
         .iter()
         .filter(|case| skipped(&case.status))
         .count();
-    format!("\n<testsuite name=\"{}\" tests=\"{}\" failures=\"{}\" errors=\"0\" skipped=\"{pending}\" time=\"{}\">{cases}\n</testsuite>", escape(&name), result.tests.iter().filter(|case| case.status != "todo").count(), result.failed, result.dur_ms / 1000.0)
+    format!("\n<testsuite name=\"{}\" tests=\"{}\" failures=\"{}\" errors=\"{}\" skipped=\"{pending}\" time=\"{}\">{cases}\n</testsuite>", escape(&name), result.tests.iter().filter(|case| case.status != "todo").count(), result.failed, extras.len(), result.dur_ms / 1000.0)
+}
+
+fn junit_error_count(result: &FileResult) -> usize {
+    if !result.tests.is_empty() {
+        return extra_errors(result).len();
+    }
+    usize::from(result.failed_file && env("JEST_JUNIT_REPORT_TEST_SUITE_ERRORS", "false") == "true")
+}
+
+fn extra_errors(result: &FileResult) -> Vec<(String, String)> {
+    let mut errors: Vec<_> = result
+        .suite_errors
+        .iter()
+        .map(|suite| {
+            let message = suite
+                .errors
+                .iter()
+                .map(|error| error.message.as_str())
+                .collect::<Vec<_>>()
+                .join("\n");
+            (suite.name.clone(), message)
+        })
+        .collect();
+    if !result.file_message.is_empty() {
+        errors.push(("file error".into(), result.file_message.clone()));
+    }
+    errors.extend(
+        result
+            .unhandled_errors
+            .iter()
+            .map(|message| ("unhandled error".into(), message.clone())),
+    );
+    if result.failed_file && result.failed == 0 && errors.is_empty() {
+        errors.push(("file failure".into(), result.line.clone()));
+    }
+    errors
+}
+
+fn error_case(name: &str, message: &str) -> String {
+    format!("<testcase classname=\"Test suite failed\" name=\"{}\" time=\"0\"><error>{}</error></testcase>", escape(name), escape(message))
 }
 
 fn junit_load_error(file: &str, result: &FileResult) -> String {
@@ -333,7 +404,7 @@ fn html_suite(file: &str, result: &FileResult) -> String {
 pub fn render_silent(names: &[PathBuf], res: &[FileResult]) -> String {
     let mut out = String::new();
     for result in res {
-        if !env("JEST_SILENT_REPORTER_DOTS", "").is_empty() {
+        if silent_enabled("JEST_SILENT_REPORTER_DOTS") {
             out.push('.');
         }
         if result.failed_file {
@@ -343,14 +414,14 @@ pub fn render_silent(names: &[PathBuf], res: &[FileResult]) -> String {
             ));
         }
     }
-    if !env("JEST_SILENT_REPORTER_DOTS", "").is_empty() {
+    if silent_enabled("JEST_SILENT_REPORTER_DOTS") {
         out.push('\n');
     }
     out
 }
 
 fn silent_failure(file: &str, result: &FileResult) -> String {
-    let path = if env("JEST_SILENT_REPORTER_SHOW_PATHS", "").is_empty() {
+    let path = if !silent_enabled("JEST_SILENT_REPORTER_SHOW_PATHS") {
         String::new()
     } else {
         format!("\n{file}")

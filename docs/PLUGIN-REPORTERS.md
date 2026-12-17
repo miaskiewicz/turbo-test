@@ -48,7 +48,9 @@ this opt-in follows that quirk. Ordinary `junit` when the flag is off retains
 its existing TODO-as-skipped behavior. Failed test messages remain failures.
 Load/collection failures keep a failing process exit code. Like jest-junit,
 they need `JEST_JUNIT_REPORT_TEST_SUITE_ERRORS=true` for a synthetic `<error>`
-case in XML. No such error is converted to a passing run.
+case in XML. No such error is converted to a passing run. Hook/file/run-level
+errors beside collected tests also get synthetic error cases and error counters;
+this keeps runner-specific failures visible even when individual tests passed.
 
 ## HTML options
 
@@ -70,8 +72,9 @@ links or custom metadata. Default title differs from upstream's empty title.
 Silent mode prints no passing-task lines, guest console output, or summary.
 Failed cases and load/file errors still print to stderr and keep the normal
 failure exit code. `JEST_SILENT_REPORTER_DOTS` prints one dot per completed file;
-`JEST_SILENT_REPORTER_SHOW_PATHS` prints the path before a failed file. These use
-upstream truthy-string semantics (even `false` is a nonempty string). Snapshot
+`JEST_SILENT_REPORTER_SHOW_PATHS` prints the path before a failed file. These accept
+only `true`/`1` (on) or `false`/`0`/empty (off); other values fail. This intentionally
+differs from upstream's truthy-string behavior, where even `false` enables an option. Snapshot
 and run-level failure exit codes stay with the runner. The upstream reporter's
 custom snapshot status text is not replicated. `--outputFile` is unsupported
 for silent mode and fails clearly.
@@ -82,7 +85,10 @@ Only the documented environment options are supported. Other options under
 that reporter's `JEST_JUNIT_`, `JEST_HTML_REPORTERS_`, or
 `JEST_SILENT_REPORTER_` prefix fail clearly. Reporter tuples, option callbacks,
 package.json reporter configuration and external reporter classes are not
-loaded; use the explicit CLI reporter and environment options above. This
+loaded; use the explicit CLI reporter and environment options above. With the flag
+on, a selected config that declares `reporters` fails before guest tests instead of
+silently dropping reporter tuples/options. Parsed config metadata is shared with the
+transform opt-in when both are enabled, so this check does not evaluate it twice. This
 keeps a real installed plugin available to Jest without replacing its files or
 pretending to run arbitrary third-party reporter code.
 
