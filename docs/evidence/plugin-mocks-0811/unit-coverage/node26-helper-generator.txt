@@ -1,0 +1,29 @@
+✔ named package lookup skips absent and anonymous package manifests (2.474333ms)
+✔ license files, README license and malformed notice errors are preserved (1.117875ms)
+✔ real esbuild produces deterministic inventory, formats, external API and hashes (38.813042ms)
+✔ CLI entry ignores imports and accepts an explicit rebuild root (24.344416ms)
+✔ fetch compatibility uses only the captured host boolean (0.789375ms)
+✔ Response init accepts dictionaries and rejects primitive init (0.428291ms)
+✔ unsigned status conversion matches current Node coercion (0.257042ms)
+✔ Response status defaults, coercion and single getter read are observed (0.305667ms)
+✔ null-body statuses reject even an empty body but allow omitted or null bodies (0.242958ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 150.057459
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------
+ℹ file                     | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------
+ℹ scripts                  |        |          |         | 
+ℹ  bundle-plugin-mocks.mjs | 100.00 |   100.00 |  100.00 | 
+ℹ src                      |        |          |         | 
+ℹ  plugin_mocks_runtime.js | 100.00 |   100.00 |  100.00 | 
+ℹ -------------------------------------------------------------------------
+ℹ all files                | 100.00 |   100.00 |  100.00 | 
+ℹ -------------------------------------------------------------------------
+ℹ end of coverage report
