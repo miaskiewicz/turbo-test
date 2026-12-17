@@ -197,7 +197,12 @@ fn coverage_all_keeps_unused_sfc_branches_and_fails_closed_on_bad_sources() {
         &["--coverage-all", "--coverage-thresholds", "branches=100"],
         FLAGS,
     );
-    assert_ne!(r.code, Some(0), "{}", r.all());
+    assert_eq!(r.code, Some(1), "{}", r.all());
+    assert!(
+        r.all().contains("coverage threshold FAILURES"),
+        "{}",
+        r.all()
+    );
     assert_eq!(test_report(&p)["numPassedTests"], 4);
     let unused = section(&lcov, "Unused.vue");
     assert!(
@@ -227,7 +232,7 @@ fn coverage_all_keeps_unused_sfc_branches_and_fails_closed_on_bad_sources() {
         unused
             .lines()
             .filter(|row| row.starts_with("BRDA:"))
-            .all(|row| row.ends_with(",0")),
+            .all(|row| matches!(row.rsplit(',').next(), Some("0" | "-"))),
         "{lcov}"
     );
     p.file(
