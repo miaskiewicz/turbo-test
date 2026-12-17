@@ -68,3 +68,19 @@ identity, non-Unicode paths, atomic publication failures and V8 setup failures.
 Their actual native branch map remains a root integration check; no 100% Rust
 coverage claim is made by this JS receipt. The disabled native matcher fixture
 now asserts Chai's existing invalid-property error, verified on unchanged d4.
+
+## D8 native real-engine rerun
+
+The historical screen blocker is clear on exact producer `d8ded834b` and runner
+`1aff4c6`. Four isolated targeted native runs pass: installed jest-axe, installed
+vitest-axe, Jest fallback, Vitest fallback. Each checks genuine engine results,
+positive/negative rules, configuration/error propagation and body restoration.
+No screen injection or engine substitute. `d8-native-axe.json` records exact
+source/binary hashes, raw reports and the genuine package versions.
+
+An initial fallback-named fixture lived under a parent with real plugins, so its
+results were excluded as fallback evidence. True fallback checks ran again in an
+external project containing only genuine axe-core. The accidental broader red
+run is also retained: it exposed an existing installed canvas mock/runner
+DOMMatrix class-brand seam, independently reproduced on DOM 0.8.10. It is not
+a new DOM producer defect and does not invalidate these isolated axe checks.
