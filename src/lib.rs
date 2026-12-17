@@ -49,6 +49,7 @@ pub mod node_compat;
 pub mod parse_error;
 pub(crate) mod plugin_deep_ws;
 mod plugin_mocks;
+pub(crate) mod plugin_transforms;
 pub mod pnpm_ancestor;
 pub mod rsa_compat;
 mod run_history;

@@ -490,6 +490,9 @@ fn base_resolve_options(
 
 /// Nearest tsconfig.json walking up from `dir` (so `paths` aliases resolve per project).
 fn nearest_tsconfig(dir: &Path) -> Option<PathBuf> {
+    if let Some(project) = crate::plugin_transforms::selected_tsconfig() {
+        return Some(project);
+    }
     // E12: memoize per-dir. Pure function of the filesystem layout, stable for a whole run, but
     // called on EVERY resolve (resolver_for) and re-walks the tree with is_file() syscalls each
     // time. A thread-local cache turns repeat lookups for the same dir into a hashmap hit.
@@ -1309,6 +1312,7 @@ fn cache_dir() -> PathBuf {
     let d = std::env::var_os("TURBO_CACHE_DIR")
         .map(|root| build_cache_dir(Path::new(&root)))
         .unwrap_or_else(|| default_cache_dir(&std::env::temp_dir()));
+    let d = crate::plugin_transforms::cache_scope(d);
     // create_dir_all runs on every call (9 call sites per module load) though the dir only needs
     // creating once. Memoize the (dir -> created) fact in a OnceLock keyed by the resolved path so
     // the syscall fires exactly once per distinct cache dir for the life of the process.
@@ -1508,6 +1512,9 @@ fn bundle_full_cache_path(
 
 /// Nearest `tsconfig.json` from `file`'s dir up to (and including) `root`.
 fn find_tsconfig_up_to(file: &Path, root: &Path) -> Option<PathBuf> {
+    if let Some(project) = crate::plugin_transforms::selected_tsconfig() {
+        return Some(project);
+    }
     let mut d = file.parent();
     while let Some(dir) = d {
         let tc = dir.join("tsconfig.json");
@@ -1595,6 +1602,7 @@ fn build_full_bundle_cmd(
         "--log-level=silent",
         "--define:process.env.NODE_ENV=globalThis.process.env.NODE_ENV",
     ]);
+    crate::plugin_transforms::apply_react(&mut cmd);
     for e in externals {
         cmd.arg(format!("--external:{e}"));
     }
@@ -3851,9 +3859,11 @@ fn tsc_transform_source_with_kind(
     // Fast path: a persistent `node` worker that keeps `require("typescript")` loaded
     // across files. On any worker / protocol failure the caller falls through to the
     // one-shot `node -e <inline>` spawn below, so correctness never depends on it.
-    if let Some(code) = crate::tsc_worker::transform(root, &ts_dir, file, module_kind, src) {
-        if !code.trim().is_empty() {
-            return Some(code);
+    if !crate::plugin_transforms::vite_enabled() && !crate::plugin_transforms::ts_jest_enabled() {
+        if let Some(code) = crate::tsc_worker::transform(root, &ts_dir, file, module_kind, src) {
+            if !code.trim().is_empty() {
+                return Some(code);
+            }
         }
     }
     // Small node program: transpile with the project's TS (no checker — same isolatedModules
@@ -3864,7 +3874,7 @@ const fs = require('fs');
 const file = process.argv[2];
 const src = fs.readFileSync(0, 'utf8'); // the module's source (import.meta.glob expanded)
 const isTsx = file.endsWith('.tsx');
-const configFile = ts.findConfigFile(require('path').dirname(file), ts.sys.fileExists);
+const configFile = process.env.__TT_COMPAT_TSCONFIG || ts.findConfigFile(require('path').dirname(file), ts.sys.fileExists);
 const parsedConfig = configFile && ts.getParsedCommandLineOfConfigFile(configFile, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic() {} });
 const projectOptions = parsedConfig && parsedConfig.options;
 const commonjsNoInterop = projectOptions && projectOptions.module === ts.ModuleKind.CommonJS && projectOptions.esModuleInterop === false;
@@ -3974,6 +3984,7 @@ const effectiveTarget = projectTarget !== undefined && projectTarget !== null ? 
 const useDefineForClassFields = projectOptions && projectOptions.useDefineForClassFields !== undefined
   ? projectOptions.useDefineForClassFields
   : effectiveTarget >= ts.ScriptTarget.ES2022;
+const reactCompat = process.env.TURBO_VITE_COMPAT === '1' ? JSON.parse(process.env.TURBO_REACT_OPTIONS || '{}') : {};
 const out = ts.transpileModule(input, {
   transformers: { before: process.argv[3] === 'commonjs' && commonjsNoInterop ? [preserveDynamicNamespaces] : [] },
   fileName: file,
@@ -3987,7 +3998,10 @@ const out = ts.transpileModule(input, {
     esModuleInterop: !(process.argv[3] === 'commonjs' && commonjsNoInterop),
     importHelpers: false,
     isolatedModules: true,
-    jsx: isTsx ? ts.JsxEmit.ReactJSX : undefined,
+    jsx: isTsx ? (reactCompat.jsxRuntime === 'classic' ? ts.JsxEmit.React : ts.JsxEmit.ReactJSX) : undefined,
+    jsxImportSource: reactCompat.jsxImportSource,
+    jsxFactory: reactCompat.jsxFactory,
+    jsxFragmentFactory: reactCompat.jsxFragment,
     useDefineForClassFields,
   },
 });
@@ -4029,6 +4043,10 @@ fn spawn_tsc_stdin(
     let mut child = std::process::Command::new("node")
         .current_dir(root)
         .env("__TT_TSC_COVERAGE", crate::coverage::enabled().to_string())
+        .env(
+            "__TT_COMPAT_TSCONFIG",
+            crate::plugin_transforms::selected_tsconfig().unwrap_or_default(),
+        )
         .args([
             "-e",
             script,
@@ -4617,6 +4635,7 @@ fn build_esbuild_cjs_cmd(
         "--log-level=silent",
         "--define:process.env.NODE_ENV=globalThis.process.env.NODE_ENV",
     ]);
+    crate::plugin_transforms::apply_react(&mut cmd);
     // Under --coverage: emit an inline source map so coverage.rs can map V8 byte ranges back to
     // the original .ts line. (No --sourcefile: that's stdin-only; with a file arg esbuild names
     // the source itself, which is fine — we attribute to the known file path directly.)
@@ -6039,6 +6058,7 @@ fn esbuild_bundle_dep_cjs(abs: &Path) -> Option<String> {
         // Adding a new dependency needs no runner change; it shares the same way automatically.
         "--packages=external",
     ]);
+    crate::plugin_transforms::apply_react(&mut cmd);
     let out = cmd.stderr(std::process::Stdio::null()).output().ok()?;
     if !out.status.success() {
         return None;
@@ -13556,7 +13576,13 @@ fn apply_resolve_config(dir: &Path, text: &str) {
     let root = config_string_value(text, "rootDir")
         .map(|value| normalize_path(&dir.join(value)))
         .unwrap_or_else(|| dir.to_path_buf());
-    MODULE_NAME_MAPPER.with(|m| *m.borrow_mut() = parse_module_name_mapper(text, &root, dir));
+    let evaluated = crate::plugin_transforms::mapper_text(dir);
+    let (mapper_text, mapper_root) = evaluated
+        .as_ref()
+        .map(|(text, root)| (text.as_str(), root.as_path()))
+        .unwrap_or((text, root.as_path()));
+    MODULE_NAME_MAPPER
+        .with(|m| *m.borrow_mut() = parse_module_name_mapper(mapper_text, mapper_root, dir));
     RESOLVE_CONFIG_ID.with(|id| id.set(resolve_config_id(dir, text)));
 }
 
@@ -13568,6 +13594,9 @@ fn resolve_config_id(dir: &Path, text: &str) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     dir.hash(&mut h);
     text.hash(&mut h);
+    if crate::plugin_transforms::ts_jest_enabled() {
+        std::env::var_os("TURBO_EVALUATED_MAPPER").hash(&mut h);
+    }
     h.finish() | 1
 }
 

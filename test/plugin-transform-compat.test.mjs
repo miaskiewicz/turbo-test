@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+const require = createRequire(import.meta.url);
+const { evaluate, checkMapper, tsJestOptions } = require('../scripts/compat/ts-jest-config.cjs');
+const fixture = path.resolve(import.meta.dirname, '../tests/data/plugin-transforms-oracle');
+const installed = existsSync(path.join(fixture, 'node_modules/ts-jest'));
+
+test('mapper rejects unsupported targets and invalid regex', () => {
+  for (const value of [null, [], { '^x': 1 }, { '^x': [] }, { '[': 'x' }]) assert.throws(() => checkMapper(value));
+  assert.deepEqual(checkMapper({ '^x$': ['a', 'b'] }), { '^x$': ['a', 'b'] });
+});
+test('real ts-jest helper spread, prefix and ESM maps', { skip: !installed && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, async () => {
+  const value = await evaluate(fixture);
+  assert.equal(value.rootDir, fixture);
+  assert.deepEqual(value.moduleNameMapper, { '^@lib/(.*)$': '<rootDir>/src/$1' });
+  const project = createRequire(path.join(fixture, 'package.json'));
+  const { pathsToModuleNameMapper } = project('ts-jest');
+  const maps = pathsToModuleNameMapper({ '@a.b/*': ['src/*', 'fallback/*'] }, { prefix: '<rootDir>/', useESM: true });
+  assert.deepEqual(checkMapper(maps), maps);
+  assert.deepEqual(maps['^@a\\.b/(.*)\\.js$'], ['<rootDir>/src/$1', '<rootDir>/fallback/$1']);
+});
+test('config errors, async exports and package config stay explicit', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'tt-config-'));
+  try {
+    writeFileSync(path.join(directory, 'jest.config.cjs'), "module.exports = async () => ({ rootDir: 'src', moduleNameMapper: { ['^dynamic$']: ['one','two'] } });");
+    const value = await evaluate(directory);
+    assert.equal(value.rootDir, path.join(directory, 'src'));
+    assert.deepEqual(value.moduleNameMapper, { '^dynamic$': ['one', 'two'] });
+    writeFileSync(path.join(directory, 'bad.cjs'), "module.exports = {moduleNameMapper: {'x': () => 'bad'}};");
+    await assert.rejects(evaluate(directory, path.join(directory, 'bad.cjs')), /targets/);
+    writeFileSync(path.join(directory, 'projects.cjs'), "module.exports = {projects: ['one']};");
+    await assert.rejects(evaluate(directory, path.join(directory, 'projects.cjs')), /does not support Jest projects/);
+    writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ jest: { moduleNameMapper: { '^pkg$': 'target' } } }));
+    assert.deepEqual((await evaluate(directory, path.join(directory, 'package.json'))).moduleNameMapper, { '^pkg$': 'target' });
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('supported project and explicit compiler option limits', () => {
+  assert.equal(tsJestOptions({ transform: { ts: ['ts-jest', { tsconfig: './tsconfig.json', diagnostics: false, isolatedModules: true }] } }, fixture, fixture), path.join(fixture, 'tsconfig.json'));
+  for (const options of [{ diagnostics: true }, { diagnostics: {} }, { babelConfig: true }, { astTransformers: {} }, { isolatedModules: false }, { useESM: true }, { tsconfig: {} }]) {
+    assert.throws(() => tsJestOptions({ transform: { ts: ['ts-jest', options] } }, fixture, fixture));
+  }
+});
+test('overlapping mapper insertion order stays unchanged', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'tt-map-order-'));
+  try {
+    writeFileSync(path.join(directory, 'jest.config.cjs'), "module.exports = {moduleNameMapper: {'^pick/.+$':'first', '^pick/(.*)$':'second'}};");
+    const value = await evaluate(directory);
+    assert.deepEqual(Object.keys(value.moduleNameMapper), ['^pick/.+$', '^pick/(.*)$']);
+    const selected = Object.entries(value.moduleNameMapper).find(([pattern]) => new RegExp(pattern).test('pick/name'));
+    assert.equal(selected[1], 'first');
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});

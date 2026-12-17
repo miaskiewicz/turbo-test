@@ -1,0 +1,76 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+function mapperTargets(target) {
+  const targets = Array.isArray(target) ? target : [target];
+  if (!targets.length || targets.some(value => typeof value !== 'string')) throw new Error('moduleNameMapper targets must be strings or nonempty string arrays');
+}
+function checkMapper(mapper) {
+  if (mapper === undefined) return {};
+  if (!mapper || Array.isArray(mapper) || typeof mapper !== 'object') throw new Error('moduleNameMapper must be an object');
+  for (const [pattern, target] of Object.entries(mapper)) {
+    new RegExp(pattern);
+    mapperTargets(target);
+  }
+  return mapper;
+}
+function configPath(directory, forced) {
+  if (forced) return path.resolve(forced);
+  const names = ['jest.config.js', 'jest.config.cjs', 'jest.config.mjs', 'jest.config.ts', 'jest.config.json'];
+  return names.map(name => path.join(directory, name)).find(file => fs.existsSync(file)) || path.join(directory, 'package.json');
+}
+async function readConfig(filename) {
+  if (filename.endsWith('.json')) {
+    const value = JSON.parse(fs.readFileSync(filename, 'utf8'));
+    return path.basename(filename) === 'package.json' ? value.jest : value;
+  }
+  const loaded = await import(pathToFileURL(filename).href);
+  const value = loaded.default ?? loaded;
+  return typeof value === 'function' ? await value() : await value;
+}
+function transformOptions(config) {
+  const transforms = Object.values(config.transform || {});
+  const entry = transforms.find(value => Array.isArray(value) && /(?:^|[/\\\\])ts-jest(?:$|[/\\\\])/.test(value[0]));
+  if (entry) return entry[1] || {};
+  if (config.globals) return config.globals['ts-jest'] || {};
+  return {};
+}
+const optionChecks = {
+  diagnostics: [false, 'Native transforms do not run the TypeScript checker; diagnostics must be false'],
+  isolatedModules: [true, 'Native transforms require isolatedModules true'],
+  useESM: [false, 'TURBO_TS_JEST_COMPAT does not implement ts-jest useESM'],
+};
+function checkTsOption(name, value) {
+  if (name === 'tsconfig') return;
+  if (!Object.hasOwn(optionChecks, name)) throw new Error('Unsupported ts-jest option: ' + name);
+  const [expected, message] = optionChecks[name];
+  if (value !== expected) throw new Error(message);
+}
+function tsJestOptions(config, directory, rootDir) {
+  const options = transformOptions(config);
+  for (const [name, value] of Object.entries(options)) checkTsOption(name, value);
+  if (options.tsconfig === undefined) return null;
+  if (typeof options.tsconfig !== 'string') throw new Error('ts-jest tsconfig must be a file path');
+  const project = path.resolve(directory, options.tsconfig.replaceAll('<rootDir>', rootDir));
+  if (!fs.statSync(project).isFile()) throw new Error('ts-jest tsconfig is not a file');
+  return project;
+}
+async function evaluate(directory, forced) {
+  const filename = configPath(directory, forced);
+  const config = await readConfig(filename);
+  if (!config || typeof config !== 'object') throw new Error('Jest config must export an object or an object-returning function');
+  if (config.projects) throw new Error('TURBO_TS_JEST_COMPAT does not support Jest projects');
+  if (config.rootDir !== undefined && typeof config.rootDir !== 'string') throw new Error('rootDir must be a string');
+  const rootDir = path.resolve(path.dirname(filename), config.rootDir || '.');
+  const project = tsJestOptions(config, path.dirname(filename), rootDir);
+  return { configDir: path.dirname(filename), rootDir, project, moduleNameMapper: checkMapper(config.moduleNameMapper) };
+}
+module.exports = { checkMapper, evaluate, tsJestOptions };
+if (process.argv[1] === '--turbo-ts-jest-config') {
+  evaluate(process.argv[2], process.argv[3]).then(value => process.stdout.write(JSON.stringify(value))).catch(error => {
+    process.stderr.write('TURBO_TS_JEST_COMPAT: ' + error.message + '\n');
+    process.exitCode = 1;
+  });
+}
