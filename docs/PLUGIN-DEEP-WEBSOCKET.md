@@ -24,3 +24,17 @@ Raw upstream and runner JSON reports are in `docs/evidence/plugin-deep-ws`.
 The fixture's package-lock records exact transitive versions. Existing runner binary:
 `B-turbo-test-0.8.11-d4d16b9f0-matched`, DOM source d4d16b9f0. It is a historical
 baseline; no new native source build was needed because runtime source did not change.
+
+## Opt-in bundled fallback
+
+`TURBO_MOCK_EXTENDED=1` enables the pinned real deep-mock implementation when
+`vitest-mock-extended` cannot be resolved. `TURBO_WEBSOCKET_MOCK=1` similarly enables
+the actual WebSocket mock and mock-socket 9.3.1 implementation. Installed packages
+have priority. Neither flag is implied by installed packages. The WebSocket fallback
+is an in-memory server, not a network transport. React act integration remains optional.
+
+Bundles were generated with esbuild 0.28.2, `--bundle --platform=node --format=esm
+--external:vitest`, from the pinned entry points in this fixture. Package notices stay
+alongside the bundles. The same four oracle tests pass using these bundles through
+`bundle.config.mjs`; native resolver integration still needs the integrated runner build.
+Source-content hashes isolate generated module caches across bundle changes.
