@@ -44,10 +44,29 @@ fn resolve_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+    struct TestCache(PathBuf);
+    impl TestCache {
+        fn new() -> Self {
+            static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            let id = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let path =
+                std::env::temp_dir().join(format!("deep-ws-unit-{}-{id}", std::process::id()));
+            std::fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+    impl Drop for TestCache {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
 
     #[test]
     fn flags_only_enable_supported_bundles_explicitly() {
-        let cache = tempfile::tempdir().unwrap();
+        let cache = TestCache::new();
         for value in [
             None,
             Some("0"),
@@ -87,7 +106,7 @@ mod tests {
 
     #[test]
     fn cache_restores_corruption_and_reuses_valid_payload() {
-        let cache = tempfile::tempdir().unwrap();
+        let cache = TestCache::new();
         let first =
             resolve_with("vitest-mock-extended", cache.path(), |_| Some("1".into())).unwrap();
         let expected = std::fs::read(&first).unwrap();
@@ -110,7 +129,7 @@ mod tests {
 
     #[test]
     fn invalid_cache_parent_fails_without_fake_module() {
-        let cache = tempfile::tempdir().unwrap();
+        let cache = TestCache::new();
         let file = cache.path().join("file");
         std::fs::write(&file, "not a directory").unwrap();
         assert!(resolve_with("vitest-mock-extended", &file, |_| Some("1".into())).is_none());
