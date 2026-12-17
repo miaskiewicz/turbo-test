@@ -177,12 +177,23 @@ fn ordinary_sources_keep_original_record_ids_and_positions() {
 }
 
 #[test]
-fn generated_range_sampling_prefers_nested_and_same_start_shorter_ranges() {
-    let ranges = [(0, 20, 1), (4, 15, 2), (4, 9, 3), (9, 15, 0)];
-    assert_eq!(count_at(&ranges, 5), Some(3));
-    assert_eq!(count_at(&ranges, 10), Some(0));
-    assert_eq!(count_at(&ranges, 30), None);
-    assert!(count_at(&[], 0).is_none());
+fn projected_range_sampling_prefers_nested_and_same_start_shorter_ranges() {
+    let ranges = [
+        ((0, 0), (0, 20), 1),
+        ((0, 4), (0, 15), 2),
+        ((0, 4), (0, 9), 3),
+        ((0, 9), (0, 15), 0),
+    ];
+    assert_eq!(
+        coverage::innermost(&ranges, (0, 5)).map(|entry| entry.2),
+        Some(3)
+    );
+    assert_eq!(
+        coverage::innermost(&ranges, (0, 10)).map(|entry| entry.2),
+        Some(0)
+    );
+    assert!(coverage::innermost(&ranges, (0, 30)).is_none());
+    assert!(coverage::innermost(&[], (0, 0)).is_none());
 }
 
 #[test]
@@ -360,4 +371,19 @@ fn unused_vue_inventory_excludes_erased_type_declarations_only() {
     assert!(crate::coverage_branch::function_starts(syntax, source)
         .iter()
         .any(|entry| entry.1 == "phantom"));
+}
+
+#[test]
+fn closing_brace_mapping_does_not_credit_an_unexecuted_template_token() {
+    let file = path("closing-brace.vue");
+    let mut value = payload("closing-brace.vue", "KAAA", "Z");
+    value["source"] = json!("abcdeZ");
+    value["generatedMap"]["mappings"] = json!("AAAA,KAAK;AAAA");
+    register(&file, &value).unwrap();
+    let meta = coverage::build_meta(&file, "abcdeZ\n}", "authored", 0).unwrap();
+    lines(&meta, &[(0, 8, 1), (5, 6, 0)]);
+    assert_eq!(
+        coverage::COV.lock().unwrap().as_ref().unwrap()[&file][&1],
+        0
+    );
 }

@@ -304,25 +304,18 @@ fn checked_position(state: &State, sources: usize) -> Result<Position, String> {
 /// Sample each authored token, rather than assigning generated helper lines to a nearby source.
 pub(super) fn lines(meta: &ScriptMeta, ranges: &[(usize, usize, i64)]) {
     let Some(projection) = &meta.vue else { return };
+    let original_ranges = super::orig_ranges(meta, ranges);
     for (line, segments) in meta.segments.iter().enumerate().skip(meta.header_end) {
-        let Some(&start) = meta.line_start.get(line + meta.prefix) else {
+        let Some(_) = meta.line_start.get(line + meta.prefix) else {
             continue;
         };
-        for &(column, original_line, original_column) in segments {
-            let offset = start + column as usize;
-            if let Some(count) = count_at(ranges, offset) {
-                projection.line((original_line, original_column), count.max(0) as u64);
+        for &(_, original_line, original_column) in segments {
+            let position = (original_line, original_column);
+            if let Some((_, _, count)) = super::innermost(&original_ranges, position) {
+                projection.line(position, count.max(0) as u64);
             }
         }
     }
-}
-
-fn count_at(ranges: &[(usize, usize, i64)], offset: usize) -> Option<i64> {
-    ranges
-        .iter()
-        .filter(|&&(start, end, _)| start <= offset && offset < end)
-        .max_by_key(|&&(start, end, _)| (start, std::cmp::Reverse(end)))
-        .map(|entry| entry.2)
 }
 
 #[derive(Hash, Eq, PartialEq)]
