@@ -39,6 +39,7 @@ fn malformed_map_shapes_and_paths_are_explicit_errors() {
         json!({}),
         json!({"sources":[],"sourcesContent":[]}),
         json!({"sources":["relative.vue"],"sourcesContent":["text"],"mappings":"AAAA"}),
+        json!({"sources":[std::path::MAIN_SEPARATOR.to_string()],"sourcesContent":["text"],"mappings":"AAAA"}),
         json!({"sources":[7],"sourcesContent":["text"],"mappings":"AAAA"}),
         json!({"sources":["/absolute.vue"],"sourcesContent":[7],"mappings":"AAAA"}),
         json!({"sources":["/absolute.vue"],"sourcesContent":[],"mappings":"AAAA"}),
@@ -91,6 +92,7 @@ fn source_filters_keep_dependencies_and_test_files_out() {
         assert!(!source_allowed(Path::new(name)));
     }
     assert!(source_allowed(Path::new("/p/Component.vue")));
+    assert!(!source_allowed(Path::new(std::path::MAIN_SEPARATOR_STR)));
     let projection = Projection::new(
         &json!({"sources":[path("node_modules/pkg/x.js")],"sourcesContent":["x"],"mappings":"AAAA"}),
     )

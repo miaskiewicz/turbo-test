@@ -93,7 +93,7 @@ impl Projection {
             .partition_point(|segment| segment.column <= column)
             .checked_sub(1)?;
         let position = row[index].original?;
-        let source = self.sources.get(position.source)?;
+        let source = &self.sources[position.source];
         source_allowed(&source.path).then_some((source, (position.line, position.column)))
     }
 
@@ -129,7 +129,7 @@ fn source((name, content): (&Value, &Value)) -> Result<Source, String> {
         name.as_str()
             .ok_or("Vue coverage source path must be a string")?,
     );
-    if !path.is_absolute() {
+    if !path.is_absolute() || path.file_name().is_none() {
         return Err("Vue coverage source paths must be absolute".into());
     }
     let content = content
@@ -145,7 +145,10 @@ fn source((name, content): (&Value, &Value)) -> Result<Source, String> {
 }
 
 fn source_allowed(path: &Path) -> bool {
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let Some(name) = path.file_name() else {
+        return false;
+    };
+    let name = name.to_string_lossy();
     !path
         .components()
         .any(|part| part.as_os_str() == "node_modules")
@@ -232,7 +235,7 @@ fn generated_column(delta: i64, state: &mut State) -> Result<u32, String> {
         .generated
         .checked_add(delta)
         .ok_or("Vue coverage generated column overflows")?;
-    if next < state.generated || next < 0 {
+    if next < state.generated {
         return Err("Unsorted Vue coverage mappings".into());
     }
     state.generated = next;
