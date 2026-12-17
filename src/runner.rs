@@ -912,6 +912,7 @@ fn resolve_unmapped_spec(spec: &str, from_dir: &Path, esm: bool) -> Option<PathB
         resolve_via_oxc_from(spec, from_dir, lookup, esm)
     })
     .or_else(|| crate::plugin_mocks::resolve(spec))
+    .or_else(|| crate::plugin_deep_ws::resolve(spec))
 }
 
 /// Vite/plugin query suffixes (`./icon.svg?react`, `./x.svg?url`, `./y?raw`). oxc can't resolve a

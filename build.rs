@@ -23,6 +23,7 @@ fn build_id() -> String {
     }
     let mut files = Vec::new();
     walk(std::path::Path::new("src"), &mut files);
+    walk(std::path::Path::new("vendor"), &mut files);
     walk(std::path::Path::new("vendor/plugin-mocks"), &mut files);
     files.push("Cargo.lock".into());
     files.push("build.rs".into());
@@ -41,6 +42,7 @@ fn build_id() -> String {
 
 fn main() {
     println!("cargo:rerun-if-changed=src");
+    println!("cargo:rerun-if-changed=vendor");
     println!("cargo:rerun-if-changed=vendor/plugin-mocks");
     println!("cargo:rerun-if-changed=Cargo.lock");
     println!("cargo:rerun-if-changed=build.rs");
