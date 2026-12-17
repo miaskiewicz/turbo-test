@@ -62,15 +62,24 @@ It also sets the test URL before guest code runs; turbo-dom itself now starts at
 `about:blank`. These are runner host-contract fixes, not DOM behavior shims.
 
 The local candidate uses real packaged DOM-family 0.8.11 archives from producer
-`8110270e7447645647171c6c9d1144e7fca2f0d8`, including the Screen fix used by real
-axe integration and the later canvas/touch corrections. The receipt is `local-rc-0.8.11-8110270e7-20261217T144818Z/CANDIDATE.json`
+`1729f26f9d1cd63c7d731d410ae258e7b4c21a42`, including the Screen fix used by real
+axe integration and the later canvas/touch corrections. The receipt is `local-rc-0.8.11-1729f26f9-20261217T200917Z/rust-artifacts-receipt.json`
 in the producer evidence directory. This is an unpublished local candidate, not
 proof of a final registry release. The single V8 158 graph and verified SDK remain
 required. [Build guidance](BUILDING.md) separates published builds from local candidates.
 
 ## Verification status and release gates
 
-The current 811 archive candidate passed a fresh ordinary release build and
+The final Rust package pin `1729f26f9d1cd63c7d731d410ae258e7b4c21a42` passes
+an ordinary locked release build with two jobs and the verified V8 SDK. The new
+binary reports `turbo-test/0.8.11`. The [build-only receipt](evidence/final-dom-0.8.11-build.json)
+records all six actual archive hashes, source identity, command, SDK and binary
+hashes. No suites or coverage were rerun for this repin; the earlier checks below
+retain their recorded producer/source identities. This build does not claim final
+producer CI, registry publication or complete platform acceptance. The old 811
+ordinary/staged binary bytes remain in verified APFS clones; perf assets are unchanged.
+
+The earlier 811 archive candidate passed a fresh ordinary release build and
 normalized Cargo package verification against the verified local packages.
 The complete locked Rust run covered 234 target summaries: 1,910 tests passed;
 its only failure was the real-jsdom FileReader oracle reading state after a fixed
@@ -114,7 +123,8 @@ behavior. The final library and matcher targets pass 968 and 21 tests. Existing
 Jest error serialization and primitive-value differences are not expanded into
 full Jest snapshot parity by this repair.
 
-The producer pin remains an unpublished local candidate. Any later final producer archive needs its own pin validation. Whole-project
+The final Rust package pin remains unpublished. Its build-only receipt is separate
+from earlier test and coverage receipts; no final producer CI result is inferred. Whole-project
 release acceptance remains separate; this local
 macOS changed-code gate does not replace the Linux Rust 99.75% project gate,
 platform CI or published-registry validation. No complete plugin parity

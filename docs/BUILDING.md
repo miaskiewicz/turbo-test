@@ -12,13 +12,17 @@ enabling one. All five root versions are 0.8.11. This branch is not a published 
 registry availability and final platform/release gates remain separate.
 
 The current local candidate stages real producer 0.8.11 archives from
-`8110270e7447645647171c6c9d1144e7fca2f0d8`. A registry-looking lock entry is not
+`1729f26f9d1cd63c7d731d410ae258e7b4c21a42`. A registry-looking lock entry is not
 proof that those candidate archives have been published. Use its verified producer
 receipt and a separate checksum-verified local source configuration for candidate
 builds. Keep that configuration out of the publication graph and preserve user
 Cargo settings. The published 0.8.10 instructions below remain historical/current
 published-release guidance. Never substitute a later producer source without
 recording and validating the new exact graph.
+
+The final pin has a [successful build-only receipt](evidence/final-dom-0.8.11-build.json)
+from the ordinary source-owned release target with two jobs. It retains exact
+archive/SDK/binary hashes; earlier test and coverage receipts keep their own graph.
 
 For feature development, run `npm run plugin-fixtures:install -- --all` after
 `npm ci`; each isolated fixture uses its committed lock. This does not install

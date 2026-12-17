@@ -5,8 +5,10 @@ crates.io. This repository has no PyPI release. The `vX.Y.Z` tag runs the four
 supported binary builds, their tests, and both registry publications.
 
 The current candidate is 0.8.11 on `codex/release-turbo-dom-0.8.11`.
-All five root version locations are 0.8.11. The local candidate uses the four
-verified actual producer 0.8.11 archives from `8110270e7447645647171c6c9d1144e7fca2f0d8`,
+All five root version locations are 0.8.11. The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)
+records the ordinary release build only; no new full test/coverage run or final producer
+CI is inferred from this repin. The local candidate uses the four
+verified actual producer 0.8.11 archives from `1729f26f9d1cd63c7d731d410ae258e7b4c21a42`,
 with genuine published V8/Tiny-Skia packages. The exact local receipt is recorded
 in the release evidence. Its private directory-source replacement is not proof
 of registry availability. Remove that local override only when published package
