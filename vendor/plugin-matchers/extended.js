@@ -1,6 +1,4 @@
-(() => {
-const installed = globalThis.__ttPinnedMatcherInstalled ||= Object.create(null);
-if (installed.extended) return;
+globalThis.__ttLoadPinnedMatcher('extended', () => {
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -7019,9 +7017,7 @@ Received: Array element out of range ${printReceived(element)}`
 
   // tests/data/plugin_matchers/pinned-extended.js
   var p = __toESM(require_dist());
-  var expect = globalThis.__ttPluginExpect || globalThis.expect;
-  expect.extend(p);
+  globalThis.__ttExtendPinnedMatchers("extended", p, void 0);
 })();
 
-installed.extended = true;
-})();
+});

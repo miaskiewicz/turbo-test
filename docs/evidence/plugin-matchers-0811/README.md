@@ -65,3 +65,10 @@ for precedence, limits and the separate automatic Emotion snapshot flag.
 
 The earlier focused native Jest-mode payload run passed 9/9 with both shared
 snapshots; its receipt is native-bundled-package-coexistence-jest.json.
+
+Handwritten registration and reuse glue now lives in src/plugin_matcher_install.js.
+The regenerated upstream bundles contain only unconditional calls into that
+adapter. The current native payload receipts above include that exact adapter.
+Unit VM tests execute the owned files by their actual filenames; generator unit
+cases use synthetic package metadata with real esbuild and make no upstream
+semantic-parity claim. Strict Istanbul and Rust branch maps are separate gates.

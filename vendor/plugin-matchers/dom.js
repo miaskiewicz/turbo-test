@@ -1,6 +1,4 @@
-(() => {
-const installed = globalThis.__ttPinnedMatcherInstalled ||= Object.create(null);
-if (installed.dom) return;
+globalThis.__ttLoadPinnedMatcher('dom', () => {
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -15403,9 +15401,7 @@ ${context.utils.RECEIVED_COLOR(
   var import_css2 = __toESM(require_css_escape(), 1);
 
   // tests/data/plugin_matchers/pinned-dom.js
-  var expect = globalThis.__ttPluginExpect || globalThis.expect;
-  expect.extend(matchers_exports);
+  globalThis.__ttExtendPinnedMatchers("dom", matchers_exports, void 0);
 })();
 
-installed.dom = true;
-})();
+});
