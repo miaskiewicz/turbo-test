@@ -28,18 +28,20 @@ fn source(spec: &str) -> Option<(&'static str, &'static str)> {
     }
 }
 
-pub(crate) fn resolve(spec: &str) -> Option<PathBuf> {
-    let (flag, source) = source(spec)?;
-    if !matches!(std::env::var(flag).as_deref(), Ok("1" | "true")) {
-        return None;
-    }
+fn enabled(value: Option<&str>) -> bool {
+    matches!(value, Some("1" | "true"))
+}
+
+fn cache_root(root: Option<std::ffi::OsString>) -> PathBuf {
+    root.map_or_else(std::env::temp_dir, PathBuf::from)
+        .join("turbo-test-plugin-mocks")
+}
+
+fn cached_source(spec: &str, source: &str, dir: &std::path::Path) -> Option<PathBuf> {
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     source.hash(&mut hash);
     spec.hash(&mut hash);
-    let dir = std::env::var_os("TURBO_CACHE_DIR")
-        .map_or_else(std::env::temp_dir, PathBuf::from)
-        .join("turbo-test-plugin-mocks");
-    std::fs::create_dir_all(&dir).ok()?;
+    std::fs::create_dir_all(dir).ok()?;
     let ext = if spec.contains("vitest") {
         "mjs"
     } else {
@@ -54,3 +56,19 @@ pub(crate) fn resolve(spec: &str) -> Option<PathBuf> {
     }
     path.canonicalize().ok()
 }
+
+pub(crate) fn resolve(spec: &str) -> Option<PathBuf> {
+    let (flag, source) = source(spec)?;
+    if !enabled(std::env::var(flag).ok().as_deref()) {
+        return None;
+    }
+    cached_source(
+        spec,
+        source,
+        &cache_root(std::env::var_os("TURBO_CACHE_DIR")),
+    )
+}
+
+#[cfg(test)]
+#[path = "plugin_mocks_tests.rs"]
+mod tests;
