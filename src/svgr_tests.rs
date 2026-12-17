@@ -208,7 +208,6 @@ fn real_compiler_output_and_file_resolution_preserve_errors() {
         .contains("SVGR transform failed"));
     let missing = fixture.0.join("no-output-directory");
     assert!(resolve(&original, &missing, None).is_none());
-    let _ = enabled();
 }
 
 #[test]
@@ -241,4 +240,39 @@ fn wait_result_errors_keep_the_operating_system_diagnostic() {
     assert!(result.status.success());
     assert_eq!(result.stdout, b"source");
     assert_eq!(result.stderr, b"warnings");
+}
+
+#[test]
+fn flag_requires_exact_one_in_an_isolated_process() {
+    const EXPECTED: &str = "TURBO_SVGR_UNIT_EXPECTED";
+    if let Ok(expected) = std::env::var(EXPECTED) {
+        assert_eq!(enabled(), expected == "on");
+        return;
+    }
+    for (flag, expected) in [
+        (None, "off"),
+        (Some("0"), "off"),
+        (Some("1"), "on"),
+        (Some("true"), "off"),
+        (Some("yes"), "off"),
+    ] {
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "svgr::tests::flag_requires_exact_one_in_an_isolated_process",
+            ])
+            .env_remove("TURBO_SVGR")
+            .env(EXPECTED, expected);
+        if let Some(flag) = flag {
+            command.env("TURBO_SVGR", flag);
+        }
+        let result = command.output().unwrap();
+        assert!(
+            result.status.success(),
+            "flag {flag:?}: {}{}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
 }
