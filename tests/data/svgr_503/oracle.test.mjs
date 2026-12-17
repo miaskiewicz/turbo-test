@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp, rm, mkdir, symlink } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import svgr from 'vite-plugin-svgr';
 const require = createRequire(import.meta.url);
-const { compile, optionsFor } = require('../../../scripts/svgr-transform.cjs');
+const { compile, optionsFor, reactImport } = require('../../../scripts/svgr-transform.cjs');
 const filename = fileURLToPath(new URL('./icon.svg', import.meta.url));
 const source = await readFile(filename, 'utf8');
 const react = require.resolve('react');
@@ -114,5 +115,57 @@ test('React import binding never rewrites SVG text or attributes', async () => {
     const html = renderToStaticMarkup(React.createElement(Comp));
     assert.match(html, /from (?:&#x27;|')react(?:&#x27;|')/);
     assert.doesNotMatch(html, /node_modules|Users|file:\/\//);
+  }
+});
+
+test('all supported option types have precise value boundaries', () => {
+  assert.deepEqual(optionsFor(''), {});
+  assert.deepEqual(optionsFor(), {});
+  const valid = [
+    { icon: true }, { icon: false }, { icon: '2em' }, { icon: 16 },
+    { expandProps: true }, { expandProps: false }, { expandProps: 'start' }, { expandProps: 'end' },
+    { namedExport: '$Icon_1' }, { svgProps: {} }, { replaceAttrValues: {} },
+    { dimensions: true, ref: false, memo: true, titleProp: false, descProp: true },
+  ];
+  for (const options of valid) assert.deepEqual(optionsFor(JSON.stringify(options)), options);
+  for (const value of ['null', 'true', '"object"', '[]']) assert.throws(() => optionsFor(value), /JSON object/);
+  const invalid = [
+    { svgProps: 'bad' }, { svgProps: false }, { svgProps: { role: false } },
+    { replaceAttrValues: [] }, { namedExport: 7 }, { namedExport: '' },
+    { namedExport: 'not-valid' }, { icon: null }, { titleProp: 'yes' },
+  ];
+  for (const options of invalid) assert.throws(() => optionsFor(JSON.stringify(options)), /Invalid TURBO_SVGR_OPTIONS value/);
+  assert.throws(() => optionsFor('{"icon":1e309}'), /Invalid TURBO_SVGR_OPTIONS value/);
+});
+test('React binding leaves unrelated module imports intact', () => {
+  const code = "import helper from 'other'; import React from 'react'; export const label=\"from 'react'\";";
+  const bound = reactImport(code, filename, '/real/react.js', require('@babel/core'));
+  assert.match(bound, /import helper from 'other'/);
+  assert.match(bound, /import React from "\/real\/react.js"/);
+  assert.match(bound, /label="from 'react'"/);
+});
+test('plugin-only dependency layout uses its genuine transitive compiler', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'svgr-plugin-only-'));
+  try {
+    await mkdir(path.join(dir, 'node_modules'));
+    await symlink(path.dirname(path.dirname(require.resolve('vite-plugin-svgr'))), path.join(dir, 'node_modules/vite-plugin-svgr'));
+    const code = await compile({ filename: path.join(dir, 'icon.svg'), source: '<svg><path d="M0 0"/></svg>', react });
+    assert.match(code, /createElement\("path"/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+test('standalone and embedded compiler entry points preserve protocol and failure codes', async () => {
+  const helper = fileURLToPath(new URL('../../../scripts/svgr-transform.cjs', import.meta.url));
+  const embedded = await readFile(helper, 'utf8');
+  const request = JSON.stringify({ filename, source: '<svg/>' });
+  for (const argv of [[helper], ['--eval', embedded]]) {
+    const result = spawnSync(process.execPath, argv, { input: request, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const response = JSON.parse(result.stdout);
+    assert.match(response.code, /createElement\("svg"/);
+    assert.ok(response.inputs.some(input => input.includes('@svgr/core')));
+    const malformed = spawnSync(process.execPath, argv, { input: '{', encoding: 'utf8' });
+    assert.equal(malformed.status, 1);
+    assert.equal(malformed.stdout, '');
+    assert.match(malformed.stderr, /SVGR compile failed/);
   }
 });

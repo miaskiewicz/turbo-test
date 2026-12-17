@@ -80,4 +80,4 @@ if (require.main === module || !process.argv[1]) {
     process.exitCode = 1;
   });
 }
-module.exports = { compile, optionsFor };
+module.exports = { compile, optionsFor, reactImport };
