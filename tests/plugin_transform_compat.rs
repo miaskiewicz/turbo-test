@@ -107,3 +107,56 @@ fn unsupported_react_options_fail_clearly() {
         result.all()
     );
 }
+
+#[test]
+fn combined_flags_evaluate_the_selected_config_only_once() {
+    let p = Project::new("plugin-combined-config");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file("jest.config.cjs", "require('node:fs').appendFileSync(__dirname+'/count','1'); module.exports={testEnvironment:'node',moduleNameMapper:{}};");
+    p.file("value.test.js", "test('passes',()=>expect(1).toBe(1));");
+    let result = run(
+        &p,
+        &[
+            ("TURBO_TS_JEST_COMPAT", "1"),
+            ("TURBO_REPORTER_COMPAT", "1"),
+        ],
+    );
+    assert_eq!(result.code, Some(0), "{}", result.all());
+    assert_eq!(std::fs::read_to_string(p.path("count")).unwrap(), "1");
+}
+
+#[test]
+fn reporter_metadata_uses_selected_vitest_instead_of_adjacent_jest() {
+    let p = Project::new("plugin-selected-config");
+    p.file("package.json", "{}");
+    p.file(
+        "jest.config.cjs",
+        "throw new Error('wrong config evaluated');",
+    );
+    p.file("vitest.config.mjs", "import fs from 'node:fs'; fs.appendFileSync(new URL('./count', import.meta.url),'1'); export default {test:{reporters:[]}};");
+    p.file("value.test.js", "throw new Error('test must not run');");
+    let result = run(&p, &[("TURBO_REPORTER_COMPAT", "1")]);
+    assert_eq!(result.code, Some(1));
+    assert!(result.all().contains("reporters"), "{}", result.all());
+    assert!(
+        !result.all().contains("wrong config evaluated"),
+        "{}",
+        result.all()
+    );
+    assert_eq!(std::fs::read_to_string(p.path("count")).unwrap(), "1");
+    let wrong = run(
+        &p,
+        &[
+            ("TURBO_TS_JEST_COMPAT", "1"),
+            ("TURBO_REPORTER_COMPAT", "1"),
+        ],
+    );
+    assert_eq!(wrong.code, Some(1));
+    assert!(
+        wrong.all().contains("selected config to be a Jest config"),
+        "{}",
+        wrong.all()
+    );
+    assert_eq!(std::fs::read_to_string(p.path("count")).unwrap(), "1");
+}

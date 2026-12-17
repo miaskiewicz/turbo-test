@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
-const { evaluate, checkMapper, tsJestOptions } = require('../scripts/compat/ts-jest-config.cjs');
+const { evaluate, checkMapper, tsJestOptions, evaluateReporterMetadata } = require('../scripts/compat/ts-jest-config.cjs');
 const fixture = path.resolve(import.meta.dirname, '../tests/data/plugin-transforms-oracle');
 const installed = existsSync(path.join(fixture, 'node_modules/ts-jest'));
 
@@ -53,5 +53,21 @@ test('overlapping mapper insertion order stays unchanged', async () => {
     assert.deepEqual(Object.keys(value.moduleNameMapper), ['^pick/.+$', '^pick/(.*)$']);
     const selected = Object.entries(value.moduleNameMapper).find(([pattern]) => new RegExp(pattern).test('pick/name'));
     assert.equal(selected[1], 'first');
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('shared evaluated metadata sees reporter declarations once', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'tt-reporter-config-'));
+  try {
+    writeFileSync(path.join(directory, 'jest.config.cjs'), "require('node:fs').appendFileSync(__dirname+'/count','1'); module.exports={moduleNameMapper:{},reporters:[]};");
+    const value = await evaluate(directory);
+    assert.equal(value.hasReporters, true);
+    const { readFileSync } = await import('node:fs');
+    assert.equal(readFileSync(path.join(directory, 'count'), 'utf8'), '1');
+    writeFileSync(path.join(directory, 'vitest.config.mjs'), 'export default {test:{reporters:null}};');
+    const metadata = await evaluateReporterMetadata(directory, path.join(directory, 'vitest.config.mjs'));
+    assert.deepEqual(metadata, { hasReporters: true });
+    writeFileSync(path.join(directory, 'none.mjs'), 'export default {test:{}};');
+    assert.deepEqual(await evaluateReporterMetadata(directory, path.join(directory, 'none.mjs')), { hasReporters: false });
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
