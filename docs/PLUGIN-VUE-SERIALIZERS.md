@@ -1,0 +1,80 @@
+# Opt-in Vue and snapshot compatibility
+
+## Vue SFC compatibility (#502)
+
+Existing `TURBO_VUE=1` behavior stays unchanged. Installing `@vitejs/plugin-vue`
+does not enable either loader. Use both flags for the additional forms:
+
+```sh
+TURBO_VUE=1 TURBO_VUE_COMPAT=1 turbo-test
+```
+
+The compatibility mode uses the tested project's actual Vue 3 compiler. It adds
+relative external normal-script, template and style blocks, template preprocessing
+(including Pug), style preprocessing (including Sass/SCSS), and named/default CSS
+modules. Install each preprocessor in that project. Missing files, missing
+preprocessors, invalid syntax, invalid flag values, and unsupported script languages
+fail explicitly. `TURBO_VUE_COMPAT=0` or an unset value preserves the existing loader.
+An external normal script stays a real imported module, so its imports resolve from
+its own directory. External template asset imports are rebased to their source file.
+External blocks use local relative `src` paths; package/absolute `src` paths are not
+supported. Vue's compiler still rejects external `script setup` blocks.
+
+CSS-module names and generated CSS come from Vue's real asynchronous compiler, not
+mock class names. Both `$style` and `<style module="theme">` maps are attached to the
+component. The current style-injection mechanism remains in use. This is not a full
+Vite CSS pipeline: CSS asset-URL rewriting and arbitrary Vite hooks are not provided.
+
+External block and preprocessor dependencies can change without changing the SFC.
+Compatibility mode bypasses the existing in-process SFC compile memo so such edits
+do not reuse stale output. The normal mode keeps its existing cache.
+
+**Coverage/source-map composition remains unsupported.** Requests for SFC coverage
+still fail with `Vue SFC coverage source mapping is not supported yet`; neither flag
+fabricates coverage or turns that failure into a pass. Scoped styles and ordinary
+script/template support retain their previous scope.
+
+## Real snapshot serializers (#500)
+
+Manual `expect.addSnapshotSerializer` and config `snapshotSerializers` already work
+with the three tested real packages. Those paths remain available with the flag off.
+The opt-in convenience mode loads the selected real installed packages before tests:
+
+```sh
+npm install --save-dev jest-serializer-html vitest-react-serializer vue3-snapshot-serializer
+TURBO_SERIALIZER_COMPAT=html,react,vue turbo-test
+```
+
+Values are `html`, `react`, and `vue`, separated by commas. Select just the packages
+you need. Package discovery alone enables nothing; `1` and unknown names are errors.
+A selected missing dependency fails clearly. Real plugin options and APIs remain
+upstream-owned; this flag does not add a substitute formatter or virtual package.
+React's async module/WASM initialization is awaited before running tests.
+
+Manual/config serializers retain priority. Among automatic selections, later names
+win, matching serializer registration order. Repeated names are deduplicated. A
+plugin already registered by object identity is kept in its existing position. On
+a subsequent file/run the automatic registrations are removed before the current
+selection is installed; disabling the flag leaves manual registrations alone.
+If HTML and Vue serializers are both selected, they both recognize HTML strings;
+put the desired formatter last. Package configuration globals (for example
+`vueSnapshots`) continue to be handled by the real package.
+
+## Tests and exact versions
+
+The oracle fixture pins Vue **3.5.45**, `@vitejs/plugin-vue` **6.0.11**, Vitest
+**5.1.2**, `jest-serializer-html` **7.1.0**, `vitest-react-serializer` **1.3.3**,
+`vue3-snapshot-serializer` **2.13.4**, React/ReactDOM **19.2.0**, Sass **1.97.1**,
+and Pug **3.0.3**. Its committed npm lock pins all transitive packages.
+
+```sh
+npm ci --prefix test/fixtures/plugin-vue-serializers
+node --test test/vue-transform.test.mjs tests/oracles/plugin-vue-serializers.test.mjs
+node test/fixtures/plugin-vue-serializers/node_modules/vitest/vitest.mjs run --root test/fixtures/plugin-vue-serializers
+TURBO_TEST_BIN=/absolute/path/to/fresh/turbo-test node --test tests/oracles/plugin-vue-native.test.mjs
+```
+
+The last command needs the ordinary native runner's `TURBO_CHAI` and
+`TURBO_ESBUILD` environment inputs when invoked directly, as in BUILDING.md.
+These are focused oracles; they do not prove all Vite plugin or serializer options.
+See [recorded evidence](evidence/plugin-vue-serializers/results.json).

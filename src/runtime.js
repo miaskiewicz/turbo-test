@@ -5371,6 +5371,7 @@ function __serialize(v) {
   return __pf(v, { indent: 2, basic: false, escape: false, fnName: false, escapeRegex: true, mocks: true, plugins: __snapSerializers }).replace(/\r\n|\r/g, '\n');
 }
 const __snapSerializers = [];
+/* __TT_PLUGIN_SNAPSHOT_SERIALIZERS__ */
 // the config's snapshotSerializers (turbo-test#167), as vitest's loadSnapshotSerializers: each
 // file's default export, checked, then added in order (a file once per worker)
 const __snapSerializerFiles = new Set();
@@ -11435,6 +11436,7 @@ globalThis.__tt = {
     return this._np;
   },
   async run() {
+    if (globalThis.process.env.TURBO_SERIALIZER_COMPAT || __ttCompatSerializers.length) await globalThis.__ttInstallSnapshotCompat();
     // the DOM's getComputedStyle exists by now (turbo-test#210)
     if (globalThis.__ttInstallJsdomComputedStyle) globalThis.__ttInstallJsdomComputedStyle();
     // `suites`: one state per describe block ('pass' / 'fail' / 'skip' / 'todo'), for the JSON
