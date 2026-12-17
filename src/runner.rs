@@ -4091,6 +4091,9 @@ fn esbuild_format_cjs(root: &Path, js: &str) -> Option<String> {
 /// Does the nearest tsconfig enable `emitDecoratorMetadata`? Cached per tsconfig path (the file
 /// is read once per project). Used to decide whether decorator files need the oxc metadata path.
 fn decorator_metadata_enabled(file: &Path) -> bool {
+    if let Some(enabled) = crate::plugin_transforms::selected_metadata() {
+        return enabled;
+    }
     thread_local! {
         static CACHE: RefCell<HashMap<PathBuf, bool>> = RefCell::new(HashMap::new());
     }

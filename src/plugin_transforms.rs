@@ -217,6 +217,15 @@ pub(crate) fn selected_tsconfig() -> Option<std::path::PathBuf> {
     value["project"].as_str().map(Into::into)
 }
 
+pub(crate) fn selected_metadata() -> Option<bool> {
+    if !ts_jest_enabled() {
+        return None;
+    }
+    let value: serde_json::Value =
+        serde_json::from_str(&std::env::var("TURBO_EVALUATED_MAPPER").ok()?).ok()?;
+    value["emitDecoratorMetadata"].as_bool()
+}
+
 pub(crate) fn validate_vite(cwd: &Path) -> Result<Option<String>, String> {
     react_args()?;
     let Some(project) = selected_tsconfig() else {

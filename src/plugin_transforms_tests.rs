@@ -195,9 +195,11 @@ fn flag_and_react_environment_cases() {
 fn mapper_environment_cases() {
     let dir = Path::new("/config");
     assert!(mapper_text(dir).is_none());
+    assert!(selected_metadata().is_none());
     set("TURBO_TS_JEST_COMPAT", "1");
     assert!(ts_jest_enabled());
     assert!(mapper_text(dir).is_none());
+    assert!(selected_metadata().is_none());
     for text in [
         "not-json",
         "{}",
@@ -206,6 +208,15 @@ fn mapper_environment_cases() {
     ] {
         set("TURBO_EVALUATED_MAPPER", text);
         assert!(mapper_text(dir).is_none(), "{text}");
+        assert!(selected_metadata().is_none(), "{text}");
+    }
+    for (text, expected) in [
+        (r#"{"emitDecoratorMetadata":true}"#, Some(true)),
+        (r#"{"emitDecoratorMetadata":false}"#, Some(false)),
+        (r#"{"emitDecoratorMetadata":1}"#, None),
+    ] {
+        set("TURBO_EVALUATED_MAPPER", text);
+        assert_eq!(selected_metadata(), expected);
     }
     let text = r#"{"configDir":"/config","rootDir":"/root","moduleNameMapper":{"^z/.+$":"first","^z/(.*)$":"second"}}"#;
     set("TURBO_EVALUATED_MAPPER", text);

@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { createRequire } = require('node:module');
 
 function mapperTargets(target) {
   const targets = Array.isArray(target) ? target : [target];
@@ -60,6 +61,16 @@ function tsJestOptions(config, directory, rootDir) {
   if (!fs.statSync(project).isFile()) throw new Error('ts-jest tsconfig is not a file');
   return project;
 }
+function compilerMetadata(project) {
+  if (project === null) return null;
+  const ts = createRequire(project)('typescript');
+  const diagnostics = [];
+  const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic: error => diagnostics.push(error) };
+  const parsed = ts.getParsedCommandLineOfConfigFile(project, {}, host);
+  if (!parsed) throw new Error(diagnostics.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'));
+  if (parsed.errors.length) throw new Error(parsed.errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'));
+  return parsed.options.emitDecoratorMetadata === true;
+}
 function reporterMetadata(config) {
   const nested = config.test && typeof config.test === 'object' && Object.hasOwn(config.test, 'reporters');
   return { hasReporters: Object.hasOwn(config, 'reporters') || Boolean(nested) };
@@ -80,9 +91,9 @@ async function evaluate(directory, forced, invocationCwd = directory) {
   checkJestConfig(config);
   const rootDir = path.resolve(path.dirname(filename), config.rootDir || '.');
   const project = tsJestOptions(config, invocationCwd, rootDir);
-  return { configDir: path.dirname(filename), rootDir, project, moduleNameMapper: checkMapper(config.moduleNameMapper), ...reporterMetadata(config) };
+  return { configDir: path.dirname(filename), rootDir, project, emitDecoratorMetadata: compilerMetadata(project), moduleNameMapper: checkMapper(config.moduleNameMapper), ...reporterMetadata(config) };
 }
-module.exports = { checkMapper, evaluate, tsJestOptions, readConfig, evaluateReporterMetadata };
+module.exports = { checkMapper, evaluate, tsJestOptions, readConfig, evaluateReporterMetadata, compilerMetadata };
 const mode = process.argv[1];
 if (mode === '--turbo-ts-jest-config' || mode === '--turbo-reporter-config') {
   const read = mode === '--turbo-ts-jest-config' ? evaluate : evaluateReporterMetadata;

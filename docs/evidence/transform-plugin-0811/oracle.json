@@ -11,20 +11,22 @@
     "oxc-transform-react": "0.156.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "reflect-metadata": "0.2.2",
     "ts-jest": "29.4.15",
     "typescript": "5.9.3",
     "vite": "8.4.4",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "5.1.2"
   },
-  "oracleLockSha256": "1cf4db2f995408b4033e69b06df719f70304214d6288b94ba1b3f4c5ee879d30",
+  "oracleLockSha256": "debf056801cb2abde7500195eed183b68c15291fde29e9a11d62b45574518f70",
   "baseline": {
     "domSource": "d4d16b9f05886d881eda33dd2ca9450a491c740e",
     "runner": "unchanged matched B baseline from retained prior study",
-    "newChangesValidatedNatively": false
+    "newChangesValidatedNatively": false,
+    "metadataGap": "Inherited emitDecoratorMetadata fails unchanged native d4; flag-only selected compiler metadata override and paired CLI regression added, candidate native verification pending"
   },
   "nodeHelperTests": {
-    "passed": 7,
+    "passed": 10,
     "failed": 0,
     "skipped": 0
   },
@@ -93,7 +95,31 @@
         },
         "alias": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/src/value.ts"
       }
-    ]
+    ],
+    "jestInheritedMetadata": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-metadata.json",
+      "sha256": "98ec7a78a901f19a450869b9e93fb81ad217bfdf0b6fbcdaae66cded4adc03af",
+      "passed": 1,
+      "failed": 0,
+      "suitesFailed": 0
+    },
+    "nativeBaselineMetadataGap": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/native-baseline-metadata.json",
+      "sha256": "96ccbe4fa767c05bc5dd2f5227dbfb838781d320ae88efea335bdfbdadad7e27",
+      "passed": 0,
+      "failed": 0,
+      "suitesFailed": 1
+    }
   },
-  "nativeIntegrationPending": "Parent integration build and tests/plugin_transform_compat.rs plus plugin_transforms unit tests"
+  "nativeIntegrationPending": "Parent integration build and tests/plugin_transform_compat.rs plus plugin_transforms unit tests",
+  "nodeOracleGeneratorTests": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "branchCoverage": {
+    "nodeV8": "100% helper and generator reported; secondary only because V8 can omit unexecuted implicit arms",
+    "strictIstanbul": "pending parent central instrumentation",
+    "rust": "pending parent native branch build"
+  }
 }
