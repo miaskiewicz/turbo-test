@@ -1,6 +1,6 @@
 #![cfg(unix)]
 mod common;
-use common::{Project, turbo_test};
+use common::{turbo_test, Project};
 
 fn fixture(name: &str, source: &str) -> Project {
     let project = Project::new(name);
