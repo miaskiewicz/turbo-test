@@ -67,13 +67,13 @@ fn resolver_handles_disabled_invalid_unrelated_and_missing_engine_contracts() {
 }
 
 #[test]
-fn real_engine_entry_and_bytes_define_project_specific_adapter_cache_identity() {
+fn installed_engine_entry_and_bytes_define_project_specific_adapter_cache_identity() {
     let fixture = Fixture::new();
     let from = fixture.path("nested/project/tests");
     std::fs::create_dir_all(&from).unwrap();
     let entry = fixture.file(
         "node_modules/axe-core/axe.js",
-        b"/* genuine dependency fixture identity */",
+        b"/* dependency identity fixture; never executed as an engine */",
     );
     assert_eq!(engine(&from), Some(entry.clone()));
     let cache = fixture.path("cache");
