@@ -275,3 +275,31 @@ fn upper_bounds_and_all_vlq_overflow_paths_are_rejected() {
         assert!(checked_position(&state, 1).is_err());
     }
 }
+
+#[test]
+fn unmapped_branches_and_truncated_generated_rows_never_invent_hits() {
+    let file = path("unmapped-branch.vue");
+    let mut value = payload("unmapped-branch.vue", "AAAA,K", "const x = 1;");
+    value["generatedMap"]["mappings"] = json!("AAAA;AAAA");
+    register(&file, &value).unwrap();
+    let meta = coverage::build_meta(&file, "const x = 1;", "original", 0).unwrap();
+    lines(&meta, &[]);
+    lines(&meta, &[(0, 12, 1)]);
+    let generated = BranchCC {
+        decision: (0, 6),
+        arms: vec![(0, 7), (0, 8)],
+        implicit_else: false,
+    };
+    branch(&file, &meta, &generated, 0, 0, true, 1);
+    assert!(!coverage::BR_COV
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|files| files.contains_key(&file)));
+    assert_eq!(
+        coverage::COV.lock().unwrap().as_ref().unwrap()[&file].len(),
+        1
+    );
+    assert!(Projection::new(&map("negative-line.vue", "AADA", "x")).is_err());
+    assert!(values("").is_err());
+}
