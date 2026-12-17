@@ -84,6 +84,8 @@ persistent compiler worker when compatibility flags are on so a stale worker
 cannot keep old project options. Caches are separated by selected project/options, the real TypeScript version,
 resolved compiler options, and the content of every config file read by its parser.
 Editing an inherited config at the same path cannot reuse an old transform.
+Configured app transforms retain source maps even without coverage, including
+imported helper failure frames. Coverage remains a separate explicit switch.
 With the flag off, these environment options have no effect.
 
 No arbitrary Vite hooks, Babel plugins, SWC plugins, hot refresh, Vite project
