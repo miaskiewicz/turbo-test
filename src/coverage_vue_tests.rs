@@ -303,3 +303,46 @@ fn unmapped_branches_and_truncated_generated_rows_never_invent_hits() {
     assert!(Projection::new(&map("negative-line.vue", "AADA", "x")).is_err());
     assert!(values("").is_err());
 }
+
+#[test]
+fn branch_location_search_is_bounded_to_the_condition_not_generated_bodies() {
+    let projection = Projection::new(&map("condition.vue", "A,IAAA,M", "shown")).unwrap();
+    let condition = BranchCC {
+        decision: (0, 0),
+        arms: vec![(0, 12), (0, 20)],
+        implicit_else: false,
+    };
+    assert_eq!(projection.branch_position(&condition).unwrap().1, (0, 0));
+    let generated = BranchCC {
+        decision: (0, 0),
+        arms: vec![(0, 3)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&generated).is_none());
+    let after = BranchCC {
+        decision: (0, 11),
+        arms: vec![(0, 13)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&after).is_none());
+    let no_later_arm = BranchCC {
+        decision: (0, 0),
+        arms: vec![(0, 0)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&no_later_arm).is_none());
+    let mapped = BranchCC {
+        decision: (0, 5),
+        arms: vec![(0, 12)],
+        implicit_else: false,
+    };
+    assert!(projection.branch_position(&mapped).is_some());
+}
+
+#[test]
+fn multi_line_condition_search_excludes_the_first_arm_position() {
+    let projection = Projection::new(&map("multi-condition.vue", "A;AAAA", "x")).unwrap();
+    assert!(projection.first_mapped((0, 0), (2, 0)).is_some());
+    assert!(projection.first_mapped((0, 0), (1, 0)).is_none());
+    assert!(projection.first_mapped((2, 0), (0, 0)).is_none());
+}

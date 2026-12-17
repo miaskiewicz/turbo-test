@@ -97,6 +97,30 @@ impl Projection {
         source_allowed(&source.path).then_some((source, (position.line, position.column)))
     }
 
+    fn first_mapped(&self, start: OrigPos, end: OrigPos) -> Option<(&Source, OrigPos)> {
+        self.rows
+            .iter()
+            .enumerate()
+            .skip(start.0 as usize)
+            .take_while(|(line, _)| *line <= end.0 as usize)
+            .flat_map(|(line, row)| row.iter().map(move |segment| (line as u32, segment.column)))
+            .filter(|&position| position >= start && position < end)
+            .find_map(|position| self.position(position))
+    }
+
+    fn branch_position(&self, branch: &BranchCC) -> Option<(&Source, OrigPos)> {
+        if let Some(position) = self.position(branch.decision) {
+            return Some(position);
+        }
+        let end = branch
+            .arms
+            .iter()
+            .copied()
+            .filter(|&position| position > branch.decision)
+            .min()?;
+        self.first_mapped(branch.decision, end)
+    }
+
     fn line(&self, position: OrigPos, count: u64) {
         if let Some((source, (line, _))) = self.position(position) {
             super::record(&source.path, line + 1, count);
@@ -329,7 +353,7 @@ pub(super) fn branch(
     let Some(projection) = &meta.vue else {
         return super::record_branch(file, block, arm, branch.decision.0 + 1, reached, count);
     };
-    if let Some((source, position)) = projection.position(branch.decision) {
+    if let Some((source, position)) = projection.branch_position(branch) {
         let block = site_id(
             &source.path,
             Site::Branch(position, branch.arms.len(), branch.implicit_else),
@@ -384,8 +408,16 @@ fn zero_branches(
     branches: &[crate::coverage_branch::RawBranch],
 ) {
     for branch in branches {
-        let position = super::byte_to_linecol(source, branch.decision);
-        if let Some((source, position)) = projection.position(position) {
+        let decision = BranchCC {
+            decision: super::byte_to_linecol(source, branch.decision),
+            arms: branch
+                .arms
+                .iter()
+                .map(|&offset| super::byte_to_linecol(source, offset))
+                .collect(),
+            implicit_else: branch.implicit_else,
+        };
+        if let Some((source, position)) = projection.branch_position(&decision) {
             let id = site_id(
                 &source.path,
                 Site::Branch(position, branch.arms.len(), branch.implicit_else),

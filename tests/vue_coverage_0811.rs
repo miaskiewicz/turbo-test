@@ -1,7 +1,7 @@
 //! Genuine SFC compiler maps and threshold failures.
 #![cfg(unix)]
 mod common;
-use common::{json_report, repo_root, turbo_test, Project};
+use common::{repo_root, turbo_test, Project};
 const FLAGS: &[(&str, &str)] = &[("TURBO_VUE", "1"), ("TURBO_VUE_COMPAT", "1")];
 fn project(name: &str) -> Project {
     let p = Project::new(name);
@@ -34,6 +34,8 @@ fn run(p: &Project, args: &[&str], flags: &[(&str, &str)]) -> (common::Run, Stri
     let mut cli = vec![
         "--reporter",
         "json",
+        "--outputFile",
+        "test-report.json",
         "--coverage",
         "--coverage-reporter",
         "lcov,json-summary",
@@ -43,10 +45,19 @@ fn run(p: &Project, args: &[&str], flags: &[(&str, &str)]) -> (common::Run, Stri
         "1",
     ];
     cli.extend(args);
+    let _ = std::fs::remove_file(p.path("test-report.json"));
+    let _ = std::fs::remove_file(p.path("coverage/lcov.info"));
     let r = turbo_test(&p.dir, &cli, flags);
     let l = std::fs::read_to_string(p.path("coverage/lcov.info")).unwrap_or_default();
     (r, l)
 }
+fn test_report(p: &Project) -> serde_json::Value {
+    serde_json::from_slice(
+        &std::fs::read(p.path("test-report.json")).expect("fresh JSON report artifact"),
+    )
+    .unwrap()
+}
+
 fn section<'a>(lcov: &'a str, name: &str) -> &'a str {
     lcov.split("end_of_record")
         .find(|s| s.lines().any(|r| r.starts_with("SF:") && r.ends_with(name)))
@@ -79,13 +90,13 @@ fn real_script_and_template_maps_cover_both_loader_modes() {
     p.file("coverage.test.mjs", esm);
     let (r, l) = run(&p, &[], FLAGS);
     assert_eq!(r.code, Some(0), "{}", r.all());
-    assert_eq!(json_report(&r)["numPassedTests"], 4);
+    assert_eq!(test_report(&p)["numPassedTests"], 4);
     check(&l);
     std::fs::remove_file(p.path("coverage.test.mjs")).unwrap();
     p.file("coverage.test.cjs", &cjs(esm));
     let (r, l) = run(&p, &[], FLAGS);
     assert_eq!(r.code, Some(0), "{}", r.all());
-    assert_eq!(json_report(&r)["numPassedTests"], 4);
+    assert_eq!(test_report(&p)["numPassedTests"], 4);
     check(&l);
 }
 fn cjs(esm: &str) -> String {
@@ -117,7 +128,7 @@ fn missing_arms_stay_zero_and_fail_a_branch_threshold() {
     p.file("one.test.mjs","import Component,{choose}from'./Inline.vue';import{createSSRApp}from'vue';import{renderToString}from'@vue/server-renderer';test('one',async()=>{expect(choose(true)).toBe('yes');expect(await renderToString(createSSRApp(Component,{shown:true}))).toContain('yes')});");
     let (r, l) = run(&p, &["--coverage-thresholds", "branches=100"], FLAGS);
     assert_ne!(r.code, Some(0), "{}", r.all());
-    assert_eq!(json_report(&r)["numPassedTests"], 1);
+    assert_eq!(test_report(&p)["numPassedTests"], 1);
     assert!(
         section(&l, "Inline.vue")
             .lines()
@@ -183,7 +194,7 @@ fn coverage_all_keeps_unused_sfc_branches_and_fails_closed_on_bad_sources() {
         FLAGS,
     );
     assert_ne!(r.code, Some(0), "{}", r.all());
-    assert_eq!(json_report(&r)["numPassedTests"], 4);
+    assert_eq!(test_report(&p)["numPassedTests"], 4);
     let unused = section(&lcov, "Unused.vue");
     assert!(
         unused
@@ -232,7 +243,7 @@ fn unicode_and_mixed_cjs_esm_compilations_keep_their_own_offsets() {
     p.file("mixed.test.mjs","import{createRequire}from'node:module';import{createSSRApp}from'vue';import{renderToString}from'@vue/server-renderer';const cjs=createRequire(import.meta.url)('./Unicode.vue');const esm=await import('./Unicode.vue');test('CJS after ESM compile',async()=>{expect(cjs.unicode(true)).toBe('😀');expect(await renderToString(createSSRApp(cjs.default,{shown:true}))).toContain('>yes<')});test('ESM other arms',async()=>{expect(esm.unicode(false)).toBe('no');expect(await renderToString(createSSRApp(esm.default,{shown:false}))).toContain('>no<')});");
     let (r, lcov) = run(&p, &[], FLAGS);
     assert_eq!(r.code, Some(0), "{}", r.all());
-    assert_eq!(json_report(&r)["numPassedTests"], 2);
+    assert_eq!(test_report(&p)["numPassedTests"], 2);
     let own = section(&lcov, "Unicode.vue");
     assert!(own.contains("DA:2,"), "{lcov}");
     assert!(own.contains("DA:5,"), "{lcov}");
