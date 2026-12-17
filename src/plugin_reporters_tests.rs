@@ -151,3 +151,23 @@ fn non_plugin_reporters_keep_output_defaults() {
         "a\t\n\r🐕&lt;&amp;&quot;&apos;"
     );
 }
+
+#[test]
+fn typed_silent_flags_reject_garbage() {
+    for value in ["1", "true"] {
+        assert_eq!(parse_bool("key", value), Ok(true));
+    }
+    for value in ["0", "false", ""] {
+        assert_eq!(parse_bool("key", value), Ok(false));
+    }
+    assert!(parse_bool("JEST_SILENT_REPORTER_DOTS", "garbage")
+        .unwrap_err()
+        .contains("requires true, false, 1 or 0"));
+}
+
+#[test]
+fn parsed_config_reporters_fail_before_the_suite() {
+    assert!(validate_config_metadata(&serde_json::json!({"hasReporters": false})).is_ok());
+    let error = validate_config_metadata(&serde_json::json!({"hasReporters": true})).unwrap_err();
+    assert!(error.contains("does not load config reporters or reporter tuples"));
+}

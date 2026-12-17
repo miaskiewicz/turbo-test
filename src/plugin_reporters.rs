@@ -70,9 +70,7 @@ pub fn prepare(opts: &mut Options) -> Result<(), String> {
         return Ok(());
     };
     validate_options(prefix, keys, std::env::vars().map(|(key, _)| key))?;
-    if opts.reporter == Reporter::JestJunit {
-        validate_templates()?;
-    }
+    validate_kind(opts.reporter)?;
     reject_silent_output(opts)?;
     if opts.output_file.is_none() {
         opts.output_file = default_output(opts.reporter);
@@ -80,6 +78,41 @@ pub fn prepare(opts: &mut Options) -> Result<(), String> {
     // Capture guest output. Silent reporting still shows failures, not guest console noise.
     std::env::set_var("TURBO_CAPTURE_LOGS", "1");
     Ok(())
+}
+
+/// Reject config reporter options rather than silently ignoring third-party behavior.
+pub(crate) fn validate_config_metadata(value: &serde_json::Value) -> Result<(), String> {
+    if value["hasReporters"].as_bool() == Some(true) {
+        return Err("TURBO_REPORTER_COMPAT does not load config reporters or reporter tuples; remove reporters from config and use explicit --reporter plus documented environment options".into());
+    }
+    Ok(())
+}
+
+fn validate_kind(reporter: Reporter) -> Result<(), String> {
+    match reporter {
+        Reporter::JestJunit => validate_templates(),
+        Reporter::Silent => validate_silent(),
+        _ => Ok(()),
+    }
+}
+
+fn validate_silent() -> Result<(), String> {
+    for key in SILENT_KEYS {
+        parse_bool(key, &env(key, ""))?;
+    }
+    Ok(())
+}
+
+fn parse_bool(key: &str, value: &str) -> Result<bool, String> {
+    match value {
+        "" | "0" | "false" => Ok(false),
+        "1" | "true" => Ok(true),
+        _ => Err(format!("{key} requires true, false, 1 or 0")),
+    }
+}
+
+fn silent_enabled(key: &str) -> bool {
+    parse_bool(key, &env(key, "")).unwrap_or(false)
 }
 
 fn reject_silent_output(opts: &Options) -> Result<(), String> {
@@ -333,7 +366,7 @@ fn html_suite(file: &str, result: &FileResult) -> String {
 pub fn render_silent(names: &[PathBuf], res: &[FileResult]) -> String {
     let mut out = String::new();
     for result in res {
-        if !env("JEST_SILENT_REPORTER_DOTS", "").is_empty() {
+        if silent_enabled("JEST_SILENT_REPORTER_DOTS") {
             out.push('.');
         }
         if result.failed_file {
@@ -343,14 +376,14 @@ pub fn render_silent(names: &[PathBuf], res: &[FileResult]) -> String {
             ));
         }
     }
-    if !env("JEST_SILENT_REPORTER_DOTS", "").is_empty() {
+    if silent_enabled("JEST_SILENT_REPORTER_DOTS") {
         out.push('\n');
     }
     out
 }
 
 fn silent_failure(file: &str, result: &FileResult) -> String {
-    let path = if env("JEST_SILENT_REPORTER_SHOW_PATHS", "").is_empty() {
+    let path = if !silent_enabled("JEST_SILENT_REPORTER_SHOW_PATHS") {
         String::new()
     } else {
         format!("\n{file}")
