@@ -34,6 +34,10 @@ module.exports = {
 };
 ```
 
+When `tsconfig` is omitted, the flag searches for `tsconfig.json` from Jest's
+resolved `rootDir` up through its parents, as the real ts-jest does. No project
+means native transforms keep their default options. A discovered project requires
+the project's installed TypeScript and receives the same resolved cache identity.
 A string `tsconfig` option selects that real project file for native resolution
 and transforms, including its inherited compiler options. Plain paths use the
 invocation working directory, as ts-jest does; a `<rootDir>` prefix uses the Jest
@@ -68,14 +72,18 @@ TURBO_TSCONFIG_PROJECT=./config/tsconfig.app.json turbo-test
 Unknown keys, non-string values, empty strings, and conflicting mode options
 fail before tests run. This includes unsupported Babel/SWC options instead of
 silently dropping them. The optional tsconfig file is relative to the discovery
-root and must exist. It supplies paths/extends through the existing native
-resolver; it does not execute `vite-tsconfig-paths` hooks.
+root and must exist. Explicit project selection requires the project's installed
+TypeScript. Its real parser reads resolved compiler options and inherited/package
+configs; missing compiler dependencies or invalid configs stop the run. Paths use
+the existing native resolver; this does not execute `vite-tsconfig-paths` hooks.
 
-The options select the configured esbuild route instead of the default native
-oxc fast path. They apply to app transforms, setup bundles, dependency JSX,
+Either transform compatibility flag selects the configured esbuild route instead
+of the default native oxc fast path, so selected compiler settings are honored. They apply to app transforms, setup bundles, dependency JSX,
 and the one-shot TypeScript decorator-metadata path. The latter bypasses the
 persistent compiler worker when compatibility flags are on so a stale worker
-cannot keep old project options. Caches are separated by selected project/options.
+cannot keep old project options. Caches are separated by selected project/options, the real TypeScript version,
+resolved compiler options, and the content of every config file read by its parser.
+Editing an inherited config at the same path cannot reuse an old transform.
 With the flag off, these environment options have no effect.
 
 No arbitrary Vite hooks, Babel plugins, SWC plugins, hot refresh, Vite project

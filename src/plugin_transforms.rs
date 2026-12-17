@@ -42,6 +42,14 @@ pub(crate) fn reporter_metadata(dir: &Path, forced: Option<&Path>) -> Result<Str
     evaluate_config(dir, forced, "--turbo-reporter-config")
 }
 
+pub(crate) fn project_metadata(project: &Path) -> Result<String, String> {
+    evaluate_config(
+        project.parent().unwrap_or(Path::new(".")),
+        Some(project),
+        "--turbo-compiler-project",
+    )
+}
+
 fn evaluate_config(dir: &Path, forced: Option<&Path>, mode: &str) -> Result<String, String> {
     let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
     let mut command = std::process::Command::new(node);
@@ -218,12 +226,19 @@ pub(crate) fn selected_tsconfig() -> Option<std::path::PathBuf> {
 }
 
 pub(crate) fn selected_metadata() -> Option<bool> {
+    selected_compiler_value()?["emitDecoratorMetadata"].as_bool()
+}
+
+fn selected_compiler_value() -> Option<serde_json::Value> {
+    if vite_enabled() {
+        if let Ok(text) = std::env::var("TURBO_COMPAT_COMPILER") {
+            return serde_json::from_str(&text).ok();
+        }
+    }
     if !ts_jest_enabled() {
         return None;
     }
-    let value: serde_json::Value =
-        serde_json::from_str(&std::env::var("TURBO_EVALUATED_MAPPER").ok()?).ok()?;
-    value["emitDecoratorMetadata"].as_bool()
+    serde_json::from_str(&std::env::var("TURBO_EVALUATED_MAPPER").ok()?).ok()
 }
 
 pub(crate) fn validate_vite(cwd: &Path) -> Result<Option<String>, String> {
@@ -256,6 +271,9 @@ pub(crate) fn cache_scope(path: std::path::PathBuf) -> std::path::PathBuf {
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     if ts_jest_enabled() {
         std::env::var_os("TURBO_EVALUATED_MAPPER").hash(&mut hash);
+    }
+    if vite_enabled() {
+        std::env::var_os("TURBO_COMPAT_COMPILER").hash(&mut hash);
     }
     std::env::var_os("TURBO_REACT_OPTIONS").hash(&mut hash);
     std::env::var_os("TURBO_TSCONFIG_PROJECT").hash(&mut hash);

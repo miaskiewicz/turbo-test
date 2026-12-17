@@ -60,7 +60,7 @@ fn bad_mapper_and_unsupported_ts_jest_options_fail_before_tests() {
 #[test]
 fn classic_jsx_and_selected_tsconfig_are_opt_in_and_cache_isolated() {
     let p = Project::new("plugin-react-options");
-    p.with_esbuild();
+    p.with_esbuild().with_typescript();
     p.file("package.json", "{}");
     p.file(
         "project.json",
@@ -176,4 +176,165 @@ fn selected_project_inherited_metadata_is_opt_in() {
     let on = run(&p, &[("TURBO_TS_JEST_COMPAT", "1")]);
     assert_eq!(on.code, Some(0), "{}", on.all());
     assert_eq!(json_report(&on)["numPassedTests"], 1);
+}
+
+#[test]
+fn same_cache_selected_project_reloads_parent_target_and_jsx_options() {
+    let p = Project::new("plugin-project-cache");
+    p.with_esbuild().with_typescript();
+    p.file("package.json", "{}");
+    p.file("project.json", r#"{"extends":"./parent.json"}"#);
+    p.file("view.test.tsx", "const h1=(type,props)=>({kind:'one'}); const h2=(type,props)=>({kind:'two'}); class Model{score:number;} test('selected config content',()=>{expect(Object.hasOwn(new Model(),'score')).toBe(process.env.EXPECT_DEFINED==='1');expect((<main/>).kind).toBe(process.env.EXPECT_KIND);});");
+    let flags = [
+        ("TURBO_VITE_COMPAT", "1"),
+        ("TURBO_TSCONFIG_PROJECT", "project.json"),
+        ("TURBO_REACT_OPTIONS", r#"{"jsxRuntime":"classic"}"#),
+    ];
+    for (options, defined, kind) in [
+        (
+            r#"{"target":"ES2021","jsx":"react","jsxFactory":"h1"}"#,
+            "0",
+            "one",
+        ),
+        (
+            r#"{"target":"ES2022","jsx":"react","jsxFactory":"h1"}"#,
+            "1",
+            "one",
+        ),
+        (
+            r#"{"target":"ES2022","jsx":"react","jsxFactory":"h2"}"#,
+            "1",
+            "two",
+        ),
+    ] {
+        p.file(
+            "parent.json",
+            &format!(r#"{{"compilerOptions":{options}}}"#),
+        );
+        let mut env = flags.to_vec();
+        env.extend([("EXPECT_DEFINED", defined), ("EXPECT_KIND", kind)]);
+        let result = run(&p, &env);
+        assert_eq!(result.code, Some(0), "{}", result.all());
+        assert_eq!(json_report(&result)["numPassedTests"], 1);
+    }
+}
+
+#[test]
+fn same_cache_ts_jest_project_reloads_parent_metadata() {
+    let p = Project::new("plugin-metadata-cache");
+    p.with_esbuild().with_typescript();
+    p.file("package.json", "{}");
+    p.file("project.json", r#"{"extends":"./parent.json"}"#);
+    p.file("jest.config.cjs", "module.exports={testEnvironment:'node',transform:{ts:['ts-jest',{tsconfig:'<rootDir>/project.json',diagnostics:false}]}};");
+    p.file("metadata.test.ts", "let captured; Reflect.metadata=(key,type)=>(target,name)=>{captured=type;}; function field(){} class Model{@field score!:number;} test('selected metadata content',()=>expect(captured===Number).toBe(process.env.EXPECT_METADATA==='1'));");
+    for expected in ["1", "0", "1"] {
+        let enabled = expected == "1";
+        p.file("parent.json", &format!(r#"{{"compilerOptions":{{"target":"ES2021","module":"CommonJS","experimentalDecorators":true,"emitDecoratorMetadata":{enabled}}}}}"#));
+        let result = run(
+            &p,
+            &[("TURBO_TS_JEST_COMPAT", "1"), ("EXPECT_METADATA", expected)],
+        );
+        assert_eq!(result.code, Some(0), "{}", result.all());
+        assert_eq!(json_report(&result)["numPassedTests"], 1);
+    }
+}
+
+#[test]
+fn default_ts_jest_project_discovers_inherited_metadata_without_explicit_project() {
+    let p = Project::new("plugin-default-metadata");
+    p.with_esbuild().with_typescript();
+    p.file("package.json", "{}");
+    p.file("base.json", r#"{"compilerOptions":{"target":"ES2021","module":"CommonJS","experimentalDecorators":true,"emitDecoratorMetadata":true}}"#);
+    p.file("tsconfig.json", r#"{"extends":"./base.json"}"#);
+    p.file(
+        "jest.config.cjs",
+        "module.exports={testEnvironment:'node',preset:'ts-jest'};",
+    );
+    p.file("metadata.test.ts", "let captured; Reflect.metadata=(key,type)=>(target,name)=>{captured=type;}; function field(){if(captured!==Number)throw new Error('inherited metadata missing');} class Model{@field score!:number;} test('default metadata',()=>expect(captured).toBe(Number));");
+    let off = run(&p, &[]);
+    assert_ne!(off.code, Some(0), "{}", off.all());
+    let on = run(&p, &[("TURBO_TS_JEST_COMPAT", "1")]);
+    assert_eq!(on.code, Some(0), "{}", on.all());
+    assert_eq!(json_report(&on)["numPassedTests"], 1);
+}
+
+#[test]
+fn ts_jest_requires_config_while_reporter_only_can_use_runner_defaults() {
+    let p = Project::new("plugin-missing-config");
+    p.file(
+        "value.test.js",
+        "test('ordinary defaults',()=>expect(1).toBe(1));",
+    );
+    let ts_jest = run(&p, &[("TURBO_TS_JEST_COMPAT", "1")]);
+    assert_eq!(ts_jest.code, Some(1));
+    assert!(
+        ts_jest
+            .all()
+            .contains("TURBO_TS_JEST_COMPAT requires a Jest config"),
+        "{}",
+        ts_jest.all()
+    );
+    let reporter = run(&p, &[("TURBO_REPORTER_COMPAT", "1")]);
+    assert_eq!(reporter.code, Some(0), "{}", reporter.all());
+    assert_eq!(json_report(&reporter)["numPassedTests"], 1);
+}
+
+#[test]
+fn blank_persistent_typescript_output_falls_back_to_real_oneshot_compiler() {
+    let p = Project::new("plugin-worker-blank");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file(
+        "jest.config.cjs",
+        "module.exports={testEnvironment:'node'};",
+    );
+    p.file("tsconfig.json", r#"{"compilerOptions":{"experimentalDecorators":true,"emitDecoratorMetadata":true,"module":"CommonJS"}}"#);
+    p.file(
+        "node_modules/typescript/package.json",
+        r#"{"name":"typescript","main":"index.js"}"#,
+    );
+    let real = serde_json::to_string(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("node_modules/typescript")
+            .to_string_lossy(),
+    )
+    .unwrap();
+    p.file("node_modules/typescript/index.js", &format!("const ts=require({real}); const fs=require('node:fs'); module.exports={{...ts, transpileModule(...args){{const worker=process.argv.length===2; fs.appendFileSync(__dirname+'/mode.log',worker?'worker-blank\\n':'oneshot-real\\n'); return worker?{{outputText:'   '}}:ts.transpileModule(...args);}}}};"));
+    p.file("model.ts", "Reflect.metadata=(key,value)=>(target)=>{target[key]=value;}; function tag(target){} @tag export class Model{constructor(public value:number){}} export const parameterType=Model['design:paramtypes']?.[0];");
+    p.file("model.test.ts", "import {Model,parameterType} from './model'; test('oneshot preserves metadata after blank worker result',()=>{expect(parameterType).toBe(Number);expect(new Model(42).value).toBe(42);});");
+    let result = run(&p, &[]);
+    assert_eq!(result.code, Some(0), "{}", result.all());
+    assert_eq!(json_report(&result)["numPassedTests"], 1);
+    let modes = std::fs::read_to_string(p.path("node_modules/typescript/mode.log")).unwrap();
+    assert!(modes.contains("worker-blank\n"), "{modes}");
+    assert!(modes.contains("oneshot-real\n"), "{modes}");
+}
+
+#[test]
+fn opted_in_jsx_options_transform_dependency_packages_without_native_default_bypass() {
+    let p = Project::new("plugin-dependency-jsx");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file(
+        "node_modules/jsx-package/package.json",
+        r#"{"name":"jsx-package","main":"index.jsx"}"#,
+    );
+    p.file("node_modules/jsx-package/index.jsx", "const h=(type,props)=>({type,props,origin:'dependency'}); exports.view=<main data-id='dep'/>;");
+    p.file("view.test.ts", "import {view} from 'jsx-package';test('package JSX uses chosen factory',()=>{expect(view.type).toBe('main');expect(view.props['data-id']).toBe('dep');expect(view.origin).toBe('dependency');});");
+    let off = run(&p, &[]);
+    assert_ne!(off.code, Some(0), "{}", off.all());
+    let on = run(
+        &p,
+        &[
+            ("TURBO_VITE_COMPAT", "1"),
+            (
+                "TURBO_REACT_OPTIONS",
+                r#"{"jsxRuntime":"classic","jsxFactory":"h"}"#,
+            ),
+        ],
+    );
+    assert_eq!(on.code, Some(0), "{}", on.all());
+    assert_eq!(json_report(&on)["numPassedTests"], 1);
+    let off_again = run(&p, &[]);
+    assert_ne!(off_again.code, Some(0), "{}", off_again.all());
 }

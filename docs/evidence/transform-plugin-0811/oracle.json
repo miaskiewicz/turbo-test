@@ -26,7 +26,7 @@
     "metadataGap": "Inherited emitDecoratorMetadata fails unchanged native d4; flag-only selected compiler metadata override and paired CLI regression added, candidate native verification pending"
   },
   "nodeHelperTests": {
-    "passed": 10,
+    "passed": 11,
     "failed": 0,
     "skipped": 0
   },
@@ -111,7 +111,7 @@
       "suitesFailed": 1
     }
   },
-  "nativeIntegrationPending": "Parent integration build and tests/plugin_transform_compat.rs plus plugin_transforms unit tests",
+  "nativeIntegrationPending": "Parent integration build and 9 tests/plugin_transform_compat.rs CLI cases plus plugin_transforms unit branch report",
   "nodeOracleGeneratorTests": {
     "passed": 6,
     "failed": 0,
@@ -121,5 +121,23 @@
     "nodeV8": "100% helper and generator reported; secondary only because V8 can omit unexecuted implicit arms",
     "strictIstanbul": "pending parent central instrumentation",
     "rust": "pending parent native branch build"
-  }
+  },
+  "isolatedRustModuleUnit": {
+    "passed": 6,
+    "failed": 0,
+    "raw": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/rust-unit-direct.txt",
+    "runner": "direct source rustc --test wrapper, not native runner integration or coverage proof"
+  },
+  "configuredCacheIdentity": {
+    "version": "project TypeScript version",
+    "compilerOptions": "full resolved compiler options",
+    "configDependencies": "hash of content of every config read by the real compiler parser including extends/package configs",
+    "nativeSameCacheCases": [
+      "parent target/class-field change",
+      "parent classic JSX factory change",
+      "parent decorator metadata true/false/true"
+    ],
+    "nativeVerification": "pending parent native integration build"
+  },
+  "latestImplementationCommit": "21c7a93"
 }
