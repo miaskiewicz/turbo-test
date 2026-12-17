@@ -54,7 +54,11 @@ fn invoke(node: &OsStr, input: &[u8]) -> Result<Output, String> {
         .spawn()
         .map_err(|error| format!("cannot start Node SVGR compiler: {error}"))?;
     send(&mut child, input)?;
-    child.wait_with_output().map_err(|error| error.to_string())
+    parse_io_result(child.wait_with_output())
+}
+
+fn parse_io_result(output: std::io::Result<Output>) -> Result<Output, String> {
+    output.map_err(|error| error.to_string())
 }
 
 fn parse_output(output: Output) -> Result<String, String> {
@@ -70,10 +74,14 @@ fn parse_output(output: Output) -> Result<String, String> {
         .ok_or_else(|| "SVGR compiler returned no code".into())
 }
 
-fn compile(path: &Path, react: Option<&Path>) -> Result<String, String> {
+fn compile_with_node(path: &Path, react: Option<&Path>, node: &OsStr) -> Result<String, String> {
     let input = input(path, react)?;
+    parse_output(invoke(node, input.as_bytes())?)
+}
+
+fn compile(path: &Path, react: Option<&Path>) -> Result<String, String> {
     let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
-    parse_output(invoke(&node, input.as_bytes())?)
+    compile_with_node(path, react, &node)
 }
 
 fn capture_inputs(value: &serde_json::Value) {

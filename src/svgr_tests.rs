@@ -208,5 +208,71 @@ fn real_compiler_output_and_file_resolution_preserve_errors() {
         .contains("SVGR transform failed"));
     let missing = fixture.0.join("no-output-directory");
     assert!(resolve(&original, &missing, None).is_none());
-    let _ = enabled();
+}
+
+#[test]
+fn compiler_request_failure_propagates_through_invoke_and_compile() {
+    // The real child closes its request reader without consuming a pipe-sized source.
+    let error = invoke(OsStr::new("/usr/bin/false"), &vec![b'x'; 1_048_576]).unwrap_err();
+    assert_eq!(
+        error,
+        std::io::Error::from_raw_os_error(libc::EPIPE).to_string()
+    );
+    let fixture = Fixture::new();
+    let path = fixture.0.join("valid.svg");
+    std::fs::write(&path, "<svg/>").unwrap();
+    let error = compile_with_node(&path, None, OsStr::new("/missing/svgr-node")).unwrap_err();
+    assert!(error.starts_with("cannot start Node SVGR compiler:"));
+    assert!(compile_with_node(&fixture.0.join("missing.svg"), None, OsStr::new("node")).is_err());
+}
+
+#[test]
+fn wait_result_errors_keep_the_operating_system_diagnostic() {
+    let error = std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        "cannot collect compiler output",
+    );
+    assert_eq!(
+        parse_io_result(Err(error)).unwrap_err(),
+        "cannot collect compiler output"
+    );
+    let result = parse_io_result(Ok(output(0, b"source", b"warnings"))).unwrap();
+    assert!(result.status.success());
+    assert_eq!(result.stdout, b"source");
+    assert_eq!(result.stderr, b"warnings");
+}
+
+#[test]
+fn flag_requires_exact_one_in_an_isolated_process() {
+    const EXPECTED: &str = "TURBO_SVGR_UNIT_EXPECTED";
+    if let Ok(expected) = std::env::var(EXPECTED) {
+        assert_eq!(enabled(), expected == "on");
+        return;
+    }
+    for (flag, expected) in [
+        (None, "off"),
+        (Some("0"), "off"),
+        (Some("1"), "on"),
+        (Some("true"), "off"),
+        (Some("yes"), "off"),
+    ] {
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "svgr::tests::flag_requires_exact_one_in_an_isolated_process",
+            ])
+            .env_remove("TURBO_SVGR")
+            .env(EXPECTED, expected);
+        if let Some(flag) = flag {
+            command.env("TURBO_SVGR", flag);
+        }
+        let result = command.output().unwrap();
+        assert!(
+            result.status.success(),
+            "flag {flag:?}: {}{}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
 }
