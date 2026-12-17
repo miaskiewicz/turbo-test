@@ -309,3 +309,32 @@ fn blank_persistent_typescript_output_falls_back_to_real_oneshot_compiler() {
     assert!(modes.contains("worker-blank\n"), "{modes}");
     assert!(modes.contains("oneshot-real\n"), "{modes}");
 }
+
+#[test]
+fn opted_in_jsx_options_transform_dependency_packages_without_native_default_bypass() {
+    let p = Project::new("plugin-dependency-jsx");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file(
+        "node_modules/jsx-package/package.json",
+        r#"{"name":"jsx-package","main":"index.jsx"}"#,
+    );
+    p.file("node_modules/jsx-package/index.jsx", "const h=(type,props)=>({type,props,origin:'dependency'}); exports.view=<main data-id='dep'/>;");
+    p.file("view.test.ts", "import {view} from 'jsx-package';test('package JSX uses chosen factory',()=>{expect(view.type).toBe('main');expect(view.props['data-id']).toBe('dep');expect(view.origin).toBe('dependency');});");
+    let off = run(&p, &[]);
+    assert_ne!(off.code, Some(0), "{}", off.all());
+    let on = run(
+        &p,
+        &[
+            ("TURBO_VITE_COMPAT", "1"),
+            (
+                "TURBO_REACT_OPTIONS",
+                r#"{"jsxRuntime":"classic","jsxFactory":"h"}"#,
+            ),
+        ],
+    );
+    assert_eq!(on.code, Some(0), "{}", on.all());
+    assert_eq!(json_report(&on)["numPassedTests"], 1);
+    let off_again = run(&p, &[]);
+    assert_ne!(off_again.code, Some(0), "{}", off_again.all());
+}
