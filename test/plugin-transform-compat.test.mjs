@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
-const { evaluate, checkMapper, tsJestOptions, evaluateReporterMetadata } = require('../scripts/compat/ts-jest-config.cjs');
+const { evaluate, checkMapper, tsJestOptions, evaluateReporterMetadata, compilerMetadata } = require('../scripts/compat/ts-jest-config.cjs');
 const fixture = path.resolve(import.meta.dirname, '../tests/data/plugin-transforms-oracle');
 const installed = existsSync(path.join(fixture, 'node_modules/ts-jest'));
 
@@ -74,11 +74,15 @@ test('shared evaluated metadata sees reporter declarations once', async () => {
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
-test('ts-jest project path uses invocation cwd or rootDir prefix', async () => {
+test('ts-jest project path uses invocation cwd or rootDir prefix', { skip: !installed && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'tt-project-cwd-'));
   try {
     const { mkdirSync } = await import('node:fs');
     mkdirSync(path.join(directory, 'config'));
+    const { symlinkSync } = await import('node:fs');
+    mkdirSync(path.join(directory, 'node_modules'));
+    symlinkSync(path.join(fixture, 'node_modules/typescript'), path.join(directory, 'node_modules/typescript'));
+    writeFileSync(path.join(directory, 'input.ts'), 'export const value = 1;');
     writeFileSync(path.join(directory, 'tsconfig.json'), '{}');
     writeFileSync(path.join(directory, 'config', 'jest.config.cjs'), "module.exports={transform:{ts:['ts-jest',{tsconfig:'./tsconfig.json',diagnostics:false}]}};");
     const filename = path.join(directory, 'config', 'jest.config.cjs');
@@ -143,5 +147,22 @@ test('embedded helper command protocol has success and failing exits', () => {
     assert.equal(failure.status, 1);
     assert.match(failure.stderr, /Plugin config compatibility:.*targets/);
     assert.equal(failure.stdout, '');
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('real TypeScript project metadata respects inheritance, overrides and errors', { skip: !installed && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, () => {
+  assert.equal(compilerMetadata(null), null);
+  assert.equal(compilerMetadata(path.join(fixture, 'tsconfig.json')), true);
+  const directory = mkdtempSync(path.join(fixture, 'compiler-unit-'));
+  try {
+    writeFileSync(path.join(directory, 'input.ts'), 'export const value = 1;');
+    const project = path.join(directory, 'tsconfig.json');
+    writeFileSync(project, JSON.stringify({ extends: '../tsconfig.base.json', compilerOptions: { emitDecoratorMetadata: false } }));
+    assert.equal(compilerMetadata(project), false);
+    writeFileSync(project, '{"compilerOptions":{"target":"not-a-target"}}');
+    assert.throws(() => compilerMetadata(project), /target/);
+    writeFileSync(project, '{not json');
+    assert.throws(() => compilerMetadata(project), /expected|Property/);
+    assert.throws(() => compilerMetadata(path.join(directory, 'missing.json')), /Cannot read file/);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });

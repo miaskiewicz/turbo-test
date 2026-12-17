@@ -160,3 +160,20 @@ fn reporter_metadata_uses_selected_vitest_instead_of_adjacent_jest() {
     );
     assert_eq!(std::fs::read_to_string(p.path("count")).unwrap(), "1");
 }
+
+#[test]
+fn selected_project_inherited_metadata_is_opt_in() {
+    let p = Project::new("plugin-metadata-inheritance");
+    p.with_esbuild().with_typescript();
+    p.file("package.json", "{}");
+    p.file("base.json", r#"{"compilerOptions":{"target":"ES2021","module":"CommonJS","experimentalDecorators":true,"emitDecoratorMetadata":true}}"#);
+    p.file("project.json", r#"{"extends":"./base.json"}"#);
+    p.file("tsconfig.json", r#"{"extends":"./base.json"}"#);
+    p.file("jest.config.cjs", "module.exports={testEnvironment:'node',transform:{ts:['ts-jest',{tsconfig:'<rootDir>/project.json',diagnostics:false}]}};");
+    p.file("metadata.test.ts", "let captured; Reflect.metadata=(key,type)=>(target,name)=>{captured=type;}; function field(){if(captured!==Number)throw new Error('inherited metadata missing');} class Model{@field score!:number;} test('metadata',()=>expect(captured).toBe(Number));");
+    let off = run(&p, &[]);
+    assert_ne!(off.code, Some(0), "{}", off.all());
+    let on = run(&p, &[("TURBO_TS_JEST_COMPAT", "1")]);
+    assert_eq!(on.code, Some(0), "{}", on.all());
+    assert_eq!(json_report(&on)["numPassedTests"], 1);
+}

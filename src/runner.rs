@@ -4100,6 +4100,9 @@ fn esbuild_format_cjs(root: &Path, js: &str) -> Option<String> {
 /// Does the nearest tsconfig enable `emitDecoratorMetadata`? Cached per tsconfig path (the file
 /// is read once per project). Used to decide whether decorator files need the oxc metadata path.
 fn decorator_metadata_enabled(file: &Path) -> bool {
+    if let Some(enabled) = crate::plugin_transforms::selected_metadata() {
+        return enabled;
+    }
     thread_local! {
         static CACHE: RefCell<HashMap<PathBuf, bool>> = RefCell::new(HashMap::new());
     }
@@ -6122,7 +6125,7 @@ fn read_transformed_mr(abs: &Path, prefer_metadata: bool) -> Option<Option<Strin
         // Native package bundler for deps (P2b, default on); esbuild bundle is the fallback.
         // Dependencies are not instrumented. Keep their singleton registration under coverage:
         // rebundling subpaths independently gives context tokens different identities.
-        if crate::esm_cjs::deps_enabled() {
+        if crate::esm_cjs::deps_enabled() && !crate::plugin_transforms::vite_enabled() {
             if let Some(code) = native_dep_cjs(abs) {
                 return Some(Some(code));
             }
@@ -6163,12 +6166,20 @@ fn read_transformed_mr_app(abs: &Path, prefer_metadata: bool) -> Option<Option<S
     // source map (see esm_cjs::emit), but oxc's codegen map is less dense than esbuild's
     // (fewer per-token mappings), so coverage.rs under-attributes inner functions/lines —
     // not yet parity.
-    if crate::esm_cjs::enabled() && !crate::coverage::enabled() && !prefer_metadata {
+    if native_app_transform_enabled(prefer_metadata) {
         if let Some(decided) = read_transformed_native(abs) {
             return Some(decided);
         }
     }
     esbuild_transform_cjs(abs, prefer_metadata).map(Some)
+}
+
+/// Explicit React options need the configured esbuild route, not native defaults.
+fn native_app_transform_enabled(prefer_metadata: bool) -> bool {
+    if crate::plugin_transforms::vite_enabled() {
+        return false;
+    }
+    crate::esm_cjs::enabled() && !crate::coverage::enabled() && !prefer_metadata
 }
 
 /// Explicit CommonJS entries and Jest CommonJS TypeScript entries can use the native
@@ -6234,7 +6245,8 @@ fn has_static_module_syntax_uncached(abs: &Path) -> bool {
 }
 
 fn native_entry_transformable(abs: &Path) -> bool {
-    crate::esm_cjs::enabled()
+    !crate::plugin_transforms::vite_enabled()
+        && crate::esm_cjs::enabled()
         && !crate::coverage::enabled()
         && matches!(read_transformed_native(abs), Some(Some(_)))
 }

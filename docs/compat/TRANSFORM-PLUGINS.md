@@ -37,8 +37,9 @@ module.exports = {
 A string `tsconfig` option selects that real project file for native resolution
 and transforms, including its inherited compiler options. Plain paths use the
 invocation working directory, as ts-jest does; a `<rootDir>` prefix uses the Jest
-config root. Native transforms stay
-in use: no TypeScript program/checker is started. Explicit `diagnostics` values
+config root. The project's installed TypeScript parses that selected config,
+including inherited `emitDecoratorMetadata`; invalid project config is rejected.
+Native transforms stay in use: no TypeScript program/checker is started. Explicit `diagnostics` values
 other than `false`, `isolatedModules: false`, `useESM: true`, inline tsconfig
 objects, Babel/AST transformers, and other ts-jest options are rejected when this
 flag is on. Jest multi-project config is unsupported by this opt-in evaluator.
@@ -70,7 +71,8 @@ silently dropping them. The optional tsconfig file is relative to the discovery
 root and must exist. It supplies paths/extends through the existing native
 resolver; it does not execute `vite-tsconfig-paths` hooks.
 
-The options apply to native esbuild transforms, setup bundles, dependency JSX,
+The options select the configured esbuild route instead of the default native
+oxc fast path. They apply to app transforms, setup bundles, dependency JSX,
 and the one-shot TypeScript decorator-metadata path. The latter bypasses the
 persistent compiler worker when compatibility flags are on so a stale worker
 cannot keep old project options. Caches are separated by selected project/options.
