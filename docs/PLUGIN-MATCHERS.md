@@ -88,3 +88,12 @@ hashes, dependency versions, the fixture-lock hash, and each bundled package's
 license. Full bundled licenses also ship in `THIRD_PARTY_NOTICES.md`. Rebuild with
 the pinned fixture graph and esbuild version. Baseline receipts live in
 [`evidence/plugin-matchers-0811/README.md`](evidence/plugin-matchers-0811/README.md).
+
+## Troubleshooting
+
+An unknown matcher usually means the flag was not set on the runner process, or a
+setup file replaced `expect`/that matcher. Use `--environment turbo-dom` for DOM
+matchers; flags do not create a browser in Node mode. A duplicated Emotion CSS
+snapshot often means both automatic and manual serializers were registered; use
+only `TURBO_EMOTION=1` with manual registration. Invalid flag values fail before
+tests; use the documented boolean values rather than package names.

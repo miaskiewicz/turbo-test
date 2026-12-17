@@ -71,16 +71,26 @@ required. [Build guidance](BUILDING.md) separates published builds from local ca
 
 ## Verification status and release gates
 
-Real axe integration passes the installed Jest/Vitest and missing-package adapter
-paths against the d8 candidate. The native Vue loader and HTML/React/Vue serializer
-set passes six checks. Vue source-coverage failures found in the initial native
-run are under repair and need a fresh integrated run. Adversarial review and fixes
-for all 17 modes are still in progress.
+Source-bound real axe evidence covers installed Jest/Vitest and missing-package
+adapter paths against the d8 candidate. Focused native Vue, serializer, source-map,
+mock, matcher, reporter and transform checks are retained in each feature guide.
+The initial SFC mapping failures and review findings have corrective commits;
+one bounded adversarial review/fix round is complete. Final producer-pin and
+whole-project release acceptance remain separate required checks.
 
-Per-module strict JavaScript branch receipts do not yet establish a final aggregate
-100% result. The initial Rust changed-code branch run measured 221/236 outcomes
-(93.64%); remaining gaps are being fixed. These notes do not claim all tests pass,
-100% changed-code coverage, complete plugin parity or release acceptance.
+Current local JavaScript checks report 247 primary passes, 52 legacy passes and
+two known skips. Strict authored-JavaScript coverage records 124 tests with
+576/576 branch outcomes, 663/663 lines, 866/866 statements and 196/196 functions.
+These are local source-bound checks, not whole-project Rust coverage. The local
+Rust validation includes 965 library, 16 transform and eight Vue passes, plus the
+12-case Vue unit target. Final Rust changed-code branch recount remains pending.
+
+The initial Rust changed-code run measured 221/236 outcomes (93.64%); that is a
+historical red receipt, not the current coverage denominator. Per-module strict
+JavaScript receipts are also source-bound. Final aggregate changed-code branch
+coverage and whole-project release gates must be recorded against the final source.
+These notes do not claim all tests pass, 100% Rust changed-code coverage, complete
+plugin parity or release acceptance.
 
 The earlier 80 valid balanced cold/warm A/B samples compared DOM source
 `d4d16b9f0` with 0.8.10 before these 17 feature changes. The accepted result was a
@@ -92,8 +102,12 @@ Install pinned oracle fixtures without changing the root dependency lock:
 ```sh
 npm ci
 npm run plugin-fixtures:install -- --all
-npm run test:plugin-vue
+TURBO_TEST_BIN=/absolute/path/to/fresh/turbo-test npm run test:plugin-vue
 ```
+
+Direct native checks also need `TURBO_CHAI` and `TURBO_ESBUILD` as described in
+[building](BUILDING.md). The Vue command runs helper units, map checks, real
+serializers and native tests once each.
 
 The default fixture install omits the optional matcher/mock/reporter fixture group;
 `--all` includes it. Individual guides list real upstream oracle commands and

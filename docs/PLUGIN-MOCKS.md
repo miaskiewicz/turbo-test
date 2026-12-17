@@ -62,3 +62,12 @@ license notices live in `vendor/plugin-mocks/`. Raw representative oracles live 
 Storage names matching immutable methods (such as `key`) cannot hold values in the upstream
 mock. `setItem('key', 'value')` throws; it does not replace the method. This differs from
 browser Storage. The reserved-key edge is asserted in both real-package and bundled oracles.
+
+## Troubleshooting
+
+If an import is unresolved, check the exact package entry and flag; arbitrary
+subpaths are not supplied. An installed package wins, so inspect its version and
+setup before assuming the bundle ran. Call the real fetch package's enable method;
+loading the fallback does not automatically mock requests. Date cleanup uses
+`clear()`, storage contents use `clear()`, and spy history uses the framework's
+clear-mocks API. These are separate operations, especially with isolate reuse.

@@ -60,3 +60,20 @@ malformed SVG/options, option isolation, changed source and missing dependencies
 The native regression checks opt-in/off behavior, coexistence with installed
 packages, legacy stub/plain URL behavior, errors, ref/export options and source
 changes with a warm cache. The native regression needs the fixture install above.
+
+## Import example and troubleshooting
+
+```tsx
+import Icon from './icon.svg?react';
+import { expect, test } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+test('real SVG content', () => {
+  expect(renderToStaticMarkup(<Icon title="Save" />)).toContain('<svg');
+});
+```
+
+If the component is content-free, check `TURBO_SVGR=1` and the `?react` suffix.
+A plain `.svg` import remains an asset. Missing compiler errors need real project
+SVGR dependencies, not a global install. A missing `ReactComponent` export needs
+explicit named-export options above. Invalid JSON/options fail instead of silently
+falling back; `.svgrrc` and Vite plugin options are not read by this mode.

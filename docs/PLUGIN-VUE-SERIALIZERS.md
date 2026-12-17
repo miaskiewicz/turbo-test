@@ -101,3 +101,30 @@ The last command needs the ordinary native runner's `TURBO_CHAI` and
 `TURBO_ESBUILD` environment inputs when invoked directly, as in BUILDING.md.
 These are focused oracles; they do not prove all Vite plugin or serializer options.
 See [recorded evidence](evidence/plugin-vue-serializers/results.json).
+
+## Vue setup example and troubleshooting
+
+```sh
+npm install --save-dev vue@3.5.45 pug@3.0.3 sass@1.97.1
+TURBO_VUE=1 TURBO_VUE_COMPAT=1 npx turbo-test
+```
+
+For example, `Component.vue` can use local external blocks:
+
+```vue
+<script src="./component.js"></script>
+<template src="./template.pug" lang="pug"></template>
+<style src="./theme.scss" module lang="scss"></style>
+```
+
+The script must export a Vue component and each external file must exist. Import
+that SFC from a normal test as `import Component from './Component.vue'`; it is a
+real component, not a stub. A missing preprocessor needs a project dependency.
+An unsupported Pug coverage-map error is intentional: ordinary compilation works,
+but generated HTML positions must not be relabeled as original Pug source.
+
+For serializer setup, the install/flag command above selects real project packages.
+Use `expect(value).toMatchSnapshot()` in a test. Missing packages or unknown names
+fail explicitly. If a string uses the wrong formatter, check selection order and
+manual/config priority. A selected plugin's own options and errors remain upstream
+behavior; the flag does not make all object types serialize identically.

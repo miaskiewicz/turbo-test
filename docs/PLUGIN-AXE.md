@@ -53,3 +53,17 @@ and frame/layout/color behavior retain the genuine engine/platform's limits.
 
 See [the pinned oracle fixture](../tests/data/plugin_canvas_axe_oracle/README.md)
 and [validation scope](evidence/plugins-canvas-axe/README.md).
+
+## Setup and troubleshooting
+
+```sh
+npm install --save-dev axe-core@4.10.3
+TURBO_AXE=1 npx turbo-test --environment turbo-dom
+```
+
+Use the JavaScript example above in a normal test body. A missing `axe-core` error
+needs the real engine installed in the tested project; the flag does not download
+one. A `screen` error from the old d4 candidate needs the verified producer fix,
+not a setup-file screen shim. Rule violations are actual failed audits: fix the
+markup or explicitly select appropriate real engine rules. Layout-dependent
+results need browser validation; no automatic rule suppression is added.

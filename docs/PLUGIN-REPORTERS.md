@@ -104,3 +104,11 @@ flag-off checks. `cargo test --locked --test reporter_plugins` covers native
 paths, overwrite/reset, unsupported modes/options, output failures and quiet
 console behavior. `cargo test --locked --lib plugin_reporters` covers rendering
 and template/escaping boundaries.
+
+## Troubleshooting
+
+An unknown reporter is a usage error only in this explicit mode. Select a CLI
+alias above rather than passing a reporter class/tuple in config. An output write
+failure fails the run; check the selected output path and directory permissions.
+`--coverage-reporter html` produces coverage, not this HTML test report. Silent
+mode still shows failures on stderr; it must not turn a failed run green.

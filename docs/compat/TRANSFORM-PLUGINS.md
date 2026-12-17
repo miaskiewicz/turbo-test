@@ -119,3 +119,13 @@ flag-on/off/off-again isolation, mapper insertion order, selected-project JSX,
 cache separation, and explicit error behavior. Rust module unit tests cover
 option parsing and protocol errors. Local oracle receipts record real package
 results; they are not a claim of full plugin parity or Rust coverage.
+
+## Troubleshooting
+
+A config evaluation error is a host Node error, not a skipped mapping. Install
+`ts-jest` and TypeScript in the project when using their real helper/parser; Node
+must support the config syntax. Logging to the evaluator's JSON stdout protocol
+can also fail config loading. Unsupported checker/Babel/SWC options must be removed
+or handled in the upstream runner; this mode does not silently ignore them.
+For unexpected JSX/path results, verify the selected project, inherited options,
+and explicit `TURBO_REACT_OPTIONS`. Installing a Vite plugin alone has no effect.

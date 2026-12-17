@@ -63,3 +63,13 @@ kept; repeated installer calls neither clear the DOM nor erase their history.
 
 See [the pinned oracle fixture](../tests/data/plugin_canvas_axe_oracle/README.md)
 and [validation scope](evidence/plugins-canvas-axe/README.md).
+
+## Setup and troubleshooting
+
+The recorder needs a standard build containing the real DOM canvas SDK, not a
+project canvas mock package. Run the command above and put the example in a test.
+For an installed mock, keep its normal setup import; this flag does not load it.
+A recorder-unsupported error identifies an operation outside the documented subset;
+use the installed mock when its event schema is required. Missing pixel fidelity
+is not fixed by event recording: raster capture is a separate mode. Clearing spy
+calls does not clear recorded events or native drawing state.
