@@ -1,0 +1,68 @@
+{
+  "esbuild": "0.28.2",
+  "bundles": [
+    {
+      "package": "jest-date-mock",
+      "file": "jest-date-mock.cjs",
+      "sha256": "fa4234b6bcf5c62624c31f71ca375e37bb00a9333b785c5d1ee22c5d51fea446"
+    },
+    {
+      "package": "jest-localstorage-mock",
+      "file": "jest-localstorage-mock.cjs",
+      "sha256": "4664614e58630b68708f4bbbc48cb4744ed390e85ba5b6cfaae20750890ebf2b"
+    },
+    {
+      "package": "jest-fetch-mock",
+      "file": "jest-fetch-mock.cjs",
+      "sha256": "82a8da75f7459e0331832d7df7788d88baba442d2693c11c74514343837a0401"
+    },
+    {
+      "package": "vitest-fetch-mock",
+      "file": "vitest-fetch-mock.mjs",
+      "sha256": "bb83c2b5265dc4a81909f7c087746d45a1876144e4a8e6373583df3f525b63ea"
+    },
+    {
+      "package": "@fetch-mock/vitest",
+      "file": "fetch-mock-vitest.mjs",
+      "sha256": "3deae864260529edb2fdd5b7b28f6de10d36f6d58863ee0f9dd38ef272ba5267"
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "@fetch-mock/vitest",
+      "version": "0.2.18"
+    },
+    {
+      "name": "dequal",
+      "version": "2.0.3"
+    },
+    {
+      "name": "fetch-mock",
+      "version": "12.6.0"
+    },
+    {
+      "name": "glob-to-regexp",
+      "version": "0.4.1"
+    },
+    {
+      "name": "jest-date-mock",
+      "version": "1.0.10"
+    },
+    {
+      "name": "jest-fetch-mock",
+      "version": "4.2.0"
+    },
+    {
+      "name": "jest-localstorage-mock",
+      "version": "2.4.26"
+    },
+    {
+      "name": "regexparam",
+      "version": "3.0.0"
+    },
+    {
+      "name": "vitest-fetch-mock",
+      "version": "0.4.5"
+    }
+  ]
+}
