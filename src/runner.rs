@@ -12365,7 +12365,14 @@ fn runtime_prelude() -> String {
     }
     append_boolean_flags(&mut prelude);
     append_fetch_mock_flag(&mut prelude);
+    append_serializer_compat_flag(&mut prelude);
     prelude
+}
+
+fn append_serializer_compat_flag(prelude: &mut String) {
+    let value = std::env::var("TURBO_SERIALIZER_COMPAT").unwrap_or_default();
+    let encoded = serde_json::Value::String(value);
+    prelude.push_str(&format!("globalThis.__TT_SERIALIZER_COMPAT={encoded};"));
 }
 
 /// Host mode stays fixed even when guest code stubs process or edits its environment.
@@ -14068,15 +14075,7 @@ fn run_setup_files_once(scope: &mut v8::PinScope, plan: &EntryPlan) {
     snapshot_setup_mocks(scope);
 }
 
-/// The reuse path's per-file work: DOM (once per worker), setup files (once), entry mocks, then
-/// the entry itself.
-fn run_reused_file(
-    scope: &mut v8::PinScope,
-    global: v8::Local<v8::Object>,
-    entry_abs: &Path,
-    first_file: bool,
-    plan: &EntryPlan,
-) -> Result<TestReport, String> {
+fn prepare_reused_environment(scope: &mut v8::PinScope, entry_abs: &Path) -> Result<(), String> {
     // DOM: install once per worker and keep it across its files, as vitest `isolate: false`
     // keeps one environment (turbo-test#150); a fresh-isolate run or a recycle reinstalls.
     if needs_dom(entry_abs) && !DOM_INSTALLED.with(|d| d.get()) {
@@ -14089,6 +14088,19 @@ fn run_reused_file(
     }
     crate::plugin_matchers::install(scope)?;
     crate::plugin_canvas_axe::install(scope)?;
+    Ok(())
+}
+
+/// The reuse path's per-file work: DOM (once per worker), setup files (once), entry mocks, then
+/// the entry itself.
+fn run_reused_file(
+    scope: &mut v8::PinScope,
+    global: v8::Local<v8::Object>,
+    entry_abs: &Path,
+    first_file: bool,
+    plan: &EntryPlan,
+) -> Result<TestReport, String> {
+    prepare_reused_environment(scope, entry_abs)?;
     // Setup files run ONCE per worker (vitest isolate:false semantics): their hooks,
     // matchers and mocks persist across files. After the first run we snapshot the hook
     // baseline (restored each file) and the setup-registered mock paths (kept on reset).

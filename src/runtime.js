@@ -11433,6 +11433,10 @@ function __interpretOnly(suite, parentIsOnly, forbid) {
   for (const t of suite.tasks) __interpretOnlyTask(t, hasSomeOnly, suiteIsOnly, forbid);
 }
 
+function __ttInstallComputedStyle() {
+  if (globalThis.__ttInstallJsdomComputedStyle) globalThis.__ttInstallJsdomComputedStyle();
+}
+
 globalThis.__tt = {
   hasOnly: false,
   // Skipped/todo describe blocks seen in this file (they register nothing in `root`).
@@ -11444,9 +11448,10 @@ globalThis.__tt = {
     return this._np;
   },
   async run() {
-    if (globalThis.process.env.TURBO_SERIALIZER_COMPAT || __ttCompatSerializers.length) await globalThis.__ttInstallSnapshotCompat();
+    const compatTask = __ttSnapshotCompatTask();
+    if (compatTask) await compatTask;
     // the DOM's getComputedStyle exists by now (turbo-test#210)
-    if (globalThis.__ttInstallJsdomComputedStyle) globalThis.__ttInstallJsdomComputedStyle();
+    __ttInstallComputedStyle();
     // `suites`: one state per describe block ('pass' / 'fail' / 'skip' / 'todo'), for the JSON
     // reporter's suite counts.
     const summary = { passed: 0, failed: 0, skipped: 0, failures: [], tests: [], suites: [], skippedNames: [], suite_errors: [], empty_suites: [], file_errors: [] };
