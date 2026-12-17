@@ -184,3 +184,17 @@ fn junit_retains_hook_and_run_level_errors_beside_passing_cases() {
     assert!(xml.contains("<error>hook &lt;failure&gt;</error>"));
     assert!(xml.contains("<error>unhandled &amp; error</error>"));
 }
+
+#[test]
+fn title_braces_do_not_expand_earlier_template_variables() {
+    let values = vars(
+        "src/x.ts",
+        "literal {classname} {suitename}",
+        &["outer".into()],
+        "outer",
+    );
+    assert_eq!(
+        template("{classname}|{title}", &values),
+        "outer|literal {classname} {suitename}"
+    );
+}
