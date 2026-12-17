@@ -17,7 +17,7 @@ fn defaults_do_not_add_optional_canvas_or_axe_helpers() {
       test('off',()=>{
         const ctx=document.createElement('canvas').getContext('2d');
         expect(typeof ctx.__getEvents).toBe('undefined');
-        expect(typeof expect({violations:[]}).toHaveNoViolations).toBe('undefined');
+        expect(()=>expect({violations:[]}).toHaveNoViolations).toThrow('Invalid Chai property: toHaveNoViolations');
       });
     "#,
     );

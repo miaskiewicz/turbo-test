@@ -52,3 +52,19 @@ identity, plain object form throws, DOMMatrix form and Path2D fill are supported
 Our native recorder rejects the unsupported object/Path2D/roundRect snapshot forms
 before delegation instead of silently publishing stale metadata. A seventh native
 regression verifies the rejection leaves native operations/history untouched.
+
+## Strict JS unit branch gate
+
+Seven meaningful Node 26 unit contracts pass. The central Istanbul preloader
+measured 122/122 explicit branches, 172/172 statements, 50/50 functions and
+120/120 lines across both new JS modules. No skipped or unmapped scope.
+The adapter is evaluated byte-for-byte unchanged; placeholder values are VM
+globals, so source offsets are not shifted during instrumentation.
+See `unit-branch-coverage.json` for source hashes and raw evidence location.
+This strict receipt supersedes the earlier secondary V8-only coverage metric.
+
+Six deterministic Rust unit contracts cover parsing, engine resolution/cache
+identity, non-Unicode paths, atomic publication failures and V8 setup failures.
+Their actual native branch map remains a root integration check; no 100% Rust
+coverage claim is made by this JS receipt. The disabled native matcher fixture
+now asserts Chai's existing invalid-property error, verified on unchanged d4.
