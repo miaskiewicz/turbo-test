@@ -322,3 +322,72 @@ fn coverage_compiler_rejects_successful_malformed_protocols() {
         "<template><p>real component source</p></template>"
     );
 }
+
+fn assert_vue_host_default_scenario(mode: &str, component: &Path) {
+    match mode {
+        "ordinary" => {
+            let esm = load(component, false).unwrap();
+            assert!(esm.contains("choose"), "{esm}");
+            assert!(esm.contains("ordinary template"), "{esm}");
+            assert!(esm.contains("__sfc__.render"), "{esm}");
+            assert!(!esm.contains("value: boolean"), "{esm}");
+            let commonjs = load(component, true).unwrap();
+            assert!(commonjs.contains("choose"), "{commonjs}");
+            assert!(commonjs.contains("require("), "{commonjs}");
+        }
+        "legacy" => assert_eq!(
+            coverage_load(component, false).unwrap_err(),
+            "Vue SFC coverage source mapping is not supported yet"
+        ),
+        unexpected => panic!("unknown Vue host-default scenario: {unexpected}"),
+    }
+}
+
+#[test]
+fn ordinary_vue_loader_and_legacy_coverage_rejection_keep_host_flag_defaults() {
+    const CHILD: &str = "TT_VUE_HOST_DEFAULT_UNIT_CHILD";
+    const DIRECTORY: &str = "TT_VUE_HOST_DEFAULT_UNIT_DIRECTORY";
+    if let Ok(mode) = std::env::var(CHILD) {
+        let component = PathBuf::from(std::env::var_os(DIRECTORY).unwrap()).join("Ordinary.vue");
+        assert_vue_host_default_scenario(&mode, &component);
+        return;
+    }
+    let fixture = VueFixture::new();
+    let component = fixture.0.join("Ordinary.vue");
+    let source = "<script lang=\"ts\">export function choose(value: boolean) { return value ? 'yes' : 'no'; } export default {};</script><template><p>ordinary template</p></template>";
+    std::fs::write(&component, source).unwrap();
+    for (mode, flag) in [("ordinary", None), ("legacy", None), ("legacy", Some("0"))] {
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "vue::compiler_tests::ordinary_vue_loader_and_legacy_coverage_rejection_keep_host_flag_defaults",
+                "--nocapture",
+            ])
+            .env(CHILD, mode)
+            .env(DIRECTORY, &fixture.0)
+            .env("TURBO_VUE", "1")
+            .env_remove("TURBO_VUE_COMPAT")
+            .env_remove("TURBO_NODE_EXECUTABLE");
+        if let Some(flag) = flag {
+            command.env("TURBO_VUE_COMPAT", flag);
+        }
+        if mode == "legacy" {
+            // Legacy rejection must precede compilation, even with real Vue installed.
+            command.env("TURBO_NODE_EXECUTABLE", fixture.0.join("missing-node"));
+        }
+        let output = command.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{mode}/{flag:?}: {}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed"),
+            "the exact Vue default test must run: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
+    assert_eq!(std::fs::read_to_string(component).unwrap(), source);
+}
