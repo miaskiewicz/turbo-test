@@ -1210,10 +1210,8 @@ fn inject_unexecuted_files() -> bool {
         .map(|m| m.keys().map(|k| canonical(k)).collect())
         .unwrap_or_default();
     for file in discover_source_files(&cwd, &inc, &exc) {
-        if !existing.contains(&canonical(&file)) {
-            if !inject_unexecuted_file(&file) {
-                return false;
-            }
+        if !existing.contains(&canonical(&file)) && !inject_unexecuted_file(&file) {
+            return false;
         }
     }
     true

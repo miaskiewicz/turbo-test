@@ -192,7 +192,7 @@ fn html_and_silent_report_load_errors_without_success_fallback() {
     let _env = ReporterEnv::new();
     let names = [PathBuf::from("broken.test.ts")];
     let error = crate::cli::file_result(0, &names[0], Err("load <error>".into()), 0.0);
-    let html = render_html(&names, &[error.clone()]);
+    let html = render_html(&names, std::slice::from_ref(&error));
     assert!(html.contains("class=\"error\">load &lt;error&gt;"));
     let silent = render_silent(&names, &[error]);
     assert!(silent.contains("load <error>"));

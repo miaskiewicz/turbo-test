@@ -98,7 +98,7 @@ fn render_adapter(spec: &str, engine: &Path, cache: &Path) -> Option<PathBuf> {
             "__TT_AXE_JEST__",
             if spec == "jest-axe" { "true" } else { "false" },
         );
-    let dependency = std::fs::read(&engine).ok()?;
+    let dependency = std::fs::read(engine).ok()?;
     let mut identity = source.as_bytes().to_vec();
     identity.extend(dependency);
     let name = format!("{}-{}", spec, fingerprint(&identity));
