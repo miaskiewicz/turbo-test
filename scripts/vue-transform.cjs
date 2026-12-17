@@ -139,4 +139,12 @@ async function main() {
   const input = JSON.parse(fs.readFileSync(0, 'utf8'));
   process.stdout.write(JSON.stringify(await compile(input)));
 }
-main().catch((error) => { process.stderr.write(error.message + '\n'); process.exitCode = 1; });
+module.exports = {
+  compilerFor, check, blockSupported, scriptPart, templateAssets, templateBlock,
+  templatePart, stylePart, injectStyle, externalScript, externalBlock, relativeImport,
+  compatibleStyle, compatibleStyles, compile,
+};
+// Native embedding uses --eval; Node's require() loads only the pure helpers.
+if (require.main === module || process.argv[1] === undefined) {
+  main().catch((error) => { process.stderr.write(error.message + '\n'); process.exitCode = 1; });
+}
