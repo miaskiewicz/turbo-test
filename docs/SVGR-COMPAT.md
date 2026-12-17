@@ -77,3 +77,12 @@ A plain `.svg` import remains an asset. Missing compiler errors need real projec
 SVGR dependencies, not a global install. A missing `ReactComponent` export needs
 explicit named-export options above. Invalid JSON/options fail instead of silently
 falling back; `.svgrrc` and Vite plugin options are not read by this mode.
+
+## Validation receipts
+
+The [pre-change baseline](evidence/issue-503/baseline.json) records the old
+content-free component stub. Real upstream oracle output and source-bound helper
+results remain under `docs/evidence/issue-503/`. The completed native and strict
+changed-code gates are recorded in [the aggregate receipt](evidence/opt-in-0811-coverage.json);
+older Node range reports do not establish strict branch coverage. Native regression
+commands and the required real fixture packages are listed above.

@@ -71,3 +71,13 @@ setup before assuming the bundle ran. Call the real fetch package's enable metho
 loading the fallback does not automatically mock requests. Date cleanup uses
 `clear()`, storage contents use `clear()`, and spy history uses the framework's
 clear-mocks API. These are separate operations, especially with isolate reuse.
+
+## Validation receipts
+
+Installed/bundled Jest and Vitest oracle JSON stays under
+`docs/evidence/plugin-mocks-0811/`, including the pre-change backend Response gap
+in `native-installed-known-response-gap.json`. That baseline is historical; the
+current flag-gated behavior is checked by `tests/plugin_mocks_0811.rs` and the
+unit tests listed above. The [aggregate changed-code receipt](evidence/opt-in-0811-coverage.json)
+records completed strict line/branch gates. Old Node 26 range reports remain
+secondary evidence and are not an independent strict branch claim.

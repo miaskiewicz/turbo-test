@@ -33,6 +33,21 @@ unfavorable measurements stay in the underlying JSON/log receipts. An old partia
 checkpoint remains in `sanity-811f-partial.json`; the completed report supersedes
 its progress narrative.
 
+## Input refresh and proposal provenance
+
+The 62e5 website input refresh followed changed asset/seed bytes without a Git HEAD
+change. A separate 2,715-file snapshot passed the old complete case vector under
+published 0.8.9 before the new control ran. The source/case binding remains in
+[the 62e5 correctness receipt](correctness-dom62e5-final.json); the raw
+`website-source-refresh.json` stays with the persistent work below. This refresh
+must not relabel the older 811f timings.
+
+The original five source-backed micro proposals remain in
+[their JSON receipt](astra-five-proposals.json), tied to the provisional a2e
+binary. Those micros were proposals, not accepted application gains. The completed
+trial/decision reports above supersede the old planning instructions. Registry
+prepublish checks remain in [their phase-labelled JSON](prepublish-local.json).
+
 ## Method and raw evidence
 
 Cold and warm blocks used separate exact ABBABAAB orderings, with independent
