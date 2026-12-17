@@ -1,6 +1,5 @@
 // Optional recorder around the SDK's real canvas context. No paint implementation here.
 (() => {
-  const contexts = new Set();
   const names = {
     fillRect: ['x', 'y', 'width', 'height'], clearRect: ['x', 'y', 'width', 'height'],
     strokeRect: ['x', 'y', 'width', 'height'], moveTo: ['x', 'y'], lineTo: ['x', 'y'],
@@ -20,7 +19,6 @@
   const event = (type, transform, props) => ({ type, transform: transform.slice(), props });
   const initialPath = () => [event('beginPath', identity(), {})];
   const newState = () => ({ events: [], draws: [], path: initialPath(), matrix: identity(), stack: [] });
-  const reset = (state) => Object.assign(state, newState());
   function multiply(a, b) {
     return [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1],
       a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3],
@@ -92,7 +90,6 @@
   function decorate(ctx) {
     if (!ctx || typeof ctx.__getEvents === 'function') return ctx;
     const state = newState();
-    contexts.add(state);
     for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(ctx))) {
       wrapDescriptor(ctx, name, descriptor, state);
     }
@@ -125,7 +122,6 @@
     } };
   }
   globalThis.__ttInstallCanvasMock = installCanvas;
-  globalThis.__ttResetCanvasMock = () => contexts.forEach(reset);
   globalThis.__ttAxeMatcher = toHaveNoViolations;
   let axeInstalled = false;
   globalThis.__ttInstallAxeMatcher = () => {
