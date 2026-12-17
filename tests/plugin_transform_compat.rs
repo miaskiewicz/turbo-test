@@ -29,6 +29,42 @@ fn evaluated_mapper_preserves_spreads_order_and_disabled_default() {
 }
 
 #[test]
+fn nested_jest_config_keeps_invocation_cwd_for_computed_mappings() {
+    let p = Project::new("plugin-mapper-cwd");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file(
+        "config/jest.config.cjs",
+        r#"module.exports = () => ({
+            rootDir: '..',
+            testEnvironment: 'node',
+            moduleNameMapper: {
+                '^@lib/(.*)$': process.cwd() + '/src/$1',
+                '^@root$': '<rootDir>/src/value.js',
+            },
+        });"#,
+    );
+    p.file("src/value.js", "module.exports = 42;");
+    p.file(
+        "mapper.test.js",
+        "test('nested config', () => { expect(require('@lib/value')).toBe(42); expect(require('@root')).toBe(42); });",
+    );
+    let result = turbo_test(
+        &p.dir,
+        &[
+            "--config",
+            "config/jest.config.cjs",
+            "--reporter",
+            "json",
+            "mapper.test.js",
+        ],
+        &[("TURBO_TS_JEST_COMPAT", "1")],
+    );
+    assert_eq!(result.code, Some(0), "{}", result.all());
+    assert_eq!(json_report(&result)["numPassedTests"], 1);
+}
+
+#[test]
 fn bad_mapper_and_unsupported_ts_jest_options_fail_before_tests() {
     let p = Project::new("plugin-mapper-invalid");
     p.file("package.json", "{}");

@@ -51,7 +51,9 @@ Other config fields keep their existing native/static semantics; evaluating the
 mapper does not turn arbitrary Jest transform plugins into native transforms.
 
 This feature executes project config code with the same host permissions as
-Node. It evaluates once per launcher invocation. Each invocation gets its own
+Node. It evaluates once per launcher invocation. Inside the config, `process.cwd()`
+stays at the invocation directory. Relative imports and `rootDir` resolve from
+the config directory. Each invocation gets its own
 config process and transform-cache scope. Without the flag, existing static
 mapper parsing and warnings remain unchanged.
 

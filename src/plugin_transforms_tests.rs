@@ -289,11 +289,16 @@ fn process_environment_cases() {
     let config = root.join("jest.config.cjs");
     std::fs::write(
         &config,
-        "module.exports={moduleNameMapper:{'^x$':'target'}};",
+        "module.exports={moduleNameMapper:{'^x$':process.cwd()}};",
     )
     .unwrap();
-    let mapper = evaluated_mapper(&root, None).unwrap();
-    assert!(mapper.contains("^x$"));
+    let mapper: serde_json::Value =
+        serde_json::from_str(&evaluated_mapper(&root, None).unwrap()).unwrap();
+    assert_eq!(
+        mapper["moduleNameMapper"]["^x$"],
+        std::env::current_dir().unwrap().to_str().unwrap()
+    );
+    assert_eq!(mapper["rootDir"], root.to_str().unwrap());
     let reporter = reporter_metadata(&root, Some(&config)).unwrap();
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&reporter).unwrap()["hasReporters"],

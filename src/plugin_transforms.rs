@@ -54,7 +54,8 @@ fn evaluate_config(dir: &Path, forced: Option<&Path>, mode: &str) -> Result<Stri
     let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
     let mut command = std::process::Command::new(node);
     command.args(["-e", CONFIG_HELPER, "--", mode]);
-    command.arg(dir).current_dir(dir);
+    // Config imports use the config path, but process.cwd() must stay at the invocation root.
+    command.arg(dir);
     command.env(
         "__TT_CONFIG_INVOKE_CWD",
         std::env::current_dir().map_err(|error| error.to_string())?,
