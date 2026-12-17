@@ -12,6 +12,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Add explicit matcher, mock, accessibility, canvas, reporter, transform and
   serializer modes for issues #489–#505. Real upstream bundles are used where
   documented; installed mock packages keep priority. Defaults remain unchanged.
+
 ### Changed
 
 - Adopt turbo-dom 0.8.11 host contracts: Node worker ports stay separate from
@@ -22,6 +23,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
   versions are 0.8.11. The bounded adversarial review/fix round is complete. Changed-code
   line and compiler-branch gates pass; platform/project release gates and final
   producer-pin validation remain separate. Historical timings are not current-branch proof.
+
 ### Fixed
 
 - Keep the invocation working directory when evaluating nested Jest config, so
@@ -43,8 +45,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
   probes and a ranked gap ledger. Retain the original red baseline; scoped fixes
   match paired checks and have two completed adversarial review/fix rounds. See
   [current fixes and validation](vitest.compat.md) for their own receipts.
-- Refresh README, compatibility and build guides against the 0.8.10 RC, keeping
-  tested Jest contracts separate from newer Vitest findings and historical oracles.
+- Consolidate the current Vitest, Jest/Node and legacy addon guides. Remove stale
+  progress trackers and duplicated release narratives while keeping source-bound
+  raw receipts and current feature setup examples.
 
 ### Developer tooling
 
