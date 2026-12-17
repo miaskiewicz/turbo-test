@@ -1,0 +1,48 @@
+# Canvas / axe evidence
+
+Base: turbo-test release integration `c301da0`; DOM package source
+`d4d16b9f0` is recorded by the exact producer receipt:
+`turbo-dom/.evidence/local-rc-0.8.11-d4d16b9f0-20261217T001636Z/CANDIDATE.json`.
+The native baseline binary is the frozen study B binary SHA256
+`62bfe4934685c458e0d1ebf152d328fd3c207770361b4a277a313a4cd7fc2bf1`.
+
+## Actual checks completed
+
+- Jest 30.5.2 / jsdom: jest-axe 10.0.0 (its real nested axe-core 4.10.2),
+  `image-alt` / `button-name` good and bad markup pass the expected assertions.
+- Jest 30.5.2 / jest-canvas-mock 2.5.2: rectangle/path events, spies, clear helpers
+  and invalid negative arc oracle pass.
+- Vitest 4.0.18 / vitest-canvas-mock 1.1.4 / vitest-axe 0.1.0: 2/2 real-package
+  canvas and accessibility fixtures pass. Vitest 4 is used because this canvas
+  release declares peer support for Vitest 3/4, not the repo's Vitest 5.
+- Adapter with genuine project axe-core 4.10.3: good/bad markup, configuration,
+  diagnostics, invalid rule rejection and body restoration pass. A matching
+  jest-axe oracle confirmed that explicit `runOnly` rule selection takes priority
+  over a rule's `enabled:false`; the adapter does not invent different results.
+- Native frozen d4 + explicit source injection in setupFilesAfterEnv: 3/3 recorder
+  and matcher smoke tests pass. 2/2 kept-context reuse tests pass. Explicit real
+  jest-canvas-mock coexistence test passes (1/1). These exercise the JS in the
+  real runner but are NOT proof of the newly compiled native hook integration.
+- New JS complexity gate <=7 and rustfmt checks pass.
+
+## Open verification
+
+`tests/plugin_canvas_axe.rs` has six native integration regressions for the new
+hook/resolver wiring. They require the source-specific combined integration
+build; no stale binary result is claimed for them here.
+
+Native full axe auditing is blocked on missing producer `window.screen` in d4.
+Raw fixture path on this host:
+`/Users/grzegorz/.codex/worktrees/rc0811-opt-canvas-axe/turbo-test/.evidence/canvas-axe-oracle/`.
+`baseline-turbo.json` records the real engine TypeError; `screen-turbo.json`
+records the diagnostic-only property injection proof. `screen-descriptor.json`
+records window===globalThis and no screen property. No product fallback ships.
+
+Canvas baseline: native context and text metrics exist, recorded operations are
+retained; no context helper methods or global CanvasRenderingContext2D constructor.
+`getTransform` is absent and negative arc radius is accepted by this candidate.
+A red 2x2 rectangle reads synthetic `[51,140,199,159]` in the ordinary SDK path;
+that is not a real red-pixel rendering claim. See compatibility docs for limits.
+
+All fixture sources and real dependency lock are retained under
+`tests/data/plugin_canvas_axe_oracle`; run commands are in its README.

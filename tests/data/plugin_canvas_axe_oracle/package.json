@@ -1,0 +1,24 @@
+{
+  "name": "canvas-axe-oracle",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "axe-core": "4.10.3",
+    "jest": "30.5.2",
+    "jest-axe": "10.0.0",
+    "jest-canvas-mock": "2.5.2",
+    "jest-environment-jsdom": "30.5.0",
+    "jsdom": "31.0.1",
+    "vitest": "4.0.18",
+    "vitest-axe": "0.1.0",
+    "vitest-canvas-mock": "1.1.4"
+  }
+}

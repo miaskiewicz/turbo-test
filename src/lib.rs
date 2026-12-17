@@ -52,6 +52,7 @@ pub(crate) mod plugin_matchers;
 mod plugin_mocks;
 pub(crate) mod plugin_transforms;
 pub mod pnpm_ancestor;
+mod plugin_canvas_axe;
 pub mod rsa_compat;
 mod run_history;
 pub mod runner;

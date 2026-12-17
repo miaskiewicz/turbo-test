@@ -916,6 +916,7 @@ fn resolve_unmapped_spec(spec: &str, from_dir: &Path, esm: bool) -> Option<PathB
     })
     .or_else(|| crate::plugin_mocks::resolve(spec))
     .or_else(|| crate::plugin_deep_ws::resolve(spec, &cache_dir()))
+    .or_else(|| crate::plugin_canvas_axe::resolve(spec, from_dir, &cache_dir()))
 }
 
 /// Vite/plugin query suffixes (`./icon.svg?react`, `./x.svg?url`, `./y?raw`). oxc can't resolve a
@@ -13963,6 +13964,7 @@ fn prepare_fresh_env(
     //     does not evaluate is left out, as vitest would fail earlier)
     apply_runtime_config(scope, entry_abs);
     crate::plugin_matchers::install(scope)?;
+    crate::plugin_canvas_axe::install(scope)?;
     if jest_inject_globals_false(entry_abs) {
         remove_framework_globals(scope);
     }
@@ -14075,6 +14077,7 @@ fn run_reused_file(
         set_environment_modes(scope, entry_abs);
     }
     crate::plugin_matchers::install(scope)?;
+    crate::plugin_canvas_axe::install(scope)?;
     // Setup files run ONCE per worker (vitest isolate:false semantics): their hooks,
     // matchers and mocks persist across files. After the first run we snapshot the hook
     // baseline (restored each file) and the setup-registered mock paths (kept on reset).
