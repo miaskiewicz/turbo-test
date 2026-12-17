@@ -21,6 +21,9 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Keep the invocation working directory when evaluating nested Jest config, so
   computed ts-jest path mappings match real Jest rather than resolving under
   the config directory.
+- Reject error-snapshot assertions when a callback returns normally or a direct
+  value is not a function, including update mode. Failed assertions no longer
+  write bogus snapshots; valid promise and falsy-throw Vitest cases keep working.
 
 ### Documentation and test references
 

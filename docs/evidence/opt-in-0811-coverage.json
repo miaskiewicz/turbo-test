@@ -157,13 +157,84 @@
     "testCorpus": "Combined library unit and native consumer integration runs; final changed production files use fresh counters only, byte-identical production files may reuse earlier counters. Not unit-only coverage.",
     "latestTestRun": {
       "libraryUnitPassed": 968,
-      "transformIntegrationPassed": 17,
+      "runnerCMatchersIntegrationPassed": 21,
       "failed": 0,
-      "rawPhase": "coverage/rust-astra-final"
+      "rawPhase": "coverage/rust-snapshot-final"
+    },
+    "currentSourceIdentity": {
+      "currentHead": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
+      "measuredRustSourceCommit": "b8adb040642b54bd919bc678b6233eea1789e383",
+      "all16RustSourceHashesUnchanged": true,
+      "files": [
+        {
+          "path": "build.rs",
+          "sha256": "7c45c87ff89d469e3e3c192fceb3710563a2bf7b4d260348079016544f5487fc"
+        },
+        {
+          "path": "src/cli.rs",
+          "sha256": "ca80410aedb377fe2b3a67406f6a581b3bb4f83daa6a1ed3ed413cd7b8dceab4"
+        },
+        {
+          "path": "src/coverage.rs",
+          "sha256": "81e8bd1d226a04d56f7ba7ee241d7d3ea810f7cc1c903f01e2c5bbadbb2a3ccf"
+        },
+        {
+          "path": "src/coverage_branch.rs",
+          "sha256": "834c11ef4ea55e17ae24c7a6ad994e4f8d77cdab1c1802152af55afe76746695"
+        },
+        {
+          "path": "src/coverage_vue.rs",
+          "sha256": "5e24bdd853cd63535d656f6ac971d68e325a42ef217fb87f6e1b40e6309db718"
+        },
+        {
+          "path": "src/launcher.rs",
+          "sha256": "d3a45c12e6944b5388b60cd48e18ba4360d6ee8cbc6c317a8b5e29f63a9c92ec"
+        },
+        {
+          "path": "src/plugin_canvas_axe.rs",
+          "sha256": "f53a32153b9ef5e15f4430cf5752778cab81384d1ede35acec8b745a6f13d3a6"
+        },
+        {
+          "path": "src/plugin_deep_ws.rs",
+          "sha256": "6186232903f34ef53775fca2988dc0de1851005d6a864e221d7501be795d8c88"
+        },
+        {
+          "path": "src/plugin_matchers.rs",
+          "sha256": "bdc9d7d0956b6293124041c39eebc41a15533c281127ec9df2c7db3a2d749291"
+        },
+        {
+          "path": "src/plugin_mocks.rs",
+          "sha256": "4c6d3a3f35b1ce7da7475422eb7ea8d19be87676a545ed26389b6fdb182d13c4"
+        },
+        {
+          "path": "src/plugin_reporters.rs",
+          "sha256": "661f5747d615a3f6c9285144cd3788fe1be969d72e83f5c878a32ea6384f24a2"
+        },
+        {
+          "path": "src/plugin_transforms.rs",
+          "sha256": "72fd5a10a493cbaead2c10587a677816cd162a523abeeb3437dcdd3354b4a90b"
+        },
+        {
+          "path": "src/runner.rs",
+          "sha256": "317a424ec75e8b38c9dcf887f230e12b758441f208f462244f0c9b9a8592263f"
+        },
+        {
+          "path": "src/runtime_sources.rs",
+          "sha256": "5d3b4ded49fe53ca83222ac084fb0c91c0cdd436494e56b58eb02b10c4d92e94"
+        },
+        {
+          "path": "src/svgr.rs",
+          "sha256": "fab15a3b5e9a7bba92d8cfebb66cfe033e470e906464543e086f1085bf997bed"
+        },
+        {
+          "path": "src/vue.rs",
+          "sha256": "0080720818671775107f5b339ef0c039b3cc3034fd1e29af69014197ea2c24b8"
+        }
+      ]
     }
   },
   "javascript": {
-    "sourceCommit": "2bb792f0a485d0fab7edece7ab8f95c2cefadc1e",
+    "sourceCommit": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
     "allCurrentSourceHashesMatch": true,
     "sourceFiles": [
       {
@@ -258,7 +329,7 @@
       },
       {
         "path": "src/runtime.js",
-        "sha256": "d5a78061ddea0958eabda0ea0edd51a1dd669b7082fc11b705d00ec6d56434cf",
+        "sha256": "66abb4bf45c347534a6a40fcbd7f88cd892fd1dce511684d7ed8107d6496c622",
         "mode": "fragment",
         "branchLines": [
           [
@@ -266,48 +337,64 @@
             1825
           ],
           [
-            6172,
-            6172
+            5775,
+            5775
           ],
           [
-            11433,
-            11433
+            5776,
+            5776
           ],
           [
-            11448,
-            11448
+            5782,
+            5782
+          ],
+          [
+            5784,
+            5784
+          ],
+          [
+            6181,
+            6181
+          ],
+          [
+            11442,
+            11442
+          ],
+          [
+            11457,
+            11457
           ]
         ]
       }
     ],
     "unitTests": {
-      "total": 124,
-      "passed": 124,
+      "total": 126,
+      "passed": 126,
       "failed": 0,
       "skipped": 0
     },
     "coverage": {
       "lines": {
-        "total": 663,
-        "covered": 663,
+        "total": 675,
+        "covered": 675,
         "skipped": 0,
         "pct": 100
       },
       "statements": {
-        "total": 866,
-        "covered": 866,
+        "total": 880,
+        "covered": 880,
         "skipped": 0,
         "pct": 100
       },
       "functions": {
-        "total": 196,
-        "covered": 196,
+        "total": 199,
+        "covered": 199,
         "skipped": 0,
         "pct": 100
       },
       "branches": {
-        "total": 576,
-        "covered": 576,
+        "total": 586,
+        "covered": 586,
         "skipped": 0,
         "pct": 100
       },
@@ -319,14 +406,10 @@
       }
     },
     "allChangedRuntimeDecisionsMappedAndCovered": true,
-    "runtimeDecisionCount": 5,
-    "runtimeOutcomeCount": 11,
-    "limits": "Owned new full JS files plus all exact changed runtime decision starts; upstream/vendor excluded. Extra committed unit 1ffce4b ran through a diagnostic-only 2-source-path-binding copy; no logic/assertion changes. Formal integration merge remains pending.",
-    "formalExtraUnitMerge": {
-      "commit": "728b90d",
-      "rootReportedUnitResult": "7/7 PASS",
-      "note": "Later formal merge closes the historical JS receipt pending-merge note. All production JS file SHA checks passed unchanged."
-    }
+    "runtimeDecisionCount": 10,
+    "runtimeOutcomeCount": 21,
+    "limits": "Full owned new JS/generator files plus exact changed runtime decision starts; upstream/vendor excluded. All unit files are committed integration files, no external adapter. Ordinary b8 native binary only used for unchanged deep-type unit; post-snapshot-fix native validation is separately owned by root.",
+    "unitCorpus": "All16 unit files are committed integration source. No external adapter."
   },
   "tools": {
     "rustc": "1.101.0-nightly (1c3a65069 2026-11-02)",
@@ -344,10 +427,23 @@
     "rustSourceIdentity": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/composed/source-identity.json",
     "rustBranchesRegions": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/composed/gaps/aggregate.json",
     "rustLines": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/composed/lines.json",
-    "javascript": "coverage/js-final/result.json",
-    "javascriptManifest": "coverage/js-final/manifest.json",
-    "javascriptRuntimeScope": "coverage/js-final/runtime-scope-exhaustiveness.json",
-    "javascriptUnitAdapter": "coverage/js-final/unit-adapter.json"
+    "javascript": "coverage/js-final-c8951e3/result.json",
+    "javascriptManifest": "coverage/js-final-c8951e3/manifest.json",
+    "javascriptRuntimeScope": "coverage/js-final-c8951e3/runtime-scope-exhaustiveness.json",
+    "rustCurrentSourceIdentity": "coverage/rust-snapshot-final/source-identity.json"
   },
-  "rawEvidenceRetained": true
+  "rawEvidenceRetained": true,
+  "sourceCommit": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
+  "additionalValidation": {
+    "sourceCommit": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
+    "rootReported": {
+      "normalReleaseBuild": "PASS",
+      "clippyAllTargetsDenyWarnings": "PASS",
+      "npmUnitTestsPassed": 249,
+      "legacyTestsPassed": 52,
+      "legacyKnownSkipped": 2,
+      "nativeLibraryTestsPassed": 968,
+      "nativeMatcherIntegrationTestsPassed": 21
+    }
+  }
 }

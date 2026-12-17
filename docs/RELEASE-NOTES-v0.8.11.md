@@ -78,9 +78,9 @@ The initial SFC mapping failures and review findings have corrective commits;
 one bounded adversarial review/fix round is complete. Final producer-pin and
 whole-project release acceptance remain separate required checks.
 
-Current local JavaScript checks report 247 primary passes, 52 legacy passes and
-two known skips. Strict authored-JavaScript coverage records 124 tests with
-576/576 branch outcomes, 663/663 lines, 866/866 statements and 196/196 functions.
+Current local JavaScript checks report 249 primary passes, 52 legacy passes and
+two known skips. Strict authored-JavaScript coverage records 126 tests with
+586/586 branch outcomes, 675/675 lines, 880/880 statements and 199/199 functions.
 The final Rust library run passes 968 tests; the transform target passes 17,
 with the eight-case Vue and eight-case canvas targets also passing their latest
 focused runs. The documented Vue local-CI command passes all 38 checks with the
@@ -100,6 +100,14 @@ Astra's scoped review also found and fixed nested Jest config evaluation changin
 `process.cwd()`. Config code now keeps the invocation directory while imports
 and `rootDir` retain config-relative resolution. Real Jest/ts-jest red evidence
 and a native regression test cover the correction.
+
+The bounded whole-codebase follow-up also fixes an older error-snapshot false
+green. Callbacks that return normally and non-function direct inputs now fail
+before creating or updating snapshots. Four invalid native cases produce no
+snapshot writes; six valid promise/falsy-throw controls retain pinned Vitest
+behavior. The final library and matcher targets pass 968 and 21 tests. Existing
+Jest error serialization and primitive-value differences are not expanded into
+full Jest snapshot parity by this repair.
 
 The producer pin remains an unpublished local candidate. Final producer-pin
 validation and whole-project release acceptance remain separate; this local
