@@ -30,7 +30,7 @@ export async function runOracle(root) {
   const { default: paths } = await import(pathToFileURL(project.resolve('vite-tsconfig-paths')));
   const results = [];
   for (const [name, plugin] of [['react-automatic', react()], ['react-classic', react({ jsxRuntime: 'classic' })], ['react-swc', swc()]]) {
-    const server = await createServer({ root, configFile: false, plugins: [paths(), plugin], server: { middlewareMode: true }, appType: 'custom' });
+    const server = await createServer({ root, configFile: false, plugins: [paths(), plugin], logLevel: 'silent', clearScreen: false, server: { middlewareMode: true, watch: null }, appType: 'custom' });
     results.push({ name, ...await inspectServer(server, root) });
   }
   return results;
@@ -43,7 +43,7 @@ export function saveResults(results, destination) {
 }
 
 export async function main(args) {
-  const root = path.resolve(args[0] || 'tests/data/plugin-transforms-oracle');
+  const root = fs.realpathSync(path.resolve(args[0] || 'tests/data/plugin-transforms-oracle'));
   const results = await runOracle(root);
   process.stdout.write(saveResults(results, args[1]));
 }

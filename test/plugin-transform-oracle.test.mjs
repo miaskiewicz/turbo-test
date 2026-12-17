@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { validateElement, validateAlias, inspectServer, saveResults } from '../scripts/compat/transform-oracle.mjs';
 
@@ -88,4 +88,30 @@ test('oracle CLI package load failures have nonzero exit and no success output',
     assert.match(result.stderr, /Cannot find module/);
     assert.equal(result.stdout, '');
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('oracle JSON stays parseable during concurrent project config activity', { skip: !fs.existsSync(path.join(fixture, 'node_modules/vite')) && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, async () => {
+  const directory = fs.mkdtempSync(path.join(tmpdir(), 'tt-oracle-watcher-'));
+  let timer;
+  try {
+    fs.mkdirSync(path.join(directory, 'node_modules/@vitejs'), { recursive: true });
+    for (const name of ['vite', 'vite-tsconfig-paths', 'react', 'react-dom', 'typescript', '@vitejs/plugin-react', '@vitejs/plugin-react-swc']) {
+      fs.symlinkSync(path.join(fixture, 'node_modules', name), path.join(directory, 'node_modules', name));
+    }
+    for (const name of ['package.json', 'tsconfig.json', 'tsconfig.base.json']) fs.copyFileSync(path.join(fixture, name), path.join(directory, name));
+    fs.mkdirSync(path.join(directory, 'src'));
+    fs.copyFileSync(path.join(fixture, 'src/value.ts'), path.join(directory, 'src/value.ts'));
+    fs.writeFileSync(path.join(directory, 'react-source.tsx'), fs.readFileSync(path.join(fixture, 'react-source.tsx'), 'utf8') + '\nawait new Promise(resolve=>setTimeout(resolve,150));\n');
+    const child = spawn(process.execPath, [script, directory], { cwd: root });
+    let stdout = '', stderr = '', edits = 0;
+    child.stdout.on('data', value => { stdout += value; });
+    child.stderr.on('data', value => { stderr += value; });
+    timer = setInterval(() => fs.writeFileSync(path.join(directory, 'tsconfig.json'), JSON.stringify({ extends: './tsconfig.base.json', compilerOptions: { isolatedModules: true, target: edits++ % 2 ? 'ES2021' : 'ES2022' } })), 40);
+    const exit = await new Promise((resolve, reject) => { child.once('close', resolve); child.once('error', reject); });
+    assert.equal(exit, 0, stderr);
+    const report = JSON.parse(stdout);
+    assert.equal(report.results.length, 3);
+    assert.ok(report.results.every(value => value.props.text === 'hello' && value.alias.endsWith('/src/value.ts')));
+    assert.ok(edits > 0);
+  } finally { clearInterval(timer); fs.rmSync(directory, { recursive: true, force: true }); }
 });
