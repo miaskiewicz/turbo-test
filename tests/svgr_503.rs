@@ -1,0 +1,146 @@
+//! Real, opt-in SVGR alongside the preserved default stub and asset loader.
+#![cfg(unix)]
+mod common;
+use common::{json_report, repo_root, turbo_test, Project};
+
+fn project(name: &str) -> Project {
+    let p = Project::new(name);
+    p.file("package.json", r#"{"name":"svgr-503","type":"module"}"#);
+    let modules = repo_root().join("tests/data/svgr_503/node_modules");
+    assert!(
+        modules.join("@svgr/core").exists(),
+        "run npm ci --prefix tests/data/svgr_503"
+    );
+    std::os::unix::fs::symlink(modules, p.path("node_modules")).unwrap();
+    p.file("icon.svg", include_str!("data/svgr_503/icon.svg"));
+    p
+}
+
+fn passed(p: &Project, source: &str, env: &[(&str, &str)]) {
+    p.file("a.test.js", source);
+    let r = turbo_test(
+        &p.dir,
+        &["--environment", "node", "--reporter", "json"],
+        env,
+    );
+    let report = json_report(&r);
+    assert_eq!(r.code, Some(0), "{}", r.all());
+    assert_eq!(report["numPassedTests"], 1, "{}", r.all());
+    assert_eq!(report["numFailedTests"], 0, "{}", r.all());
+}
+
+#[test]
+fn opt_in_real_content_options_and_default_stub_coexist() {
+    let p = project("svgr-503-real");
+    passed(
+        &p,
+        r#"
+import Icon, { ReactComponent } from './icon.svg?react';
+test('off keeps stub despite installed plugins', () => {
+ expect(Icon).toBe(ReactComponent);
+ const svg=Icon.render({id:'stub'},null);
+ expect(svg.type).toBe('svg');
+ expect(svg.props.children).toBeUndefined();
+});"#,
+        &[],
+    );
+    passed(
+        &p,
+        r#"
+import Icon from './icon.svg?react';
+import url from './icon.svg?url';
+test('on keeps SVG children and props', () => {
+ const svg=Icon({id:'real',width:99});
+ expect(svg.type).toBe('svg');
+ expect(svg.props.id).toBe('real');
+ expect(svg.props.width).toBe(99);
+ expect(svg.props.viewBox).toBe('0 0 24 12');
+ expect(svg.props.children[1].type).toBe('g');
+ expect(svg.props.children[1].props.children[0].props.fill).toBe('#123456');
+ expect(typeof url).toBe('string');
+});"#,
+        &[("TURBO_SVGR", "1")],
+    );
+    passed(
+        &p,
+        r#"
+import {Icon} from './icon.svg?react';
+test('named ref options are explicit', () => {
+ const ref={}; const svg=Icon.render({id:'ref'},ref);
+ expect(svg.props.ref).toBe(ref);
+ expect(svg.props.width).toBeUndefined();
+});"#,
+        &[
+            ("TURBO_SVGR", "1"),
+            (
+                "TURBO_SVGR_OPTIONS",
+                r#"{"ref":true,"dimensions":false,"exportType":"named","namedExport":"Icon"}"#,
+            ),
+        ],
+    );
+}
+
+#[test]
+fn invalid_inputs_and_options_never_fall_back_to_stub() {
+    let p = project("svgr-503-errors");
+    p.file("broken.svg", "<svg><g></svg>");
+    passed(
+        &p,
+        r#"
+test('compile errors stay observable', () => {
+ expect(()=>require('./broken.svg?react')).toThrow('SVGR transform failed');
+ expect(()=>require('./missing.svg?react')).toThrow('SVGR transform failed');
+});"#,
+        &[("TURBO_SVGR", "1")],
+    );
+    passed(
+        &p,
+        r#"
+test('unsupported hooks fail explicitly', () => {
+ expect(()=>require('./icon.svg?react')).toThrow('Unsupported TURBO_SVGR_OPTIONS key: plugins');
+});"#,
+        &[
+            ("TURBO_SVGR", "1"),
+            ("TURBO_SVGR_OPTIONS", r#"{"plugins":[]}"#),
+        ],
+    );
+}
+
+#[test]
+fn changed_svg_has_fresh_content_in_same_cache() {
+    let p = project("svgr-503-cache");
+    let source = r#"
+import Icon from './icon.svg?react';
+test('content follows source', () => {
+ expect(Icon({}).props.children[1].props.children[0].props.fill).toBe('__COLOR__');
+});"#;
+    passed(
+        &p,
+        &source.replace("__COLOR__", "#123456"),
+        &[("TURBO_SVGR", "1")],
+    );
+    p.file(
+        "icon.svg",
+        &include_str!("data/svgr_503/icon.svg").replace("#123456", "#abcdef"),
+    );
+    passed(
+        &p,
+        &source.replace("__COLOR__", "#abcdef"),
+        &[("TURBO_SVGR", "1")],
+    );
+}
+
+#[test]
+fn missing_compiler_dependencies_are_load_errors() {
+    let p = Project::new("svgr-503-deps");
+    p.file("package.json", r#"{"name":"svgr-no-deps"}"#);
+    p.file("icon.svg", "<svg/>");
+    passed(
+        &p,
+        r#"
+test('missing packages are explicit', () => {
+ expect(()=>require('./icon.svg?react')).toThrow('SVGR transform failed');
+});"#,
+        &[("TURBO_SVGR", "1")],
+    );
+}

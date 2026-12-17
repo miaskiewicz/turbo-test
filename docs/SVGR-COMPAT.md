@@ -1,0 +1,55 @@
+# SVG React transform (issue #503)
+
+The default `icon.svg?react` import still returns the existing content-free,
+render-safe component. Installing `vite-plugin-svgr` does not change it.
+Ordinary SVG and `?url` imports keep their existing asset behavior.
+
+Set `TURBO_SVGR=1` to compile the actual SVG using the project's real SVGR:
+
+```sh
+npm install --save-dev @svgr/core@8.1.0 @svgr/plugin-jsx@8.1.0 esbuild@0.28.2
+TURBO_SVGR=1 turbo-test
+TURBO_SVGR=1 TURBO_SVGR_OPTIONS='{"ref":true,"titleProp":true}' turbo-test
+```
+
+A project with `vite-plugin-svgr` may use its installed compiler dependencies
+instead. React must resolve from the SVG's project. The opt-in compiler requires
+Node (the launcher's current Node by default; `TURBO_NODE_EXECUTABLE` may override
+it). No packages are installed at runtime. Missing packages, invalid SVG and
+invalid options become explicit module load errors; compilation never falls back
+to the content-free stub.
+
+`TURBO_SVGR_OPTIONS` is a JSON object. Supported SVGR options are `dimensions`,
+`expandProps`, `icon`, `ref`, `memo`, `titleProp`, `descProp`, `svgProps`,
+`replaceAttrValues`, `exportType` and `namedExport`. Default export is SVGR's
+normal default. Unlike the old stub, it does not also invent a `ReactComponent`
+export; request `{"exportType":"named","namedExport":"ReactComponent"}`
+when that export is required. SVG children, attributes, props and refs come from
+the upstream transform. The generated module binds to the SVG project's React
+instance, including when its cache is outside that project.
+
+This path uses classic React JSX lowering. It does not execute Vite hooks,
+read `.svgrrc`, run custom Babel/SVGO plugins, or consume a Vite plugin's options.
+Pass the supported options explicitly. Unknown option keys fail, including
+`plugins`, `template`, `jsxRuntime` and `svgo`. No SVG source coverage-map parity
+is claimed. New behavior is active only for `.svg?react` (also the existing
+`?react&...` form), with `TURBO_SVGR=1`.
+
+## Checks
+
+The fixture at `tests/data/svgr_503` pins `vite-plugin-svgr` 5.2.0, SVGR core/JSX
+8.1.0, esbuild 0.28.2 and React/ReactDOM 19.3.1 in its lockfile. Run:
+
+```sh
+npm ci --prefix tests/data/svgr_503
+npm test --prefix tests/data/svgr_503
+cargo test --locked --test svgr_503
+```
+
+The Node oracle calls the real Vite plugin and compares rendered output for
+attributes, nested children, escaping, prop overrides, title/description,
+refs, named exports and memo. It also checks ignored plain/URL imports,
+malformed SVG/options, option isolation, changed source and missing dependencies.
+The native regression checks opt-in/off behavior, coexistence with installed
+packages, legacy stub/plain URL behavior, errors, ref/export options and source
+changes with a warm cache. The native regression needs the fixture install above.

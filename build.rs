@@ -1,5 +1,6 @@
 /// Embedded helpers outside the runner source tree.
 const EMBEDDED_OUTSIDE_SRC: &str = "scripts/vue-transform.cjs";
+const EMBEDDED_SVGR: &str = "scripts/svgr-transform.cjs";
 const EMBEDDED_TINYBENCH: &str = "vendor/tinybench-6.2.3/index.js";
 
 /// A fingerprint of everything that shapes the runner's transforms and runtime (the sources, the
@@ -26,6 +27,7 @@ fn build_id() -> String {
     files.push("build.rs".into());
     // embedded by src/vue.rs (include_str!), so its content is part of what the build runs
     files.push(EMBEDDED_OUTSIDE_SRC.into());
+    files.push(EMBEDDED_SVGR.into());
     files.push(EMBEDDED_TINYBENCH.into());
     files.sort();
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -41,6 +43,7 @@ fn main() {
     println!("cargo:rerun-if-changed=Cargo.lock");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={EMBEDDED_OUTSIDE_SRC}");
+    println!("cargo:rerun-if-changed={EMBEDDED_SVGR}");
     println!("cargo:rerun-if-changed={EMBEDDED_TINYBENCH}");
     println!("cargo:rustc-env=TT_BUILD_ID={}", build_id());
     // Export the binary's dynamic symbols so dlopen'd native (.node) addons can resolve
