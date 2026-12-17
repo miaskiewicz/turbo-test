@@ -168,9 +168,17 @@ fn invoke(path: &Path, source: &str, compatibility: bool) -> Result<String, Stri
     )?)?)
 }
 
+fn coverage_input(
+    path: &Path,
+    source: std::io::Result<String>,
+    as_cjs: bool,
+) -> Result<String, String> {
+    let source = source.map_err(|error| error.to_string())?;
+    compiler_input(path, &source, true, true, as_cjs)
+}
+
 fn coverage_javascript(path: &Path, as_cjs: bool) -> Result<String, String> {
-    let source = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
-    let input = compiler_input(path, &source, true, true, as_cjs)?;
+    let input = coverage_input(path, std::fs::read_to_string(path), as_cjs)?;
     let result = invoke_payload(&input)?;
     let code = compiler_code(&result)?;
     crate::coverage::vue::register(path, &result["coverage"])?;

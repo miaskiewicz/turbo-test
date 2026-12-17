@@ -226,16 +226,19 @@ fn invalid_unicode_component_paths_fail_before_compiler_request_serialization() 
         .0
         .join(std::ffi::OsString::from_vec(b"invalid-\xff.vue".to_vec()));
     let source = "<template><p>valid source at invalid path</p></template>";
-    std::fs::write(&path, source).unwrap();
+    let source_file = fixture.0.join("valid-source.vue");
+    std::fs::write(&source_file, source).unwrap();
     assert_eq!(
         invoke(&path, source, true).unwrap_err(),
         "Vue SFC paths must be valid UTF-8"
     );
+    // APFS rejects invalid byte names; validate the real read-to-request boundary instead.
+    let input = std::fs::read_to_string(&source_file);
     assert_eq!(
-        coverage_javascript(&path, false).unwrap_err(),
+        coverage_input(&path, input, false).unwrap_err(),
         "Vue SFC paths must be valid UTF-8"
     );
-    assert_eq!(std::fs::read_to_string(path).unwrap(), source);
+    assert_eq!(std::fs::read_to_string(source_file).unwrap(), source);
 }
 
 fn assert_compiler_protocol_failure(mode: &str, component: &Path) {
