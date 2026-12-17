@@ -3852,7 +3852,7 @@ fn tsc_transform_source_with_kind(
     // Fast path: a persistent `node` worker that keeps `require("typescript")` loaded
     // across files. On any worker / protocol failure the caller falls through to the
     // one-shot `node -e <inline>` spawn below, so correctness never depends on it.
-    if !crate::plugin_transforms::vite_enabled() && !crate::plugin_transforms::ts_jest_enabled() {
+    if !configured_transform_compat() {
         if let Some(code) = crate::tsc_worker::transform(root, &ts_dir, file, module_kind, src) {
             if !code.trim().is_empty() {
                 return Some(code);
@@ -6116,7 +6116,7 @@ fn read_transformed_mr(abs: &Path, prefer_metadata: bool) -> Option<Option<Strin
         // Native package bundler for deps (P2b, default on); esbuild bundle is the fallback.
         // Dependencies are not instrumented. Keep their singleton registration under coverage:
         // rebundling subpaths independently gives context tokens different identities.
-        if crate::esm_cjs::deps_enabled() && !crate::plugin_transforms::vite_enabled() {
+        if crate::esm_cjs::deps_enabled() && !configured_transform_compat() {
             if let Some(code) = native_dep_cjs(abs) {
                 return Some(Some(code));
             }
@@ -6165,9 +6165,13 @@ fn read_transformed_mr_app(abs: &Path, prefer_metadata: bool) -> Option<Option<S
     esbuild_transform_cjs(abs, prefer_metadata).map(Some)
 }
 
+fn configured_transform_compat() -> bool {
+    crate::plugin_transforms::vite_enabled() || crate::plugin_transforms::ts_jest_enabled()
+}
+
 /// Explicit React options need the configured esbuild route, not native defaults.
 fn native_app_transform_enabled(prefer_metadata: bool) -> bool {
-    if crate::plugin_transforms::vite_enabled() {
+    if configured_transform_compat() {
         return false;
     }
     crate::esm_cjs::enabled() && !crate::coverage::enabled() && !prefer_metadata
@@ -6236,7 +6240,7 @@ fn has_static_module_syntax_uncached(abs: &Path) -> bool {
 }
 
 fn native_entry_transformable(abs: &Path) -> bool {
-    !crate::plugin_transforms::vite_enabled()
+    !configured_transform_compat()
         && crate::esm_cjs::enabled()
         && !crate::coverage::enabled()
         && matches!(read_transformed_native(abs), Some(Some(_)))

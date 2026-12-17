@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
-const { evaluate, checkMapper, tsJestOptions, evaluateReporterMetadata, compilerMetadata } = require('../scripts/compat/ts-jest-config.cjs');
+const { evaluate, checkMapper, tsJestOptions, evaluateReporterMetadata, compilerMetadata, compilerConfiguration, evaluateCompilerProject } = require('../scripts/compat/ts-jest-config.cjs');
 const fixture = path.resolve(import.meta.dirname, '../tests/data/plugin-transforms-oracle');
 const installed = existsSync(path.join(fixture, 'node_modules/ts-jest'));
 
@@ -164,5 +164,40 @@ test('real TypeScript project metadata respects inheritance, overrides and error
     writeFileSync(project, '{not json');
     assert.throws(() => compilerMetadata(project), /expected|Property/);
     assert.throws(() => compilerMetadata(path.join(directory, 'missing.json')), /Cannot read file/);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('compiler identity changes for inherited target, metadata and JSX options at the same path', { skip: !installed && 'npm ci --prefix tests/data/plugin-transforms-oracle' }, async () => {
+  const directory = mkdtempSync(path.join(fixture, 'compiler-identity-'));
+  try {
+    writeFileSync(path.join(directory, 'input.tsx'), 'export const value = <main/>;');
+    const project = path.join(directory, 'tsconfig.json');
+    const parent = path.join(directory, 'parent.json');
+    writeFileSync(project, '{"extends":"./parent.json"}');
+    const snapshots = [];
+    for (const compilerOptions of [
+      { target: 'ES2021', experimentalDecorators: true, emitDecoratorMetadata: true, jsx: 'react', jsxFactory: 'h1' },
+      { target: 'ES2022', experimentalDecorators: true, emitDecoratorMetadata: true, jsx: 'react', jsxFactory: 'h1' },
+      { target: 'ES2022', experimentalDecorators: true, emitDecoratorMetadata: false, jsx: 'react', jsxFactory: 'h1' },
+      { target: 'ES2022', experimentalDecorators: true, emitDecoratorMetadata: false, jsx: 'react', jsxFactory: 'h2' },
+    ]) {
+      writeFileSync(parent, JSON.stringify({ compilerOptions }));
+      const value = compilerConfiguration(project);
+      assert.match(value.identity, /^[a-f0-9]{64}$/);
+      assert.equal(value.typescriptVersion, '5.9.3');
+      assert.ok(Number.isInteger(value.compilerOptions.target));
+      assert.deepEqual(value.configFiles, [parent, project].sort());
+      snapshots.push(value);
+    }
+    assert.equal(new Set(snapshots.map(value => value.identity)).size, 4);
+    assert.equal(snapshots[0].emitDecoratorMetadata, true);
+    assert.equal(snapshots[2].emitDecoratorMetadata, false);
+    assert.deepEqual(await evaluateCompilerProject(directory, project), snapshots[3]);
+    await assert.rejects(evaluateCompilerProject(directory), /requires an explicit file path/);
+    const { spawnSync } = require('node:child_process');
+    const helper = path.resolve(import.meta.dirname, '../scripts/compat/ts-jest-config.cjs');
+    const result = spawnSync(process.execPath, ['-e', `require(${JSON.stringify(helper)})`, '--', '--turbo-compiler-project', directory, project], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), snapshots[3]);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });

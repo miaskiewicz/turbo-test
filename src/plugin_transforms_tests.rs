@@ -148,6 +148,7 @@ fn clear() {
         "TURBO_EVALUATED_MAPPER",
         "TURBO_TSCONFIG_PROJECT",
         "TURBO_NODE_EXECUTABLE",
+        "TURBO_COMPAT_COMPILER",
     ] {
         std::env::remove_var(key);
     }
@@ -257,9 +258,28 @@ fn project_and_cache_environment_cases() {
     assert_eq!(selected_tsconfig(), Some(project.clone()));
     let combined = cache_scope(root.clone());
     assert_ne!(combined, vite);
+    set("TURBO_COMPAT_COMPILER", "not-json");
+    assert!(selected_metadata().is_none());
+    set(
+        "TURBO_COMPAT_COMPILER",
+        r#"{"emitDecoratorMetadata":true,"identity":"first"}"#,
+    );
+    assert_eq!(selected_metadata(), Some(true));
+    let configured = cache_scope(root.clone());
+    assert_ne!(configured, combined);
+    set(
+        "TURBO_COMPAT_COMPILER",
+        r#"{"emitDecoratorMetadata":false,"identity":"second"}"#,
+    );
+    assert_eq!(selected_metadata(), Some(false));
+    assert_ne!(cache_scope(root.clone()), configured);
+    std::env::remove_var("TURBO_COMPAT_COMPILER");
+
     std::env::remove_var("TURBO_VITE_COMPAT");
     assert_eq!(selected_tsconfig(), Some(project));
-    assert_eq!(cache_scope(root.clone()), combined);
+    let ts_only = cache_scope(root.clone());
+    assert_ne!(ts_only, combined);
+    assert_eq!(cache_scope(root.clone()), ts_only);
     clear();
     std::fs::remove_dir_all(root).unwrap();
 }
@@ -288,6 +308,8 @@ fn process_environment_cases() {
     #[cfg(unix)]
     fake_process_outputs(&root);
     clear();
+    #[cfg(unix)]
+    compiler_project_process(&root);
     #[cfg(unix)]
     missing_current_directory(&root);
     std::fs::remove_dir_all(root).unwrap();
@@ -320,4 +342,27 @@ fn fake_process_outputs(root: &Path) {
     assert!(evaluated_mapper(root, None)
         .unwrap_err()
         .contains("Missing evaluated moduleNameMapper"));
+}
+
+#[cfg(unix)]
+fn compiler_project_process(root: &Path) {
+    let modules = root.join("node_modules");
+    std::fs::create_dir(&modules).unwrap();
+    std::os::unix::fs::symlink(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("node_modules/typescript"),
+        modules.join("typescript"),
+    )
+    .unwrap();
+    std::fs::write(root.join("input.ts"), "export const value = 1;").unwrap();
+    let project = root.join("project.json");
+    std::fs::write(
+        &project,
+        r#"{"compilerOptions":{"experimentalDecorators":true,"emitDecoratorMetadata":true}}"#,
+    )
+    .unwrap();
+    let result: serde_json::Value =
+        serde_json::from_str(&project_metadata(&project).unwrap()).unwrap();
+    assert_eq!(result["emitDecoratorMetadata"], true);
+    assert_eq!(result["identity"].as_str().unwrap().len(), 64);
+    assert!(project_metadata(Path::new("")).is_err());
 }

@@ -2327,6 +2327,8 @@ fn push_ts_jest_mapper(
     env: &mut Vec<(&'static str, String)>,
 ) -> Result<(), String> {
     if let Some(project) = crate::plugin_transforms::validate_vite(cwd)? {
+        let compiler = crate::plugin_transforms::project_metadata(Path::new(&project))?;
+        env.push(("TURBO_COMPAT_COMPILER", compiler));
         env.push(("TURBO_TSCONFIG_PROJECT", project));
     }
     let ts_jest = crate::plugin_transforms::ts_jest_enabled();

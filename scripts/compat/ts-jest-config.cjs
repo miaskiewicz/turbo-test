@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createRequire } = require('node:module');
+const { createHash } = require('node:crypto');
 
 function mapperTargets(target) {
   const targets = Array.isArray(target) ? target : [target];
@@ -61,15 +62,26 @@ function tsJestOptions(config, directory, rootDir) {
   if (!fs.statSync(project).isFile()) throw new Error('ts-jest tsconfig is not a file');
   return project;
 }
-function compilerMetadata(project) {
-  if (project === null) return null;
+function compilerConfiguration(project) {
+  if (project === null) return { project, emitDecoratorMetadata: null, identity: null, typescriptVersion: null, compilerOptions: null, configFiles: [] };
   const ts = createRequire(project)('typescript');
   const diagnostics = [];
-  const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic: error => diagnostics.push(error) };
+  const reads = new Map();
+  const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic: error => diagnostics.push(error), readFile(filename) {
+    const source = ts.sys.readFile(filename);
+    reads.set(path.resolve(filename), source === undefined ? null : source);
+    return source;
+  } };
   const parsed = ts.getParsedCommandLineOfConfigFile(project, {}, host);
   if (!parsed) throw new Error(diagnostics.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'));
   if (parsed.errors.length) throw new Error(parsed.errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'));
-  return parsed.options.emitDecoratorMetadata === true;
+  const identity = createHash('sha256').update(ts.version).update(JSON.stringify(parsed.options)).update(JSON.stringify([...reads].sort(([left], [right]) => left.localeCompare(right)))).digest('hex');
+  return { project, emitDecoratorMetadata: parsed.options.emitDecoratorMetadata === true, identity, typescriptVersion: ts.version, compilerOptions: parsed.options, configFiles: [...reads.keys()].sort() };
+}
+function compilerMetadata(project) { return compilerConfiguration(project).emitDecoratorMetadata; }
+async function evaluateCompilerProject(_directory, project) {
+  if (typeof project !== 'string') throw new Error('Compiler project requires an explicit file path');
+  return compilerConfiguration(project);
 }
 function reporterMetadata(config) {
   const nested = config.test && typeof config.test === 'object' && Object.hasOwn(config.test, 'reporters');
@@ -91,13 +103,14 @@ async function evaluate(directory, forced, invocationCwd = directory) {
   checkJestConfig(config);
   const rootDir = path.resolve(path.dirname(filename), config.rootDir || '.');
   const project = tsJestOptions(config, invocationCwd, rootDir);
-  return { configDir: path.dirname(filename), rootDir, project, emitDecoratorMetadata: compilerMetadata(project), moduleNameMapper: checkMapper(config.moduleNameMapper), ...reporterMetadata(config) };
+  const compiler = compilerConfiguration(project);
+  return { configDir: path.dirname(filename), rootDir, project, emitDecoratorMetadata: compiler.emitDecoratorMetadata, compilerIdentity: compiler.identity, moduleNameMapper: checkMapper(config.moduleNameMapper), compiler, ...reporterMetadata(config) };
 }
-module.exports = { checkMapper, evaluate, tsJestOptions, readConfig, evaluateReporterMetadata, compilerMetadata };
+module.exports = { checkMapper, evaluate, tsJestOptions, readConfig, evaluateReporterMetadata, compilerMetadata, compilerConfiguration, evaluateCompilerProject };
 const mode = process.argv[1];
-if (mode === '--turbo-ts-jest-config' || mode === '--turbo-reporter-config') {
-  const read = mode === '--turbo-ts-jest-config' ? evaluate : evaluateReporterMetadata;
-  read(process.argv[2], process.argv[3], process.env.__TT_CONFIG_INVOKE_CWD).then(value => process.stdout.write(JSON.stringify(value))).catch(error => {
+const readers = { '--turbo-ts-jest-config': evaluate, '--turbo-reporter-config': evaluateReporterMetadata, '--turbo-compiler-project': evaluateCompilerProject };
+if (Object.hasOwn(readers, mode)) {
+  readers[mode](process.argv[2], process.argv[3], process.env.__TT_CONFIG_INVOKE_CWD).then(value => process.stdout.write(JSON.stringify(value))).catch(error => {
     process.stderr.write('Plugin config compatibility: ' + error.message + '\n');
     process.exitCode = 1;
   });
