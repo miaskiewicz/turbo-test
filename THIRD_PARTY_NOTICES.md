@@ -25,3 +25,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Optional mock adapters
+
+The explicit missing-package mock adapters bundle the upstream packages and dependencies
+listed in `vendor/plugin-mocks/manifest.json`. Their retained license notices are in
+`vendor/plugin-mocks/LICENSES.txt`. Installed packages retain precedence. Rebuild inputs and
+pinned versions are recorded by `fixtures/plugin-mocks/package-lock.json`.
