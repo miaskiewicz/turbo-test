@@ -187,7 +187,7 @@ fn coverage_all_keeps_unused_sfc_branches_and_fails_closed_on_bad_sources() {
         "coverage.test.mjs",
         include_str!("data/vue_coverage_0811/coverage.test.mjs"),
     );
-    p.file("Unused.vue","<script>export function never(value){if(value)return 1;return 2;}export default {};</script><template><p>unused</p></template>");
+    p.file("Unused.vue","<script lang='ts'>declare function phantom():void; export function never(value:boolean){if(value)return 1;return 2;}export default {};</script><template><p>unused</p></template>");
     let (r, lcov) = run(
         &p,
         &["--coverage-all", "--coverage-thresholds", "branches=100"],
@@ -196,6 +196,14 @@ fn coverage_all_keeps_unused_sfc_branches_and_fails_closed_on_bad_sources() {
     assert_ne!(r.code, Some(0), "{}", r.all());
     assert_eq!(test_report(&p)["numPassedTests"], 4);
     let unused = section(&lcov, "Unused.vue");
+    assert!(
+        unused.contains(",never"),
+        "real runtime function must remain: {lcov}"
+    );
+    assert!(
+        !unused.contains("phantom"),
+        "erased declarations are not runtime functions: {lcov}"
+    );
     assert!(
         unused
             .lines()

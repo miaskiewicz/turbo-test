@@ -346,3 +346,18 @@ fn multi_line_condition_search_excludes_the_first_arm_position() {
     assert!(projection.first_mapped((0, 0), (1, 0)).is_none());
     assert!(projection.first_mapped((2, 0), (0, 0)).is_none());
 }
+
+#[test]
+fn unused_vue_inventory_excludes_erased_type_declarations_only() {
+    let source="declare function phantom():void; function actual(){return 1;} abstract class Base {abstract missing():void; present(){return 2;}}";
+    let syntax = Path::new("component.vue.ts");
+    let runtime = crate::coverage_branch::runtime_function_starts(syntax, source);
+    assert!(!runtime
+        .iter()
+        .any(|entry| entry.1 == "phantom" || entry.1 == "missing"));
+    assert!(runtime.iter().any(|entry| entry.1 == "actual"));
+    assert!(runtime.iter().any(|entry| entry.1 == "present"));
+    assert!(crate::coverage_branch::function_starts(syntax, source)
+        .iter()
+        .any(|entry| entry.1 == "phantom"));
+}

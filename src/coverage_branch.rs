@@ -129,6 +129,19 @@ pub fn extract_all(file: &Path, source: &str) -> (Vec<RawBranch>, Vec<u32>) {
 /// coverage counts them: a never-loaded file's functions, for `--coverage-all`. An inline
 /// callback V8 leaves unnamed is not counted there, nor here.
 pub fn function_starts(file: &Path, source: &str) -> Vec<(u32, String)> {
+    collect_function_starts(file, source, true)
+}
+
+/// Functions that survive TypeScript erasure; Vue's unused-file projection uses this inventory.
+pub(crate) fn runtime_function_starts(file: &Path, source: &str) -> Vec<(u32, String)> {
+    collect_function_starts(file, source, false)
+}
+
+fn collect_function_starts(
+    file: &Path,
+    source: &str,
+    include_declarations: bool,
+) -> Vec<(u32, String)> {
     let st = SourceType::from_path(file).unwrap_or_default();
     let allocator = Allocator::default();
     let ret = Parser::new(&allocator, source, st).parse();
@@ -136,6 +149,7 @@ pub fn function_starts(file: &Path, source: &str) -> Vec<(u32, String)> {
         source,
         out: Vec::new(),
         pending: None,
+        include_declarations,
     };
     fns.visit_program(&ret.program);
     fns.out
@@ -146,6 +160,7 @@ struct Fns<'s> {
     out: Vec<(u32, String)>,
     /// the name V8 infers for the function visited next (its key / binding / target)
     pending: Option<String>,
+    include_declarations: bool,
 }
 
 impl Fns<'_> {
@@ -194,7 +209,11 @@ impl<'a> Visit<'a> for Fns<'_> {
         walk::walk_assignment_expression(self, a);
     }
     fn visit_function(&mut self, f: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
-        self.push(f.span.start, f.id.as_ref().map(|id| id.name.as_str()));
+        if self.include_declarations || f.body.is_some() {
+            self.push(f.span.start, f.id.as_ref().map(|id| id.name.as_str()));
+        } else {
+            self.pending = None;
+        }
         walk::walk_function(self, f, flags);
     }
     fn visit_arrow_function_expression(&mut self, a: &ArrowFunctionExpression<'a>) {

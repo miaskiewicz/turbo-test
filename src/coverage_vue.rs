@@ -393,7 +393,9 @@ fn zero(file: &Path, component: &Compilation) {
     let (branches, statements) = crate::coverage_branch::extract_all(&syntax, &component.source);
     zero_branches(&component.projection, &component.source, &branches);
     zero_statements(&component.projection, &component.source, &statements);
-    for (offset, name) in crate::coverage_branch::function_starts(&syntax, &component.source) {
+    for (offset, name) in
+        crate::coverage_branch::runtime_function_starts(&syntax, &component.source)
+    {
         component.projection.function(
             Some(super::byte_to_linecol(&component.source, offset)),
             &name,
