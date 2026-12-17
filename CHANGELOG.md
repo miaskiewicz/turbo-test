@@ -5,7 +5,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
-### Planned v0.8.11 — opt-in compatibility
+### v0.8.11 candidate — opt-in compatibility
 
 - Add explicit matcher, mock, accessibility, canvas, reporter, transform and
   serializer modes for issues #489–#505. Real upstream bundles are used where
@@ -15,8 +15,12 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
   test URL before guest code. The local producer candidate is unpublished.
 - Document all flags, bounded behavior, pinned fixtures and pending checks in
   [the candidate notes](docs/RELEASE-NOTES-v0.8.11.md). The manifests still say
-  0.8.10. The bounded adversarial review/fix round is complete; final Rust branch
-  recount, release gates and producer-pin validation remain pending; historical timings are not current-branch proof.
+  0.8.10. The bounded adversarial review/fix round is complete. Changed-code
+  line and compiler-branch gates pass; platform/project release gates and final
+  producer-pin validation remain separate. Historical timings are not current-branch proof.
+- Keep the invocation working directory when evaluating nested Jest config, so
+  computed ts-jest path mappings match real Jest rather than resolving under
+  the config directory.
 
 ### Documentation and test references
 

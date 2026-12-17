@@ -81,16 +81,31 @@ whole-project release acceptance remain separate required checks.
 Current local JavaScript checks report 247 primary passes, 52 legacy passes and
 two known skips. Strict authored-JavaScript coverage records 124 tests with
 576/576 branch outcomes, 663/663 lines, 866/866 statements and 196/196 functions.
-These are local source-bound checks, not whole-project Rust coverage. The local
-Rust validation includes 965 library, 16 transform and eight Vue passes, plus the
-12-case Vue unit target. Final Rust changed-code branch recount remains pending.
+The final Rust library run passes 968 tests; the transform target passes 17,
+with the eight-case Vue and eight-case canvas targets also passing their latest
+focused runs. The documented Vue local-CI command passes all 38 checks with the
+required native Chai/esbuild paths supplied. The ordinary release build, Clippy
+with warnings denied, formatting, and complexity checks pass locally.
 
-The initial Rust changed-code run measured 221/236 outcomes (93.64%); that is a
-historical red receipt, not the current coverage denominator. Per-module strict
-JavaScript receipts are also source-bound. Final aggregate changed-code branch
-coverage and whole-project release gates must be recorded against the final source.
-These notes do not claim all tests pass, 100% Rust changed-code coverage, complete
-plugin parity or release acceptance.
+Changed Rust production coverage records **1,723/1,723 executable lines**,
+**360/360 compiler-mapped branch outcomes**, and **1,964/1,964 executable regions**.
+The [compact coverage receipt](evidence/opt-in-0811-coverage.json) records exact
+source hashes, selected files and spans, test/profile provenance and limitations.
+It combines unit and integration checks; it is not a unit-only or whole-project
+coverage claim. Rust does not map every match, loop or `?` into a branch record;
+fully hit executable regions supplement the compiler branch map. Historical red
+runs remain evidence, not the current denominator.
+
+Astra's scoped review also found and fixed nested Jest config evaluation changing
+`process.cwd()`. Config code now keeps the invocation directory while imports
+and `rootDir` retain config-relative resolution. Real Jest/ts-jest red evidence
+and a native regression test cover the correction.
+
+The producer pin remains an unpublished local candidate. Final producer-pin
+validation and whole-project release acceptance remain separate; this local
+macOS changed-code gate does not replace the Linux Rust 99.75% project gate,
+platform CI or a coordinated release version bump. No complete plugin parity
+or published release is claimed.
 
 The earlier 80 valid balanced cold/warm A/B samples compared DOM source
 `d4d16b9f0` with 0.8.10 before these 17 feature changes. The accepted result was a
