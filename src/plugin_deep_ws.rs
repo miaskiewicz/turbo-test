@@ -3,6 +3,14 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn resolve(spec: &str, cache: &Path) -> Option<PathBuf> {
+    resolve_with(spec, cache, |flag| std::env::var(flag).ok())
+}
+
+fn resolve_with(
+    spec: &str,
+    cache: &Path,
+    flag_value: impl FnOnce(&str) -> Option<String>,
+) -> Option<PathBuf> {
     let (flag, name, source) = match spec {
         "vitest-mock-extended" => (
             "TURBO_MOCK_EXTENDED",
@@ -16,7 +24,7 @@ pub(crate) fn resolve(spec: &str, cache: &Path) -> Option<PathBuf> {
         ),
         _ => return None,
     };
-    if !matches!(std::env::var(flag).as_deref(), Ok("1" | "true")) {
+    if !matches!(flag_value(flag).as_deref(), Some("1" | "true")) {
         return None;
     }
     let mut hash = std::collections::hash_map::DefaultHasher::new();
@@ -31,4 +39,80 @@ pub(crate) fn resolve(spec: &str, cache: &Path) -> Option<PathBuf> {
     (actual == source)
         .then(|| path.canonicalize().ok())
         .flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_only_enable_supported_bundles_explicitly() {
+        let cache = tempfile::tempdir().unwrap();
+        for value in [
+            None,
+            Some("0"),
+            Some("false"),
+            Some("TRUE"),
+            Some("invalid"),
+        ] {
+            assert!(resolve_with("vitest-mock-extended", cache.path(), |_| value
+                .map(String::from))
+            .is_none());
+        }
+        assert!(resolve_with("unrelated", cache.path(), |_| panic!(
+            "unknown package reads no flag"
+        ))
+        .is_none());
+        assert!(
+            resolve_with("vitest-mock-extended/internal", cache.path(), |_| panic!(
+                "subpath reads no flag"
+            ))
+            .is_none()
+        );
+        for (spec, flag) in [
+            ("vitest-mock-extended", "TURBO_MOCK_EXTENDED"),
+            ("vitest-websocket-mock", "TURBO_WEBSOCKET_MOCK"),
+        ] {
+            for value in ["1", "true"] {
+                let file = resolve_with(spec, cache.path(), |actual| {
+                    assert_eq!(actual, flag);
+                    Some(value.into())
+                })
+                .unwrap();
+                assert!(file.is_absolute());
+                assert!(std::fs::read_to_string(file).unwrap().contains("vitest"));
+            }
+        }
+    }
+
+    #[test]
+    fn cache_restores_corruption_and_reuses_valid_payload() {
+        let cache = tempfile::tempdir().unwrap();
+        let first =
+            resolve_with("vitest-mock-extended", cache.path(), |_| Some("1".into())).unwrap();
+        let expected = std::fs::read(&first).unwrap();
+        let repeated =
+            resolve_with("vitest-mock-extended", cache.path(), |_| Some("1".into())).unwrap();
+        assert_eq!(first, repeated);
+        std::fs::write(&first, "corrupt module").unwrap();
+        assert_eq!(
+            resolve_with("vitest-mock-extended", cache.path(), |_| Some(
+                "true".into()
+            ))
+            .unwrap(),
+            first
+        );
+        assert_eq!(std::fs::read(&first).unwrap(), expected);
+        std::fs::remove_file(&first).unwrap();
+        std::fs::create_dir(&first).unwrap();
+        assert!(resolve_with("vitest-mock-extended", cache.path(), |_| Some("1".into())).is_none());
+    }
+
+    #[test]
+    fn invalid_cache_parent_fails_without_fake_module() {
+        let cache = tempfile::tempdir().unwrap();
+        let file = cache.path().join("file");
+        std::fs::write(&file, "not a directory").unwrap();
+        assert!(resolve_with("vitest-mock-extended", &file, |_| Some("1".into())).is_none());
+    }
 }
