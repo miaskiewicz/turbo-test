@@ -125,3 +125,70 @@ fn compatibility_mode_is_explicit_and_rejects_unknown_values() {
         Err("Unsupported TURBO_VUE_COMPAT value: \"yes\"; expected 0 or 1".to_owned())
     );
 }
+
+struct VueFixture(PathBuf);
+impl VueFixture {
+    fn new() -> Self {
+        let dir = std::env::temp_dir().join(format!(
+            "turbo-vue-unit-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("package.json"), "{}").unwrap();
+        std::os::unix::fs::symlink(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("node_modules"),
+            dir.join("node_modules"),
+        )
+        .unwrap();
+        Self(dir)
+    }
+}
+impl Drop for VueFixture {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+#[test]
+fn compatibility_bypasses_memo_and_reads_changed_external_template_content() {
+    let fixture = VueFixture::new();
+    let component = fixture.0.join("External.vue");
+    let external = fixture.0.join("part.html");
+    let source = "<template src=\"./part.html\"></template>";
+    COMPILED.with(|cache| cache.borrow_mut().clear());
+    std::fs::write(&external, "<p>first external</p>").unwrap();
+    let first = compiled_with_flag(&component, source, Some("1")).unwrap();
+    assert!(first.contains("first external"), "{first}");
+    std::fs::write(&external, "<p>changed external</p>").unwrap();
+    let second = compiled_with_flag(&component, source, Some("1")).unwrap();
+    assert!(second.contains("changed external"), "{second}");
+    assert!(!second.contains("first external"));
+    COMPILED.with(|cache| assert!(cache.borrow().is_empty()));
+    let off = compiled_with_flag(&component, source, Some("0")).unwrap_err();
+    assert!(
+        off.contains("External or preprocessed Vue templates are not supported"),
+        "{off}"
+    );
+    std::fs::remove_file(external).unwrap();
+    let missing = compiled_with_flag(&component, source, Some("1")).unwrap_err();
+    assert!(missing.contains("ENOENT"), "{missing}");
+}
+
+#[test]
+fn default_compile_memo_keeps_valid_output_and_invalid_flags_do_not_start_compiler() {
+    let fixture = VueFixture::new();
+    let component = fixture.0.join("Default.vue");
+    let source = "<template><p>memo remains valid</p></template>";
+    COMPILED.with(|cache| cache.borrow_mut().clear());
+    let first = compiled_with_flag(&component, source, None).unwrap();
+    assert!(first.contains("memo remains valid"), "{first}");
+    let cached = compiled_with_flag(&component, source, Some("0")).unwrap();
+    assert_eq!(cached, first);
+    COMPILED.with(|cache| assert_eq!(cache.borrow().len(), 1));
+    let invalid = compiled_with_flag(&component, source, Some("invalid")).unwrap_err();
+    assert!(
+        invalid.contains("Unsupported TURBO_VUE_COMPAT"),
+        "{invalid}"
+    );
+}
