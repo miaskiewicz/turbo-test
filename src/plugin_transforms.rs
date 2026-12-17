@@ -33,9 +33,19 @@ pub(crate) fn jest_config(start: &Path) -> Option<std::path::PathBuf> {
 }
 
 pub(crate) fn evaluated_mapper(dir: &Path, forced: Option<&Path>) -> Result<String, String> {
+    let text = evaluate_config(dir, forced, "--turbo-ts-jest-config")?;
+    validate_mapper_output(&text)?;
+    Ok(text)
+}
+
+pub(crate) fn reporter_metadata(dir: &Path, forced: Option<&Path>) -> Result<String, String> {
+    evaluate_config(dir, forced, "--turbo-reporter-config")
+}
+
+fn evaluate_config(dir: &Path, forced: Option<&Path>, mode: &str) -> Result<String, String> {
     let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
     let mut command = std::process::Command::new(node);
-    command.args(["-e", CONFIG_HELPER, "--", "--turbo-ts-jest-config"]);
+    command.args(["-e", CONFIG_HELPER, "--", mode]);
     command.arg(dir).current_dir(dir);
     if let Some(path) = forced {
         command.arg(path);
@@ -45,7 +55,8 @@ pub(crate) fn evaluated_mapper(dir: &Path, forced: Option<&Path>) -> Result<Stri
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
     let text = String::from_utf8(output.stdout).map_err(|error| error.to_string())?;
-    validate_mapper_output(&text)?;
+    serde_json::from_str::<serde_json::Value>(&text)
+        .map_err(|error| format!("Plugin config output is not JSON: {error}"))?;
     Ok(text)
 }
 
