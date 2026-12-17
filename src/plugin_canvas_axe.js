@@ -38,7 +38,7 @@
     updateStack(state, type);
     if (matrices[type]) state.matrix = multiply(state.matrix, matrices[type](args));
     if (type === 'resetTransform') state.matrix = identity();
-    if (type === 'setTransform' && args.length === 6) state.matrix = args.map(Number);
+    if (type === 'setTransform') state.matrix = args.length ? args.map(Number) : identity();
   }
   function properties(type, args, state) {
     if (type === 'stroke') return { path: state.path.slice() };
@@ -66,9 +66,22 @@
     };
     for (const [name, value] of Object.entries(methods)) Object.defineProperty(ctx, name, { value, configurable: true });
   }
+  function unsupportedTransform(name, args) {
+    if (name !== 'setTransform') return;
+    if (args.length === 0 || args.length === 6) return;
+    throw new Error('TURBO_CANVAS_MOCK: setTransform recorder supports zero or six numeric arguments; object-form transforms are unsupported');
+  }
+  function unsupportedCall(name, args) {
+    unsupportedTransform(name, args);
+    if (['fill', 'stroke', 'clip'].includes(name) && args[0] !== null && typeof args[0] === 'object') {
+      throw new Error('TURBO_CANVAS_MOCK: Path2D snapshots are unsupported; use the installed canvas mock package');
+    }
+    if (name === 'roundRect') throw new Error('TURBO_CANVAS_MOCK: roundRect path snapshots are unsupported');
+  }
   function wrapMethod(ctx, name, descriptor, state) {
     const original = descriptor.value;
     const implementation = function (...args) {
+      unsupportedCall(name, args);
       let result;
       state.muted = true;
       try { result = Reflect.apply(original, this, args); } finally { state.muted = false; }

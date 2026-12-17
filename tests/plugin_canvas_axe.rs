@@ -130,3 +130,29 @@ fn reused_context_preserves_native_state_and_optional_recorder_identity() {
     );
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
+
+#[test]
+fn recorder_rejects_unsupported_snapshots_before_native_calls_and_resets_transform() {
+    let project = fixture(
+        "canvas-recorder-overloads",
+        r#"
+      test('explicit recorder overloads',()=>{
+        const ctx=document.createElement('canvas').getContext('2d');
+        ctx.translate(4,5);ctx.setTransform();ctx.fillRect(0,0,1,1);
+        expect(ctx.__getDrawCalls().at(-1).transform).toEqual([1,0,0,1,0,0]);
+        const before=ctx.__getEvents().length,ops=ctx._ops.length;
+        expect(()=>ctx.setTransform({a:2,d:3})).toThrow('object-form transforms are unsupported');
+        const path=new Path2D();path.rect(0,0,2,2);
+        for(const name of ['fill','stroke','clip'])expect(()=>ctx[name](path)).toThrow('Path2D snapshots are unsupported');
+        expect(()=>ctx.roundRect(0,0,2,2,1)).toThrow('roundRect path snapshots are unsupported');
+        expect(ctx.__getEvents().length).toBe(before);expect(ctx._ops.length).toBe(ops);
+      });
+    "#,
+    );
+    let run = turbo_test(
+        &project.dir,
+        &["--environment", "turbo-dom"],
+        &[("TURBO_CANVAS_MOCK", "1")],
+    );
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
