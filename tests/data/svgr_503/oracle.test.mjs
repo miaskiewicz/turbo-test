@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import os from 'node:os';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import svgr from 'vite-plugin-svgr';
+const require = createRequire(import.meta.url);
+const { compile, optionsFor } = require('../../../scripts/svgr-transform.cjs');
+const filename = fileURLToPath(new URL('./icon.svg', import.meta.url));
+const source = await readFile(filename, 'utf8');
+const react = require.resolve('react');
+async function component(code, named = 'default') {
+  const concrete = code.replace(/from (["'])react\1/g, `from ${JSON.stringify(react)}`).split(JSON.stringify(react)).join(JSON.stringify(pathToFileURL(react).href));
+  return (await import(`data:text/javascript;base64,${Buffer.from(concrete).toString('base64')}`))[named];
+}
+async function compare(options, props = {}, named = 'default') {
+  const plugin = svgr({ svgrOptions: { runtimeConfig: false, ...options } });
+  const oracle = await plugin.load.call({}, `${filename}?react`);
+  const code = await compile({ filename, source, options: JSON.stringify(options) });
+  const actual = await component(code, named);
+  const expected = await component(oracle.code, named);
+  assert.equal(renderToStaticMarkup(React.createElement(actual, props)), renderToStaticMarkup(React.createElement(expected, props)));
+  return actual;
+}
+test('real SVG children, attributes, props and escaping match upstream', async () => {
+  const Comp = await compare({}, { id: 'real', className: 'a', 'aria-label': 'A & B' });
+  const html = renderToStaticMarkup(React.createElement(Comp));
+  assert.match(html, /stroke-width="2"/);
+  assert.match(html, /<path fill="#123456"/);
+  assert.match(html, /<circle/);
+});
+test('supported options match upstream rendering', async () => {
+  await compare({ dimensions: false, svgProps: { role: 'img' }, replaceAttrValues: { '#123456': 'currentColor' } });
+  await compare({ icon: true, expandProps: 'start' }, { width: '99', title: 'pass through' });
+  await compare({ titleProp: true, descProp: true }, { title: '<title>', desc: 'A & B' });
+});
+test('forwarded ref and named export match upstream', async () => {
+  const Comp = await compare({ ref: true, exportType: 'named', namedExport: 'Icon' }, {}, 'Icon');
+  const ref = {};
+  assert.equal(Comp.render({}, ref).props.ref, ref);
+});
+test('memo output matches upstream', async () => { await compare({ memo: true }); });
+test('upstream plugin ignores URL/plain imports', async () => {
+  const plugin = svgr();
+  assert.equal(await plugin.load.call({}, filename), undefined);
+  assert.equal(await plugin.load.call({}, `${filename}?url`), undefined);
+});
+test('invalid SVG rejects instead of returning a stub', async () => {
+  await assert.rejects(compile({ filename, source: '<svg><g></svg>' }));
+});
+test('unsupported/invalid options fail explicitly', () => {
+  assert.throws(() => optionsFor('{'), /JSON/);
+  assert.throws(() => optionsFor('[]'), /JSON object/);
+  assert.throws(() => optionsFor('{"plugins":[]}'), /Unsupported.*plugins/);
+});
+test('compile isolates options and changed sources', async () => {
+  const a = await compile({ filename, source });
+  const b = await compile({ filename, source: source.replace('#123456', '#abcdef'), options: '{"ref":true}' });
+  const c = await compile({ filename, source });
+  assert.equal(a, c);
+  assert.notEqual(a, b);
+  assert.match(b, /#abcdef/);
+});
+test('missing dependencies name failure, real package remains installed', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'svgr-missing-'));
+  try {
+    await writeFile(path.join(dir, 'package.json'), '{}');
+    await assert.rejects(compile({ filename: path.join(dir, 'icon.svg'), source }), /@svgr\/core/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+  assert.equal(JSON.parse(await readFile(path.resolve(path.dirname(require.resolve('vite-plugin-svgr')), '../package.json'), 'utf8')).version, '5.2.0');
+});

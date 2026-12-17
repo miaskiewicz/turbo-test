@@ -922,6 +922,11 @@ fn resolve_queried_spec(spec: &str, qpos: usize, from_dir: &Path, esm: bool) -> 
     // svgr: the `react` query flag (`?react`, `?react&foo`) — a bare flag token split on `&`,
     // NOT a value like `?foo=react`. `.svg` extension required.
     if base.ends_with(".svg") && query.split('&').any(|t| t == "react") {
+        if crate::svgr::enabled() {
+            let path = resolve_spec_as_uncached(base, from_dir, esm)
+                .unwrap_or_else(|| from_dir.join(base));
+            return crate::svgr::resolve(&path, &cache_dir());
+        }
         return svgr_stub_path(from_dir);
     }
     resolve_spec_as_uncached(base, from_dir, esm)
@@ -1258,7 +1263,7 @@ static ATOMIC_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// Write a cache file atomically (temp + rename) so parallel workers never read a half-written
 /// transform — a same-content content-addressed write racing across jobs otherwise corrupts it.
-fn write_atomic(path: &Path, content: &str) {
+pub(crate) fn write_atomic(path: &Path, content: &str) {
     let seq = ATOMIC_SEQ.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_extension(format!("tmp{}-{}", std::process::id(), seq));
     if std::fs::write(&tmp, content).is_ok() {
