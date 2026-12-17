@@ -29,10 +29,20 @@ External block and preprocessor dependencies can change without changing the SFC
 Compatibility mode bypasses the existing in-process SFC compile memo so such edits
 do not reuse stale output. The normal mode keeps its existing cache.
 
-**Coverage/source-map composition remains unsupported.** Requests for SFC coverage
-still fail with `Vue SFC coverage source mapping is not supported yet`; neither flag
-fabricates coverage or turns that failure into a pass. Scoped styles and ordinary
-script/template support retain their previous scope.
+With both Vue flags, the compiler's coverage mode retains genuine Vue script and
+HTML-template source maps, offsets inline template locations back into the SFC,
+and retains external HTML template paths. Real esbuild lowering composes those
+maps into the final ESM/CJS map. Intermediate generated TypeScript and its raw
+lowering map remain available to the native coverage pipeline so branch arms are
+counted before projection. Generated Vue scaffolding, styles, and loader helpers
+stay unmapped; they are not reported as authored SFC code. External normal scripts
+remain real modules and use their ordinary module coverage.
+
+Preprocessed template coverage fails clearly when no original preprocessor map
+exists. Vue 3.5.45's Pug compiler map refers to generated HTML, not the original Pug;
+this mode refuses to relabel those positions as Pug coverage. Ordinary Pug tests
+still run. Coverage without `TURBO_VUE_COMPAT=1` retains the previous explicit
+unsupported error. CSS itself is not JavaScript coverage.
 
 ## Real snapshot serializers (#500)
 
@@ -65,11 +75,11 @@ put the desired formatter last. Package configuration globals (for example
 The oracle fixture pins Vue **3.5.45**, `@vitejs/plugin-vue` **6.0.11**, Vitest
 **5.1.2**, `jest-serializer-html` **7.1.0**, `vitest-react-serializer` **1.3.3**,
 `vue3-snapshot-serializer` **2.13.4**, React/ReactDOM **19.2.0**, Sass **1.97.1**,
-and Pug **3.0.3**. Its committed npm lock pins all transitive packages.
+Pug **3.0.3**, esbuild **0.28.2**, and `@vitest/coverage-v8` **5.1.2**. Its committed npm lock pins all transitive packages.
 
 ```sh
 npm ci --prefix test/fixtures/plugin-vue-serializers
-node --test test/vue-transform.test.mjs tests/oracles/plugin-vue-serializers.test.mjs
+node --test test/vue-transform.test.mjs tests/oracles/plugin-vue-serializers.test.mjs tests/oracles/plugin-vue-helper-units.test.mjs tests/oracles/plugin-vue-maps.test.mjs
 node test/fixtures/plugin-vue-serializers/node_modules/vitest/vitest.mjs run --root test/fixtures/plugin-vue-serializers
 TURBO_TEST_BIN=/absolute/path/to/fresh/turbo-test node --test tests/oracles/plugin-vue-native.test.mjs
 ```
