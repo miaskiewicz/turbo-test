@@ -338,3 +338,99 @@ fn opted_in_jsx_options_transform_dependency_packages_without_native_default_byp
     let off_again = run(&p, &[]);
     assert_ne!(off_again.code, Some(0), "{}", off_again.all());
 }
+
+#[test]
+fn reporter_only_config_runs_once_and_preserves_config_evaluation_errors() {
+    let p = Project::new("plugin-reporter-config-paths");
+    p.with_esbuild();
+    p.file("package.json", "{}");
+    p.file("jest.config.cjs", "require('node:fs').appendFileSync(__dirname+'/config-runs','1');module.exports={testEnvironment:'node'};");
+    p.file(
+        "value.test.js",
+        "test('reporter-only normal config',()=>expect(1).toBe(1));",
+    );
+    let good = run(&p, &[("TURBO_REPORTER_COMPAT", "1")]);
+    assert_eq!(good.code, Some(0), "{}", good.all());
+    assert_eq!(json_report(&good)["numPassedTests"], 1);
+    assert_eq!(std::fs::read_to_string(p.path("config-runs")).unwrap(), "1");
+    p.file(
+        "jest.config.cjs",
+        "throw new Error('selected reporter config failure');",
+    );
+    p.file(
+        "value.test.js",
+        "throw new Error('test body must not run');",
+    );
+    let failed = run(&p, &[("TURBO_REPORTER_COMPAT", "1")]);
+    assert_eq!(failed.code, Some(1), "{}", failed.all());
+    assert!(
+        failed.all().contains("selected reporter config failure"),
+        "{}",
+        failed.all()
+    );
+    assert!(
+        !failed.all().contains("test body must not run"),
+        "{}",
+        failed.all()
+    );
+}
+
+#[test]
+fn explicit_project_compiler_errors_stop_before_test_body() {
+    let p = Project::new("plugin-project-config-error");
+    p.with_esbuild().with_typescript();
+    p.file(
+        "project.json",
+        r#"{"extends":"./missing-parent-config.json"}"#,
+    );
+    p.file(
+        "value.test.ts",
+        "throw new Error('test body must not run');",
+    );
+    let result = run(
+        &p,
+        &[
+            ("TURBO_VITE_COMPAT", "1"),
+            ("TURBO_TSCONFIG_PROJECT", "project.json"),
+        ],
+    );
+    assert_eq!(result.code, Some(1), "{}", result.all());
+    assert!(
+        result.all().contains("missing-parent-config.json"),
+        "{}",
+        result.all()
+    );
+    assert!(
+        result.all().contains("Cannot read file"),
+        "{}",
+        result.all()
+    );
+    assert!(
+        !result.all().contains("test body must not run"),
+        "{}",
+        result.all()
+    );
+}
+
+#[test]
+fn reused_environment_preserves_optional_install_load_errors() {
+    for flag in ["TURBO_JEST_DOM", "TURBO_CANVAS_MOCK"] {
+        let p = Project::new("plugin-reuse-install-error");
+        p.file("package.json", "{}");
+        p.file(
+            "value.test.js",
+            "throw new Error('test body must not run');",
+        );
+        let result = run(&p, &[("TURBO_REUSE_ISOLATE", "1"), (flag, "invalid")]);
+        assert_eq!(result.code, Some(1), "{flag}: {}", result.all());
+        let report = json_report(&result);
+        assert_eq!(report["numFailedTestSuites"], 1, "{flag}: {}", result.all());
+        assert_eq!(report["numPassedTests"], 0, "{flag}: {}", result.all());
+        assert!(result.all().contains(flag), "{flag}: {}", result.all());
+        assert!(
+            !result.all().contains("test body must not run"),
+            "{flag}: {}",
+            result.all()
+        );
+    }
+}

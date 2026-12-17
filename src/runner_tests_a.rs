@@ -2465,3 +2465,47 @@ fn unhandled_opt_out_is_vitest_config_only_and_requires_true() {
         None
     );
 }
+
+#[test]
+fn configured_cjs_mapping_does_not_invent_frames_without_a_valid_map() {
+    const CHILD: &str = "TT_CONFIGURED_MAP_PROTOCOL_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "runner::tests_a::configured_cjs_mapping_does_not_invent_frames_without_a_valid_map", "--nocapture"])
+            .env(CHILD, "1")
+            .env("TURBO_VITE_COMPAT", "1")
+            .env("TURBO_TASK_LOCATION", "1")
+            .output().unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success(),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(stdout.contains("running 1 test"), "{stdout}");
+        return;
+    }
+    let directory = tmp("configured-map-protocol");
+    let source = "throw new Error('source frame');\n";
+    let entry = put(&directory, "entry.test.ts", source);
+    crate::location::begin(&entry, source);
+    assert!(cjs_source_maps_enabled());
+    assert!(crate::location::is_entry(&entry));
+    maybe_register_cjs_map(&entry, source, "compiler output without sourceMappingURL");
+    assert_eq!(
+        crate::location::resolve_frame(&entry.to_string_lossy(), 1, 1),
+        None
+    );
+    let module = put(&directory, "helper.ts", source);
+    crate::location::FRAMES_FOR_TEST.with(|value| value.set(true));
+    maybe_register_cjs_map(
+        &module,
+        source,
+        "//# sourceMappingURL=data:application/json;base64,e30=\n",
+    );
+    assert_eq!(
+        crate::location::resolve_frame(&module.to_string_lossy(), 2, 1),
+        None
+    );
+    crate::location::FRAMES_FOR_TEST.with(|value| value.set(false));
+}
