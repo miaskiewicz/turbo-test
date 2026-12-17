@@ -49,5 +49,8 @@ pub(crate) fn resolve(spec: &str) -> Option<PathBuf> {
     if std::fs::read_to_string(&path).ok().as_deref() != Some(source) {
         crate::runner::write_atomic(&path, source);
     }
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(source) {
+        return None;
+    }
     path.canonicalize().ok()
 }
