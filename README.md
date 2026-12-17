@@ -11,28 +11,8 @@ unpublished. See [0.8.11 candidate notes](docs/RELEASE-NOTES-v0.8.11.md) for all
 flags, dependency needs, limits and pending validation. This is not a final release
 or a claim that every gate has passed.
 
-**Version 0.8.10** adds Unix stream sockets, HTTP socketPath clients,
-VM dynamic imports, stream consumers, Console module aliases, supported crypto
-algorithm lists, and byte Fast API paths. It also adds direct Jest mock-state construction,
-a bounded leaf TS config cache and a FileReader fallback that retains the host decoder.
-The DOM family uses published 0.8.10 registry crates. See [0.8.10 release notes](docs/RELEASE-NOTES-v0.8.10.md)
-for features, limits and source-bound validation.
-
-**Vitest 5.1.2 parity:** the [audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) preserves the
-red baseline. The release work adds fixes for assertion awaiting, polling deadlines,
-mock/fixture APIs and Vitest config lifecycle. Scoped paired API, benchmark and runner
-checks match in Node and jsdom. Two adversarial review/fix rounds are complete; see
-[current fixes and validation](docs/VITEST-5.1.2-FIXES.md). This is not full Vitest 5 support.
-
-**Version 0.8.9** bumps the turbo-dom family to 0.8.9 (DOM-env drag, mouse
-offset/layer coords, trusted text-control editing, keyboard selection/caret and focus
-navigation, and a faster layout shape cache), fixes ZIP stream cancellation and
-decorator coverage, and adds Node-only HTTPS clients and descriptor-backed filesystem
-streams. See the [changelog](CHANGELOG.md) and
-[release notes](docs/RELEASE-NOTES-v0.8.9.md) for features and limits.
-
-**0.8.8** added affected-test selection, broader Jest/Node support, an opt-in legacy
-addon bridge, and opt-in DOM capture — see its [release notes](docs/RELEASE-NOTES-v0.8.8.md).
+See [Vitest support](vitest.compat.md) and [Jest/Node support](docs/JEST-AND-NODE.md)
+for current contracts and limits. Older changes live in the [changelog](CHANGELOG.md).
 
 ## Install and run
 
@@ -140,8 +120,7 @@ TURBO_LEGACY_ADDON_PACKAGES=libxmljs2 npx turbo-test --environment node
 The selected package runs in a separate Node process. **Bridge calls add overhead and can
 slow affected tests. Most backend tests do not need it.** Selection, copied values,
 references, callbacks and cancellation have explicit limits. See
-[setup](docs/LEGACY-ADDON-BRIDGE.md), [objects](docs/LEGACY-ADDON-OBJECTS.md) and
-[async/lifetime rules](docs/LEGACY-ADDON-ASYNC.md).
+[the legacy addon guide](docs/LEGACY-ADDON-BRIDGE.md).
 
 ## DOM snapshots as PNG
 
@@ -190,14 +169,13 @@ pools. Arbitrary Vite transform plugins and all upstream runtime APIs are not su
 Unsupported static captures fail explicitly.
 
 Read [Node/DOM limits](docs/JEST-AND-NODE.md#compatibility-notes), the
-[API matrix](vitest.compat.md), and the [current changelog](CHANGELOG.md#0810--2026-12-10)
+[Vitest guide](vitest.compat.md), and the [current changelog](CHANGELOG.md#0810--2026-12-10)
 before moving a suite that depends on specialized runtime behavior.
 
 ## Validation and performance
 
-[JIT measurements](docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md) describe CPU/latency tradeoffs, and
-[older benchmarks](docs/BENCHMARKS-history.md) stay labeled by version and workload. These are
-historical receipts, not proof for every later pin.
+[Historical JIT measurements](docs/evidence/jit-followups/README.md) record the
+accepted/rejected CPU and memory tradeoffs. They do not measure later source pins.
 
 For new CPU/resource studies, use the [reusable hotspot workflow](docs/PERFORMANCE-PROFILING.md).
 Save source-bound compact reports and retain raw captures; diagnostic profiling is separate from A/B timing.
@@ -206,15 +184,6 @@ The [selected Jest + TS config comparison](docs/evidence/perf-0810-study/combine
 records complete UI DOM and Flux Node/Jest cold/warm blocks on its frozen 62e5 graph.
 Those measurements do not transfer to a later producer pin or guarantee other workloads.
 Buffer, bytecode and source-LRU experiments are not part of the selected combination.
-
-The preceding [0.8.10 Jest audit receipt](docs/evidence/jest-node-parity-v0.8.10.json)
-records 1,701 passing Rust checks and one upstream DOM TextDecoder failure at its recorded
-producer revision. Its changed-production branch result applies to that audit diff,
-not the later Vitest worktree or whole-project Linux coverage gate. The
-[Vitest 5.1.2 audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) remains the original red baseline;
-see [the Vitest fix receipt](docs/VITEST-5.1.2-FIXES.md) for the later batch and
-[0.8.10 release notes](docs/RELEASE-NOTES-v0.8.10.md) for subsequent integration. Older Vitest oracles
-retain their recorded version and scope.
 
 Vitest run-error policy: unhandled errors exit 1 by default. To retain diagnostics
 but allow an otherwise passing run, set

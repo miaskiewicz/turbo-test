@@ -8,16 +8,15 @@ npx turbo-test
 npx turbo-test src/button.test.tsx --jobs 4
 ```
 
-This guide describes version 0.8.10. Check the installed package version when comparing
-behavior with the [README](../README.md), [changelog](../CHANGELOG.md#0810--2026-12-10)
-and [0.8.10 release notes](RELEASE-NOTES-v0.8.10.md). The
-[Vitest fix receipt](VITEST-5.1.2-FIXES.md) records that source-bound validation batch.
+The manifests remain 0.8.10 while this branch prepares v0.8.11. See the
+[candidate notes](RELEASE-NOTES-v0.8.11.md) for opt-in features and the
+[changelog](../CHANGELOG.md) for published release history.
 
 | Task | Guide |
 | --- | --- |
 | Discovery, changed tests, reports and coverage | [CLI reference](CLI.md) |
 | Aliases, environment switches, isolation and heap settings | [Configuration](CONFIGURATION.md) |
-| Jest configuration, built-ins and compatibility limits | [Jest and Node](JEST-AND-NODE.md), [API matrix](../vitest.compat.md) |
+| Framework compatibility and runtime limits | [Vitest](../vitest.compat.md), [Jest and Node](JEST-AND-NODE.md) |
 | Globals and explicit-import TypeScript types | [Types](CLI.md#typescript-types-bundled-subset) |
 | Vue SFC tests | [Vue](CLI.md#vue-3-single-file-components) |
 | Static DOM-to-PNG captures | [Raster](DOM-RASTER.md) |

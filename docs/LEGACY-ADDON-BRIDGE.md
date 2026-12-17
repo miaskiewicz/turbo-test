@@ -1,27 +1,17 @@
 # Legacy native addon bridge
 
-Experimental opt-in support for selected packages with NAN/V8 addons, implemented on
-the historical `release/0.8.8` branch and retained in 0.8.10. The bridge runs the package and its wrapper code in a compatible Node
-process; it is not an in-process C++ ABI shim. Most backend tests do not need it, and
-cross-process calls add overhead. Current [object](LEGACY-ADDON-OBJECTS.md) and
-[async/lifetime](LEGACY-ADDON-ASYNC.md) contracts define the bounded supported surface.
-The development milestones below are historical acceptance steps, not outstanding work.
+Experimental opt-in support for selected NAN/V8 addons. The package and wrapper
+run in a compatible Node child, not through an in-process C++ ABI shim. Calls add
+process overhead; most backend suites and Node-API addons do not need this bridge.
+This guide holds setup, object/reference, callback and lifecycle contracts together.
 
 ## Boundary and decisions
 
-- Keep the existing in-process Node-API host. Do not export guessed V8 or Node C++ symbols
-  or pass V8 handles between runtimes. A Node child process loads the legacy addon with its
-  own compatible Node/V8 ABI; an addon still needs a binary built for that Node version.
-- Keep the bridge explicitly opt-in. Selection must never turn a broken Node-API
-  addon, a missing library, or arbitrary native load error into a silent different execution
-  path. Only explicitly selected packages use the bridge; selected load errors never silently fall back.
-- Preserve the existing addon error until an end-to-end path is proven. A child process is
-  crash isolation, not a security sandbox: it runs addon code with the user's permissions.
-- Run the actual package and its JavaScript wrappers, not an XML mock. Package-level selection keeps
-  the package’s wrapper JavaScript with its addon in Node, instead of intercepting raw
-  `.node` loads or passing V8 handles between runtimes.
-- Define the supported value and invocation subset in tests and documentation. Unsupported
-  cross-process values and operations must produce actionable errors, never fake results.
+The existing Node-API host stays in-process. Legacy addons instead need a Node child
+with the matching Node/V8 addon ABI; V8 handles never cross processes. Only selected
+packages use that child. Missing libraries and selected load errors remain errors.
+The child runs with the user's permissions: it isolates crashes, not security.
+Unsupported values and operations fail rather than returning fabricated results.
 
 ## Package selection and portable transport (#470)
 
@@ -34,15 +24,12 @@ win. A selected package load error is surfaced without retrying inside the runne
 CommonJS `require` and static/dynamic ESM imports keep their respective package export
 conditions. ESM loading supports top-level await and live named export updates, including
 Node-side timer mutations. It does not manufacture a default export for named-only ESM.
-A new ESM import from inside a synchronously blocked Node callback reports
-`ERR_BRIDGE_REENTRANT_IMPORT` instead of deadlocking.
 
 Unix uses separate inherited descriptors; Windows uses a fresh loopback TCP endpoint and
 random startup token. Protocol frames never use addon stdout/stderr. Authentication, frames,
 requests and startup have bounded sizes/deadlines; errors close and reap the worker. Worker
 source is embedded in the binary, then written into a private temporary directory and removed
-after child exit, avoiding Windows command-line limits. This is process crash isolation, not
-a sandbox against addon code running with the same user's permissions.
+after child exit, avoiding Windows command-line limits.
 
 The V8-independent production-transport harness is
 `cargo test --manifest-path tests/legacy-addon-platform/Cargo.toml --locked -- --test-threads=1`.
@@ -52,88 +39,141 @@ oracle 7/7 and actual consumer 4/4. See the [revision-specific receipt](evidence
 the later `f518ac1` follow-up also passed async Node/DOM 8/8 each, reuse 2/2
 and portable Windows controls 13/13, alongside its own native build and NAN fixture.
 
-With `isolate: false`, the worker and remote references survive between files like cached Node
-modules. Per-file timer resets resume bridge polling rather than destroying those references.
-Users must clean up long-lived listeners and remote state; ordinary fresh isolates own separate
-workers whose teardown invalidates their references.
+## Internal bridge handles
 
-## Completed development milestones (historical)
+The opt-in internal `globalThis.__ttLegacyAddonBridge` exposes `load(absolutePath)`,
+`snapshot(remoteValue)`, `release(remoteValue)` and `cancel(remotePromise)`. Prefer
+package selection for test suites. Live references retain identity; release is
+explicit and worker disposal invalidates them.
 
-These descriptions record the contract at each step. The current async/object guides
-supersede early-stage limitations below.
+## Objects and references
 
-- [x] **1. Worker protocol foundation.** Implement and test a small Node-side request loop
-  independently of turbo-test integration. Define framing, request IDs, serialization,
-  error responses, and separation of protocol traffic from addon output. Exercise malformed
-  requests, thrown errors, multiple requests and clean shutdown. The worker must not imply
-  that any addon can already be loaded through turbo-test.
-  - Acceptance: deterministic offline tests pass; failure cases cannot corrupt subsequent
-    messages; protocol and unsupported inputs are explicit; no public behavior changes.
-  - Prototype: `src/legacy_addon_worker.cjs` uses newline-delimited JSON over separate file
-    descriptors, bounded frames and references, and explicit reference release. Run
-    `node --test tests/legacy_addon_worker.test.cjs`. That first stage was worker-only; the current runner embeds and integrates it.
-- [x] **2. Transport and lifecycle.** Integrate an opt-in per-isolate worker with the native
-  runner, packaging its source with the standalone binary. Bound messages and waits, detect
-  EOF, child crash and startup failure, and reap children on normal completion, errors and
-  isolate teardown. Keep protocol traffic separate from guest/addon output.
-  - Acceptance: tests use a local Node executable and a deterministic fixture; verify startup,
-    request/response, timeouts, missing Node, crash, malformed responses, cleanup, and two
-    concurrent isolates. No leaked processes or cross-test state; default behavior unchanged.
-  - The experimental transport is enabled with `TURBO_LEGACY_ADDON_BRIDGE=1`.
-    It embeds the worker in the binary, uses the discovered Node executable, and exposes an
-    internal JSON request hook. Each isolate owns its worker and a 10-second request
-    deadline; child output goes to stderr. Run `cargo test --lib legacy_addon_transport::tests`
-    and `cargo test --test legacy_addon_bridge` for transport and runner tests.
-- [x] **3. Synchronous object bridge.** Support a deliberately small set of primitives,
-  arrays, plain objects, binary data, remote object references, properties, method calls,
-  constructors and errors, as demanded by the real consumer. Define identity, ownership,
-  release and limits. Reject unsupported callbacks, cycles, promises or reentrancy explicitly
-  until independently designed and tested; do not silently serialize away information.
-  - Acceptance: Node-oracled fixture tests verify result values, `this`, identity, exception
-    details, constructors, binary bytes, reference release, and unsupported cases. Check
-    multiple workers and failure during a call. Test real-world object/prototype behavior
-    before declaring the subset usable.
-  - The flag exposes the internal `__ttLegacyAddonBridge` with `load(absolutePath)`,
-    `snapshot(remoteValue)`, `release(remoteValue)` and `cancel(remotePromise)`. References retain identity while live;
-    release is explicit and the worker has a 4096-reference limit. Worker termination invalidates
-    all references. Constructors, property reads/writes/deletes, calls and remote `instanceof`
-    are supported. Structured arguments are copied; binary arguments become Node Buffers.
-  - The expanded implementation supports callbacks and Promises with bounded synchronous
-    reentry. Node timers stay real under guest fake timers; per-isolate delivery resumes after
-    reused-file timer reset. Cancellation rejects one Promise observer, not arbitrary native
-    work. Worker failure retires old references before a fresh session can start. Constructor
-    callbacks and reentrant first-time ESM imports remain unsupported. Expanded Node/DOM acceptance passes 9/9 each, with cross-file reuse 2/2;
-    see the revision-specific receipt for native Windows evidence and follow-up scope.
-    See [async/lifetime rules](LEGACY-ADDON-ASYNC.md) and the separate
-    [object/reflection contract](LEGACY-ADDON-OBJECTS.md) for supported graphs and limits.
-- [ ] **4. Real libxmljs2 vertical slice.** Select and load the actual installed addon/package
-  without mocking it, including its wrapper and dependencies. Support the operations used by
-  the #391 consumer: XML parsing, XPath access, valid and invalid XSD validation, and error
-  handling. Verify the exact Node binary/addon ABI pairing and reproduce failures cleanly when
-  they do not match. Expand the bridge only for demonstrated needs.
-  - Acceptance: identical offline XML/XSD fixtures and assertions pass under Node and turbo-test;
-    malformed XML, invalid schemas and validation failures are real failures, not fabricated
-    results. Run the unchanged certifier suite from #391 when its checkout is available and
-    report its exact revision and results. Other addons remain unsupported unless tested.
-  - Progress: Unix opt-in selects exact CommonJS package names via `TURBO_LEGACY_ADDON_BRIDGE=1`
-    and `TURBO_LEGACY_ADDON_PACKAGES=libxmljs2` (comma-separated). Mock selection takes priority;
-    selected package failures do not fall back. The actual libxmljs2 0.37.0 parsed XML and
-    performed valid/invalid XSD checks through `createRequire` in a local smoke test. An isolated
-    copy of flux-apis revision `df32d3a7934a89befcb8372e4545d39de7b145b3`, using the local
-    private dependency set, passed its unchanged certifier suite 19/19 under both Node/Jest and
-    turbo-test; bridge-off turbo-test passed 6 and failed 13 at the addon boundary. This is not
-    the frozen issue revision, and ABI mismatch and package-level release checks remain open.
-- [ ] **5. Product hardening and release readiness.** Document configuration, supported
-  versions and operations, behavior in backend/frontend and Vitest/Jest modes, lifecycle,
-  performance, failure messages, and limitations. Decide whether opt-in is sufficient for
-  the release. Add deterministic regression fixtures and packaging/CI coverage on supported
-  platforms; run the Rust, JS, formatting, complexity, single-V8 and coverage gates.
-  - Acceptance: clean packaged install finds the worker and a compatible Node, tests cover
-    absent/incompatible Node and addon, worker crashes and repeated/parallel suites, and
-    the documented consumer passes without local-only files. Measure overhead and record the
-    result; avoid performance or general native-addon compatibility claims beyond evidence.
+The bridge is opt-in. The shared `legacy_addon_values.cjs`,
+`legacy_addon_reflection.cjs` and `legacy_addon_owners.cjs` factories are embedded in
+both endpoints; the standalone binary must not load these files from a checkout.
 
-## Out of scope for the first delivery
+### Copied arguments and snapshots
+
+A whole argument list uses one graph envelope. Aliases and cycles inside that
+list are preserved, including `fn(item, item)`. Ordinary objects, null prototypes,
+sparse arrays, custom ordinary prototype chains, property attributes and binary
+bytes are supported. Accessors are described without invoking their getters;
+function values use the callback protocol. Class/native instances are not copied:
+use references returned by the worker. Binary arguments are copied as Node Buffers.
+Copies are not shared memory and do not promise retained identity across separate
+calls. Deep snapshots copy the graph while retaining function/Promise/reference
+hooks as explicitly supplied by the endpoint.
+
+### Remote objects
+
+Node-owned objects remain references. Enumeration, descriptors, ordinary
+prototype inspection/mutation, extensibility, calls and construction use bounded
+reflection requests. A shadow target mirrors non-configurable descriptors and
+non-extensible state so JavaScript Proxy invariants are preserved. Constructibility
+is metadata: arrows/async functions cannot masquerade as constructors or new targets.
+Cross-realm subclass construction is explicitly unsupported.
+
+Locked descriptors with object/function values require identity-preserving
+references. Without owner-reference support, these operations fail **before**
+mutating the worker. Custom local prototype assignment has the same requirement.
+Known intrinsic prototypes/constructors and captured generic Array methods and
+Function call/apply/bind methods are normalized to their receiving realm. Mutating
+an intrinsic prototype is not a shared-global operation across processes.
+
+### Local receivers
+
+Ordinary local object/array receiver graphs are registered before arguments are
+encoded. The worker receives synchronous owner-side reflection proxies. Thus
+`fn.call(item, item)` preserves `this === item`, nested aliases and mutation of the
+original receiver, including retained references. An ordinary custom prototype can
+retain an own `constructor: Object` data property. Constructor accessors and other
+constructor overrides remain unsupported; checking them never invokes their getters. Getter-created ordinary objects
+are registered on return rather than silently copied. Native/class local receiver
+graphs are rejected; native brands cannot be fabricated across V8 heaps.
+
+Owner references require explicit release. Release must invalidate the worker's
+cached proxy as well as remove the guest callback. Worker/session failure clears
+all caches and permanently invalidates old proxies; callback IDs must never be
+reused while stale wrappers survive. `clear({releaseCallbacks:false})` supports a
+failure path that clears callback state locally without trying a failed RPC again.
+
+### Limits and failure behavior
+
+Copied graphs allow at most 256 objects, 10,000 fields/roots, depth 64 and 10,000
+array length; binary data is limited to 700,000 bytes. Unique symbols have stable
+owner IDs and a 4,096-symbol bound per side, with distinct identities for same-text
+symbols. Global and well-known symbols retain their registry identities. Session
+reset does not alias old unique symbols with fresh worker IDs.
+
+Local owner references have a 4,096 bound, in addition to the worker's remote
+reference and frame/request limits. Unsupported operations and invalid graph
+records fail rather than flattening cycles, invoking getters during copy, dropping
+property attributes, or changing identity silently.
+
+### Validation
+
+`node --test tests/legacy_addon_values.test.cjs tests/legacy_addon_reflection.test.cjs`
+checks the pure wire and reflection contracts. Set `TT_LEGACY_REAL_ADDON` to an
+installed libxmljs2 directory and `TT_LEGACY_NATIVE_FIXTURE` to the compiled NAN
+fixture to include real native-object probes. Actual worker/guest transport and
+isolated-runner checks remain separate integration gates; these helper tests alone
+do not establish Windows, asynchronous transport or general native-addon parity.
+
+## Callbacks, promises and lifetime
+
+Node functions may call guest callbacks synchronously or later from the Node event
+loop. Synchronous callback return values and thrown Errors return to the original
+Node caller, including bounded nested calls back into the same selected module.
+A callback can return a guest Promise without blocking Node: its fulfillment or
+rejection is delivered later. Node Promise results are real guest Promises that
+can be awaited. Native addon operations still execute in Node, so their timers and
+I/O use real time even when the test enables fake timers.
+
+The host never holds a Rust transport borrow across a guest callback. A dedicated
+Node I/O worker owns the wire while the Node main thread handles nested requests
+inside a synchronous callback wait. Request/callback depth is capped at 32;
+reference maps are bounded at 4,096 and frames at 1 MiB. A stuck operation reaches
+the transport deadline and disposes that worker. Error name, message, code and
+stack are transported; guest Error objects are reconstructed in the receiving
+runtime, using the native Error brand across realms. Non-Error thrown and rejected
+values travel through the value codec instead of being wrapped in an Error.
+Genuine foreign-realm and altered-prototype Promises returned through owner getters
+retain Promise semantics; ordinary thenables are not reclassified by a prototype check.
+Constructor callbacks are not supported.
+
+`globalThis.__ttLegacyAddonBridge.cancel(promise)` rejects observation of a pending
+remote Promise with `AbortError` / `ERR_BRIDGE_CANCELLED`. It does not generally
+cancel the underlying native operation: side effects can continue until worker
+teardown. Other pending Promises remain independent. Explicit `release(value)`
+invalidates a retained reference. Releasing a pending remote Promise rejects its observer
+with `ERR_BRIDGE_RELEASED` and stops polling for it; it does not cancel native side effects.
+Callers should release listeners/callbacks they
+no longer need. `__ttLegacyAddonReset()` rejects pending work and closes the worker.
+An isolate's disposal also closes its worker. References from a failed or disposed
+worker remain invalid when a fresh module is loaded.
+
+With `--no-isolate`, cached module exports and the worker intentionally survive
+between files. A resume hook restores the real poll service after framework timer
+reset so previously retained callback and Promise references continue working.
+The protocol does not serialize V8 handles or share objects across processes.
+
+Selected ESM imports wait for the Node namespace before returning to the loader.
+Export changes are reported to the synthetic module binding callback. Importing
+an ESM module for the first time while Node is synchronously waiting on a guest
+callback fails explicitly with `ERR_BRIDGE_REENTRANT_IMPORT`; the Node event loop
+cannot finish that asynchronous import while the callback is blocked.
+
+The raw worker protocol regressions are in
+`tests/legacy_addon_async_worker.test.cjs`. The shared object/reflection contracts
+are documented in [the object contract](#objects-and-references). Native fixture and actual runner
+acceptance are separate from these Node-only protocol checks. The portable
+`tests/legacy_addon_async_runner.cjs` accepts a local runner binary and Chai path;
+`TT_ASYNC_ENV=jsdom` repeats in DOM mode, `TT_ASYNC_REUSE=1` exercises cross-file
+reuse, and `TT_ASYNC_LIBXML=/absolute/path/to/libxmljs2` adds real SAX callback and
+native reentry acceptance. These switches configure the acceptance driver, not the
+public test runner.
+
+## Unsupported operations
 
 General NAN/V8 C++ ABI compatibility, arbitrary addons, constructor callbacks, copying arbitrary
 native/class instances, cancellation of arbitrary native side effects, browser-only APIs, and

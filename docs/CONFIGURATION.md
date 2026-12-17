@@ -48,7 +48,7 @@ On hosts exposing at least 8 logical CPUs, runs using at most half that many tes
 allow background JIT compilation (`--single-threaded-gc`). Other runs keep the fully
 single-threaded policy (`--single-threaded`), avoiding competition with full-core worker pools.
 Background runs also cap the regular cumulative TurboFan inline budget at 460 bytecodes;
-small-function inlining keeps its V8 default. See the [qualified follow-up measurements](BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md).
+small-function inlining keeps its V8 default. See the [qualified follow-up measurements](evidence/jit-followups/README.md).
 A four-worker full UI comparison measured about 12% less elapsed time with background JIT,
 using about 16% more CPU time; this is a spare-core tradeoff, not a reduction in CPU work.
 Background compiler concurrency and pending work are bounded: a second UI comparison used
@@ -172,12 +172,10 @@ Invalid patterns and nonliteral pattern values fail before setup. `testRegex` an
 nonempty `testMatch` cannot be combined. Without an explicit Jest config, a discovered
 Vitest config keeps priority. See [Jest/Node scope](JEST-AND-NODE.md).
 
-The [Vitest 5.1.2 audit](VITEST-5.1.2-PARITY-AUDIT.md) preserves the earlier red baseline:
-a plain Vitest `globalSetup` path was ignored and `provide`/`inject` differed. The release
-fixes have separate green Vitest controls for literal setup paths, setup/export errors,
-returned cleanup, static `provide` and values supplied through `project.provide()`. This
-is not an inference from Jest hooks. See [current fixes and validation](VITEST-5.1.2-FIXES.md) for coverage and review receipts.
-These scoped results do not replace broader release gates or extend support to arbitrary computed config.
+Vitest setup/provide and Jest hooks have separate contracts and tests. See the
+[current Vitest guide](../vitest.compat.md) and [Jest/Node guide](JEST-AND-NODE.md)
+for supported lifecycle behavior. Static parsing does not imply arbitrary config
+execution; the explicit transform modes have their own bounded scope.
 
 ## Plugins & aliases
 

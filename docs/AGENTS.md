@@ -1,6 +1,9 @@
 # Agent workflow
 
 Start with the [README](../README.md) and [build guide](BUILDING.md).
+The current branch prepares an unpublished 0.8.11 producer candidate; follow the
+candidate section in the build guide for its exact archive graph. Published 0.8.10
+builds and candidate validation are distinct.
 The 0.8.10 release uses registry dependencies. Confirm registry/tag state
 before publication; branch inclusion is not a publication receipt.
 Historical receipts apply only to their recorded source and dependency graph.

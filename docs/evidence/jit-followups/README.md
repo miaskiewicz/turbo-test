@@ -21,7 +21,7 @@ Inline 460 payroll averaged 63.790 seconds versus 64.977 control (-1.83% wall), 
 
 Before the midpoint/payroll block, host preflight showed Docker/VM and Node background activity; the coordinated TurboTest/TurboDOM build lanes were held. This is a bounded local screen with contention and drift qualifications, not an isolated universal speed claim.
 
-Machine-readable rows, summaries, exact candidate patches and binary hashes are preserved in [evidence/jit-followups](./evidence/jit-followups/). Warmups are labeled and excluded from summaries. Heap patches are rejected experiments, not merged implementation.
+Machine-readable rows, summaries, exact candidate patches and binary hashes are preserved in [this evidence directory](.). Warmups are labeled and excluded from summaries. Heap patches are rejected experiments, not merged implementation.
 
 Validation: flag regression RED/GREEN; background-JIT snapshot round trip, Fast API semantics,
 and isolate/weak-handle teardown controls passed. Strict Clippy, formatting and changed Rust

@@ -149,14 +149,10 @@ overrides for final package/platform acceptance. Historical benchmark receipts r
 their recorded graph and are not new measurements of a later release graph.
 See [the release procedure](../RELEASING.md) before tagging or publishing.
 
-The earlier Vitest fix receipt records 1,719 passing broad native checks and one upstream
-DOM UTF-16LE TextDecoder failure at its recorded producer revision. Its affected gate
-passed 968 checks; see [that source-bound receipt](VITEST-5.1.2-FIXES.md).
-Later consumer acceptance, selected optimization checks and remaining publication gates
-are described in [0.8.10 release notes](RELEASE-NOTES-v0.8.10.md).
-The earlier [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) retains
-its own source/test inventory. Neither changed-branch result replaces the full Linux
-release coverage gate or cross-platform acceptance.
+Source-bound [changed-code receipts](evidence/opt-in-0811-coverage.json) record their
+own source and selected scope. They do not replace the full Linux release coverage
+gate or cross-platform acceptance. Historical performance decisions are indexed in
+[the completed study](evidence/perf-0810-study/README.md).
 
 ## How it works
 
