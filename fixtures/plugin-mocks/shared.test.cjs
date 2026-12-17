@@ -61,6 +61,8 @@ test('storage coercion missing keys and spy reset remain package-specific', () =
   localStorage.clear(); localStorage.setItem('x');
   expect(localStorage.x).toBe(''); expect(localStorage.getItem('missing')).toBe(null);
   expect(localStorage.key(99)).toBe(null);
+  expect(()=>localStorage.setItem('key','reserved')).toThrow();
+  expect(typeof localStorage.key).toBe('function');
   localStorage.setItem('x', {toString:()=> 'object'});
   expect(localStorage.getItem('x')).toBe('object');
   localStorage.setItem.mockClear(); expect(localStorage.getItem('x')).toBe('object');
