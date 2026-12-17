@@ -27,7 +27,7 @@ The native baseline binary is the frozen study B binary SHA256
 
 ## Open verification
 
-`tests/plugin_canvas_axe.rs` has six native integration regressions for the new
+`tests/plugin_canvas_axe.rs` has seven native integration regressions for the new
 hook/resolver wiring. They require the source-specific combined integration
 build; no stale binary result is claimed for them here.
 
@@ -46,3 +46,9 @@ that is not a real red-pixel rendering claim. See compatibility docs for limits.
 
 All fixture sources and real dependency lock are retained under
 `tests/data/plugin_canvas_axe_oracle`; run commands are in its README.
+
+Real jest-canvas-mock transform oracle confirms zero-argument setTransform resets
+identity, plain object form throws, DOMMatrix form and Path2D fill are supported.
+Our native recorder rejects the unsupported object/Path2D/roundRect snapshot forms
+before delegation instead of silently publishing stale metadata. A seventh native
+regression verifies the rejection leaves native operations/history untouched.

@@ -30,8 +30,11 @@ mocks keep their own contexts and helper implementations.
 | Clipping region helper | Explicit unsupported error; use the real installed mock |
 
 This is useful recorder compatibility, not complete jest-canvas-mock emulation.
-Object-form transforms, Path2D snapshots, argument coercion details and every
-upstream event schema are outside the matched snapshot subset. Native argument
+Object-form transforms, Path2D fill/stroke/clip snapshots and roundRect snapshots
+throw explicit recorder-unsupported errors before native delegation. Zero-argument
+setTransform resets recorded identity; six-number transforms are tracked.
+Argument coercion details and every upstream event schema are outside the matched
+snapshot subset. Native argument
 validation applies: the tested DOM candidate accepts a negative `arc` radius,
 where pinned upstream mocks throw. This option does not silently substitute the
 mock's canvas engine to change that result. Native canvas coverage belongs to

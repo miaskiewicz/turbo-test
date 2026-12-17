@@ -6,7 +6,7 @@ production dependencies. Run from this directory:
 ```sh
 npm ci
 node prepare.cjs
-node node_modules/jest/bin/jest.js --runInBand --config '{"testEnvironment":"jsdom","testMatch":["**/oracle.test.cjs","**/canvas.test.cjs","**/adapter.test.cjs"]}'
+node node_modules/jest/bin/jest.js --runInBand --config '{"testEnvironment":"jsdom","testMatch":["**/oracle.test.cjs","**/canvas.test.cjs","**/adapter.test.cjs","**/transform-oracle.test.cjs"]}'
 node node_modules/vitest/vitest.mjs run --config vitest.config.mjs
 ```
 
