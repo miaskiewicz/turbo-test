@@ -35,10 +35,10 @@
     "Selected serializers require real installed packages"
   ],
   "files": {
-    "test/fixtures/plugin-vue-serializers/package-lock.json": "f05a1e095a48994c5680cc2a025b25d9c8eb51c84de75421df555177c9024cf2",
+    "test/fixtures/plugin-vue-serializers/package-lock.json": "ae237d604e737b90b183cf2fc7d9b155d6d80b6134ca713119212f9f804b1616",
     "test/fixtures/plugin-vue-serializers/__snapshots__/serializers.test.mjs.snap": "7a2c035c1be7b1f1470ba0547fd0593ced868b4d74bbef42fb11881eaa0475c5",
     "src/plugin_snapshot_serializers.js": "9ec7d2c6bcec3c5f4f99f267689c7df574ee028d1ea95f9ce2d5c5b4d62261e4",
-    "scripts/vue-transform.cjs": "5cb0413f87afd6bf3ff8a71ab077d883e9809c1777fa29b0ad629e207a31cdf6"
+    "scripts/vue-transform.cjs": "4dbf81d50b84e5c6691bb02de86ff88aa2e8c37d0e42cad3dc087caee099dea5"
   },
   "mapContract": {
     "input": [
@@ -55,6 +55,7 @@
       "options-only script",
       "external normal script imports"
     ],
-    "strictCoverage": "Node V8 secondary metrics only; strict Istanbul and Rust branch validation remain parent integration gates"
-  }
+    "strictCoverage": "Full-file strict Istanbul unit instrumentation passes169/169branches,239/239statements; see strict-js-branches.json. Rust branch validation is separate."
+  },
+  "coverageOracleDependency": "@vitest/coverage-v8@5.1.2 (actual native/oracle comparison pending Rust integration)"
 }

@@ -75,7 +75,7 @@ put the desired formatter last. Package configuration globals (for example
 The oracle fixture pins Vue **3.5.45**, `@vitejs/plugin-vue` **6.0.11**, Vitest
 **5.1.2**, `jest-serializer-html` **7.1.0**, `vitest-react-serializer` **1.3.3**,
 `vue3-snapshot-serializer` **2.13.4**, React/ReactDOM **19.2.0**, Sass **1.97.1**,
-Pug **3.0.3**, and esbuild **0.28.2**. Its committed npm lock pins all transitive packages.
+Pug **3.0.3**, esbuild **0.28.2**, and `@vitest/coverage-v8` **5.1.2**. Its committed npm lock pins all transitive packages.
 
 ```sh
 npm ci --prefix test/fixtures/plugin-vue-serializers
