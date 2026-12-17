@@ -3594,7 +3594,7 @@ dependencies = [
 name = "turbo-dom"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b16bff9300cc8b2145d7bc919152f4c258bd6b6ae4ca924be1e5ffd16f17bd8d"
+checksum = "e97b8df84d2fe92ada117a4160a90da36337aa5750c2cd73b022cf9681d527ce"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -3611,7 +3611,7 @@ dependencies = [
 name = "turbo-dom-browser-env"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8250b777899d26343a04274c52d6a6dcc0050a6d7f763d3153d568366811ef31"
+checksum = "93c875876379a97dfeb6e5fc254a07ac8ccf11bdb3473fc91768e3b2d896826d"
 dependencies = [
  "cssparser",
  "encoding_rs",
@@ -3635,7 +3635,7 @@ dependencies = [
 name = "turbo-dom-layout"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6425c90ddca72240e309bc59433efe7fbf93674add6700ddd24a2ad41158060"
+checksum = "1b7e85cb16641319e313b20b75a40e4fad851040c1ee13dbe48e4aa5fcb8e78d"
 dependencies = [
  "core-foundation",
  "core-text",
@@ -3659,7 +3659,7 @@ dependencies = [
 name = "turbo-dom-raster"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31c0093db9ef8d8c4965de08159bcec79cb5cb65d7749a24616a573dc431457a"
+checksum = "daa9a95523e2360e2be0bd888b014454f58c4385f4367647ea5a77a4d3be4a4f"
 dependencies = [
  "image",
  "serde_json",
