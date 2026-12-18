@@ -80,6 +80,13 @@ producer CI, registry publication or complete platform acceptance. The old 811
 ordinary/staged binary bytes remain saved; the previous1729binary and
 [build receipt](evidence/final-dom-0.8.11-1729-build.json) are retained too. Perf assets are unchanged.
 
+A separate follow-up on the final `4ad6519a2` pin runs all five kept app suites with
+the actual new binary: **95,375 passed, zero failures, six unchanged skips**,
+across 5,045 files. All test processes exit 0; no app assertions or input source
+changed. The retained Flux historical-title flag is reviewed separately (calendar
+values/internal stack offsets only). See the [app correctness receipt](evidence/final-app-suites-0.8.11.md).
+This does not repeat the native runner Rust suite or coverage gate.
+
 The earlier 811 archive candidate passed a fresh ordinary release build and
 normalized Cargo package verification against the verified local packages.
 The complete locked Rust run covered 234 target summaries: 1,910 tests passed;
