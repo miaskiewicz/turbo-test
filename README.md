@@ -193,13 +193,15 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The 0.8.11 candidate uses checksum-verified packaged turbo-dom family 0.8.11 crates
+The feature-frozen 0.8.11 candidate uses checksum-verified packaged turbo-dom family 0.8.11 crates
 from producer `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d`. V8 stays 158 with explicit
 verified SDK inputs. The local candidate source replacement is separate from
 published registry availability. See [building and quality gates](docs/BUILDING.md)
 and [release procedure](RELEASING.md). The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)
 records an ordinary release build and 0.8.11 banner; publication still needs the final
 registry, Linux coverage and four-platform gates.
+All five root version fields agree at 0.8.11; see [local release readiness](docs/evidence/release-0.8.11-ready.json)
+and the [five-app sanity receipt](docs/evidence/final-app-suites-0.8.11.md).
 Rust coverage keeps the configured Linux floor at **99.75%** (`tarpaulin.toml`); Rust/JS complexity stays **≤7**.
 
 [Agent workflow](docs/AGENTS.md). [Usage guide](docs/USAGE.md).

@@ -1,5 +1,10 @@
 # v0.8.11 release notes — unreleased candidate
 
+**Feature-frozen release candidate.** All public manifest/lock roots are 0.8.11.
+Local builds and all five app suites pass. No further features are planned here.
+The producer publication handoff, clean registry acceptance and required
+release CI/platform gates remain. See [local readiness](evidence/release-0.8.11-ready.json).
+
 This branch adds explicit compatibility modes for issues #489–#505 and adopts the
 turbo-dom 0.8.11 host contract. These notes describe local release work, not a
 published package. The package, Cargo and root lock versions are **0.8.11**. Existing defaults stay in place; finding an

@@ -15,17 +15,19 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Changed
 
+- Freeze 0.8.11 feature work. All five root version fields and the local version
+  preflight agree; producer publication and final registry/platform CI remain.
 - Adopt turbo-dom 0.8.11 host contracts: Node worker ports stay separate from
   browser ports, JS execution selects its DOM isolate, and the runner sets the
   test URL before guest code. The local producer candidate is unpublished.
 - Refresh verified local DOM packages to producer `4ad6519a2`; the ordinary
-  release binary builds and reports0.8.11. Prior full-suite/coverage receipts
+  release binary builds and reports 0.8.11. Prior full-suite/coverage receipts
   retain their original source; this dependency repin repeats build checks only.
 - Document all flags, bounded behavior, pinned fixtures and pending checks in
   [the release notes](docs/RELEASE-NOTES-v0.8.11.md). All root manifest and lock
   versions are 0.8.11. The bounded adversarial review/fix round is complete. Changed-code
-  line and compiler-branch gates pass; platform/project release gates and final
-  producer-pin validation remain separate. Historical timings are not current-branch proof.
+  line and compiler-branch gates pass; platform/project release gates and published
+  registry validation remain separate. Historical timings are not current-branch proof.
 
 ### Fixed
 
@@ -38,6 +40,10 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ### Tests
 
+- Run all five kept app suites against the final producer pin: 95,375 passed,
+  zero failed and six unchanged skips across 5,045 files. Preserve source inputs,
+  raw reports and the reviewed Flux calendar/internal-stack title differences.
+  See the [app receipt](docs/evidence/final-app-suites-0.8.11.md).
 - Wait for FileReader’s actual `loadend` event in the codec oracle instead of
   reading state after a fixed delay, so host load cannot turn an unfinished
   successful read into a false regression. Preserve all codec/state assertions.

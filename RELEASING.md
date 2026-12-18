@@ -4,7 +4,13 @@ The release publishes `@miaskiewicz/turbo-test` on npm and `turbo-test` on
 crates.io. This repository has no PyPI release. The `vX.Y.Z` tag runs the four
 supported binary builds, their tests, and both registry publications.
 
-The current candidate is 0.8.11 on `codex/release-turbo-dom-0.8.11`.
+The current candidate is **feature-frozen 0.8.11** on `codex/release-turbo-dom-0.8.11`.
+No further feature work is planned in this candidate. The [local readiness receipt](docs/evidence/release-0.8.11-ready.json)
+checks all five version fields and the actual staged macOS launcher path. A separate
+[five-app sanity run](docs/evidence/final-app-suites-0.8.11.md) passes 95,375 tests
+with zero failures and six unchanged skips. The next dependency step is the
+producer publication handoff, followed by registry-only validation and required
+CI/platform checks.
 All five root version locations are 0.8.11. The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)
 records the ordinary release build only; no new full test/coverage run or final producer
 CI is inferred from this repin. The local candidate uses the four
