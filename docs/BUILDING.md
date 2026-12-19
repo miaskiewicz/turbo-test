@@ -1,15 +1,15 @@
 # Source builds and development
 
-[Back to README](../README.md). Scope: the 0.8.11 release candidate and historical registry builds. See the
+[Back to README](../README.md). Scope: 0.8.11 source builds and historical registry validation. See the
 [changelog](../CHANGELOG.md#0811--2026-12-19--opt-in-compatibility) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
-## v0.8.11 release candidate
+## v0.8.11 registry source build
 
 The local release branch adds explicit compatibility modes. Defaults remain as
 before. See the [complete flag and limit table](RELEASE-NOTES-v0.8.11.md) before
-enabling one. All five root versions are 0.8.11. This branch is not a published package;
-registry availability and final platform/release gates remain separate.
+enabling one. All five root versions are 0.8.11. Registry dependency checks and
+consumer platform/release gates are separate acceptance steps.
 
 The release graph uses the published `turbo-dom`, `turbo-dom-browser-env`,
 `turbo-dom-layout` and `turbo-dom-raster` 0.8.11 packages. Their downloaded crate

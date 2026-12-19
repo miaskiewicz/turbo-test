@@ -14,7 +14,8 @@
         "path_in_vcs": "crates/turbo-dom"
       },
       "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-0.8.11.crate",
-      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-0.8.11"
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-0.8.11",
+      "extractedArchiveFilesVerified": 305
     },
     {
       "name": "turbo-dom-browser-env",
@@ -30,7 +31,8 @@
         "path_in_vcs": "crates/turbo-dom-browser-env"
       },
       "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-browser-env-0.8.11.crate",
-      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-browser-env-0.8.11"
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-browser-env-0.8.11",
+      "extractedArchiveFilesVerified": 1507
     },
     {
       "name": "turbo-dom-layout",
@@ -46,7 +48,8 @@
         "path_in_vcs": "crates/turbo-dom-layout"
       },
       "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-layout-0.8.11.crate",
-      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-layout-0.8.11"
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-layout-0.8.11",
+      "extractedArchiveFilesVerified": 552
     },
     {
       "name": "turbo-dom-raster",
@@ -62,7 +65,8 @@
         "path_in_vcs": "crates/turbo-dom-raster"
       },
       "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-raster-0.8.11.crate",
-      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-raster-0.8.11"
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-raster-0.8.11",
+      "extractedArchiveFilesVerified": 229
     }
   ],
   "recordedDate": "2026-12-19",

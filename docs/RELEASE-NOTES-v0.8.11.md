@@ -1,13 +1,13 @@
-# v0.8.11 release notes — unreleased candidate
+# v0.8.11 release notes
 
-**Feature-frozen release candidate.** All public manifest/lock roots are 0.8.11.
+All public manifest/lock roots are 0.8.11.
 Local builds and all five app suites pass. No further features are planned here.
 DOM 0.8.11 is published. Its actual crate bytes and registry checksums are verified;
 clean registry build acceptance and required release CI/platform gates remain. See [local readiness](evidence/release-0.8.11-ready.json).
 
 This branch adds explicit compatibility modes for issues #489–#505 and adopts the
-turbo-dom 0.8.11 host contract. These notes describe local release work, not a
-published package. The package, Cargo and root lock versions are **0.8.11**. Existing defaults stay in place; finding an
+turbo-dom 0.8.11 host contract. These notes describe the release feature scope and retain
+source-bound validation receipts. The package, Cargo and root lock versions are **0.8.11**. Existing defaults stay in place; finding an
 installed plugin never turns on a new compatibility mode.
 
 ## Choose only the modes your suite needs

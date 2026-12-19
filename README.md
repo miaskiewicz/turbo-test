@@ -4,12 +4,12 @@ A native Rust + V8 test runner for Vitest suites, with experimental Jest support
 Run existing JavaScript, TypeScript, JSX and TSX tests using your project’s config.
 DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a browser.
 
-**v0.8.11 release candidate:** this branch adds 17 explicit plugin compatibility
+**v0.8.11:** adds 17 explicit plugin compatibility
 modes and the turbo-dom 0.8.11 host integration. Defaults stay unchanged. The
 package and Cargo versions are 0.8.11; DOM dependencies now use the published
 0.8.11 registry packages. See [0.8.11 release notes](docs/RELEASE-NOTES-v0.8.11.md) for all
-flags, dependency needs, limits and pending validation. This is not a final release
-or a claim that every gate has passed.
+flags, dependency needs and supported limits. Release validation is recorded
+separately in the build and CI receipts.
 
 See [Vitest support](vitest.compat.md) and [Jest/Node support](docs/JEST-AND-NODE.md)
 for current contracts and limits. Older changes live in the [changelog](CHANGELOG.md).
@@ -193,7 +193,7 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The feature-frozen 0.8.11 candidate uses the published turbo-dom family 0.8.11 crates
+The 0.8.11 release graph uses the published turbo-dom family 0.8.11 crates
 with their real registry checksums and no local source replacement. See the
 [published package receipt](docs/evidence/published-dom-0.8.11.json). V8 stays 158
 with explicit verified SDK inputs. See [building and quality gates](docs/BUILDING.md)
