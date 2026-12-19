@@ -311,7 +311,10 @@ fn preparation_covers_each_reporter_and_cli_output_precedence() {
     env.set("JEST_HTML_REPORTERS_FILE_NAME", "tests.html");
     let mut html = options(Reporter::Html, None);
     prepare(&mut html).unwrap();
-    assert_eq!(html.output_file.as_deref(), Some("reports/tests.html"));
+    assert_eq!(
+        html.output_file.as_deref().map(Path::new),
+        Some(Path::new("reports/tests.html"))
+    );
     let mut silent = options(Reporter::Silent, None);
     prepare(&mut silent).unwrap();
     assert_eq!(silent.output_file, None);
@@ -370,12 +373,16 @@ fn output_paths_cover_fallbacks_root_tokens_and_absolute_override() {
     let cwd = Path::new("/repo");
     let empty = |_: &str| None;
     assert_eq!(
-        output_path(Reporter::JestJunit, empty, cwd).as_deref(),
-        Some("./junit.xml")
+        output_path(Reporter::JestJunit, empty, cwd)
+            .as_deref()
+            .map(Path::new),
+        Some(Path::new("./junit.xml"))
     );
     assert_eq!(
-        output_path(Reporter::Html, empty, cwd).as_deref(),
-        Some("./jest_html_reporters.html")
+        output_path(Reporter::Html, empty, cwd)
+            .as_deref()
+            .map(Path::new),
+        Some(Path::new("./jest_html_reporters.html"))
     );
     assert_eq!(output_path(Reporter::Default, empty, cwd), None);
     let values = [
@@ -389,8 +396,10 @@ fn output_paths_cover_fallbacks_root_tokens_and_absolute_override() {
             .map(|(_, value)| value.to_string())
     };
     assert_eq!(
-        output_path(Reporter::JestJunit, get, cwd).as_deref(),
-        Some("/repo/xml/custom.xml")
+        output_path(Reporter::JestJunit, get, cwd)
+            .as_deref()
+            .map(Path::new),
+        Some(Path::new("/repo/xml/custom.xml"))
     );
     let values = [
         ("TURBO_ROOT", "/chosen"),
@@ -404,8 +413,10 @@ fn output_paths_cover_fallbacks_root_tokens_and_absolute_override() {
             .map(|(_, value)| value.to_string())
     };
     assert_eq!(
-        output_path(Reporter::JestJunit, get, cwd).as_deref(),
-        Some("/chosen/direct.xml")
+        output_path(Reporter::JestJunit, get, cwd)
+            .as_deref()
+            .map(Path::new),
+        Some(Path::new("/chosen/direct.xml"))
     );
     let values = [
         ("JEST_HTML_REPORTERS_PUBLIC_PATH", "/html"),
@@ -418,8 +429,10 @@ fn output_paths_cover_fallbacks_root_tokens_and_absolute_override() {
             .map(|(_, value)| value.to_string())
     };
     assert_eq!(
-        output_path(Reporter::Html, get, cwd).as_deref(),
-        Some("/html/custom.html")
+        output_path(Reporter::Html, get, cwd)
+            .as_deref()
+            .map(Path::new),
+        Some(Path::new("/html/custom.html"))
     );
     assert!(default_output(Reporter::JestJunit)
         .unwrap()
