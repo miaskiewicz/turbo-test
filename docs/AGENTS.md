@@ -1,16 +1,16 @@
 # Agent workflow
 
 Start with the [README](../README.md) and [build guide](BUILDING.md).
-The current branch prepares an unpublished 0.8.11 producer candidate; follow the
-candidate section in the build guide for its exact archive graph. Published 0.8.10
-builds and candidate validation are distinct.
-The 0.8.10 release uses registry dependencies. Confirm registry/tag state
+The current branch uses published DOM-family 0.8.11 registry packages; follow the
+build guide for the exact graph. Historical local candidate validation remains
+source-bound and distinct.
+The 0.8.11 release uses registry dependencies. Confirm registry/tag state
 before publication; branch inclusion is not a publication receipt.
 Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run
 
-The 0.8.10 release uses verified published DOM-family 0.8.10 registry crates and the V8 158 fork.
+The 0.8.11 release uses verified published DOM-family 0.8.11 registry crates and the V8 158 fork.
 No local DOM overrides are required. SDK restoration is separate from registry resolution;
 producer-source preparation is an explicit optional development mode.
 Follow [build preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).

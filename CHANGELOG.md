@@ -5,7 +5,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
-## [0.8.11] — Opt-in compatibility (unreleased)
+## [0.8.11] — 2026-12-19 — Opt-in compatibility
 
 ### Added
 
@@ -16,13 +16,15 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 ### Changed
 
 - Freeze 0.8.11 feature work. All five root version fields and the local version
-  preflight agree; producer publication and final registry/platform CI remain.
+  preflight agree. Use the published DOM-family registry packages; final
+  runner platform CI remains required.
 - Adopt turbo-dom 0.8.11 host contracts: Node worker ports stay separate from
   browser ports, JS execution selects its DOM isolate, and the runner sets the
-  test URL before guest code. The local producer candidate is unpublished.
-- Refresh verified local DOM packages to producer `4ad6519a2`; the ordinary
-  release binary builds and reports 0.8.11. Prior full-suite/coverage receipts
-  retain their original source; this dependency repin repeats build checks only.
+  test URL before guest code.
+- Replace the four local release-candidate DOM checksums with the verified
+  published 0.8.11 registry checksums. Keep every dependency name/version and the
+  genuine V8/Tiny-Skia checksums unchanged. Prior full-suite, coverage and app
+  receipts retain their original source; the registry repin has its own checks.
 - Document all flags, bounded behavior, pinned fixtures and pending checks in
   [the release notes](docs/RELEASE-NOTES-v0.8.11.md). All root manifest and lock
   versions are 0.8.11. The bounded adversarial review/fix round is complete. Changed-code

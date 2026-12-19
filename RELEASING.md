@@ -9,16 +9,16 @@ No further feature work is planned in this candidate. The [local readiness recei
 checks all five version fields and the actual staged macOS launcher path. A separate
 [five-app sanity run](docs/evidence/final-app-suites-0.8.11.md) passes 95,375 tests
 with zero failures and six unchanged skips. The next dependency step is the
-producer publication handoff, followed by registry-only validation and required
-CI/platform checks.
+published-registry build validation and required CI/platform checks. The producer
+0.8.11 packages are published and their downloaded bytes/checksums are verified.
 All five root version locations are 0.8.11. The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)
 records the ordinary release build only; no new full test/coverage run or final producer
-CI is inferred from this repin. The local candidate uses the four
-verified actual producer 0.8.11 archives from `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d`,
-with genuine published V8/Tiny-Skia packages. The exact local receipt is recorded
-in the release evidence. Its private directory-source replacement is not proof
-of registry availability. Remove that local override only when published package
-checksums match the final handoff; then complete clean registry/platform checks.
+CI is inferred from that historical repin. The current graph uses the four
+published DOM-family 0.8.11 packages with verified registry checksums and genuine
+published V8/Tiny-Skia packages. The [published package receipt](docs/evidence/published-dom-0.8.11.json)
+records actual downloaded bytes and archive VCS identities. No local source
+replacement is used for registry acceptance. Historical local receipts remain
+unchanged; complete clean registry/platform checks before publication.
 
 The [local 0.8.11 receipt](docs/evidence/release-0.8.11-local.json) records completed
 local gates and the remaining registry, Linux and platform blockers. It is not
@@ -53,9 +53,9 @@ exactly one `turbo-dom-v8` in the graph and no `v8`, `v8x` or `turbo-surf-v8`.
 The historical v0.8.7 release used published DOM 0.8.7 crates and V8 150.4.2.
 The historical v0.8.8 registry migration is not proof of the current candidate's graph.
 The current three direct DOM requirements are `=0.8.11`; layout resolves transitively.
-The lock records registry sources; local candidate checks use the verified archive
-directory until those packages are published. V8 and Tiny-Skia retain genuine registry
-checksums. V8 remains 158.0.0.
+The lock records actual published registry checksums. Earlier local candidate
+checks retain their separate verified-archive receipts. V8 and Tiny-Skia retain
+genuine registry checksums. V8 remains 158.0.0.
 Follow [current registry build and SDK preparation](docs/BUILDING.md) for the separate
 checksum-verified SDK tools revision and explicit SDK inputs. Producer-source overrides
 remain an optional development path and are excluded from release acceptance.

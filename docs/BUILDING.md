@@ -1,7 +1,7 @@
 # Source builds and development
 
 [Back to README](../README.md). Scope: the 0.8.11 release candidate and historical registry builds. See the
-[changelog](../CHANGELOG.md#0811--opt-in-compatibility-unreleased) and
+[changelog](../CHANGELOG.md#0811--2026-12-19--opt-in-compatibility) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
 
 ## v0.8.11 release candidate
@@ -11,14 +11,14 @@ before. See the [complete flag and limit table](RELEASE-NOTES-v0.8.11.md) before
 enabling one. All five root versions are 0.8.11. This branch is not a published package;
 registry availability and final platform/release gates remain separate.
 
-The current local candidate stages real producer 0.8.11 archives from
-`1729f26f9d1cd63c7d731d410ae258e7b4c21a42`. A registry-looking lock entry is not
-proof that those candidate archives have been published. Use its verified producer
-receipt and a separate checksum-verified local source configuration for candidate
-builds. Keep that configuration out of the publication graph and preserve user
-Cargo settings. The published 0.8.10 instructions below remain historical/current
-published-release guidance. Never substitute a later producer source without
-recording and validating the new exact graph.
+The release graph uses the published `turbo-dom`, `turbo-dom-browser-env`,
+`turbo-dom-layout` and `turbo-dom-raster` 0.8.11 packages. Their downloaded crate
+bytes match the registry checksums in the lock; see the
+[published package receipt](evidence/published-dom-0.8.11.json). No private vendor
+replacement or producer checkout is needed. Back up an earlier generated local
+Cargo configuration before removing it, and preserve unrelated user settings.
+V8 158.0.0 and Tiny-Skia 0.11.4 keep their existing genuine registry checksums.
+The local candidate receipts below are historical and keep their exact graph.
 
 The final pin has a [successful build-only receipt](evidence/final-dom-0.8.11-build.json)
 from the ordinary source-owned release target with two jobs. It retains exact
@@ -31,7 +31,7 @@ upstream and native checks separately.
 
 The [0.8.11 local gate receipt](evidence/release-0.8.11-local.json) records the
 verified archive/SDK hashes and actual local results. It distinguishes local
-archive package verification from unavailable published-registry packages and
+archive package verification from later published-registry acceptance and
 four-platform/Linux gates. No local override is shipped in the npm or Rust package.
 
 Run source-tree fixture checks before `cargo package`, or keep its generated
@@ -52,9 +52,10 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-layout` | HTML/CSS layout | turbo-html2pdf, turbo-surf |
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
-The 0.8.10 release uses the published turbo-dom, layout, browser-env and raster
-0.8.10 registry crates. Their downloaded archives, API checksums and VCS metadata were
-verified against producer `934b67ef`. Git patches and the identified generated local DOM
+The current release uses the published turbo-dom, layout, browser-env and raster
+0.8.11 registry crates. The [registry receipt](evidence/published-dom-0.8.11.json)
+records their actual downloaded archive checksums and VCS metadata. The historical
+0.8.10 registry validation used producer `934b67ef`. Git patches and the identified generated local DOM
 overrides have been removed. The six family entries, including V8 and Tiny-Skia, resolve
 from the registry without adding or removing dependency names/versions. Registry builds
 must pass the release gates below; source provenance alone is not acceptance.

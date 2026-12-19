@@ -6,8 +6,8 @@ DOM tests use [turbo-dom](https://github.com/miaskiewicz/turbo-dom), without a b
 
 **v0.8.11 release candidate:** this branch adds 17 explicit plugin compatibility
 modes and the turbo-dom 0.8.11 host integration. Defaults stay unchanged. The
-package and Cargo versions are 0.8.11; the local DOM candidate is
-unpublished. See [0.8.11 release notes](docs/RELEASE-NOTES-v0.8.11.md) for all
+package and Cargo versions are 0.8.11; DOM dependencies now use the published
+0.8.11 registry packages. See [0.8.11 release notes](docs/RELEASE-NOTES-v0.8.11.md) for all
 flags, dependency needs, limits and pending validation. This is not a final release
 or a claim that every gate has passed.
 
@@ -193,10 +193,10 @@ hook, load, coverage and Jest task failures still fail.
 
 ## Build and contribute
 
-The feature-frozen 0.8.11 candidate uses checksum-verified packaged turbo-dom family 0.8.11 crates
-from producer `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d`. V8 stays 158 with explicit
-verified SDK inputs. The local candidate source replacement is separate from
-published registry availability. See [building and quality gates](docs/BUILDING.md)
+The feature-frozen 0.8.11 candidate uses the published turbo-dom family 0.8.11 crates
+with their real registry checksums and no local source replacement. See the
+[published package receipt](docs/evidence/published-dom-0.8.11.json). V8 stays 158
+with explicit verified SDK inputs. See [building and quality gates](docs/BUILDING.md)
 and [release procedure](RELEASING.md). The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)
 records an ordinary release build and 0.8.11 banner; publication still needs the final
 registry, Linux coverage and four-platform gates.

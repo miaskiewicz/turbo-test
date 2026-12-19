@@ -2,8 +2,8 @@
 
 **Feature-frozen release candidate.** All public manifest/lock roots are 0.8.11.
 Local builds and all five app suites pass. No further features are planned here.
-The producer publication handoff, clean registry acceptance and required
-release CI/platform gates remain. See [local readiness](evidence/release-0.8.11-ready.json).
+DOM 0.8.11 is published. Its actual crate bytes and registry checksums are verified;
+clean registry build acceptance and required release CI/platform gates remain. See [local readiness](evidence/release-0.8.11-ready.json).
 
 This branch adds explicit compatibility modes for issues #489–#505 and adopts the
 turbo-dom 0.8.11 host contract. These notes describe local release work, not a
@@ -66,12 +66,13 @@ execution/poll boundaries, including fresh retries alongside a reused isolate.
 It also sets the test URL before guest code runs; turbo-dom itself now starts at
 `about:blank`. These are runner host-contract fixes, not DOM behavior shims.
 
-The local candidate uses real packaged DOM-family 0.8.11 archives from producer
-`4ad6519a211d9ac2b7e0b31e2d207eead64fe99d`, including the Screen fix used by real
-axe integration and the later canvas/touch corrections. The receipt is `local-rc-0.8.11-4ad6519a2-20261217T233514Z/rust-artifacts-receipt.json`
-in the producer evidence directory. This is an unpublished local candidate, not
-proof of a final registry release. The single V8 158 graph and verified SDK remain
-required. [Build guidance](BUILDING.md) separates published builds from local candidates.
+The release graph now uses the four published DOM-family 0.8.11 crates, including
+the Screen fix used by real axe integration and the later canvas/touch corrections.
+The [published registry receipt](evidence/published-dom-0.8.11.json) records actual
+downloaded archive bytes, checksums and VCS identities. It replaces the earlier
+private archive-source graph without changing dependency names or versions.
+The single V8 158 graph and verified SDK remain required. Earlier local evidence
+keeps producer `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d` and its original hashes.
 
 ## Verification status and release gates
 
@@ -109,10 +110,11 @@ The npm payload includes the adapted types and full bundled license notices.
 
 The [local release receipt](evidence/release-0.8.11-local.json) keeps exact archive,
 SDK, source, binary and command identities, including the original red runs.
-Clean published-registry validation remains blocked: all four DOM 0.8.11 API
-requests returned 404. The three non-macOS binaries, strict four-target npm pack
-check and Linux 99.75% whole-project coverage gate remain pending. No remote CI,
-PR, tag or publication was started by these checks.
+At the time of that historical receipt, all four DOM 0.8.11 API requests returned
+404. They are now published and downloaded checksum verification passes. Registry
+builds, four-platform artifacts, the strict npm pack check and Linux 99.75%
+whole-project coverage remain separate final release gates. The earlier local
+checks did not start remote CI, a PR, a tag or publication.
 
 Changed Rust production coverage records **1,723/1,723 executable lines**,
 **360/360 compiler-mapped branch outcomes**, and **1,964/1,964 executable regions**.
@@ -136,8 +138,9 @@ behavior. The final library and matcher targets pass 968 and 21 tests. Existing
 Jest error serialization and primitive-value differences are not expanded into
 full Jest snapshot parity by this repair.
 
-The final Rust package pin remains unpublished. Its build-only receipt is separate
-from earlier test and coverage receipts; no final producer CI result is inferred. Whole-project
+The earlier local Rust package pin retains its build-only receipt separately
+from test and coverage receipts. The published registry graph has its own receipt;
+no whole-project runner CI result is inferred from producer publication. Whole-project
 release acceptance remains separate; this local
 macOS changed-code gate does not replace the Linux Rust 99.75% project gate,
 platform CI or published-registry validation. No complete plugin parity
