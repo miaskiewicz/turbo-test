@@ -1,0 +1,275 @@
+{
+  "scope": "Ordinary release build and version banner only, as requested. No test suites or coverage rerun.",
+  "sourceRoot": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+  "consumerBaseCommit": "9763776c3c09907074d222bc94ffb2262e74078a",
+  "producerSource": "1729f26f9d1cd63c7d731d410ae258e7b4c21a42",
+  "producerReceipt": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-1729f26f9-20261217T200917Z/rust-artifacts-receipt.json",
+  "producerReceiptSha256": "499f8f6ec509b6f7f1f93aa0396cb6d9c3c4b1c86538e9b434d871636b2a1c2b",
+  "producerFullCIClaimed": false,
+  "registryPublicationClaimed": false,
+  "archives": [
+    {
+      "name": "turbo-dom-0.8.11.crate",
+      "sha256": "bd1dec0f97ba3422ccdbc895c21751dacfdef7a92281c86aaa26f53891a1747a",
+      "bytes": 972346
+    },
+    {
+      "name": "turbo-dom-browser-env-0.8.11.crate",
+      "sha256": "438a22bdc78554ce91b2ccc167f105df7e392c8a6040bc1f59d2e6d7c8a16f51",
+      "bytes": 3701944
+    },
+    {
+      "name": "turbo-dom-layout-0.8.11.crate",
+      "sha256": "4d08b5e35656859032ba60d1fe65c11ff3608f7c9732066364dc8cd83164718a",
+      "bytes": 7846645
+    },
+    {
+      "name": "turbo-dom-raster-0.8.11.crate",
+      "sha256": "85dd407d29e53948d8d7607edff690808358bd47d0f048dfc9b162a982560d68",
+      "bytes": 815026
+    },
+    {
+      "name": "turbo-dom-tiny-skia-0.11.4.crate",
+      "sha256": "013f1561b35d97a4757459e5ac31918092d63219a2c1cf1c02f27adc5cbe7fb1",
+      "bytes": 214225
+    },
+    {
+      "name": "turbo-dom-v8-158.0.0.crate",
+      "sha256": "570ffdc2204ac2fa339e886ef82d0f400b1ba6b0dd7bb176f8fdab8a932f0b9d",
+      "bytes": 424276
+    }
+  ],
+  "vendor": "/private/tmp/rc0811-release-vendor-1729f26f9",
+  "vendorReceipt": "/Users/grzegorz/github-flux/turbo-dom/.evidence/consumer-final-1729f26f9/vendor-receipt.json",
+  "sdk": {
+    "environmentScript": "/private/tmp/pi-strict-sdk-env.sh",
+    "archiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "bindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "build": {
+    "command": [
+      "cargo",
+      "build",
+      "--release",
+      "--locked",
+      "--offline",
+      "--jobs",
+      "2",
+      "--bin",
+      "turbo-test",
+      "--message-format=json"
+    ],
+    "jobs": 2,
+    "target": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target",
+    "targetOwner": {
+      "source": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+      "purpose": "v0.8.11 opt-in issue integration; new source-owned target"
+    },
+    "exitCode": 0,
+    "profile": "ordinary release, optimized",
+    "cargoReportedExecutable": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target/release/turbo-test",
+    "manifestPath": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/Cargo.toml",
+    "lockSha256": "63399d6a5af90f6095033071a40f79a6a058c597a1529c331ae8fc7657ba1187",
+    "buildIds": [
+      "d05956b35ce721ab"
+    ],
+    "stdout": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-1729f26f9/build.jsonl",
+    "stderr": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-1729f26f9/build.log",
+    "reportedElapsed": "4m31s",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: aarch64-apple-darwin\nrelease: 1.99.0\nLLVM version: 23.1.1",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "environment": {
+      "CARGO_BUILD_JOBS": "2",
+      "CARGO_TARGET_DIR": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target",
+      "SDK": "source /private/tmp/pi-strict-sdk-env.sh"
+    }
+  },
+  "binary": {
+    "staged": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+    "sha256": "a6ceed602d9c415d300be3b6bd13d8c84cd16b867b810944bf1bb947832fd964",
+    "bytes": 103602528,
+    "banner": "turbo-test/0.8.11",
+    "bannerExitCode": 0
+  },
+  "versions": {
+    "cargo": "0.8.11",
+    "cargoLock": "0.8.11",
+    "npm": "0.8.11",
+    "npmLock": "0.8.11",
+    "npmLockRoot": "0.8.11"
+  },
+  "unchangedProductionFiles": [
+    {
+      "path": "build.rs",
+      "sha256": "7c45c87ff89d469e3e3c192fceb3710563a2bf7b4d260348079016544f5487fc"
+    },
+    {
+      "path": "src/cli.rs",
+      "sha256": "ca80410aedb377fe2b3a67406f6a581b3bb4f83daa6a1ed3ed413cd7b8dceab4"
+    },
+    {
+      "path": "src/coverage.rs",
+      "sha256": "81e8bd1d226a04d56f7ba7ee241d7d3ea810f7cc1c903f01e2c5bbadbb2a3ccf"
+    },
+    {
+      "path": "src/coverage_branch.rs",
+      "sha256": "834c11ef4ea55e17ae24c7a6ad994e4f8d77cdab1c1802152af55afe76746695"
+    },
+    {
+      "path": "src/coverage_vue.rs",
+      "sha256": "5e24bdd853cd63535d656f6ac971d68e325a42ef217fb87f6e1b40e6309db718"
+    },
+    {
+      "path": "src/launcher.rs",
+      "sha256": "d3a45c12e6944b5388b60cd48e18ba4360d6ee8cbc6c317a8b5e29f63a9c92ec"
+    },
+    {
+      "path": "src/plugin_canvas_axe.rs",
+      "sha256": "f53a32153b9ef5e15f4430cf5752778cab81384d1ede35acec8b745a6f13d3a6"
+    },
+    {
+      "path": "src/plugin_deep_ws.rs",
+      "sha256": "6186232903f34ef53775fca2988dc0de1851005d6a864e221d7501be795d8c88"
+    },
+    {
+      "path": "src/plugin_matchers.rs",
+      "sha256": "bdc9d7d0956b6293124041c39eebc41a15533c281127ec9df2c7db3a2d749291"
+    },
+    {
+      "path": "src/plugin_mocks.rs",
+      "sha256": "4c6d3a3f35b1ce7da7475422eb7ea8d19be87676a545ed26389b6fdb182d13c4"
+    },
+    {
+      "path": "src/plugin_reporters.rs",
+      "sha256": "661f5747d615a3f6c9285144cd3788fe1be969d72e83f5c878a32ea6384f24a2"
+    },
+    {
+      "path": "src/plugin_transforms.rs",
+      "sha256": "72fd5a10a493cbaead2c10587a677816cd162a523abeeb3437dcdd3354b4a90b"
+    },
+    {
+      "path": "src/runner.rs",
+      "sha256": "317a424ec75e8b38c9dcf887f230e12b758441f208f462244f0c9b9a8592263f"
+    },
+    {
+      "path": "src/runtime_sources.rs",
+      "sha256": "5d3b4ded49fe53ca83222ac084fb0c91c0cdd436494e56b58eb02b10c4d92e94"
+    },
+    {
+      "path": "src/svgr.rs",
+      "sha256": "fab15a3b5e9a7bba92d8cfebb66cfe033e470e906464543e086f1085bf997bed"
+    },
+    {
+      "path": "src/vue.rs",
+      "sha256": "0080720818671775107f5b339ef0c039b3cc3034fd1e29af69014197ea2c24b8"
+    },
+    {
+      "path": "scripts/build-plugin-matchers.mjs",
+      "sha256": "ac0507ce6a3c2e3d60037bf15b7e47bb058f342b3f7d9ba98d4b668ffa0b86b5"
+    },
+    {
+      "path": "scripts/bundle-plugin-mocks.mjs",
+      "sha256": "d58217ae5c5f8e10ce5a12471206037100f53dfb814de65df769751b70d728c0"
+    },
+    {
+      "path": "scripts/compat/transform-oracle.mjs",
+      "sha256": "94d9220f51c37366075f815ec19842de52c5660907a55130ee56227edcbc17c9"
+    },
+    {
+      "path": "scripts/compat/ts-jest-config.cjs",
+      "sha256": "57442700ee6401f2b2cfd21f6a2bfc94112407a26ce71cb0588ae533f8bebe60"
+    },
+    {
+      "path": "scripts/install-plugin-fixtures.mjs",
+      "sha256": "770714932747557a620319af52fe26f69ff035efec99a8f694f004042e9ddaf5"
+    },
+    {
+      "path": "scripts/svgr-transform.cjs",
+      "sha256": "bf4efaf648f48a713ddaf8376dd24120bdf4b45d6f7c0af3785c735d44fd7179"
+    },
+    {
+      "path": "scripts/vue-transform.cjs",
+      "sha256": "4dbf81d50b84e5c6691bb02de86ff88aa2e8c37d0e42cad3dc087caee099dea5"
+    },
+    {
+      "path": "src/plugin_axe_adapter.js",
+      "sha256": "bc26d07565c3363e265f54649db820cc7ac0fea06572842b1de3c9ef4d3a9659"
+    },
+    {
+      "path": "src/plugin_canvas_axe.js",
+      "sha256": "9f222d8756a2c949c73240edb6bf59c23f398b632eebd214d507e09790324aa9"
+    },
+    {
+      "path": "src/plugin_emotion_snapshots.js",
+      "sha256": "337e13361d45541a53c9e02d643389269dae984eee08417b4dec4cbba0341526"
+    },
+    {
+      "path": "src/plugin_framework_capture.js",
+      "sha256": "3a7981fdfc7ddc48fa7458921021e5aef96b0c700da62cad425454d8c5239f8c"
+    },
+    {
+      "path": "src/plugin_matcher_expect.js",
+      "sha256": "1f531fd814fc5c5c108b4d89de957c1be809608aefaeb03039c6f5d16b264fb4"
+    },
+    {
+      "path": "src/plugin_matcher_install.js",
+      "sha256": "3191c72ed00c293a91a037699326fc7cbbf6d33f48e70e4bc3a2d44609f3084a"
+    },
+    {
+      "path": "src/plugin_mocks_runtime.js",
+      "sha256": "fa2a225c29811902f210f0e2271902ad8daa1633dc4720f5bac4440860bef2ba"
+    },
+    {
+      "path": "src/plugin_snapshot_serializers.js",
+      "sha256": "9ec7d2c6bcec3c5f4f99f267689c7df574ee028d1ea95f9ce2d5c5b4d62261e4"
+    },
+    {
+      "path": "src/runtime.js",
+      "sha256": "66abb4bf45c347534a6a40fcbd7f88cd892fd1dce511684d7ed8107d6496c622"
+    }
+  ],
+  "testsRun": false,
+  "coverageRerun": false,
+  "remoteCIStarted": false,
+  "sourceFeatureChanges": false,
+  "historicalEvidence": [
+    "docs/evidence/release-0.8.11-local.json",
+    "docs/evidence/opt-in-0811-coverage.json"
+  ],
+  "historicalEvidenceRelabeled": false,
+  "supersededUnbuiltPrep": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-b69925aca",
+  "original811PreservedClones": {
+    "receipt": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-1729f26f9/original-811-release/receipt.json",
+    "artifacts": [
+      {
+        "source": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target/release/turbo-test",
+        "preservedClone": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-1729f26f9/original-811-release/ordinary-release",
+        "sha256": "e641cf7955963bfd3ef22562e76a8746cdcb58035f43d7d64a0b229fc3e1fc17",
+        "bytes": 103602496,
+        "copyCommand": [
+          "/bin/cp",
+          "-c",
+          "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target/release/turbo-test",
+          "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-1729f26f9/original-811-release/ordinary-release"
+        ]
+      },
+      {
+        "source": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+        "preservedClone": "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-1729f26f9/original-811-release/staged-release",
+        "sha256": "e641cf7955963bfd3ef22562e76a8746cdcb58035f43d7d64a0b229fc3e1fc17",
+        "bytes": 103602496,
+        "copyCommand": [
+          "/bin/cp",
+          "-c",
+          "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+          "/Users/grzegorz/github-flux/turbo-dom/.evidence/turbo-test-final-1729f26f9/original-811-release/staged-release"
+        ]
+      }
+    ],
+    "clonesShaVerifiedAfterBuild": true,
+    "note": "The original receipt describes the pre-build state. Only the preserved APFS clones remain old; executable paths are now updated after success."
+  },
+  "perfAssetsTouched": false,
+  "published": false,
+  "buildOnly": true
+}

@@ -1,0 +1,14 @@
+{
+  "name": "turbo-test-svgr-503-oracle",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test oracle.test.mjs" },
+  "dependencies": {
+    "@svgr/core": "8.1.0",
+    "@svgr/plugin-jsx": "8.1.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite-plugin-svgr": "5.2.0"
+  }
+}

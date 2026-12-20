@@ -106,7 +106,9 @@ jobs:
       # Before the smoke test (it runs the binary on the repo's chai) and the Rust tests (the CLI
       # integration tests link the repo's esbuild/typescript/chai into their fixture projects).
       - name: Install test dependencies
-        run: npm ci
+        run: |
+          npm ci
+          npm run plugin-fixtures:install
 
       # Execute the freshly-built binary on natively-runnable legs so a binary that
       # crashes at startup never ships again (v0.2.3 linux-x64 segfaulted in ld.so:
@@ -159,6 +161,14 @@ jobs:
       - name: Vue SFC plugin oracle
         if: runner.os != 'Windows'
         run: npm run test:vue-oracle
+
+      - name: Opt-in Vue helper, source-map and serializer checks
+        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-apple-darwin'
+        run: npm run test:plugin-vue
+        env:
+          TURBO_TEST_BIN: ${{ github.workspace }}/target/${{ matrix.target }}/release/turbo-test
+          TURBO_CHAI: ${{ github.workspace }}/node_modules/chai/index.js
+          TURBO_ESBUILD: ${{ github.workspace }}/node_modules/.bin/esbuild
 
       - name: Native DOM compatibility fixtures
         if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-apple-darwin'
@@ -241,7 +251,9 @@ jobs:
         with:
           tool: cargo-tarpaulin
       - name: Install test dependencies
-        run: npm ci
+        run: |
+          npm ci
+          npm run plugin-fixtures:install
       - uses: ./.github/actions/release-sdk
       - name: cargo tarpaulin (fails below tarpaulin.toml fail-under)
         run: cargo tarpaulin --locked --no-fail-fast

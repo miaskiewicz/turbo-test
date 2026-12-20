@@ -1,0 +1,170 @@
+{
+  "fixture": "/private/tmp/deep-ambient-runtime-eqslaz7u",
+  "binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811/binaries/turbo-test-1aff4c6-dom-d8",
+  "mockPackageInstalled": false,
+  "runtimeExit": 0,
+  "strictTscExit": 0,
+  "tsconfig": {
+    "compilerOptions": {
+      "strict": true,
+      "noEmit": true,
+      "skipLibCheck": false,
+      "target": "ES2022",
+      "module": "NodeNext",
+      "moduleResolution": "NodeNext",
+      "lib": [
+        "ES2022",
+        "DOM",
+        "ESNext.Disposable"
+      ],
+      "types": [
+        "/Users/grzegorz/.codex/worktrees/rc0811-opt-deep-ws/turbo-test/types/vitest-mock-extended.d.ts"
+      ]
+    },
+    "files": [
+      "check.ts",
+      "runtime.test.ts"
+    ]
+  },
+  "report": {
+    "numTotalTestSuites": 1,
+    "numPassedTestSuites": 1,
+    "numFailedTestSuites": 0,
+    "numPendingTestSuites": 0,
+    "numTotalTests": 1,
+    "numPassedTests": 1,
+    "numFailedTests": 0,
+    "numPendingTests": 0,
+    "numTodoTests": 0,
+    "snapshot": {
+      "added": 0,
+      "failure": false,
+      "filesAdded": 0,
+      "filesRemoved": 0,
+      "filesRemovedList": [],
+      "filesUnmatched": 0,
+      "filesUpdated": 0,
+      "matched": 0,
+      "total": 0,
+      "unchecked": 0,
+      "uncheckedKeysByFile": [],
+      "unmatched": 0,
+      "updated": 0,
+      "didUpdate": false
+    },
+    "startTime": 1797502996278,
+    "success": true,
+    "testResults": [
+      {
+        "assertionResults": [
+          {
+            "ancestorTitles": [],
+            "fullName": "ambient types leave runtime package resolution intact",
+            "status": "passed",
+            "title": "ambient types leave runtime package resolution intact",
+            "duration": 1,
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          }
+        ],
+        "startTime": 1797502996286,
+        "endTime": 1797502996287,
+        "status": "passed",
+        "message": "",
+        "name": "/private/tmp/deep-ambient-runtime-eqslaz7u/runtime.test.ts"
+      }
+    ]
+  },
+  "offExit": 1,
+  "offReport": {
+    "numTotalTestSuites": 1,
+    "numPassedTestSuites": 0,
+    "numFailedTestSuites": 1,
+    "numPendingTestSuites": 0,
+    "numTotalTests": 0,
+    "numPassedTests": 0,
+    "numFailedTests": 0,
+    "numPendingTests": 0,
+    "numTodoTests": 0,
+    "snapshot": {
+      "added": 0,
+      "failure": false,
+      "filesAdded": 0,
+      "filesRemoved": 0,
+      "filesRemovedList": [],
+      "filesUnmatched": 0,
+      "filesUpdated": 0,
+      "matched": 0,
+      "total": 0,
+      "unchecked": 0,
+      "uncheckedKeysByFile": [],
+      "unmatched": 0,
+      "updated": 0,
+      "didUpdate": false
+    },
+    "startTime": 1797503020473,
+    "success": false,
+    "testResults": [
+      {
+        "assertionResults": [],
+        "startTime": 1797503020473,
+        "endTime": 1797503020473,
+        "status": "failed",
+        "message": "Cannot find package 'vitest-mock-extended' imported from /private/tmp/deep-ambient-runtime-eqslaz7u/runtime.test.ts",
+        "name": "/private/tmp/deep-ambient-runtime-eqslaz7u/runtime.test.ts"
+      }
+    ]
+  },
+  "installedSentinelExit": 0,
+  "installedSentinelReport": {
+    "numTotalTestSuites": 1,
+    "numPassedTestSuites": 1,
+    "numFailedTestSuites": 0,
+    "numPendingTestSuites": 0,
+    "numTotalTests": 1,
+    "numPassedTests": 1,
+    "numFailedTests": 0,
+    "numPendingTests": 0,
+    "numTodoTests": 0,
+    "snapshot": {
+      "added": 0,
+      "failure": false,
+      "filesAdded": 0,
+      "filesRemoved": 0,
+      "filesRemovedList": [],
+      "filesUnmatched": 0,
+      "filesUpdated": 0,
+      "matched": 0,
+      "total": 0,
+      "unchecked": 0,
+      "uncheckedKeysByFile": [],
+      "unmatched": 0,
+      "updated": 0,
+      "didUpdate": false
+    },
+    "startTime": 1797503020517,
+    "success": true,
+    "testResults": [
+      {
+        "assertionResults": [
+          {
+            "ancestorTitles": [],
+            "fullName": "installed wins",
+            "status": "passed",
+            "title": "installed wins",
+            "duration": 1,
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          }
+        ],
+        "startTime": 1797503020621,
+        "endTime": 1797503020622,
+        "status": "passed",
+        "message": "",
+        "name": "/private/tmp/deep-ambient-runtime-eqslaz7u/sentinel.test.ts"
+      }
+    ]
+  }
+}

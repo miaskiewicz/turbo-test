@@ -490,6 +490,9 @@ fn base_resolve_options(
 
 /// Nearest tsconfig.json walking up from `dir` (so `paths` aliases resolve per project).
 fn nearest_tsconfig(dir: &Path) -> Option<PathBuf> {
+    if let Some(project) = crate::plugin_transforms::selected_tsconfig() {
+        return Some(project);
+    }
     // E12: memoize per-dir. Pure function of the filesystem layout, stable for a whole run, but
     // called on EVERY resolve (resolver_for) and re-walks the tree with is_file() syscalls each
     // time. A thread-local cache turns repeat lookups for the same dir into a hashmap hit.
@@ -911,6 +914,9 @@ fn resolve_unmapped_spec(spec: &str, from_dir: &Path, esm: bool) -> Option<PathB
     crate::pnpm_ancestor::resolve(spec, from_dir, crate::pnpm_ancestor::enabled(), |lookup| {
         resolve_via_oxc_from(spec, from_dir, lookup, esm)
     })
+    .or_else(|| crate::plugin_mocks::resolve(spec))
+    .or_else(|| crate::plugin_deep_ws::resolve(spec, &cache_dir()))
+    .or_else(|| crate::plugin_canvas_axe::resolve(spec, from_dir, &cache_dir()))
 }
 
 /// Vite/plugin query suffixes (`./icon.svg?react`, `./x.svg?url`, `./y?raw`). oxc can't resolve a
@@ -922,6 +928,12 @@ fn resolve_queried_spec(spec: &str, qpos: usize, from_dir: &Path, esm: bool) -> 
     // svgr: the `react` query flag (`?react`, `?react&foo`) — a bare flag token split on `&`,
     // NOT a value like `?foo=react`. `.svg` extension required.
     if base.ends_with(".svg") && query.split('&').any(|t| t == "react") {
+        if crate::svgr::enabled() {
+            let path = resolve_spec_as_uncached(base, from_dir, esm)
+                .unwrap_or_else(|| from_dir.join(base));
+            let react = resolve_spec("react", from_dir);
+            return crate::svgr::resolve(&path, &cache_dir(), react.as_deref());
+        }
         return svgr_stub_path(from_dir);
     }
     resolve_spec_as_uncached(base, from_dir, esm)
@@ -1258,7 +1270,7 @@ static ATOMIC_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// Write a cache file atomically (temp + rename) so parallel workers never read a half-written
 /// transform — a same-content content-addressed write racing across jobs otherwise corrupts it.
-fn write_atomic(path: &Path, content: &str) {
+pub(crate) fn write_atomic(path: &Path, content: &str) {
     let seq = ATOMIC_SEQ.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_extension(format!("tmp{}-{}", std::process::id(), seq));
     if std::fs::write(&tmp, content).is_ok() {
@@ -1302,6 +1314,7 @@ fn cache_dir() -> PathBuf {
     let d = std::env::var_os("TURBO_CACHE_DIR")
         .map(|root| build_cache_dir(Path::new(&root)))
         .unwrap_or_else(|| default_cache_dir(&std::env::temp_dir()));
+    let d = crate::plugin_transforms::cache_scope(d);
     // create_dir_all runs on every call (9 call sites per module load) though the dir only needs
     // creating once. Memoize the (dir -> created) fact in a OnceLock keyed by the resolved path so
     // the syscall fires exactly once per distinct cache dir for the life of the process.
@@ -1501,6 +1514,9 @@ fn bundle_full_cache_path(
 
 /// Nearest `tsconfig.json` from `file`'s dir up to (and including) `root`.
 fn find_tsconfig_up_to(file: &Path, root: &Path) -> Option<PathBuf> {
+    if let Some(project) = crate::plugin_transforms::selected_tsconfig() {
+        return Some(project);
+    }
     let mut d = file.parent();
     while let Some(dir) = d {
         let tc = dir.join("tsconfig.json");
@@ -1588,6 +1604,7 @@ fn build_full_bundle_cmd(
         "--log-level=silent",
         "--define:process.env.NODE_ENV=globalThis.process.env.NODE_ENV",
     ]);
+    crate::plugin_transforms::apply_react(&mut cmd);
     for e in externals {
         cmd.arg(format!("--external:{e}"));
     }
@@ -3748,6 +3765,18 @@ fn set_mock_prepass(scope: &mut v8::PinScope, on: bool) {
 fn setup_dom(scope: &mut v8::PinScope, entry: &Path) {
     crate::runtime_profile::install_dom(scope);
     turbo_dom_browser_env::browser_env::install(scope);
+    // The test host supplies its URL; a browser document starts at about:blank.
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "document").unwrap();
+    let document = global.get(scope, key.into()).unwrap();
+    let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+    assert!(
+        turbo_dom_browser_env::host_internals::seed_primary_document_location(
+            scope,
+            document,
+            "http://localhost/",
+        )
+    );
     // jsdom's media by default (vitest parity); Chrome's with --chrome-media,
     // TURBO_CHROME_MEDIA=1 or test.chromeMedia: true
     turbo_dom_browser_env::browser_env::set_media_mode(
@@ -3832,9 +3861,11 @@ fn tsc_transform_source_with_kind(
     // Fast path: a persistent `node` worker that keeps `require("typescript")` loaded
     // across files. On any worker / protocol failure the caller falls through to the
     // one-shot `node -e <inline>` spawn below, so correctness never depends on it.
-    if let Some(code) = crate::tsc_worker::transform(root, &ts_dir, file, module_kind, src) {
-        if !code.trim().is_empty() {
-            return Some(code);
+    if !configured_transform_compat() {
+        if let Some(code) = crate::tsc_worker::transform(root, &ts_dir, file, module_kind, src) {
+            if !code.trim().is_empty() {
+                return Some(code);
+            }
         }
     }
     // Small node program: transpile with the project's TS (no checker — same isolatedModules
@@ -3845,7 +3876,7 @@ const fs = require('fs');
 const file = process.argv[2];
 const src = fs.readFileSync(0, 'utf8'); // the module's source (import.meta.glob expanded)
 const isTsx = file.endsWith('.tsx');
-const configFile = ts.findConfigFile(require('path').dirname(file), ts.sys.fileExists);
+const configFile = process.env.__TT_COMPAT_TSCONFIG || ts.findConfigFile(require('path').dirname(file), ts.sys.fileExists);
 const parsedConfig = configFile && ts.getParsedCommandLineOfConfigFile(configFile, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic() {} });
 const projectOptions = parsedConfig && parsedConfig.options;
 const commonjsNoInterop = projectOptions && projectOptions.module === ts.ModuleKind.CommonJS && projectOptions.esModuleInterop === false;
@@ -3955,6 +3986,7 @@ const effectiveTarget = projectTarget !== undefined && projectTarget !== null ? 
 const useDefineForClassFields = projectOptions && projectOptions.useDefineForClassFields !== undefined
   ? projectOptions.useDefineForClassFields
   : effectiveTarget >= ts.ScriptTarget.ES2022;
+const reactCompat = process.env.TURBO_VITE_COMPAT === '1' ? JSON.parse(process.env.TURBO_REACT_OPTIONS || '{}') : {};
 const out = ts.transpileModule(input, {
   transformers: { before: process.argv[3] === 'commonjs' && commonjsNoInterop ? [preserveDynamicNamespaces] : [] },
   fileName: file,
@@ -3968,7 +4000,10 @@ const out = ts.transpileModule(input, {
     esModuleInterop: !(process.argv[3] === 'commonjs' && commonjsNoInterop),
     importHelpers: false,
     isolatedModules: true,
-    jsx: isTsx ? ts.JsxEmit.ReactJSX : undefined,
+    jsx: isTsx ? (reactCompat.jsxRuntime === 'classic' ? ts.JsxEmit.React : ts.JsxEmit.ReactJSX) : undefined,
+    jsxImportSource: reactCompat.jsxImportSource,
+    jsxFactory: reactCompat.jsxFactory,
+    jsxFragmentFactory: reactCompat.jsxFragment,
     useDefineForClassFields,
   },
 });
@@ -4009,7 +4044,11 @@ fn spawn_tsc_stdin(
 ) -> Option<std::process::Output> {
     let mut child = std::process::Command::new("node")
         .current_dir(root)
-        .env("__TT_TSC_COVERAGE", crate::coverage::enabled().to_string())
+        .env("__TT_TSC_COVERAGE", cjs_source_maps_enabled().to_string())
+        .env(
+            "__TT_COMPAT_TSCONFIG",
+            crate::plugin_transforms::selected_tsconfig().unwrap_or_default(),
+        )
         .args([
             "-e",
             script,
@@ -4044,7 +4083,7 @@ fn esbuild_format_cjs(root: &Path, js: &str) -> Option<String> {
             "--loader=js",
             "--log-level=silent",
         ])
-        .args(crate::coverage::enabled().then_some("--sourcemap=inline"))
+        .args(cjs_source_maps_enabled().then_some("--sourcemap=inline"))
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
@@ -4061,6 +4100,9 @@ fn esbuild_format_cjs(root: &Path, js: &str) -> Option<String> {
 /// Does the nearest tsconfig enable `emitDecoratorMetadata`? Cached per tsconfig path (the file
 /// is read once per project). Used to decide whether decorator files need the oxc metadata path.
 fn decorator_metadata_enabled(file: &Path) -> bool {
+    if let Some(enabled) = crate::plugin_transforms::selected_metadata() {
+        return enabled;
+    }
     thread_local! {
         static CACHE: RefCell<HashMap<PathBuf, bool>> = RefCell::new(HashMap::new());
     }
@@ -4329,14 +4371,14 @@ fn esbuild_transform_cjs(file: &Path, prefer_metadata: bool) -> Option<String> {
     // the test / setup file's factory-scope binder (turbo-test#205, #222), as native_transform_cjs
     let raw = with_binder(file, read_app_source(file)?, true);
     let use_meta = wants_decorator_metadata(file, prefer_metadata, &raw);
-    let cov = crate::coverage::enabled();
+    let cov = cjs_source_maps_enabled();
     let cache = mr_cjs_cache_path(file, &root, &raw, use_meta, cov);
     let code = esbuild_transform_cjs_body(file, &root, &raw, use_meta, cov, &cache)?;
     // Under --coverage the entry test file takes the esbuild path (native is skipped) — its
     // transform's inline source map must still reach location.rs so failure frames in it map
     // back to the authored line:col, as the native-transform path does without --coverage
     // (turbo-test#444).
-    maybe_register_entry_map(file, &raw, &code);
+    maybe_register_cjs_map(file, &raw, &code);
     Some(code)
 }
 
@@ -4362,17 +4404,22 @@ fn esbuild_transform_cjs_body(
     esbuild_transform_cjs_plain(file, root, raw, cache, cov)
 }
 
-/// Under --coverage, register the entry test file's esbuild inline source map with location.rs
-/// so failure frames in that file resolve back to the authored source, matching the native path's
-/// behaviour without coverage (turbo-test#444). esbuild emits `//# sourceMappingURL=data:...` at
-/// the end; the finalize passes preserve it, and `cjs_script_origin` already sets the 1-line
-/// wrapper offset for the entry, so a plain `set_map` here lines up with V8's reported line:col.
-fn maybe_register_entry_map(file: &Path, raw: &str, code: &str) {
-    if !crate::coverage::enabled() || !crate::location::is_entry(file) {
+/// Keep opted-in configured transforms mapped for both entries and imported helpers.
+fn maybe_register_cjs_map(file: &Path, raw: &str, code: &str) {
+    if !cjs_source_maps_enabled() {
         return;
     }
-    if let Some(segs) = crate::coverage::inline_segments(code) {
-        crate::location::set_map(file, segs, raw);
+    let entry = crate::location::is_entry(file);
+    if !entry && !(configured_transform_compat() && crate::location::frames_enabled()) {
+        return;
+    }
+    let Some(segments) = crate::coverage::inline_segments(code) else {
+        return;
+    };
+    if entry {
+        crate::location::set_map(file, segments, raw);
+    } else {
+        crate::location::set_module_map(file, segments, 1);
     }
 }
 
@@ -4530,7 +4577,7 @@ fn decorator_tsc_module_kind(file: &Path) -> &'static str {
 
 fn decorator_cjs_via_oxc(file: &Path, root: &Path, raw: &str) -> Option<String> {
     let esm = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if crate::coverage::enabled() {
+        if cjs_source_maps_enabled() {
             crate::transform::transform_decorators_with_metadata_mapped(file, raw)
         } else {
             crate::transform::transform_decorators_with_metadata(file, raw)
@@ -4598,6 +4645,7 @@ fn build_esbuild_cjs_cmd(
         "--log-level=silent",
         "--define:process.env.NODE_ENV=globalThis.process.env.NODE_ENV",
     ]);
+    crate::plugin_transforms::apply_react(&mut cmd);
     // Under --coverage: emit an inline source map so coverage.rs can map V8 byte ranges back to
     // the original .ts line. (No --sourcefile: that's stdin-only; with a file arg esbuild names
     // the source itself, which is fine — we attribute to the known file path directly.)
@@ -6020,6 +6068,7 @@ fn esbuild_bundle_dep_cjs(abs: &Path) -> Option<String> {
         // Adding a new dependency needs no runner change; it shares the same way automatically.
         "--packages=external",
     ]);
+    crate::plugin_transforms::apply_react(&mut cmd);
     let out = cmd.stderr(std::process::Stdio::null()).output().ok()?;
     if !out.status.success() {
         return None;
@@ -6081,7 +6130,7 @@ fn read_transformed_mr(abs: &Path, prefer_metadata: bool) -> Option<Option<Strin
         // Native package bundler for deps (P2b, default on); esbuild bundle is the fallback.
         // Dependencies are not instrumented. Keep their singleton registration under coverage:
         // rebundling subpaths independently gives context tokens different identities.
-        if crate::esm_cjs::deps_enabled() {
+        if crate::esm_cjs::deps_enabled() && !configured_transform_compat() {
             if let Some(code) = native_dep_cjs(abs) {
                 return Some(Some(code));
             }
@@ -6122,12 +6171,28 @@ fn read_transformed_mr_app(abs: &Path, prefer_metadata: bool) -> Option<Option<S
     // source map (see esm_cjs::emit), but oxc's codegen map is less dense than esbuild's
     // (fewer per-token mappings), so coverage.rs under-attributes inner functions/lines —
     // not yet parity.
-    if crate::esm_cjs::enabled() && !crate::coverage::enabled() && !prefer_metadata {
+    if native_app_transform_enabled(prefer_metadata) {
         if let Some(decided) = read_transformed_native(abs) {
             return Some(decided);
         }
     }
     esbuild_transform_cjs(abs, prefer_metadata).map(Some)
+}
+
+fn cjs_source_maps_enabled() -> bool {
+    crate::coverage::enabled() || configured_transform_compat()
+}
+
+fn configured_transform_compat() -> bool {
+    crate::plugin_transforms::vite_enabled() || crate::plugin_transforms::ts_jest_enabled()
+}
+
+/// Explicit React options need the configured esbuild route, not native defaults.
+fn native_app_transform_enabled(prefer_metadata: bool) -> bool {
+    if configured_transform_compat() {
+        return false;
+    }
+    crate::esm_cjs::enabled() && !crate::coverage::enabled() && !prefer_metadata
 }
 
 /// Explicit CommonJS entries and Jest CommonJS TypeScript entries can use the native
@@ -6193,7 +6258,8 @@ fn has_static_module_syntax_uncached(abs: &Path) -> bool {
 }
 
 fn native_entry_transformable(abs: &Path) -> bool {
-    crate::esm_cjs::enabled()
+    !configured_transform_compat()
+        && crate::esm_cjs::enabled()
         && !crate::coverage::enabled()
         && matches!(read_transformed_native(abs), Some(Some(_)))
 }
@@ -12323,7 +12389,25 @@ fn runtime_prelude() -> String {
         }
     }
     append_boolean_flags(&mut prelude);
+    append_fetch_mock_flag(&mut prelude);
+    append_serializer_compat_flag(&mut prelude);
+    crate::plugin_matchers::append_capture_flag(&mut prelude);
     prelude
+}
+
+fn append_serializer_compat_flag(prelude: &mut String) {
+    let value = std::env::var("TURBO_SERIALIZER_COMPAT").unwrap_or_default();
+    let encoded = serde_json::Value::String(value);
+    prelude.push_str(&format!("globalThis.__TT_SERIALIZER_COMPAT={encoded};"));
+}
+
+/// Host mode stays fixed even when guest code stubs process or edits its environment.
+fn append_fetch_mock_flag(prelude: &mut String) {
+    let enabled = matches!(
+        std::env::var("TURBO_FETCH_MOCK").as_deref(),
+        Ok("1" | "true")
+    );
+    prelude.push_str(&format!("globalThis.__TT_FETCH_MOCK={enabled};"));
 }
 
 /// Emit `globalThis.__TT_X=true;` for every boolean knob the runtime reads from env/config.
@@ -13392,24 +13476,13 @@ fn mock_externalizable(factory: &str) -> bool {
 pub fn run_test_file(entry: &Path) -> Result<TestReport, String> {
     crate::fs_watch::reset();
     LOAD_ERROR.with(|e| e.borrow_mut().take());
-    // Per-file native-DOM lifecycle: reset the thread-local DOM (fresh document per file) and, when
-    // debugging (TURBO_RUST_DOM_LOG), dump the missing-member access log — on ANY exit incl. a load
-    // failure (the surface React/testing-library touched is recorded during the failed load).
-    // A file on the reuse path keeps the worker's document: it is installed once per worker, as
-    // vitest `isolate: false` keeps one environment (turbo-test#150), and dropped with the worker.
-    struct DomGuard;
-    impl Drop for DomGuard {
+    struct FileGuard;
+    impl Drop for FileGuard {
         fn drop(&mut self) {
             crate::fs_watch::reset();
-            if on_reuse_path() && DOM_INSTALLED.with(|d| d.get()) {
-                return;
-            }
-            if turbo_dom_browser_env::browser_env::enabled() {
-                turbo_dom_browser_env::browser_env::reset();
-            }
         }
     }
-    let _dom_guard = DomGuard;
+    let _file_guard = FileGuard;
 
     let entry_abs = crate::canon::canonicalize(entry).map_err(|e| format!("{e}"))?;
     prepare_entry_thread_locals(&entry_abs);
@@ -13548,7 +13621,13 @@ fn apply_resolve_config(dir: &Path, text: &str) {
     let root = config_string_value(text, "rootDir")
         .map(|value| normalize_path(&dir.join(value)))
         .unwrap_or_else(|| dir.to_path_buf());
-    MODULE_NAME_MAPPER.with(|m| *m.borrow_mut() = parse_module_name_mapper(text, &root, dir));
+    let evaluated = crate::plugin_transforms::mapper_text(dir);
+    let (mapper_text, mapper_root) = evaluated
+        .as_ref()
+        .map(|(text, root)| (text.as_str(), root.as_path()))
+        .unwrap_or((text, root.as_path()));
+    MODULE_NAME_MAPPER
+        .with(|m| *m.borrow_mut() = parse_module_name_mapper(mapper_text, mapper_root, dir));
     RESOLVE_CONFIG_ID.with(|id| id.set(resolve_config_id(dir, text)));
 }
 
@@ -13560,6 +13639,9 @@ fn resolve_config_id(dir: &Path, text: &str) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     dir.hash(&mut h);
     text.hash(&mut h);
+    if crate::plugin_transforms::ts_jest_enabled() {
+        std::env::var_os("TURBO_EVALUATED_MAPPER").hash(&mut h);
+    }
     h.finish() | 1
 }
 
@@ -13828,6 +13910,7 @@ fn run_test_file_isolated(entry_abs: &Path, plan: &EntryPlan) -> Result<TestRepo
     let setup_start = std::time::Instant::now();
     let isolate = &mut v8::Isolate::new(isolate_params());
     let _backend_cleanup = FreshBackendCleanup;
+    let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
     isolate.set_host_initialize_import_meta_object_callback(import_meta_callback);
     isolate.set_host_import_module_dynamically_callback(dynamic_import_callback);
     crate::heap_guard::install(isolate);
@@ -13881,6 +13964,7 @@ fn run_test_file_isolated(entry_abs: &Path, plan: &EntryPlan) -> Result<TestRepo
 
     // drop all Globals while the isolate is still alive
     clear_registry();
+    turbo_dom_browser_env::browser_env::reset_isolate(scope);
     result.map(|mut r| {
         r.setup_us = setup_us;
         r
@@ -13923,6 +14007,8 @@ fn prepare_fresh_env(
     //     mock / stub switches (turbo-test#183), for the setup files too (a literal that
     //     does not evaluate is left out, as vitest would fail earlier)
     apply_runtime_config(scope, entry_abs);
+    crate::plugin_matchers::install(scope)?;
+    crate::plugin_canvas_axe::install(scope)?;
     if jest_inject_globals_false(entry_abs) {
         remove_framework_globals(scope);
     }
@@ -14015,15 +14101,7 @@ fn run_setup_files_once(scope: &mut v8::PinScope, plan: &EntryPlan) {
     snapshot_setup_mocks(scope);
 }
 
-/// The reuse path's per-file work: DOM (once per worker), setup files (once), entry mocks, then
-/// the entry itself.
-fn run_reused_file(
-    scope: &mut v8::PinScope,
-    global: v8::Local<v8::Object>,
-    entry_abs: &Path,
-    first_file: bool,
-    plan: &EntryPlan,
-) -> Result<TestReport, String> {
+fn prepare_reused_environment(scope: &mut v8::PinScope, entry_abs: &Path) -> Result<(), String> {
     // DOM: install once per worker and keep it across its files, as vitest `isolate: false`
     // keeps one environment (turbo-test#150); a fresh-isolate run or a recycle reinstalls.
     if needs_dom(entry_abs) && !DOM_INSTALLED.with(|d| d.get()) {
@@ -14034,6 +14112,21 @@ fn run_reused_file(
     if DOM_INSTALLED.with(|d| d.get()) {
         set_environment_modes(scope, entry_abs);
     }
+    crate::plugin_matchers::install(scope)?;
+    crate::plugin_canvas_axe::install(scope)?;
+    Ok(())
+}
+
+/// The reuse path's per-file work: DOM (once per worker), setup files (once), entry mocks, then
+/// the entry itself.
+fn run_reused_file(
+    scope: &mut v8::PinScope,
+    global: v8::Local<v8::Object>,
+    entry_abs: &Path,
+    first_file: bool,
+    plan: &EntryPlan,
+) -> Result<TestReport, String> {
+    prepare_reused_environment(scope, entry_abs)?;
     // Setup files run ONCE per worker (vitest isolate:false semantics): their hooks,
     // matchers and mocks persist across files. After the first run we snapshot the hook
     // baseline (restored each file) and the setup-registered mock paths (kept on reset).
@@ -14147,6 +14240,7 @@ fn run_test_file_reused(entry_abs: &Path, plan: &EntryPlan) -> Result<TestReport
     let (outcome, recycle) = REUSE_ISO.with(|iso_cell| {
         let mut iso_b = iso_cell.borrow_mut();
         let isolate = iso_b.as_mut().unwrap();
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope, isolate);
 
         // get-or-create the persistent context (framework snapshot already baked in)
@@ -14220,6 +14314,7 @@ fn finish_worker_fixtures() -> Result<(), String> {
         let Some(isolate) = slot.as_mut() else {
             return Ok(());
         };
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope,isolate);
         let context = REUSE_CTX.with(|cell| {
             cell.borrow()
@@ -14267,9 +14362,11 @@ pub fn end_worker_reuse() {
     // files on this thread, so a handle outliving its isolate would not stay harmless).
     SETUP_MOCK_SNAPSHOT.with(|s| s.borrow_mut().clear());
     // The worker's document (kept across its files, turbo-test#150) goes with its isolate.
-    if DOM_INSTALLED.with(|d| d.get()) && turbo_dom_browser_env::browser_env::enabled() {
-        turbo_dom_browser_env::browser_env::reset();
-    }
+    REUSE_ISO.with(|cell| {
+        if let Some(isolate) = cell.borrow().as_ref() {
+            turbo_dom_browser_env::browser_env::reset_isolate(isolate);
+        }
+    });
     REUSE_CTX.with(|c| {
         let _ = c.borrow_mut().take();
     });
@@ -14304,13 +14401,13 @@ fn run_fresh_with(
     run: impl FnOnce(&Path) -> Result<TestReport, String>,
 ) -> Result<TestReport, String> {
     let saved = REGISTRY.with(|r| std::mem::take(&mut *r.borrow_mut()));
+    let saved_dom = DOM_INSTALLED.with(|installed| installed.get());
     FORCE_FRESH.with(|f| f.set(true));
     // Panic-safe: a V8/loader panic must NOT lose the saved reuse registry or strand FORCE_FRESH.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(entry)));
     FORCE_FRESH.with(|f| f.set(false));
-    // The fresh run installed (and dropped) its own document in this thread's DOM slot, which
-    // the worker's document shares: the next reused file installs the worker's document again.
-    DOM_INSTALLED.with(|d| d.set(false));
+    // The native guard restored the cached isolate's own document.
+    DOM_INSTALLED.with(|installed| installed.set(saved_dom));
     // On success the fresh path already cleared its registry; on panic it may hold handles to the
     // now-dead fresh isolate. Either way, swap the saved reuse registry back in and FORGET the
     // fresh one (don't drop — its isolate is gone, dropping would assert).
@@ -14361,6 +14458,7 @@ impl JestGlobalRealm {
         let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
         let abs = crate::canon::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let isolate = &mut self.isolate;
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope, isolate);
         let context = v8::Local::new(scope, &self.context);
         let scope = &mut v8::ContextScope::new(scope, context);
@@ -14377,6 +14475,7 @@ impl JestGlobalRealm {
     pub fn run_vitest(&mut self, path: Option<&Path>, root_dir: &Path) -> Result<(), String> {
         let _profile = crate::runtime_profile::RuntimeProfile::Node.enter();
         let isolate = &mut self.isolate;
+        let _native_dom = turbo_dom_browser_env::browser_env::activate_isolate(isolate);
         v8::scope!(let scope, isolate);
         let context = v8::Local::new(scope, &self.context);
         let scope = &mut v8::ContextScope::new(scope, context);

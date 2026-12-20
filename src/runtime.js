@@ -1821,7 +1821,8 @@ if (typeof globalThis.fetch === 'undefined') {
     text() { return __consumeBodyText(this._body); }
     clone() { return new globalThis.Request(this.url, { method: this.method, headers: this.headers, body: this._body }); }
   };
-  const __responseStatus = (init) => (init && init.status) || 200;
+  /* __TT_PLUGIN_MOCKS__ */
+  const __responseStatus = (init, body) => __ttFetchMockEnabled() ? __ttMockResponseStatus(init, body) : (init && init.status) || 200;
   const __responseStatusText = (init, status) => (init && init.statusText) || globalThis.__STATUS_TEXT[status] || '';
   const __responseHeaders = (init) => {
     if (init && init.headers instanceof globalThis.Headers) return init.headers;
@@ -1832,7 +1833,7 @@ if (typeof globalThis.fetch === 'undefined') {
       this.body = body;
       this._body = body;
       this.bodyUsed = false;
-      this.status = __responseStatus(init);
+      this.status = __responseStatus(init, body);
       this.statusText = __responseStatusText(init, this.status);
       this.ok = this.status >= 200 && this.status < 300;
       this.headers = __responseHeaders(init);
@@ -4511,8 +4512,8 @@ const __worker_threads = {
   resourceLimits: {},
   SHARE_ENV: Symbol.for('nodejs.worker_threads.SHARE_ENV'),
   Worker: class Worker { constructor() { __unavailable('worker_threads.Worker', 'tests run on one thread')(); } },
-  get MessageChannel() { return globalThis.MessageChannel; },
-  get MessagePort() { return globalThis.MessagePort; },
+  MessageChannel: __NodeMessageChannel,
+  MessagePort: __NodeMessagePort,
   getEnvironmentData: (k) => __envData.get(k),
   setEnvironmentData: (k, v) => { if (v === undefined) __envData.delete(k); else __envData.set(k, v); },
   markAsUntransferable: (o) => { if (o !== null && (typeof o === 'object' || typeof o === 'function')) __untransferable.add(o); },
@@ -4848,7 +4849,7 @@ class Asymmetric {
     this.inverse = inverse;
   }
   getMatcherContext() {
-    return { ...globalThis.expect.getState(), equals: __equals, isNot: this.inverse, customTesters: __customTesters, utils: __matcherUtilsFull() };
+    return { ...__ttMatcherExpect().getState(), equals: __equals, isNot: this.inverse, customTesters: __customTesters, utils: __matcherUtilsFull() };
   }
 }
 class __StringContaining extends Asymmetric {
@@ -5371,6 +5372,7 @@ function __serialize(v) {
   return __pf(v, { indent: 2, basic: false, escape: false, fnName: false, escapeRegex: true, mocks: true, plugins: __snapSerializers }).replace(/\r\n|\r/g, '\n');
 }
 const __snapSerializers = [];
+/* __TT_PLUGIN_SNAPSHOT_SERIALIZERS__ */
 // the config's snapshotSerializers (turbo-test#167), as vitest's loadSnapshotSerializers: each
 // file's default export, checked, then added in order (a file once per worker)
 const __snapSerializerFiles = new Set();
@@ -5768,6 +5770,19 @@ function __toThrowVitestValue(c, testers, expected, threw, err) {
   }
   c(threw && __equals(err, expected, [...testers, __iterableEquality]), 'expected a thrown value to equal #{exp}', 'expected a thrown value not to equal #{exp}', expected, err);
 }
+// Only a real throw may create a snapshot. Vitest also accepts a thrown undefined.
+function __throwSnapshotValue(actual, promise) {
+  if (typeof actual !== 'function') {
+    if (promise) return actual;
+    throw new Error(`expected must be a function, received ${typeof actual}`);
+  }
+  try {
+    actual();
+  } catch (error) {
+    if (!globalThis.__ttJestProject || error !== undefined) return error;
+  }
+  throw new Error(globalThis.__ttJestProject ? 'Received function did not throw' : "snapshot function didn't throw");
+}
 // The jest-style matchers of one call on a chai Assertion (__attachMatcher): `actual`, `negated`,
 // `message` and `promise` are the assertion's object / negate / message / promise flags.
 function makeExpect(actual, negated, message, promise, localExpect, owner) {
@@ -5915,15 +5930,11 @@ function makeExpect(actual, negated, message, promise, localExpect, owner) {
     },
     // vitest snapshots the thrown value itself (`[TypeError: boom]`)
     toThrowErrorMatchingSnapshot(hint) {
-      let thrown;
-      if (typeof actual === 'function') { try { actual(); } catch (e) { thrown = e; } }
-      else thrown = actual;
+      const thrown = __throwSnapshotValue(actual, promise);
       makeExpect(thrown,undefined,undefined,undefined,localExpect,owner).toMatchSnapshot(hint);
     },
     toThrowErrorMatchingInlineSnapshot(expected) {
-      let thrown;
-      if (typeof actual === 'function') { try { actual(); } catch (e) { thrown = e; } }
-      else thrown = actual;
+      const thrown = __throwSnapshotValue(actual, promise);
       makeExpect(thrown,undefined,undefined,undefined,localExpect,owner).toMatchInlineSnapshot(expected, undefined, undefined, 'toThrowErrorMatchingInlineSnapshot');
     },
     toHaveLength(n) {
@@ -6167,7 +6178,7 @@ function __matcherUtilsFull() {
 }
 function __matcherState(isNot, promise, localExpect) {
   return {
-    ...(localExpect || globalThis.expect).getState(),
+    ...(localExpect || __ttMatcherExpect()).getState(),
     customTesters: __customTesters,
     isNot,
     utils: __matcherUtilsFull(),
@@ -6429,10 +6440,13 @@ globalThis.expect.not = {
   schemaMatching: (expected) => new __SchemaMatching(expected, true),
 };
 // every jest-style matcher (built-in and expect.extend) gets expect.<name> / expect.not.<name>
+/* __TT_PLUGIN_MATCHER_INSTALL__ */
+/* __TT_PLUGIN_MATCHER_EXPECT__ */
 function __addAsymmetric(name, matcher) {
+  const target = __ttMatcherExpect();
   const CustomMatcher = __customAsymmetric(name, matcher);
-  Object.defineProperty(globalThis.expect, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(false, ...sample) });
-  Object.defineProperty(globalThis.expect.not, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(true, ...sample) });
+  Object.defineProperty(target, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(false, ...sample) });
+  Object.defineProperty(target.not, name, { configurable: true, enumerable: true, writable: true, value: (...sample) => new CustomMatcher(true, ...sample) });
 }
 for (const name of Object.keys(__jestMatchers)) __addAsymmetric(name, __jestMatchers[name]);
 
@@ -11424,6 +11438,10 @@ function __interpretOnly(suite, parentIsOnly, forbid) {
   for (const t of suite.tasks) __interpretOnlyTask(t, hasSomeOnly, suiteIsOnly, forbid);
 }
 
+function __ttInstallComputedStyle() {
+  if (globalThis.__ttInstallJsdomComputedStyle) globalThis.__ttInstallJsdomComputedStyle();
+}
+
 globalThis.__tt = {
   hasOnly: false,
   // Skipped/todo describe blocks seen in this file (they register nothing in `root`).
@@ -11435,8 +11453,10 @@ globalThis.__tt = {
     return this._np;
   },
   async run() {
+    const compatTask = __ttSnapshotCompatTask();
+    if (compatTask) await compatTask;
     // the DOM's getComputedStyle exists by now (turbo-test#210)
-    if (globalThis.__ttInstallJsdomComputedStyle) globalThis.__ttInstallJsdomComputedStyle();
+    __ttInstallComputedStyle();
     // `suites`: one state per describe block ('pass' / 'fail' / 'skip' / 'todo'), for the JSON
     // reporter's suite counts.
     const summary = { passed: 0, failed: 0, skipped: 0, failures: [], tests: [], suites: [], skippedNames: [], suite_errors: [], empty_suites: [], file_errors: [] };
@@ -11813,3 +11833,5 @@ globalThis.__ttInstallJsdomComputedStyle = () => {
     Object.defineProperty(w, 'getComputedStyle', { value: getComputedStyle, writable: true, configurable: true, enumerable: true });
   } catch (e) {}
 };
+
+/* __TT_PLUGIN_FRAMEWORK_CAPTURE__ */

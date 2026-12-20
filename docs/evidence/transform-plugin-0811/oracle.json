@@ -1,0 +1,158 @@
+{
+  "issues": [
+    492,
+    501
+  ],
+  "oraclePackages": {
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react-swc": "4.3.3",
+    "esbuild": "0.28.2",
+    "jest": "30.5.2",
+    "oxc-transform-react": "0.156.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "reflect-metadata": "0.2.2",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vite-tsconfig-paths": "6.1.1",
+    "vitest": "5.1.2"
+  },
+  "oracleLockSha256": "debf056801cb2abde7500195eed183b68c15291fde29e9a11d62b45574518f70",
+  "baseline": {
+    "domSource": "d4d16b9f05886d881eda33dd2ca9450a491c740e",
+    "runner": "unchanged matched B baseline from retained prior study",
+    "newChangesValidatedNatively": false,
+    "metadataGap": "Inherited emitDecoratorMetadata fails unchanged native d4; flag-only selected compiler metadata override and paired CLI regression added, candidate native verification pending"
+  },
+  "nodeHelperTests": {
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0
+  },
+  "complexity": {
+    "max": 7,
+    "rust": "passed",
+    "js": "passed"
+  },
+  "results": {
+    "jestPass": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-pass.json",
+      "sha256": "ad53368ca8ef231b2f2233d5108050098ab951018f09139b5465f1cf1b2300b5",
+      "passed": 1,
+      "failed": 0,
+      "total": 2
+    },
+    "jestIntentionalFail": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-fail.json",
+      "sha256": "6a94a30b9bef0b33d3e4c11c27239e2bed9cc8c61c11d727cc6dafe201afb517",
+      "passed": 0,
+      "failed": 1,
+      "total": 2
+    },
+    "vitestPass": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/.evidence/transform-oracle/vitest-pass.json",
+      "sha256": "b7d20f1c7acc0a8839a8fd8e362fd890ecf1735dfe2653655385730fb4c0cfa6",
+      "passed": 1,
+      "failed": 0,
+      "total": 1
+    },
+    "nativeBaselineReact": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/native-baseline-react.json",
+      "sha256": "f8feaf02fff3f41d322117a275e51d1978f54463359497cfe4bfa2529b770ba8",
+      "passed": 1,
+      "failed": 0,
+      "total": 1
+    },
+    "vitePluginModes": [
+      {
+        "name": "react-automatic",
+        "type": "main",
+        "props": {
+          "data-kind": "oracle",
+          "child": "span",
+          "text": "hello"
+        },
+        "alias": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/src/value.ts"
+      },
+      {
+        "name": "react-classic",
+        "type": "main",
+        "props": {
+          "data-kind": "oracle",
+          "child": "span",
+          "text": "hello"
+        },
+        "alias": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/src/value.ts"
+      },
+      {
+        "name": "react-swc",
+        "type": "main",
+        "props": {
+          "data-kind": "oracle",
+          "child": "span",
+          "text": "hello"
+        },
+        "alias": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/tests/data/plugin-transforms-oracle/src/value.ts"
+      }
+    ],
+    "jestInheritedMetadata": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-metadata.json",
+      "sha256": "98ec7a78a901f19a450869b9e93fb81ad217bfdf0b6fbcdaae66cded4adc03af",
+      "passed": 1,
+      "failed": 0,
+      "suitesFailed": 0
+    },
+    "nativeBaselineMetadataGap": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/native-baseline-metadata.json",
+      "sha256": "96ccbe4fa767c05bc5dd2f5227dbfb838781d320ae88efea335bdfbdadad7e27",
+      "passed": 0,
+      "failed": 0,
+      "suitesFailed": 1
+    },
+    "jestTypeCheckerDiagnostic": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/jest-type-diagnostics.json",
+      "sha256": "6d4eb687d0967402b90d7a9aba3e8e46aec71307faa1aa58838d33f19c24cd7e",
+      "passed": 0,
+      "failed": 0,
+      "suitesFailed": 1
+    },
+    "nativeBaselineNoTypeChecker": {
+      "path": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/native-baseline-type-diagnostics.json",
+      "sha256": "63016fc3932394587d57e29da129ca24258cfe1f989a2bf9e134ef86df019d64",
+      "passed": 1,
+      "failed": 0,
+      "suitesFailed": 0
+    }
+  },
+  "nativeIntegrationPending": "Parent integration build: plugin_transform_compat13cases plus opted-in coverage_failure_location_444 cases and strictRustunitbranchmap",
+  "nodeOracleGeneratorTests": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "branchCoverage": {
+    "nodeV8": "100% helper and generator reported; secondary only because V8 can omit unexecuted implicit arms",
+    "strictIstanbul": "pending parent central instrumentation",
+    "rust": "pending parent native branch build"
+  },
+  "isolatedRustModuleUnit": {
+    "passed": 6,
+    "failed": 0,
+    "raw": "/Users/grzegorz/.codex/worktrees/rc0811-opt-transforms/turbo-test/.evidence/transform-oracle/rust-unit-direct.txt",
+    "runner": "direct source rustc --test wrapper, not native runner integration or coverage proof"
+  },
+  "configuredCacheIdentity": {
+    "version": "project TypeScript version",
+    "compilerOptions": "full resolved compiler options",
+    "configDependencies": "hash of content of every config read by the real compiler parser including extends/package configs",
+    "nativeSameCacheCases": [
+      "parent target/class-field change",
+      "parent classic JSX factory change",
+      "parent decorator metadata true/false/true"
+    ],
+    "nativeVerification": "pending parent native integration build"
+  },
+  "latestImplementationCommit": "374379e",
+  "checkerScope": "Actual pinned ts-jest full checker rejects TS2322 at diagnostics.test.ts3; unchanged native transpiler runs that source. New opt-in explicitly rejects diagnostics:true instead of pretending checker parity."
+}

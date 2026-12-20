@@ -2012,6 +2012,13 @@ fn plan_files(
             outcome: Err(1),
         };
     }
+    if let Err(error) = push_ts_jest_mapper(&cwd, forced.as_deref(), &mut env) {
+        return Plan {
+            env,
+            messages: vec![error],
+            outcome: Err(1),
+        };
+    }
     config_env(&opts, proc_cwd, &cwd, forced.as_deref(), &mut env);
     config_forward(&cwd, forced.as_deref(), &mut forward);
 
@@ -2311,6 +2318,70 @@ fn launcher_flag(key: &str, opts: &mut Opts, take_val: &mut dyn FnMut() -> Optio
         _ => return false,
     }
     true
+}
+
+/// Evaluate only when explicitly requested; never discover installed plugins.
+fn push_ts_jest_mapper(
+    cwd: &Path,
+    forced: Option<&Path>,
+    env: &mut Vec<(&'static str, String)>,
+) -> Result<(), String> {
+    if let Some(project) = crate::plugin_transforms::validate_vite(cwd)? {
+        let compiler = crate::plugin_transforms::project_metadata(Path::new(&project))?;
+        env.push(("TURBO_COMPAT_COMPILER", compiler));
+        env.push(("TURBO_TSCONFIG_PROJECT", project));
+    }
+    let ts_jest = crate::plugin_transforms::ts_jest_enabled();
+    let reporters = crate::plugin_reporters::enabled();
+    if !ts_jest && !reporters {
+        return Ok(());
+    }
+    let source = find_config(cwd, forced)
+        .and_then(|config| config.source)
+        .or_else(|| crate::plugin_transforms::jest_config(cwd));
+    let Some(source) = source else {
+        return if ts_jest {
+            Err("TURBO_TS_JEST_COMPAT requires a Jest config".into())
+        } else {
+            Ok(())
+        };
+    };
+    push_plugin_config(&source, ts_jest, reporters, env)
+}
+
+fn push_plugin_config(
+    source: &Path,
+    ts_jest: bool,
+    reporters: bool,
+    env: &mut Vec<(&'static str, String)>,
+) -> Result<(), String> {
+    let dir = source.parent().unwrap_or(Path::new("."));
+    let value = if ts_jest {
+        evaluate_ts_jest_config(source, dir)?
+    } else {
+        crate::plugin_transforms::reporter_metadata(dir, Some(source))?
+    };
+    if reporters {
+        validate_reporter_metadata(&value)?;
+    }
+    if ts_jest {
+        env.push(("TURBO_EVALUATED_MAPPER", value));
+    }
+    Ok(())
+}
+
+fn evaluate_ts_jest_config(source: &Path, dir: &Path) -> Result<String, String> {
+    let text = std::fs::read_to_string(source).map_err(|error| error.to_string())?;
+    if forced_jest_default(source, &text).is_none() {
+        return Err("TURBO_TS_JEST_COMPAT requires the selected config to be a Jest config".into());
+    }
+    crate::plugin_transforms::evaluated_mapper(dir, Some(source))
+}
+
+fn validate_reporter_metadata(value: &str) -> Result<(), String> {
+    let metadata = serde_json::from_str(value)
+        .map_err(|error| format!("Invalid reporter config metadata: {error}"))?;
+    crate::plugin_reporters::validate_config_metadata(&metadata)
 }
 
 /// The runner env `plan` derives from `opts` and the vitest config.

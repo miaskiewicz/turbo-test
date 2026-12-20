@@ -121,10 +121,19 @@ fn request_or_terminate(child: &mut std::process::Child, input: &[u8]) -> Result
     Ok(())
 }
 
-fn invoke(path: &Path, source: &str) -> Result<String, String> {
-    let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
+fn compiler_input(
+    path: &Path,
+    source: &str,
+    compatibility: bool,
+    coverage: bool,
+    as_cjs: bool,
+) -> Result<String, String> {
     let filename = path.to_str().ok_or("Vue SFC paths must be valid UTF-8")?;
-    let input = serde_json::json!({ "filename": filename, "source": source }).to_string();
+    Ok(serde_json::json!({"filename": filename, "source": source, "compat": compatibility, "coverage": coverage, "asCjs": as_cjs}).to_string())
+}
+
+fn invoke_payload(input: &str) -> Result<serde_json::Value, String> {
+    let node = std::env::var_os("TURBO_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
     let mut child = Command::new(node)
         .args(["--eval", COMPILER])
         .stdin(Stdio::piped())
@@ -139,20 +148,90 @@ fn invoke(path: &Path, source: &str) -> Result<String, String> {
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
     }
-    let result: serde_json::Value =
-        serde_json::from_slice(&output.stdout).map_err(|error| error.to_string())?;
+    serde_json::from_slice(&output.stdout).map_err(|error| error.to_string())
+}
+
+fn compiler_code(result: &serde_json::Value) -> Result<String, String> {
     result["code"]
         .as_str()
         .map(str::to_owned)
         .ok_or_else(|| "Vue compiler returned no code".into())
 }
 
+fn invoke(path: &Path, source: &str, compatibility: bool) -> Result<String, String> {
+    compiler_code(&invoke_payload(&compiler_input(
+        path,
+        source,
+        compatibility,
+        false,
+        false,
+    )?)?)
+}
+
+fn coverage_input(
+    path: &Path,
+    source: std::io::Result<String>,
+    as_cjs: bool,
+) -> Result<String, String> {
+    let source = source.map_err(|error| error.to_string())?;
+    compiler_input(path, &source, true, true, as_cjs)
+}
+
+fn coverage_javascript(path: &Path, as_cjs: bool) -> Result<String, String> {
+    let input = coverage_input(path, std::fs::read_to_string(path), as_cjs)?;
+    let result = invoke_payload(&input)?;
+    let code = compiler_code(&result)?;
+    crate::coverage::vue::register(path, &result["coverage"])?;
+    Ok(code)
+}
+
+pub(crate) fn coverage_enabled() -> bool {
+    coverage_mode() == Ok(true)
+}
+
+pub(crate) fn coverage_mode() -> Result<bool, String> {
+    coverage_mode_for(
+        enabled(Path::new(".")),
+        std::env::var("TURBO_VUE_COMPAT").ok().as_deref(),
+    )
+}
+
+fn coverage_mode_for(vue: bool, value: Option<&str>) -> Result<bool, String> {
+    if !vue {
+        return Ok(false);
+    }
+    compatibility_flag(value)
+}
+
+fn compatibility_flag(value: Option<&str>) -> Result<bool, String> {
+    match value {
+        None | Some("") | Some("0") => Ok(false),
+        Some("1") => Ok(true),
+        Some(value) => Err(format!(
+            "Unsupported TURBO_VUE_COMPAT value: {value:?}; expected 0 or 1"
+        )),
+    }
+}
+
 fn compiled(path: &Path, source: &str) -> Result<String, String> {
+    let value = std::env::var("TURBO_VUE_COMPAT").ok();
+    compiled_with_flag(path, source, value.as_deref())
+}
+
+fn compiled_with_flag(path: &Path, source: &str, value: Option<&str>) -> Result<String, String> {
+    compiled_mode(path, source, compatibility_flag(value)?)
+}
+
+fn compiled_mode(path: &Path, source: &str, compatibility: bool) -> Result<String, String> {
+    // External blocks and preprocessors may read files outside the SFC.
+    if compatibility {
+        return invoke(path, source, true);
+    }
     let key = (path.to_path_buf(), stamp(path, source));
     if let Some(code) = COMPILED.with(|cache| cache.borrow().get(&key).cloned()) {
         return Ok(code);
     }
-    let code = invoke(path, source)?;
+    let code = invoke(path, source, false)?;
     cache_compiled(key, &code);
     Ok(code)
 }
@@ -174,6 +253,18 @@ fn javascript(path: &Path) -> Result<String, String> {
     crate::transform::transform(&path.with_extension("vue.ts"), &generated)
 }
 
+fn coverage_load(path: &Path, as_cjs: bool) -> Result<String, String> {
+    if !compatibility_flag(std::env::var("TURBO_VUE_COMPAT").ok().as_deref())? {
+        return Err("Vue SFC coverage source mapping is not supported yet".into());
+    }
+    coverage_javascript(path, as_cjs).map_err(|error| {
+        format!(
+            "Vue SFC coverage compile failed: {}: {error}",
+            path.display()
+        )
+    })
+}
+
 /// A real SFC result for either loader graph; errors stay explicit rather than parsing HTML as JS.
 pub fn load(path: &Path, as_cjs: bool) -> Result<String, String> {
     if !enabled(path) {
@@ -183,7 +274,7 @@ pub fn load(path: &Path, as_cjs: bool) -> Result<String, String> {
         ));
     }
     if crate::coverage::enabled() {
-        return Err("Vue SFC coverage source mapping is not supported yet".into());
+        return coverage_load(path, as_cjs);
     }
     let code = javascript(path)
         .map_err(|error| format!("Vue SFC compile failed: {}: {error}", path.display()))?;

@@ -30,7 +30,7 @@ Positive change below means B is slower or uses more CPU.
 
 One complete sweep of the five workloads has 92,050 passes, zero failures and six
 existing skips. Every measured invocation matches its repository’s
-[validated inventory](README.md#workloads-and-correctness).
+[validated inventory](correctness-dom811f-final.json).
 Runner-cold creates a new transform/bytecode cache and short duration-history TMPDIR for
 every run. Installed dependencies stay fixed; the OS page cache is not flushed. This
 does not measure npm installation or a fresh VM/filesystem cache.

@@ -1,0 +1,56 @@
+{
+  "version": "0.8.11",
+  "recordedUTC": "2026-12-18T00:46:06.801431+00:00",
+  "sourceBase": "68305339e98dd983717ab7ebefbc50fdb8c430b8",
+  "featureWorkFrozen": true,
+  "publicVersions": {
+    "Cargo.toml": "0.8.11",
+    "Cargo.lock": "0.8.11",
+    "package.json": "0.8.11",
+    "package-lock.json": "0.8.11",
+    "package-lock root": "0.8.11"
+  },
+  "versionChecksPassed": true,
+  "checks": [
+    {
+      "command": [
+        "node",
+        "scripts/release-preflight.cjs",
+        "versions",
+        ".",
+        "0.8.11"
+      ],
+      "exitCode": 0,
+      "stdout": "0.8.11",
+      "stderr": ""
+    }
+  ],
+  "localNativeArtifact": {
+    "source": "/Users/grzegorz/github-flux/turbo-dom/.evidence/consumer-final-4ad6519a2/test/turbo-test-4ad6519a2",
+    "staged": "/Users/grzegorz/.codex/worktrees/rc0811-release/turbo-test/bin/turbo-test-darwin-arm64",
+    "sha256": "85f737949da2ce6e3c7a2439a4fc0fad4256b32082d477fa9a63b81f7e8469b7",
+    "command": [
+      "node",
+      "cli.js",
+      "--version"
+    ],
+    "exitCode": 0,
+    "stdout": "turbo-test/0.8.11",
+    "dependencyInstall": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/node_modules",
+    "dependencyManifestAndLockIdentical": true,
+    "initialAttempt": "Launcher could not resolve declared mime dependency because release checkout has no npm install. Retried with NODE_PATH pointing to build checkout identical locked install; no product edits.",
+    "scope": "actual macOS arm64 stage and CLI version; other platforms remain CI"
+  },
+  "producerSource": "4ad6519a211d9ac2b7e0b31e2d207eead64fe99d",
+  "localPreparationReady": true,
+  "publicationReadyClaimed": false,
+  "remaining": [
+    "Verify published turbo-dom0.8.11 archive/index handoff and checksums; revalidate differences if any",
+    "Clean registry-only graph/package verification without private source override",
+    "Required final CI, Linux coverage and platform/binding artifact gates before authorized publication"
+  ],
+  "publicationPerformed": false,
+  "buildReceipt": "final-dom-0.8.11-build.json",
+  "fiveAppReceipt": "final-app-suites-0.8.11.json",
+  "manualRemoteCIDispatchPerformed": false
+}

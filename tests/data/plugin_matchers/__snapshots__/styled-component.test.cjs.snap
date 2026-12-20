@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Emotion styled React component retains rules and snapshot 1`] = `
+.emotion-0 {
+  color: red;
+}
+
+.emotion-0:hover {
+  color: blue;
+}
+
+<button
+  class="emotion-0"
+>
+  Save
+</button>
+`;

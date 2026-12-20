@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html real serializer 1`] = `
+<div title="a&amp;b">
+  <span>
+    inner &lt; text
+  </span>
+</div>
+`;
+
+exports[`react real serializer 1`] = `<section title="a&amp;b"><p>nested &lt; text</p></section>`;
+
+exports[`vue real serializer 1`] = `
+<section>
+  <p class="
+    a
+    b
+  ">
+    nested &amp; text
+  </p>
+</section>
+`;

@@ -1,0 +1,35 @@
+`transformWithEsbuild` is deprecated and will be removed in the future. Please migrate to `transformWithOxc`.
+✔ real SVG children, attributes, props and escaping match upstream (159.980459ms)
+✔ supported options match upstream rendering (20.428666ms)
+✔ forwarded ref and named export match upstream (6.614375ms)
+✔ memo output matches upstream (4.284709ms)
+✔ upstream plugin ignores URL/plain imports (0.122875ms)
+✔ invalid SVG rejects instead of returning a stub (0.453834ms)
+✔ unsupported/invalid options fail explicitly (0.177625ms)
+✔ compile isolates options and changed sources (5.478917ms)
+✔ missing dependencies name failure, real package remains installed (1.831291ms)
+✔ invalid option values are rejected even when upstream coerces them (6.03975ms)
+✔ host-resolved React path wins over Node package resolution (2.0345ms)
+✔ React import binding never rewrites SVG text or attributes (5.961208ms)
+✔ all supported option types have precise value boundaries (0.631208ms)
+✔ React binding leaves unrelated module imports intact (0.247125ms)
+✔ plugin-only dependency layout uses its genuine transitive compiler (4.495083ms)
+✔ standalone and embedded compiler entry points preserve protocol and failure codes (470.859417ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 800.114
+ℹ start of coverage report
+ℹ --------------------------------------------------------------------
+ℹ file                | line % | branch % | funcs % | uncovered lines
+ℹ --------------------------------------------------------------------
+ℹ scripts             |        |          |         | 
+ℹ  svgr-transform.cjs | 100.00 |   100.00 |  100.00 | 
+ℹ --------------------------------------------------------------------
+ℹ all files           | 100.00 |   100.00 |  100.00 | 
+ℹ --------------------------------------------------------------------
+ℹ end of coverage report

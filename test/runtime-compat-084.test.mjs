@@ -5,7 +5,11 @@ import vm from 'node:vm';
 import { EventEmitter } from 'node:events';
 import * as diagnostics from 'node:diagnostics_channel';
 
-const source = readFileSync(new URL('../src/runtime.js', import.meta.url), 'utf8');
+const mockRuntime = readFileSync(new URL('../src/plugin_mocks_runtime.js', import.meta.url), 'utf8');
+// Match the native runtime_sources expansion before extracting the fetch payload.
+const source = readFileSync(new URL('../src/runtime.js', import.meta.url), 'utf8')
+  .replace('/* __TT_PLUGIN_MOCKS__ */', mockRuntime);
+assert.ok(!source.includes('/* __TT_PLUGIN_MOCKS__ */'), 'fetch helper marker is expanded');
 function between(start, end) { return source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))); }
 const context = vm.createContext({ Blob, TextEncoder, TextDecoder, ReadableStream, URL, Uint8Array, Error, TypeError });
 vm.runInContext(between('function __unhandledEventError', 'const __events =') + '\nglobalThis.Emitter = __EventEmitter;', context);
@@ -84,4 +88,18 @@ async function fetchChecks(fetcher) {
 }
 test('offline data fetch controls and runtime expose real Response bytes', async () => {
   await fetchChecks(fetch); await fetchChecks(context.fetch);
+});
+
+
+test('extracted fetch payload wires the real opt-in Response helper', () => {
+  assert.equal(new context.Response(null, {status:999}).status, 999);
+  context.__TT_FETCH_MOCK = true;
+  try {
+    assert.throws(() => new context.Response(null, {status:999}), error => error.name === 'RangeError');
+    assert.equal(new context.Response(null, {status:201}).status, 201);
+    assert.throws(() => new context.Response('', {status:204}), error => error.name === 'TypeError');
+  } finally {
+    delete context.__TT_FETCH_MOCK;
+  }
+  assert.equal(new context.Response(null, {status:999}).status, 999);
 });

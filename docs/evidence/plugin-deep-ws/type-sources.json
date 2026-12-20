@@ -1,0 +1,26 @@
+[
+  {
+    "source": "tests/plugin-deep-ws/node_modules/vitest-mock-extended/lib/esm/index.d.ts",
+    "sha256": "144ae69c8ac45ea72b25e880e928521423d9b29898b2a525cc733569ad028bf4"
+  },
+  {
+    "source": "tests/plugin-deep-ws/node_modules/ts-essentials/dist/is-unknown/index.d.ts",
+    "sha256": "993200dc344eac5de024608fe26fbb1cf4764c254229f481ed8aae084f2fe0e4"
+  },
+  {
+    "source": "tests/plugin-deep-ws/node_modules/ts-essentials/dist/primitive/index.d.ts",
+    "sha256": "a3f10b207ac34092603a802aa6d932d22372d571d4649c1d48a074b71da95eac"
+  },
+  {
+    "source": "tests/plugin-deep-ws/node_modules/ts-essentials/dist/built-in/index.d.ts",
+    "sha256": "f42365baa04389b983f87a8e14c130ea0ab4a913fada35e8e8e8825a450d4840"
+  },
+  {
+    "source": "tests/plugin-deep-ws/node_modules/ts-essentials/dist/is-any/index.d.ts",
+    "sha256": "b00498e0f7de6d0b2eaabf6bc6c27d54e224dbde9b8710c37a0c5f9cabff9013"
+  },
+  {
+    "source": "tests/plugin-deep-ws/node_modules/ts-essentials/dist/deep-partial/index.d.ts",
+    "sha256": "a21a7f5cf5fea4a34b9be24842a850f1370a3795547e5c51611c75e2b898cc66"
+  }
+]

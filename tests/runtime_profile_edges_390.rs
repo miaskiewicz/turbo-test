@@ -134,7 +134,7 @@ test('plain snapshot installs DOM without inheriting the preceding backend',asyn
  assert.equal(typeof globalThis.__ttAesGcm,'undefined');assert.equal(typeof globalThis.__ttAsyncFrameGet,'undefined');
  assert.equal(typeof globalThis.__previousProfile,'undefined');globalThis.__previousProfile='dom';
  const element=document.createElement('span');element.textContent='fresh DOM';assert.equal(element.textContent,'fresh DOM');
- const channel=new MessageChannel();const received=new Promise(resolve=>channel.port1.once('message',resolve));
+ const channel=new MessageChannel();const received=new Promise(resolve=>{channel.port1.onmessage=event=>resolve(event.data);});
  channel.port2.postMessage('shared task');assert.equal(await received,'shared task');channel.port1.close();channel.port2.close();
 });
 "#);
@@ -147,4 +147,28 @@ test('plain snapshot installs DOM without inheriting the preceding backend',asyn
         ),
         3,
     );
+}
+
+#[test]
+fn node_message_ports_keep_their_contract_beside_dom_globals() {
+    let p = project("profile-node-and-dom-ports");
+    p.file("ports.test.cjs", r#"/* @vitest-environment jsdom */
+const assert=require('node:assert/strict');
+test('Node ports and DOM ports keep distinct APIs',async()=>{
+ const DOMChannel=globalThis.MessageChannel,DOMPort=globalThis.MessagePort;
+ const {MessageChannel:NodeChannel,MessagePort:NodePort}=require('node:worker_threads');
+ assert.notEqual(NodeChannel,DOMChannel);assert.notEqual(NodePort,DOMPort);
+ const node=new NodeChannel();assert.ok(node.port1 instanceof NodePort);
+ const nodeValue=new Promise(resolve=>node.port1.once('message',resolve));
+ assert.equal(typeof node.port1.on,'function');node.port2.postMessage('node');
+ assert.equal(await nodeValue,'node');node.port1.close();node.port2.close();
+ assert.equal(globalThis.MessageChannel,DOMChannel);assert.equal(globalThis.MessagePort,DOMPort);
+ const dom=new DOMChannel();assert.ok(dom.port1 instanceof DOMPort);
+ assert.equal(typeof dom.port1.on,'undefined');assert.equal(typeof dom.port1.once,'undefined');
+ assert.equal(typeof dom.port1.addEventListener,'function');
+ const domValue=new Promise(resolve=>{dom.port1.onmessage=event=>resolve(event.data);});
+ dom.port2.postMessage('dom');assert.equal(await domValue,'dom');dom.port1.close();dom.port2.close();
+});
+"#);
+    assert_passed(&turbo_test(&p.dir, &["--reporter", "json"], &[]), 1);
 }

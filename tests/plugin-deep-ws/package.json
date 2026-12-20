@@ -1,0 +1,19 @@
+{
+  "name": "plugin-deep-ws",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "vitest-mock-extended": "6.0.1",
+    "vitest-websocket-mock": "0.8.0"
+  }
+}

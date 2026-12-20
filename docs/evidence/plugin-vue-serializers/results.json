@@ -1,0 +1,61 @@
+{
+  "base": "c301da0c6f65225f48316fa079ce83a317efa75f",
+  "scope": [
+    "#500",
+    "#502"
+  ],
+  "baseline": {
+    "binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/app-perf-d4d16b9f0/binaries/B-turbo-test-0.8.11-d4d16b9f0-matched",
+    "domSource": "d4d16b9f05886d881eda33dd2ca9450a491c740e1c9",
+    "tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "snapshotCount": 3,
+    "snapshotBytesEqualToVitest": true,
+    "note": "Baseline binary predates this feature change; not proof of new native integration."
+  },
+  "realOracle": {
+    "command": "node test/fixtures/plugin-vue-serializers/node_modules/vitest/vitest.mjs run --root test/fixtures/plugin-vue-serializers",
+    "tests": 7,
+    "passed": 7,
+    "failed": 0,
+    "files": 2,
+    "note": "External Pug and inline CSS-module rendering use separate fixtures; combined external Pug $style binding exposes a pinned @vitejs/plugin-vue 6.0.11 oracle corner (missing render), not certified here."
+  },
+  "nodeHelpers": {
+    "command": "node --test test/vue-transform.test.mjs tests/oracles/plugin-vue-serializers.test.mjs tests/oracles/plugin-vue-helper-units.test.mjs tests/oracles/plugin-vue-maps.test.mjs",
+    "tests": 37,
+    "passed": 37,
+    "failed": 0
+  },
+  "newNativeIntegration": "Pending parent Rust coverage integration build and actual native test run",
+  "limits": [
+    "Preprocessed template coverage fails clearly without original preprocessor maps; Pug compiler map is generated HTML",
+    "No arbitrary Vite hook/Babel/CSS asset URL pipeline",
+    "Selected serializers require real installed packages"
+  ],
+  "files": {
+    "test/fixtures/plugin-vue-serializers/package-lock.json": "ae237d604e737b90b183cf2fc7d9b155d6d80b6134ca713119212f9f804b1616",
+    "test/fixtures/plugin-vue-serializers/__snapshots__/serializers.test.mjs.snap": "7a2c035c1be7b1f1470ba0547fd0593ced868b4d74bbef42fb11881eaa0475c5",
+    "src/plugin_snapshot_serializers.js": "9ec7d2c6bcec3c5f4f99f267689c7df574ee028d1ea95f9ce2d5c5b4d62261e4",
+    "scripts/vue-transform.cjs": "4dbf81d50b84e5c6691bb02de86ff88aa2e8c37d0e42cad3dc087caee099dea5"
+  },
+  "mapContract": {
+    "input": [
+      "coverage:true",
+      "asCjs:boolean"
+    ],
+    "output": "code with composed inline map; coverage:{source:intermediateTypeScript,map:VueMap,generatedMap:rawEsbuildMap}",
+    "sourcePaths": "absolute original SFC and external HTML files",
+    "generatedHelpers": "explicit unmapped segments",
+    "testedForms": [
+      "inline script setup TS branch + template v-if",
+      "same-line Unicode template columns",
+      "external HTML template",
+      "options-only script",
+      "external normal script imports"
+    ],
+    "strictCoverage": "Full-file strict Istanbul unit instrumentation passes169/169branches,239/239statements; see strict-js-branches.json. Rust branch validation is separate."
+  },
+  "coverageOracleDependency": "@vitest/coverage-v8@5.1.2 (actual native/oracle comparison pending Rust integration)"
+}

@@ -2,7 +2,7 @@
 
 Historical, source-bound raster acceptance. The module coverage and UI counts below
 describe the saved builds, not the current release graph or its coverage floor. See
-[0.8.10 release notes](../../RELEASE-NOTES-v0.8.10.md) for later validation requirements.
+[current build gates](../../BUILDING.md#gates-and-ci) for validation requirements.
 
 `component.test.jsx` mounts a real React component with `createRoot`/`act`, starts
 a green initial capture, performs a real click on its ordinary role-button

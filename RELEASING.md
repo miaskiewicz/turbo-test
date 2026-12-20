@@ -4,11 +4,25 @@ The release publishes `@miaskiewicz/turbo-test` on npm and `turbo-test` on
 crates.io. This repository has no PyPI release. The `vX.Y.Z` tag runs the four
 supported binary builds, their tests, and both registry publications.
 
-The 0.8.10 release branch is `release/0.8.10`. All five root version locations are
-0.8.10. The producer's four DOM-family 0.8.10 packages have been
-downloaded and checked against API checksums and VCS revision `934b67ef`. Git patches
-and identified generated local overrides are removed; the lock graph is registry-only.
-Registry provenance does not replace the build, test, package and platform gates below.
+The current candidate is **feature-frozen 0.8.11** on `codex/release-turbo-dom-0.8.11`.
+No further feature work is planned in this candidate. The [local readiness receipt](docs/evidence/release-0.8.11-ready.json)
+checks all five version fields and the actual staged macOS launcher path. A separate
+[five-app sanity run](docs/evidence/final-app-suites-0.8.11.md) passes 95,375 tests
+with zero failures and six unchanged skips. The next dependency step is the
+published-registry build validation and required CI/platform checks. The producer
+0.8.11 packages are published and their downloaded bytes/checksums are verified.
+All five root version locations are 0.8.11. The [final-pin build receipt](docs/evidence/final-dom-0.8.11-build.json)
+records the ordinary release build only; no new full test/coverage run or final producer
+CI is inferred from that historical repin. The current graph uses the four
+published DOM-family 0.8.11 packages with verified registry checksums and genuine
+published V8/Tiny-Skia packages. The [published package receipt](docs/evidence/published-dom-0.8.11.json)
+records actual downloaded bytes and archive VCS identities. No local source
+replacement is used for registry acceptance. Historical local receipts remain
+unchanged; complete clean registry/platform checks before publication.
+
+The [local 0.8.11 receipt](docs/evidence/release-0.8.11-local.json) records completed
+local gates and the remaining registry, Linux and platform blockers. It is not
+a publication approval or a whole-project coverage receipt.
 
 Complete local pre-release checks, open the release PR and require every required PR CI
 gate to pass on its final head. Only then merge reviewed changes, tag the final main
@@ -38,9 +52,10 @@ exactly one `turbo-dom-v8` in the graph and no `v8`, `v8x` or `turbo-surf-v8`.
 
 The historical v0.8.7 release used published DOM 0.8.7 crates and V8 150.4.2.
 The historical v0.8.8 registry migration is not proof of the current candidate's graph.
-The current three direct DOM requirements are `=0.8.10`; layout resolves transitively.
-The four DOM crates now resolve from the registry, as do the existing V8 and Tiny-Skia
-entries. Migration changed no dependency name/version inventory. V8 remains 158.0.0.
+The current three direct DOM requirements are `=0.8.11`; layout resolves transitively.
+The lock records actual published registry checksums. Earlier local candidate
+checks retain their separate verified-archive receipts. V8 and Tiny-Skia retain
+genuine registry checksums. V8 remains 158.0.0.
 Follow [current registry build and SDK preparation](docs/BUILDING.md) for the separate
 checksum-verified SDK tools revision and explicit SDK inputs. Producer-source overrides
 remain an optional development path and are excluded from release acceptance.
@@ -105,10 +120,10 @@ release helper; V8 158 requires explicit matching archive and binding inputs. In
 Run the shared nonpublishing preflight on the final candidate:
 
 ```sh
-node scripts/release-preflight.cjs versions . 0.8.10
+node scripts/release-preflight.cjs versions . 0.8.11
 node scripts/release-preflight.cjs artifacts artifacts bin
 npm pack --dry-run --ignore-scripts --json > pack-preview.json
-node scripts/release-preflight.cjs pack pack-preview.json 0.8.10
+node scripts/release-preflight.cjs pack pack-preview.json 0.8.11
 ```
 
 The artifact and pack commands require the actual four CI-built binaries, not placeholder
@@ -137,7 +152,7 @@ that the intended tag is still unused. Run the full nonpublishing workflow on th
 registry graph before considering publication:
 
 ```sh
-gh workflow run ci.yml --repo miaskiewicz/turbo-test --ref release/0.8.10
+gh workflow run ci.yml --repo miaskiewicz/turbo-test --ref codex/release-turbo-dom-0.8.11
 ```
 
 Branch dispatch cannot publish; both publication jobs require a pushed version tag. Inspect

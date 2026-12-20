@@ -1,13 +1,16 @@
 # Agent workflow
 
 Start with the [README](../README.md) and [build guide](BUILDING.md).
-The 0.8.10 release uses registry dependencies. Confirm registry/tag state
+The current branch uses published DOM-family 0.8.11 registry packages; follow the
+build guide for the exact graph. Historical local candidate validation remains
+source-bound and distinct.
+The 0.8.11 release uses registry dependencies. Confirm registry/tag state
 before publication; branch inclusion is not a publication receipt.
 Historical receipts apply only to their recorded source and dependency graph.
 
 ## Build and run
 
-The 0.8.10 release uses verified published DOM-family 0.8.10 registry crates and the V8 158 fork.
+The 0.8.11 release uses verified published DOM-family 0.8.11 registry crates and the V8 158 fork.
 No local DOM overrides are required. SDK restoration is separate from registry resolution;
 producer-source preparation is an explicit optional development mode.
 Follow [build preparation](BUILDING.md#where-it-sits-turbo-dom-is-the-shared-base).
@@ -58,7 +61,7 @@ profiles at a recorded persistent location. Recapture for a changed source/depen
 Keep the release graph registry-only and never edit Cargo’s global Git cache. Optional
 producer development must prepare all reviewed overrides together with
 `scripts/agent/prepare-local-dom.py` in a separate checkout. Preserve user configuration.
-The published producer handoff is verified; build, test and package gates remain release
+The current local producer handoff is verified; published registry, build, test and package gates remain release
 requirements. Follow [RELEASING.md](../RELEASING.md) for acceptance checks.
 
 Keep the one-V8 check green. Versions in both manifests and both lock roots must agree;

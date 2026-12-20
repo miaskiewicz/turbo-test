@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "ESNext.Disposable"
+    ],
+    "types": [
+      "../../../types/vitest-mock-extended.d.ts"
+    ]
+  },
+  "files": [
+    "check.ts",
+    "runtime.test.ts"
+  ]
+}

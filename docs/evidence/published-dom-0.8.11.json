@@ -1,0 +1,83 @@
+{
+  "packages": [
+    {
+      "name": "turbo-dom",
+      "version": "0.8.11",
+      "sha256": "3e3361d70cd7737fb0388890773da3aa4e323729a08b144f1d4faf621a24de54",
+      "bytes": 973687,
+      "yanked": false,
+      "vcs": {
+        "git": {
+          "sha1": "e3b04b9aa37568f809c7b235343d30e0ee8a509c",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom"
+      },
+      "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-0.8.11.crate",
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-0.8.11",
+      "extractedArchiveFilesVerified": 305
+    },
+    {
+      "name": "turbo-dom-browser-env",
+      "version": "0.8.11",
+      "sha256": "cdacb6f4a2ab7f3ed7d4999aedd31d681d37da21064e78c6b6d2ce3d969cbf97",
+      "bytes": 3720631,
+      "yanked": false,
+      "vcs": {
+        "git": {
+          "sha1": "e3b04b9aa37568f809c7b235343d30e0ee8a509c",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom-browser-env"
+      },
+      "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-browser-env-0.8.11.crate",
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-browser-env-0.8.11",
+      "extractedArchiveFilesVerified": 1507
+    },
+    {
+      "name": "turbo-dom-layout",
+      "version": "0.8.11",
+      "sha256": "ac834b8ed720a84c8d45efb9e6dd1b81c875baaca54db8a84d42d9bdd6812896",
+      "bytes": 7885089,
+      "yanked": false,
+      "vcs": {
+        "git": {
+          "sha1": "e3b04b9aa37568f809c7b235343d30e0ee8a509c",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom-layout"
+      },
+      "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-layout-0.8.11.crate",
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-layout-0.8.11",
+      "extractedArchiveFilesVerified": 552
+    },
+    {
+      "name": "turbo-dom-raster",
+      "version": "0.8.11",
+      "sha256": "abd6198fa4dfc419d1ff35e4d1acb13fb5a7efac8b0fecd27c03c366e03f7e3d",
+      "bytes": 822132,
+      "yanked": false,
+      "vcs": {
+        "git": {
+          "sha1": "e3b04b9aa37568f809c7b235343d30e0ee8a509c",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom-raster"
+      },
+      "cargoCachedArchive": "/Users/grzegorz/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/turbo-dom-raster-0.8.11.crate",
+      "resolvedRegistryPath": "/Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/turbo-dom-raster-0.8.11",
+      "extractedArchiveFilesVerified": 229
+    }
+  ],
+  "recordedDate": "2026-12-19",
+  "scope": "Published registry repin; build and CI acceptance recorded separately",
+  "producerPublishedMain": "e3b04b9aa37568f809c7b235343d30e0ee8a509c",
+  "producerPublishRun": "https://github.com/miaskiewicz/turbo-dom/actions/runs/50259919395",
+  "registryURLsVerified": true,
+  "localSourceReplacement": false,
+  "buildPassed": false,
+  "ciPassed": false,
+  "publicationPerformed": false,
+  "rawEvidence": "/Users/grzegorz/github-flux/turbo-test/.evidence/published-dom-0.8.11-20261219",
+  "cargoFetchLockedPassed": true
+}

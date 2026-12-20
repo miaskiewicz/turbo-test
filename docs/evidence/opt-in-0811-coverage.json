@@ -1,0 +1,449 @@
+{
+  "baseline": "c301da0c6f65225f48316fa079ce83a317efa75f",
+  "rustSourceCommit": "b8adb040642b54bd919bc678b6233eea1789e383",
+  "scope": "Changed owned production Rust lines versus baseline; fifteen full owned JS/generator files and exact changed runtime decisions. Test/vendor/upstream source is not product coverage scope. Not a whole-project coverage gate.",
+  "rust": {
+    "lines": {
+      "mappedChangedLines": 1723,
+      "coveredChangedLines": 1723,
+      "linePercent": 100.0
+    },
+    "compilerBranchOutcomes": {
+      "branchOutcomes": 360,
+      "coveredBranchOutcomes": 360,
+      "branchPercent": 100.0,
+      "codeRegions": 1964,
+      "coveredCodeRegions": 1964
+    },
+    "sourceFiles": [
+      {
+        "path": "build.rs",
+        "sha256": "7c45c87ff89d469e3e3c192fceb3710563a2bf7b4d260348079016544f5487fc",
+        "mode": "diff"
+      },
+      {
+        "path": "src/cli.rs",
+        "sha256": "ca80410aedb377fe2b3a67406f6a581b3bb4f83daa6a1ed3ed413cd7b8dceab4",
+        "mode": "diff"
+      },
+      {
+        "path": "src/coverage.rs",
+        "sha256": "81e8bd1d226a04d56f7ba7ee241d7d3ea810f7cc1c903f01e2c5bbadbb2a3ccf",
+        "mode": "diff"
+      },
+      {
+        "path": "src/coverage_branch.rs",
+        "sha256": "834c11ef4ea55e17ae24c7a6ad994e4f8d77cdab1c1802152af55afe76746695",
+        "mode": "diff"
+      },
+      {
+        "path": "src/coverage_vue.rs",
+        "sha256": "5e24bdd853cd63535d656f6ac971d68e325a42ef217fb87f6e1b40e6309db718",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            367
+          ]
+        ]
+      },
+      {
+        "path": "src/launcher.rs",
+        "sha256": "d3a45c12e6944b5388b60cd48e18ba4360d6ee8cbc6c317a8b5e29f63a9c92ec",
+        "mode": "diff"
+      },
+      {
+        "path": "src/plugin_canvas_axe.rs",
+        "sha256": "f53a32153b9ef5e15f4430cf5752778cab81384d1ede35acec8b745a6f13d3a6",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            143
+          ]
+        ]
+      },
+      {
+        "path": "src/plugin_deep_ws.rs",
+        "sha256": "6186232903f34ef53775fca2988dc0de1851005d6a864e221d7501be795d8c88",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            43
+          ]
+        ]
+      },
+      {
+        "path": "src/plugin_matchers.rs",
+        "sha256": "bdc9d7d0956b6293124041c39eebc41a15533c281127ec9df2c7db3a2d749291",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            112
+          ]
+        ]
+      },
+      {
+        "path": "src/plugin_mocks.rs",
+        "sha256": "4c6d3a3f35b1ce7da7475422eb7ea8d19be87676a545ed26389b6fdb182d13c4",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            71
+          ]
+        ]
+      },
+      {
+        "path": "src/plugin_reporters.rs",
+        "sha256": "661f5747d615a3f6c9285144cd3788fe1be969d72e83f5c878a32ea6384f24a2",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            456
+          ]
+        ]
+      },
+      {
+        "path": "src/plugin_transforms.rs",
+        "sha256": "72fd5a10a493cbaead2c10587a677816cd162a523abeeb3437dcdd3354b4a90b",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            283
+          ]
+        ]
+      },
+      {
+        "path": "src/runner.rs",
+        "sha256": "317a424ec75e8b38c9dcf887f230e12b758441f208f462244f0c9b9a8592263f",
+        "mode": "diff"
+      },
+      {
+        "path": "src/runtime_sources.rs",
+        "sha256": "5d3b4ded49fe53ca83222ac084fb0c91c0cdd436494e56b58eb02b10c4d92e94",
+        "mode": "diff"
+      },
+      {
+        "path": "src/svgr.rs",
+        "sha256": "fab15a3b5e9a7bba92d8cfebb66cfe033e470e906464543e086f1085bf997bed",
+        "mode": "diff",
+        "productionLines": [
+          [
+            1,
+            118
+          ]
+        ]
+      },
+      {
+        "path": "src/vue.rs",
+        "sha256": "0080720818671775107f5b339ef0c039b3cc3034fd1e29af69014197ea2c24b8",
+        "mode": "diff"
+      }
+    ],
+    "measurement": "Actual LLVM file branch arrays, executable CodeRegions, and non-gap hasCount segment-derived executable lines. Exact-source duplicate copies summed/maxed for hit gating, not invocation totals.",
+    "completeSemanticBranchCoverage": false,
+    "limits": [
+      "This gates actual compiler-mapped branch outcomes plus executable code regions on declared current source spans.",
+      "Nightly Rust does not emit branch records for match arms, for-loop desugaring, or ? propagation. Code regions are a supplement, not a fabricated complete semantic branch denominator.",
+      "Unused Rust functions may have only a zero-count function region and no branch records; this is why zero code regions also fail.",
+      "The caller must retain verified build-source hashes and unit exit results. LLVM JSON filenames alone do not prove the binary source.",
+      "Use one llvm-cov export with all instrumented objects when possible. Multiple overlapping exports sum counts; zero/nonzero gating remains valid but counts are not invocation totals."
+    ],
+    "testCorpus": "Combined library unit and native consumer integration runs; final changed production files use fresh counters only, byte-identical production files may reuse earlier counters. Not unit-only coverage.",
+    "latestTestRun": {
+      "libraryUnitPassed": 968,
+      "runnerCMatchersIntegrationPassed": 21,
+      "failed": 0,
+      "rawPhase": "coverage/rust-snapshot-final"
+    },
+    "currentSourceIdentity": {
+      "currentHead": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
+      "measuredRustSourceCommit": "b8adb040642b54bd919bc678b6233eea1789e383",
+      "all16RustSourceHashesUnchanged": true,
+      "files": [
+        {
+          "path": "build.rs",
+          "sha256": "7c45c87ff89d469e3e3c192fceb3710563a2bf7b4d260348079016544f5487fc"
+        },
+        {
+          "path": "src/cli.rs",
+          "sha256": "ca80410aedb377fe2b3a67406f6a581b3bb4f83daa6a1ed3ed413cd7b8dceab4"
+        },
+        {
+          "path": "src/coverage.rs",
+          "sha256": "81e8bd1d226a04d56f7ba7ee241d7d3ea810f7cc1c903f01e2c5bbadbb2a3ccf"
+        },
+        {
+          "path": "src/coverage_branch.rs",
+          "sha256": "834c11ef4ea55e17ae24c7a6ad994e4f8d77cdab1c1802152af55afe76746695"
+        },
+        {
+          "path": "src/coverage_vue.rs",
+          "sha256": "5e24bdd853cd63535d656f6ac971d68e325a42ef217fb87f6e1b40e6309db718"
+        },
+        {
+          "path": "src/launcher.rs",
+          "sha256": "d3a45c12e6944b5388b60cd48e18ba4360d6ee8cbc6c317a8b5e29f63a9c92ec"
+        },
+        {
+          "path": "src/plugin_canvas_axe.rs",
+          "sha256": "f53a32153b9ef5e15f4430cf5752778cab81384d1ede35acec8b745a6f13d3a6"
+        },
+        {
+          "path": "src/plugin_deep_ws.rs",
+          "sha256": "6186232903f34ef53775fca2988dc0de1851005d6a864e221d7501be795d8c88"
+        },
+        {
+          "path": "src/plugin_matchers.rs",
+          "sha256": "bdc9d7d0956b6293124041c39eebc41a15533c281127ec9df2c7db3a2d749291"
+        },
+        {
+          "path": "src/plugin_mocks.rs",
+          "sha256": "4c6d3a3f35b1ce7da7475422eb7ea8d19be87676a545ed26389b6fdb182d13c4"
+        },
+        {
+          "path": "src/plugin_reporters.rs",
+          "sha256": "661f5747d615a3f6c9285144cd3788fe1be969d72e83f5c878a32ea6384f24a2"
+        },
+        {
+          "path": "src/plugin_transforms.rs",
+          "sha256": "72fd5a10a493cbaead2c10587a677816cd162a523abeeb3437dcdd3354b4a90b"
+        },
+        {
+          "path": "src/runner.rs",
+          "sha256": "317a424ec75e8b38c9dcf887f230e12b758441f208f462244f0c9b9a8592263f"
+        },
+        {
+          "path": "src/runtime_sources.rs",
+          "sha256": "5d3b4ded49fe53ca83222ac084fb0c91c0cdd436494e56b58eb02b10c4d92e94"
+        },
+        {
+          "path": "src/svgr.rs",
+          "sha256": "fab15a3b5e9a7bba92d8cfebb66cfe033e470e906464543e086f1085bf997bed"
+        },
+        {
+          "path": "src/vue.rs",
+          "sha256": "0080720818671775107f5b339ef0c039b3cc3034fd1e29af69014197ea2c24b8"
+        }
+      ]
+    }
+  },
+  "javascript": {
+    "sourceCommit": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
+    "allCurrentSourceHashesMatch": true,
+    "sourceFiles": [
+      {
+        "path": "scripts/build-plugin-matchers.mjs",
+        "sha256": "ac0507ce6a3c2e3d60037bf15b7e47bb058f342b3f7d9ba98d4b668ffa0b86b5",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "scripts/bundle-plugin-mocks.mjs",
+        "sha256": "d58217ae5c5f8e10ce5a12471206037100f53dfb814de65df769751b70d728c0",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "scripts/compat/transform-oracle.mjs",
+        "sha256": "94d9220f51c37366075f815ec19842de52c5660907a55130ee56227edcbc17c9",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "scripts/compat/ts-jest-config.cjs",
+        "sha256": "57442700ee6401f2b2cfd21f6a2bfc94112407a26ce71cb0588ae533f8bebe60",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "scripts/install-plugin-fixtures.mjs",
+        "sha256": "770714932747557a620319af52fe26f69ff035efec99a8f694f004042e9ddaf5",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "scripts/svgr-transform.cjs",
+        "sha256": "bf4efaf648f48a713ddaf8376dd24120bdf4b45d6f7c0af3785c735d44fd7179",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "scripts/vue-transform.cjs",
+        "sha256": "4dbf81d50b84e5c6691bb02de86ff88aa2e8c37d0e42cad3dc087caee099dea5",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_axe_adapter.js",
+        "sha256": "bc26d07565c3363e265f54649db820cc7ac0fea06572842b1de3c9ef4d3a9659",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_canvas_axe.js",
+        "sha256": "9f222d8756a2c949c73240edb6bf59c23f398b632eebd214d507e09790324aa9",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_emotion_snapshots.js",
+        "sha256": "337e13361d45541a53c9e02d643389269dae984eee08417b4dec4cbba0341526",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_framework_capture.js",
+        "sha256": "3a7981fdfc7ddc48fa7458921021e5aef96b0c700da62cad425454d8c5239f8c",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_matcher_expect.js",
+        "sha256": "1f531fd814fc5c5c108b4d89de957c1be809608aefaeb03039c6f5d16b264fb4",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_matcher_install.js",
+        "sha256": "3191c72ed00c293a91a037699326fc7cbbf6d33f48e70e4bc3a2d44609f3084a",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_mocks_runtime.js",
+        "sha256": "fa2a225c29811902f210f0e2271902ad8daa1633dc4720f5bac4440860bef2ba",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/plugin_snapshot_serializers.js",
+        "sha256": "9ec7d2c6bcec3c5f4f99f267689c7df574ee028d1ea95f9ce2d5c5b4d62261e4",
+        "mode": "file",
+        "branchLines": null
+      },
+      {
+        "path": "src/runtime.js",
+        "sha256": "66abb4bf45c347534a6a40fcbd7f88cd892fd1dce511684d7ed8107d6496c622",
+        "mode": "fragment",
+        "branchLines": [
+          [
+            1825,
+            1825
+          ],
+          [
+            5775,
+            5775
+          ],
+          [
+            5776,
+            5776
+          ],
+          [
+            5782,
+            5782
+          ],
+          [
+            5784,
+            5784
+          ],
+          [
+            6181,
+            6181
+          ],
+          [
+            11442,
+            11442
+          ],
+          [
+            11457,
+            11457
+          ]
+        ]
+      }
+    ],
+    "unitTests": {
+      "total": 126,
+      "passed": 126,
+      "failed": 0,
+      "skipped": 0
+    },
+    "coverage": {
+      "lines": {
+        "total": 675,
+        "covered": 675,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 880,
+        "covered": 880,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 199,
+        "covered": 199,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 586,
+        "covered": 586,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": "Unknown"
+      }
+    },
+    "allChangedRuntimeDecisionsMappedAndCovered": true,
+    "runtimeDecisionCount": 10,
+    "runtimeOutcomeCount": 21,
+    "limits": "Full owned new JS/generator files plus exact changed runtime decision starts; upstream/vendor excluded. All unit files are committed integration files, no external adapter. Ordinary b8 native binary only used for unchanged deep-type unit; post-snapshot-fix native validation is separately owned by root.",
+    "unitCorpus": "All16 unit files are committed integration source. No external adapter."
+  },
+  "tools": {
+    "rustc": "1.101.0-nightly (1c3a65069 2026-11-02)",
+    "llvm": "23.1.5",
+    "rustflags": "-C instrument-coverage -C opt-level=0 -C debuginfo=1 -Z coverage-options=branch",
+    "LLVM_PROFILE_FILE": "absolute/raw/%p-%m.profraw",
+    "istanbul-lib-instrument": "6.0.3",
+    "jsPreloader": "coverage/js-tools/preload.mjs",
+    "rustTools": "coverage/rust-tools/{prepare.py,compose_identity.py,aggregate.py,lines.py}"
+  },
+  "evidenceRoot": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811",
+  "receipts": {
+    "rustScope": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/export/scope.json",
+    "rustCommands": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/export/commands.json",
+    "rustSourceIdentity": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/composed/source-identity.json",
+    "rustBranchesRegions": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/composed/gaps/aggregate.json",
+    "rustLines": ".evidence/opt-in-issues-0811/coverage/rust-astra-final/composed/lines.json",
+    "javascript": "coverage/js-final-c8951e3/result.json",
+    "javascriptManifest": "coverage/js-final-c8951e3/manifest.json",
+    "javascriptRuntimeScope": "coverage/js-final-c8951e3/runtime-scope-exhaustiveness.json",
+    "rustCurrentSourceIdentity": "coverage/rust-snapshot-final/source-identity.json"
+  },
+  "rawEvidenceRetained": true,
+  "sourceCommit": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
+  "additionalValidation": {
+    "sourceCommit": "c8951e306d1f94dbf87d17af4b1123fc3a294263",
+    "rootReported": {
+      "normalReleaseBuild": "PASS",
+      "clippyAllTargetsDenyWarnings": "PASS",
+      "npmUnitTestsPassed": 249,
+      "legacyTestsPassed": 52,
+      "legacyKnownSkipped": 2,
+      "nativeLibraryTestsPassed": 968,
+      "nativeMatcherIntegrationTestsPassed": 21
+    }
+  }
+}

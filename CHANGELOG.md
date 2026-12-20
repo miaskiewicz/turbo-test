@@ -5,14 +5,60 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [Unreleased]
 
-### Documentation and test references
+## [0.8.11] — 2026-12-19 — Opt-in compatibility
+
+### Added
+
+- Add explicit matcher, mock, accessibility, canvas, reporter, transform and
+  serializer modes for issues #489–#505. Real upstream bundles are used where
+  documented; installed mock packages keep priority. Defaults remain unchanged.
+
+### Changed
+
+- Freeze 0.8.11 feature work. All five root version fields and the local version
+  preflight agree. Use the published DOM-family registry packages; final
+  runner platform CI remains required.
+- Adopt turbo-dom 0.8.11 host contracts: Node worker ports stay separate from
+  browser ports, JS execution selects its DOM isolate, and the runner sets the
+  test URL before guest code.
+- Replace the four local release-candidate DOM checksums with the verified
+  published 0.8.11 registry checksums. Keep every dependency name/version and the
+  genuine V8/Tiny-Skia checksums unchanged. Prior full-suite, coverage and app
+  receipts retain their original source; the registry repin has its own checks.
+- Document all flags, bounded behavior, pinned fixtures and pending checks in
+  [the release notes](docs/RELEASE-NOTES-v0.8.11.md). All root manifest and lock
+  versions are 0.8.11. The bounded adversarial review/fix round is complete. Changed-code
+  line and compiler-branch gates pass; platform/project release gates and published
+  registry validation remain separate. Historical timings are not current-branch proof.
+
+### Fixed
+
+- Keep the invocation working directory when evaluating nested Jest config, so
+  computed ts-jest path mappings match real Jest rather than resolving under
+  the config directory.
+- Reject error-snapshot assertions when a callback returns normally or a direct
+  value is not a function, including update mode. Failed assertions no longer
+  write bogus snapshots; valid promise and falsy-throw Vitest cases keep working.
+
+### Tests
+
+- Run all five kept app suites against the final producer pin: 95,375 passed,
+  zero failed and six unchanged skips across 5,045 files. Preserve source inputs,
+  raw reports and the reviewed Flux calendar/internal-stack title differences.
+  See the [app receipt](docs/evidence/final-app-suites-0.8.11.md).
+- Wait for FileReader’s actual `loadend` event in the codec oracle instead of
+  reading state after a fixed delay, so host load cannot turn an unfinished
+  successful read into a false regression. Preserve all codec/state assertions.
+
+### Documentation
 
 - Use Vitest 5.1.2 as the current parity reference. Retain executable Node/jsdom
   probes and a ranked gap ledger. Retain the original red baseline; scoped fixes
   match paired checks and have two completed adversarial review/fix rounds. See
-  [current fixes and validation](docs/VITEST-5.1.2-FIXES.md) for their own receipts.
-- Refresh README, compatibility and build guides against the 0.8.10 RC, keeping
-  tested Jest contracts separate from newer Vitest findings and historical oracles.
+  [current fixes and validation](vitest.compat.md) for their own receipts.
+- Consolidate the current Vitest, Jest/Node and legacy addon guides. Remove stale
+  progress trackers and duplicated release narratives while keeping source-bound
+  raw receipts and current feature setup examples.
 
 ### Developer tooling
 
@@ -78,7 +124,7 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 - Retain the original red audit and v4 oracles. The new batch matches 580 paired
   API/benchmark/flow comparisons and has two adversarial review/fix rounds,
   116/116 Rust and 556/556 JavaScript changed branch outcomes. See
-  [fixes and validation](docs/VITEST-5.1.2-FIXES.md) for precise scope and limits.
+  [fixes and validation](vitest.compat.md) for precise scope and limits.
 - Cache fixture-resource scans per collection epoch to avoid repeated traversal of
   deep suites; invalidate on scope changes and file reset. A 300-suite cost guard
   and five fresh/reused-worker queue traces protect performance and ordering.
@@ -106,7 +152,6 @@ All notable changes to `@miaskiewicz/turbo-test`. Format based on
 
 ## [0.8.9] — 2026-12-05 — turbo-dom 0.8.9 DOM environment, Node HTTPS clients, filesystem streams
 
-See [release notes](docs/RELEASE-NOTES-v0.8.9.md).
 
 ### Changed
 
@@ -137,7 +182,7 @@ See [release notes](docs/RELEASE-NOTES-v0.8.9.md).
 - Native `node:https.request` / `get` in the Node test environment, using Rustls
   certificate validation, custom CA roots, SNI and HTTP/1.1. TLS handshakes run off
   the guest thread. DOM tests cannot activate this client, including through the
-  native transport entry point. See [HTTPS support](docs/NODE-HTTPS.md).
+  native transport entry point. See [HTTPS support](docs/JEST-AND-NODE.md#https-clients).
 - Legacy `node:url.format` support needed by redirect/download clients, including
   WHATWG options and URL credentials. `unicode: true` remains explicitly unsupported.
 
@@ -164,7 +209,6 @@ See [release notes](docs/RELEASE-NOTES-v0.8.9.md).
 
 ## [0.8.8] — 2026-12-03
 
-See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
 
 ### Added
 
@@ -239,8 +283,8 @@ See [release notes](docs/RELEASE-NOTES-v0.8.8.md).
   exact primitive throws/rejections and bounded callback reentry (#468). Use native Error
   branding across realms; cancellation rejects one observer without promising cancellation
   of native side effects. Preserve per-isolate references across reused files, resume pending
-  delivery after timer reset, and retire failed-worker references. See [async scope](docs/LEGACY-ADDON-ASYNC.md) and
-  [object compatibility](docs/LEGACY-ADDON-OBJECTS.md).
+  delivery after timer reset, and retire failed-worker references. See [async scope](docs/LEGACY-ADDON-BRIDGE.md#callbacks-promises-and-lifetime) and
+  [object compatibility](docs/LEGACY-ADDON-BRIDGE.md#objects-and-references).
 - Add `--since-last-run` to rerun tests with changed recorded dependencies, failed tests,
   and tests without a previous record, without requiring Git.
 - Collect Vite plugin watch-file dependencies for affected-test selection, with a conservative
@@ -269,7 +313,7 @@ they have not been repeated for the `402e2eb4` candidate.
 
 - Reduce the regular TurboFan cumulative inline budget in background-JIT mode, preserving
   small-function inlining. A short UI screen improved wall/CPU; payroll was approximately flat.
-  See `docs/BENCHMARK-v0.8.8-JIT-FOLLOWUPS.md` for drift and CPU qualifications.
+  See `docs/evidence/jit-followups/README.md` for drift and CPU qualifications.
 - Bound background Maglev/TurboFan compiler concurrency and pending optimization work. Relative
   to the initial background-JIT policy, a four-run UI comparison used 3.63% less CPU time and
   2.58% less elapsed time with identical tests. Payroll was effectively flat; these are short
@@ -2279,7 +2323,7 @@ Runner and mocking (turbo-test#31):
   `assert/strict` no longer import as an empty module. Each has working named and default
   exports with Node's behaviour on both loader paths (`assert` is Node's full API); what a
   single context on one thread cannot do throws a clear "not available" error. The
-  supported set is documented in vitest.compat.md (item 6).
+  supported set is documented in `docs/JEST-AND-NODE.md`.
 - A bare `vi.hoisted(...)` after a declared one no longer duplicates the earlier
   declaration in the mock prepass (a SyntaxError that dropped the file's prepass mocks);
   bare calls are replayed too, as vitest hoists every `vi.hoisted` (item 7).
@@ -3811,7 +3855,7 @@ website-global 1,003/0).
   total locking the behaviors above, plus `fixtures/compat/`.
 
 ### Docs
-- Added `vitest.compat.md` — a living CLI/command + `vi`/`expect` API compatibility matrix and
+- Added `vitest.compat.md` (now the consolidated Vitest guide) — a CLI/command + `vi`/`expect` API compatibility matrix and
   prioritized backlog, updated as each batch landed.
 
 ## [0.2.15] — bump turbo-dom to 0.2.2

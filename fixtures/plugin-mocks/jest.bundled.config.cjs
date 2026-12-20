@@ -1,0 +1,1 @@
+module.exports = { ...require('./jest.config.cjs'), moduleNameMapper:{'^jest-date-mock$':'<rootDir>/../../vendor/plugin-mocks/jest-date-mock.cjs','^jest-localstorage-mock$':'<rootDir>/../../vendor/plugin-mocks/jest-localstorage-mock.cjs','^jest-fetch-mock$':'<rootDir>/../../vendor/plugin-mocks/jest-fetch-mock.cjs'} };

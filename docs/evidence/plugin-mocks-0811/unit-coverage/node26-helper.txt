@@ -1,0 +1,23 @@
+✔ fetch compatibility uses only the captured host boolean (0.694958ms)
+✔ Response init accepts dictionaries and rejects primitive init (0.379ms)
+✔ unsigned status conversion matches current Node coercion (0.233667ms)
+✔ Response status defaults, coercion and single getter read are observed (0.279792ms)
+✔ null-body statuses reject even an empty body but allow omitted or null bodies (0.206125ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74.291459
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------
+ℹ file                     | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------
+ℹ src                      |        |          |         | 
+ℹ  plugin_mocks_runtime.js | 100.00 |   100.00 |  100.00 | 
+ℹ -------------------------------------------------------------------------
+ℹ all files                | 100.00 |   100.00 |  100.00 | 
+ℹ -------------------------------------------------------------------------
+ℹ end of coverage report

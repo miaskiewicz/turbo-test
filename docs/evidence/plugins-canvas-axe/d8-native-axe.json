@@ -1,0 +1,89 @@
+{
+  "producerSource": "d8ded834bfb8b4070e8b0e0b3f8aed0ebc78d259",
+  "runnerSource": "1aff4c6f7c8f5c3b65a6ae3f1ab2eee9a35eec3d",
+  "binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/opt-in-issues-0811/binaries/turbo-test-1aff4c6-dom-d8",
+  "binarySha256": "4dafe348ff58024b7d1a7d50aaca4f8da4fee33507b1e76f8467a60ed3c59b25",
+  "screenInjection": false,
+  "flag": "TURBO_AXE=1",
+  "packages": {
+    "jest-axe": "10.0.0",
+    "jest-axe nested axe-core": "4.10.2",
+    "vitest-axe": "0.1.0",
+    "project axe-core": "4.10.3"
+  },
+  "runs": {
+    "installed-jest": {
+      "raw": "/Users/grzegorz/.codex/worktrees/rc0811-opt-canvas-axe/turbo-test/.evidence/canvas-axe-d8-native/real-jest/native.json",
+      "sha256": "a7f4b7a31d3b8e6dc25c88fac4689ee082838469784e8ecd53d080fc44bff899",
+      "success": true,
+      "passed": 1,
+      "failed": 0,
+      "files": 1
+    },
+    "installed-vitest": {
+      "raw": "/Users/grzegorz/.codex/worktrees/rc0811-opt-canvas-axe/turbo-test/.evidence/canvas-axe-d8-native/real-vitest/native.json",
+      "sha256": "33e74e0d89e3ecca6802c235fefaeab6f78f3a6024f5919e2ec24959deb69e77",
+      "success": true,
+      "passed": 1,
+      "failed": 0,
+      "files": 1
+    },
+    "fallback-jest": {
+      "raw": "/private/tmp/tt-canvas-axe-d8-fallback-isolated/fallback-jest.json",
+      "sha256": "ffc0df155cd7e6d9ca4076f5c262c53115811d95b32657ba29fdcf01af8ffb7a",
+      "success": true,
+      "passed": 1,
+      "failed": 0,
+      "files": 1
+    },
+    "fallback-vitest": {
+      "raw": "/private/tmp/tt-canvas-axe-d8-fallback-isolated/fallback-vitest.json",
+      "sha256": "2bbd3e66274831ed494f220cc118bea3e1e3e0d721c3f81a55f4c460f9dacef6",
+      "success": true,
+      "passed": 1,
+      "failed": 0,
+      "files": 1
+    }
+  },
+  "fallbackIsolation": {
+    "root": "/private/tmp/tt-canvas-axe-d8-fallback-isolated",
+    "installedOnly": [
+      "axe-core@4.10.3"
+    ],
+    "excludedAncestorContaminatedRuns": [
+      "/Users/grzegorz/.codex/worktrees/rc0811-opt-canvas-axe/turbo-test/.evidence/canvas-axe-d8-native/fallback/fallback-jest.json",
+      "/Users/grzegorz/.codex/worktrees/rc0811-opt-canvas-axe/turbo-test/.evidence/canvas-axe-d8-native/fallback/fallback-vitest.json"
+    ],
+    "excludedReason": "Parent project had node_modules containing real plugins; those runs are not fallback evidence."
+  },
+  "cases": [
+    "image-alt/button-name good markup yields no violations",
+    "bad markup reports both real engine violation ids",
+    "negative matcher and diagnostic failure",
+    "configureAxe rule selection",
+    "invalid rule rejection",
+    "body restoration after successful and failed audits",
+    "invalid non-markup input rejection"
+  ],
+  "limits": [
+    "Representative two-rule native integration, not all axe rules/browser layout parity.",
+    "Native binary source identity is exact 1aff4c6 with d8 producer, separate from later source-only unit helper refactors.",
+    "No Rust branch coverage claim in this receipt."
+  ],
+  "explicitFallbackResolutionProof": {
+    "jest": {
+      "raw": "/private/tmp/tt-canvas-axe-d8-fallback-isolated/fallback-jest-resolved.json",
+      "sha256": "49c83e86a3bbefc91f93e53d432c4f6b26c7dd5d794a2c6f4eecce0a9ad393f2",
+      "passed": 2,
+      "failed": 0,
+      "assertion": "require.resolve selects __turbo_axe generated adapter, not an installed upstream plugin"
+    },
+    "vitest": {
+      "raw": "/private/tmp/tt-canvas-axe-d8-fallback-isolated/fallback-vitest-resolved.json",
+      "sha256": "695b2aa670498c64bf48f02925aac99e7caa570f74577e61c5c421caf4feb13b",
+      "passed": 2,
+      "failed": 0,
+      "assertion": "require.resolve selects __turbo_axe generated adapter, not an installed upstream plugin"
+    }
+  }
+}

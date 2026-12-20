@@ -87,9 +87,9 @@ Commit compact profile JSON and Markdown findings; keep raw captures at a record
   `turbo_dom_browser_env::browser_env::{install, enabled, reset, flush_ownership}`. Fix DOM behaviour there.
 - V8 is turbo-dom's rusty_v8 fork `turbo-dom-v8` (aliased `v8`). No V8 source is vendored
   here. `bash scripts/check-single-v8.sh` must pass (one turbo-dom-v8, no v8/v8x/turbo-surf-v8).
-- The 0.8.10 release uses verified published DOM-family 0.8.10 crates and a registry-only
-  lockfile; Git patches and generated DOM overrides are removed. Producer-source prep
-  is an explicit optional development mode, not a release requirement. Follow
+- The 0.8.11 release uses verified published DOM-family 0.8.11 registry packages
+  with their real registry checksums and no private local archive replacement.
+  Build, package and platform acceptance remain release gates. Producer-source prep is optional development. Follow
   [BUILDING.md](docs/BUILDING.md) for registry builds and explicit checksum-verified V8 158
   SDK inputs. [RELEASING.md](RELEASING.md) describes the required release checks and
   the tag's registry-only guard.

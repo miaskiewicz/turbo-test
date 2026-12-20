@@ -92,7 +92,7 @@ test('DOM work timers promises and nextTicks remain independent of Node context'
 });
 test('DOM MessagePort resource dispatch keeps its receiver without Node activation',async()=>{
   absent();const channel=new MessageChannel();
-  const received=new Promise(resolve=>channel.port1.on('message',function(value){assert.equal(this,channel.port1);resolve(value);}));
+  const received=new Promise(resolve=>{channel.port1.onmessage=function(event){assert.equal(this,channel.port1);resolve(event.data);};});
   channel.port2.postMessage('delivered');assert.equal(await received,'delivered');
   channel.port1.close();channel.port2.close();await new Promise(resolve=>setImmediate(resolve));absent();
 });

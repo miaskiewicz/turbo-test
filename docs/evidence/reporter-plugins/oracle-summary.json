@@ -1,0 +1,121 @@
+{
+  "scope": "Pinned real Jest reporters; native adapter tests pending integrated fresh build.",
+  "versions": {
+    "jest": "30.5.2",
+    "jest-junit": "17.0.0",
+    "jest-html-reporters": "4.0.0",
+    "jest-silent-reporter": "0.6.0"
+  },
+  "fixtureHashes": {
+    "mixed.spec.cjs": "d8c0c6f558e07b4434c57c07cdcadbdece0e47c73120211f245777ed07476001",
+    "pass.spec.cjs": "f7bc25048894ec024bb1e573847c57dc1874461c2ea803e653ab9e364834a84a",
+    "broken.spec.cjs": "b938610bd6841ab7996b5d8d840ecbb7b92758d87693e92d4071891c3b5fb05c",
+    "package-lock.json": "2087c428b4c9c1886405c3c9c22f096ed721f5849aa2006c364a975eac52d341"
+  },
+  "runs": [
+    {
+      "label": "junit-mixed",
+      "status": 1,
+      "numPassedTests": 1,
+      "numFailedTests": 1,
+      "numPendingTests": 1,
+      "numTodoTests": 1,
+      "failedSuites": 1,
+      "extraEnv": {
+        "JEST_JUNIT_OUTPUT_FILE": "/private/tmp/turbo-reporter-oracle-rc0811/custom/junit.xml",
+        "JEST_SUITE_NAME": "suite <&>",
+        "JEST_JUNIT_TITLE": "{filename}:{classname}:{title}",
+        "JEST_JUNIT_CLASSNAME": "{suitename}/{title}",
+        "JEST_JUNIT_ANCESTOR_SEPARATOR": "/",
+        "JEST_JUNIT_ADD_FILE_ATTRIBUTE": "true"
+      }
+    },
+    {
+      "label": "junit-load",
+      "status": 1,
+      "numPassedTests": 0,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failedSuites": 1,
+      "extraEnv": {
+        "JEST_JUNIT_OUTPUT_FILE": "/private/tmp/turbo-reporter-oracle-rc0811/errors.xml",
+        "JEST_JUNIT_REPORT_TEST_SUITE_ERRORS": "true"
+      }
+    },
+    {
+      "label": "silent-pass",
+      "status": 0,
+      "numPassedTests": 1,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failedSuites": 0,
+      "extraEnv": {}
+    },
+    {
+      "label": "silent-mixed",
+      "status": 1,
+      "numPassedTests": 1,
+      "numFailedTests": 1,
+      "numPendingTests": 1,
+      "numTodoTests": 1,
+      "failedSuites": 1,
+      "extraEnv": {}
+    },
+    {
+      "label": "silent-load",
+      "status": 1,
+      "numPassedTests": 0,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failedSuites": 1,
+      "extraEnv": {}
+    },
+    {
+      "label": "html-mixed",
+      "status": 1,
+      "numPassedTests": 1,
+      "numFailedTests": 1,
+      "numPendingTests": 1,
+      "numTodoTests": 1,
+      "failedSuites": 1,
+      "extraEnv": {
+        "JEST_HTML_REPORTERS_PUBLIC_PATH": "/private/tmp/turbo-reporter-oracle-rc0811/html",
+        "JEST_HTML_REPORTERS_FILE_NAME": "custom.html",
+        "JEST_HTML_REPORTERS_PAGE_TITLE": "custom title",
+        "JEST_HTML_REPORTERS_OPEN_REPORT": ""
+      }
+    },
+    {
+      "label": "html-load",
+      "status": 1,
+      "numPassedTests": 0,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failedSuites": 1,
+      "extraEnv": {
+        "JEST_HTML_REPORTERS_PUBLIC_PATH": "/private/tmp/turbo-reporter-oracle-rc0811/html",
+        "JEST_HTML_REPORTERS_FILE_NAME": "load.html",
+        "JEST_HTML_REPORTERS_OPEN_REPORT": ""
+      }
+    }
+  ],
+  "rawEvidence": "/Users/grzegorz/github-flux/turbo-dom/.evidence/issue-491-499-reporters/oracle",
+  "baseline": {
+    "source": "Exact d4 matched B binary built before reporter changes",
+    "binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/app-perf-d4d16b9f0/binaries/B-turbo-test-0.8.11-d4d16b9f0-matched",
+    "binarySha256": "62bfe4934685c458e0d1ebf152d328fd3c207770361b4a277a313a4cd7fc2bf1",
+    "junit": {
+      "tests": 4,
+      "failures": 1,
+      "todo": "skipped tag present",
+      "rootName": "vitest tests",
+      "classpath": "file display path"
+    },
+    "newBehaviorNotAssumedBroken": true
+  },
+  "upstreamJunit17Quirk": "todo testcase exists but excluded from tests counters and has no skipped tag"
+}

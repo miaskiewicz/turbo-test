@@ -1,8 +1,43 @@
 # Source builds and development
 
-[Back to README](../README.md). Scope: the registry-only 0.8.10 release. See the
-[changelog](../CHANGELOG.md#0810--2026-12-10) and
+[Back to README](../README.md). Scope: 0.8.11 source builds and historical registry validation. See the
+[changelog](../CHANGELOG.md#0811--2026-12-19--opt-in-compatibility) and
 [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
+
+## v0.8.11 registry source build
+
+The local release branch adds explicit compatibility modes. Defaults remain as
+before. See the [complete flag and limit table](RELEASE-NOTES-v0.8.11.md) before
+enabling one. All five root versions are 0.8.11. Registry dependency checks and
+consumer platform/release gates are separate acceptance steps.
+
+The release graph uses the published `turbo-dom`, `turbo-dom-browser-env`,
+`turbo-dom-layout` and `turbo-dom-raster` 0.8.11 packages. Their downloaded crate
+bytes match the registry checksums in the lock; see the
+[published package receipt](evidence/published-dom-0.8.11.json). No private vendor
+replacement or producer checkout is needed. Back up an earlier generated local
+Cargo configuration before removing it, and preserve unrelated user settings.
+V8 158.0.0 and Tiny-Skia 0.11.4 keep their existing genuine registry checksums.
+The local candidate receipts below are historical and keep their exact graph.
+
+The final pin has a [successful build-only receipt](evidence/final-dom-0.8.11-build.json)
+from the ordinary source-owned release target with two jobs. It retains exact
+archive/SDK/binary hashes; earlier test and coverage receipts keep their own graph.
+
+For feature development, run `npm run plugin-fixtures:install -- --all` after
+`npm ci`; each isolated fixture uses its committed lock. This does not install
+these optional packages into the root manifest. Detailed feature guides list
+upstream and native checks separately.
+
+The [0.8.11 local gate receipt](evidence/release-0.8.11-local.json) records the
+verified archive/SDK hashes and actual local results. It distinguishes local
+archive package verification from later published-registry acceptance and
+four-platform/Linux gates. No local override is shipped in the npm or Rust package.
+
+Run source-tree fixture checks before `cargo package`, or keep its generated
+normalized source outside the checkout afterward. That source contains another
+copy of the fixtures and can be collected by fixture-path filters. Preserve the
+crate and verification evidence when relocating generated source.
 
 ## Where it sits: turbo-dom is the shared base
 
@@ -17,9 +52,10 @@ Since 0.6.0 the browser engine lives in one place,
 | `turbo-dom-layout` | HTML/CSS layout | turbo-html2pdf, turbo-surf |
 | `turbo-dom-raster` | synthetic screenshots | turbo-surf, opt-in turbo-test |
 
-The 0.8.10 release uses the published turbo-dom, layout, browser-env and raster
-0.8.10 registry crates. Their downloaded archives, API checksums and VCS metadata were
-verified against producer `934b67ef`. Git patches and the identified generated local DOM
+The current release uses the published turbo-dom, layout, browser-env and raster
+0.8.11 registry crates. The [registry receipt](evidence/published-dom-0.8.11.json)
+records their actual downloaded archive checksums and VCS metadata. The historical
+0.8.10 registry validation used producer `934b67ef`. Git patches and the identified generated local DOM
 overrides have been removed. The six family entries, including V8 and Tiny-Skia, resolve
 from the registry without adding or removing dependency names/versions. Registry builds
 must pass the release gates below; source provenance alone is not acceptance.
@@ -128,14 +164,10 @@ overrides for final package/platform acceptance. Historical benchmark receipts r
 their recorded graph and are not new measurements of a later release graph.
 See [the release procedure](../RELEASING.md) before tagging or publishing.
 
-The earlier Vitest fix receipt records 1,719 passing broad native checks and one upstream
-DOM UTF-16LE TextDecoder failure at its recorded producer revision. Its affected gate
-passed 968 checks; see [that source-bound receipt](VITEST-5.1.2-FIXES.md).
-Later consumer acceptance, selected optimization checks and remaining publication gates
-are described in [0.8.10 release notes](RELEASE-NOTES-v0.8.10.md).
-The earlier [Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) retains
-its own source/test inventory. Neither changed-branch result replaces the full Linux
-release coverage gate or cross-platform acceptance.
+Source-bound [changed-code receipts](evidence/opt-in-0811-coverage.json) record their
+own source and selected scope. They do not replace the full Linux release coverage
+gate or cross-platform acceptance. Historical performance decisions are indexed in
+[the completed study](evidence/perf-0810-study/README.md).
 
 ## How it works
 

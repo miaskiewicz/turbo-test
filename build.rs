@@ -1,6 +1,6 @@
 /// Embedded helpers outside the runner source tree.
 const EMBEDDED_OUTSIDE_SRC: &str = "scripts/vue-transform.cjs";
-const EMBEDDED_TINYBENCH: &str = "vendor/tinybench-6.2.3/index.js";
+const EMBEDDED_SVGR: &str = "scripts/svgr-transform.cjs";
 
 /// A fingerprint of everything that shapes the runner's transforms and runtime (the sources, the
 /// embedded runtime among them, and the locked dependency versions): every cache, the default and
@@ -22,11 +22,13 @@ fn build_id() -> String {
     }
     let mut files = Vec::new();
     walk(std::path::Path::new("src"), &mut files);
+    walk(std::path::Path::new("vendor"), &mut files);
     files.push("Cargo.lock".into());
     files.push("build.rs".into());
     // embedded by src/vue.rs (include_str!), so its content is part of what the build runs
     files.push(EMBEDDED_OUTSIDE_SRC.into());
-    files.push(EMBEDDED_TINYBENCH.into());
+    files.push(EMBEDDED_SVGR.into());
+    files.push("scripts/compat/ts-jest-config.cjs".into());
     files.sort();
     let mut h = std::collections::hash_map::DefaultHasher::new();
     for f in &files {
@@ -38,10 +40,12 @@ fn build_id() -> String {
 
 fn main() {
     println!("cargo:rerun-if-changed=src");
+    println!("cargo:rerun-if-changed=vendor");
     println!("cargo:rerun-if-changed=Cargo.lock");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={EMBEDDED_OUTSIDE_SRC}");
-    println!("cargo:rerun-if-changed={EMBEDDED_TINYBENCH}");
+    println!("cargo:rerun-if-changed={EMBEDDED_SVGR}");
+    println!("cargo:rerun-if-changed=scripts/compat/ts-jest-config.cjs");
     println!("cargo:rustc-env=TT_BUILD_ID={}", build_id());
     // Export the binary's dynamic symbols so dlopen'd native (.node) addons can resolve
     // their undefined `napi_*` imports against our Node-API host implementations.

@@ -1,0 +1,102 @@
+{
+  "scope": "Ordinary release build, staged binary and version banner only; no full suites or consumer coverage repeated",
+  "sourceRoot": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+  "consumerBaseCommit": "56e6ba760fab1a13dd0184ddd1194b63c1db4ce0",
+  "producerSource": "4ad6519a211d9ac2b7e0b31e2d207eead64fe99d",
+  "producerReceipt": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-4ad6519a2-20261217T233514Z/rust-artifacts-receipt.json",
+  "producerReceiptSha256": "9c1b4a6f540d20a2d322d26475796d32e32f8f530fc0546b6e648543db1a033c",
+  "producerFullCIClaimed": false,
+  "registryPublicationClaimed": false,
+  "archives": [
+    {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-4ad6519a2-20261217T233514Z/artifacts/turbo-dom-0.8.11.crate",
+      "bytes": 972382,
+      "sha256": "7644fd2639b8c8a47058f8f39177fcfa136099274a88bcff2131de5c92b3bba3"
+    },
+    {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-4ad6519a2-20261217T233514Z/artifacts/turbo-dom-browser-env-0.8.11.crate",
+      "bytes": 3714448,
+      "sha256": "f5323813a09805e12fad9a6525955c2cd5f744cc589ce6d1aee06e9221867c68"
+    },
+    {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-4ad6519a2-20261217T233514Z/artifacts/turbo-dom-layout-0.8.11.crate",
+      "bytes": 7853235,
+      "sha256": "39ea7ab58f23cd2e84f3a2aa8b87b32e0ba127cfb48f67b4fc766f6efca7ae9b"
+    },
+    {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-4ad6519a2-20261217T233514Z/artifacts/turbo-dom-raster-0.8.11.crate",
+      "bytes": 815564,
+      "sha256": "872d90baaa7f2fb853c4f673c453227f7c865eb31a6d432c79c61a8875bbc7d2"
+    },
+    {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-4ad6519a2-20261217T233514Z/artifacts/turbo-dom-tiny-skia-0.11.4.crate",
+      "bytes": 214225,
+      "sha256": "013f1561b35d97a4757459e5ac31918092d63219a2c1cf1c02f27adc5cbe7fb1"
+    },
+    {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/local-rc-0.8.11-4ad6519a2-20261217T233514Z/artifacts/turbo-dom-v8-158.0.0.crate",
+      "bytes": 424276,
+      "sha256": "570ffdc2204ac2fa339e886ef82d0f400b1ba6b0dd7bb176f8fdab8a932f0b9d"
+    }
+  ],
+  "vendor": "/private/tmp/rc0811-release-vendor-4ad6519a2",
+  "sdk": {
+    "environmentScript": "/private/tmp/pi-strict-sdk-env.sh",
+    "archiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "bindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "build": {
+    "producerSource": "4ad6519a211d9ac2b7e0b31e2d207eead64fe99d",
+    "consumerBaseCommit": "56e6ba760fab1a13dd0184ddd1194b63c1db4ce0",
+    "command": [
+      "cargo",
+      "build",
+      "--release",
+      "--locked",
+      "--offline",
+      "--jobs",
+      "2",
+      "--bin",
+      "turbo-test",
+      "--message-format=json"
+    ],
+    "exitCode": 0,
+    "seconds": 209.33,
+    "inputsUnchanged": true,
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "sourceRoot": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test",
+    "target": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target",
+    "logSHA256": "1c1379e8d6f545294e8c5ba43d3d4d30f54f7ab5faa986c783b65139d41ba8b9",
+    "artifact": {
+      "built": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target/release/turbo-test",
+      "saved": "/Users/grzegorz/github-flux/turbo-dom/.evidence/consumer-final-4ad6519a2/test/turbo-test-4ad6519a2",
+      "sha256": "85f737949da2ce6e3c7a2439a4fc0fad4256b32082d477fa9a63b81f7e8469b7",
+      "bytes": 103621856
+    },
+    "banner": "turbo-test/0.8.11",
+    "bannerExit": 0
+  },
+  "binary": {
+    "built": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/target/release/turbo-test",
+    "saved": "/Users/grzegorz/github-flux/turbo-dom/.evidence/consumer-final-4ad6519a2/test/turbo-test-4ad6519a2",
+    "sha256": "85f737949da2ce6e3c7a2439a4fc0fad4256b32082d477fa9a63b81f7e8469b7",
+    "bytes": 103621856,
+    "staged": "/Users/grzegorz/.codex/worktrees/rc0811-opt-in/turbo-test/bin/turbo-test-darwin-arm64",
+    "banner": "turbo-test/0.8.11"
+  },
+  "previousPinReceipt": "final-dom-0.8.11-1729-build.json",
+  "prior1729Binary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/consumer-final-4ad6519a2/test/prior-1729-turbo-test",
+  "unchangedPriorFeatureFilesVerified": 32,
+  "testsRun": false,
+  "coverageRerun": false,
+  "sourceFeatureChanges": false,
+  "remoteCIStarted": false,
+  "historicalEvidence": [
+    "docs/evidence/release-0.8.11-local.json",
+    "docs/evidence/opt-in-0811-coverage.json"
+  ],
+  "historicalEvidenceRelabeled": false,
+  "perfAssetsTouched": false,
+  "published": false,
+  "buildOnly": true
+}

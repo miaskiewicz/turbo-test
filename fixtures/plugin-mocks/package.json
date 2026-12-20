@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "@fetch-mock/vitest": "0.2.18",
+    "esbuild": "0.28.2",
+    "jest": "30.5.2",
+    "jest-date-mock": "1.0.10",
+    "jest-environment-jsdom": "30.5.2",
+    "jest-fetch-mock": "4.2.0",
+    "jest-localstorage-mock": "2.4.26",
+    "vitest": "5.1.2",
+    "vitest-fetch-mock": "0.4.5"
+  }
+}

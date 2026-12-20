@@ -1,92 +1,104 @@
-# Vitest, Jest and Node compatibility — v0.8.10 release candidate
+# Vitest compatibility
 
-This index describes supported areas and explicit boundaries. It does not claim complete
-Vitest, Jest, Node, Vite-plugin or browser compatibility. The candidate is not yet published.
-Detailed older audit rows are preserved in [the historical tracker](docs/VITEST-COMPAT-history.md);
-they are not current support claims.
+Turbo-test runs supported Vitest test APIs in its own Rust/V8 runtime. It does not
+load the real Vitest runner. DOM suites use turbo-dom; Node suites use the native
+Node compatibility layer. This guide describes the current release branch, including
+explicit v0.8.11 candidate modes. All root manifests and lock versions are 0.8.11;
+publication remains pending.
 
-## CLI and configuration
+## Run a suite
 
-| Area | Current scope |
+```sh
+npm install --save-dev @miaskiewicz/turbo-test
+npx turbo-test
+npx turbo-test src/button.test.tsx --jobs 4
+```
+
+Existing imports from `vitest` resolve to the runner's API. Globals and explicit
+imports are supported. See [CLI and discovery](docs/CLI.md), [configuration](docs/CONFIGURATION.md),
+[TypeScript declarations](docs/CLI.md#typescript-types-bundled-subset), and the separate
+[Jest/Node contract](docs/JEST-AND-NODE.md). Finding a package never enables a new mode.
+
+## Supported behavior
+
+| Area | Tested scope |
 | --- | --- |
-| Discovery and selection | Project include/exclude patterns, path/name filters, shards, `--changed [ref]` and Git-free `--since-last-run`. Missing inputs and incomplete watch graphs trigger conservative reruns. |
-| Configuration | `--config` selects supported static Vitest/Vite or Jest settings, including environments, setup files, aliases and runtime flags. Jest and Vitest global hooks have separate paired controls; current Vitest fixes cover literal `globalSetup` paths and `provide`/`inject`. Arbitrary computed expressions are not evaluated. |
-| Reporters | Native default/verbose/dot/JSON/JUnit/TAP and output-file forms; see [CLI details](docs/CLI.md). |
-| Coverage | Native V8 line/function coverage and derived statement/branch reports, configured thresholds and supported report formats. This is separate from the Rust coverage gate. |
-| Watch/browser modes | Leading watch/dev tokens are run aliases, not an interactive watch server. No Vitest browser UI or full browser-mode implementation. |
+| Tests and hooks | Nested suites, selection, parameterized tests, retries, skip/fail modes, task context, and supported `aroundEach`/`aroundAll` lifecycle forms. |
+| Assertions | Chai-backed expect, custom/soft assertions, independent local expect state, assertion counts, awaited promise assertions and failure tracking for unawaited assertions. |
+| Polling | Hard deadlines, timeout cancellation and cancellation context. A late successful callback does not erase a timeout. |
+| Fixtures | Dependency injection, test/worker scope, automatic fixtures, option tuples and setup/body/cleanup lifetimes. Unsupported forms fail explicitly. |
+| Mocks | Function/class mocks, spies, conditional `vi.when`, object graph identity, reset/restoration, module factories and supported hoisting. Nested invalid hoisted calls fail collection. |
+| Timers | Supported fake timers, Date/Temporal clock controls and exclusions. Real engine I/O stays separate from fake user jobs. |
+| Setup/config | Supported literal global setup/teardown, cleanup returns, static provide/inject and setup-provided rich values. Jest hooks have their own implementation and tests. |
+| Snapshots | File/inline snapshots, property matchers and supported serializer hooks. Error snapshots require a throwing callback or supported promise assertion; normal returns cannot create snapshots, even with `-u`. |
+| Benchmarks/artifacts | Supported context benchmark and artifact APIs. Tinybench 6.2.3 is embedded and loads only when benchmarks run. |
+| Coverage | Native V8 data with source mapping, derived statement/branch reports, thresholds and supported output formats. See the CLI for include/exclude and coverage-all behavior. |
 
-See [CLI and coverage](docs/CLI.md) and [configuration/aliases](docs/CONFIGURATION.md).
-The npm CLI is a thin launcher; parsing and discovery live in `src/launcher.rs` and
-`src/cli.rs`, while execution lives in `src/runner.rs` and `src/runtime.js`.
+Vitest and Jest keep different mock-reset, namespace, teardown and asynchronous-error
+contracts. This table is a tested subset, not full upstream API or compiler parity.
 
-## Tests, mocks and frameworks
+## Opt-in plugin modes
 
-Tests, assertions, snapshots, fixtures, mocks and timers have tested supported forms.
-Jest and Vitest retain their own reset, namespace, teardown, fake-job and error-reporting
-contracts. CommonJS mocks and native ESM mocks use separate registries. Supported Jest
-hooks share one module cache and can dynamically import ESM helpers with top-level await
-and import metadata. Global callbacks receive the documented selection/worker metadata,
-not every normalized upstream configuration field.
+The [candidate feature matrix](docs/RELEASE-NOTES-v0.8.11.md#choose-only-the-modes-your-suite-needs)
+lists all 17 groups, flags and guides. Shared plugin guides hold their own examples
+and limits rather than duplicating them here:
 
-See [Node/Jest support and tested Jest contracts](docs/JEST-AND-NODE.md).
-The [0.8.10 Jest/Node audit](docs/evidence/jest-node-parity-v0.8.10.json) adds 112
-paired probes against Jest 30.5.2 on Node 26.11.0. Vitest 5.1.2 is a newer parity
-reference, not proof of support for all Vitest 5 behavior. Older Vitest oracles remain
-scoped to their recorded versions. These contracts do not establish full upstream parity.
+- [Matchers/Emotion](docs/PLUGIN-MATCHERS.md), [fetch/storage/date mocks](docs/PLUGIN-MOCKS.md),
+  [deep/WebSocket mocks](docs/PLUGIN-DEEP-WEBSOCKET.md).
+- [Canvas mocks](docs/PLUGIN-CANVAS-MOCK.md), [real axe accessibility](docs/PLUGIN-AXE.md),
+  [Vue and serializers](docs/PLUGIN-VUE-SERIALIZERS.md).
+- [Transforms](docs/compat/TRANSFORM-PLUGINS.md), [SVGR](docs/SVGR-COMPAT.md),
+  [reporters](docs/PLUGIN-REPORTERS.md).
 
-The [Vitest 5.1.2 audit](docs/VITEST-5.1.2-PARITY-AUDIT.md) preserves the red baseline,
-including false passes for unawaited assertions/late polling and missing mock, fixture
-and config behavior. The release fixes have matching scoped API,
-benchmark and runner controls in Node and jsdom. Two adversarial review/fix rounds
-are complete; see [current fixes and validation](docs/VITEST-5.1.2-FIXES.md).
-This is not a complete Vitest 5 compatibility claim.
+The default config reader handles documented static forms. The explicit transform
+modes add selected real config/helper evaluation; they do not run arbitrary Vite
+hooks or a complete Babel/SWC/type-checking pipeline. Browser providers, browser UI
+and an interactive watch server are not provided. Leading watch/dev tokens remain
+run aliases. Coverage and source maps retain the documented transform limits.
 
-Config/hook parity is framework-specific. Current Vitest controls cover setup errors,
-nonfunction exports, returned cleanup, named setup/teardown, static `provide` and
-`inject`, and setup-provided rich values. These use the separate Vitest path, not
-an inference from passing Jest hooks. Arbitrary computed configuration remains outside
-the static reader's scope.
+## Failure and cleanup rules
 
-## Node built-in modules
+Unhandled errors fail the run by default. `dangerouslyIgnoreUnhandledErrors` can keep
+diagnostics while allowing an otherwise passing Vitest run; CLI false overrides
+config. Assertions, hooks, module loads, coverage and Jest task failures still fail.
 
-| Area | Current scope |
+Clean up listeners, timers and imported mock state when reusing isolates. Fresh
+isolates and reused workers have different lifetimes; a passing single-file check
+does not prove cross-file reset behavior. Snapshot update settings respect CI.
+
+## Validation and reproductions
+
+The pinned reference is Vitest 5.1.2 on Node 26.11.0, with jsdom 31.0.1 used for
+independent reference fixtures. Turbo-test DOM execution still uses turbo-dom.
+Old Vitest-version receipts remain scoped to their recorded inputs.
+
+The original 2026-12-08 audit found 26 families across 186 comparisons. Those were
+pre-fix results, not current open-gap claims. The later paired fix batch and two
+review rounds cover assertion ownership/polling, mock graphs/classes, fixture and
+around-hook lifetimes, setup/provide and benchmark/artifact behavior. Retained
+machine receipts preserve both red and green evidence:
+
+| Receipt | Use |
 | --- | --- |
-| Crypto | Native MD5/SHA-1/SHA-256 hashes/HMAC and bounded PBKDF2 variants; supported cipher/hash/curve discovery, keypair/EC/PKCS8 and WebCrypto forms. Enumeration lists supported operations; other algorithms and derivation forms retain documented limits. |
-| Streams and Console | Real in-memory lifecycle, pipeline/finished, `stream/consumers`, stream-backed `Console`, and supported compression/socket streams. Stream constructors support legacy calls and modern subclasses. These are bounded Node surfaces. |
-| Filesystem | Native sync, callback and promise forms, private temporary paths, supported descriptors/handles, copies, globbing and watching. Advanced options remain limited. |
-| Networking | Bounded loopback TCP/HTTP, Node HTTPS clients, Unix-domain streams and HTTP `socketPath` on Unix. Standard HTTP/HTTPS Agent options, callable construction, default ports and socket cleanup are supported; per-Agent pools/queues and custom connection hooks remain unsupported. `fetch` retains separate limits. |
-| Processes | Supported synchronous processes and owned Unix async spawn/exec forms with lifecycle/stdio limits. No complete process API claim. |
-| Compression | Real native buffer/stream compression, including supported zlib and Brotli formats/options. |
-| VM | Native V8 contexts, Script syntax checks and `compileFunction` with context extensions, parsing contexts, cached data and dynamic import callbacks/attributes. Contextual constructors transfer sandbox state. Advanced upstream options remain bounded. |
-| Workers | Main-thread metadata and supported MessagePorts. `worker_threads.Worker` remains unsupported. |
-| Other modules | Buffer, URL, path, util, assert, events, timers and other supported fields are documented in the Node guide. Importable module names do not imply all operations work. |
+| [API red baseline](docs/evidence/vitest-5.1.2-api-audit.json), [flow red baseline](docs/evidence/vitest-5.1.2-flow-audit.json), [family index](docs/evidence/vitest-5.1.2-gap-index.json) | Original repro IDs, findings and source hashes. |
+| [Paired final results](docs/evidence/vitest-5.1.2-final-paired.json), [validation](docs/evidence/vitest-5.1.2-validation.json), [changed branches](docs/evidence/vitest-5.1.2-changed-branches.json) | Source-bound fix/review proof, not current whole-project acceptance. |
+| [v0.8.11 changed-code receipt](docs/evidence/opt-in-0811-coverage.json) | Exact newer source scope and measured line/branch gates. |
 
-The earlier tracker incorrectly called all networking, processes and compression load-time
-stubs and said VM contexts always throw. Those statements no longer describe this release.
-The 0.8.10 candidate implements supported crypto enumeration and `stream/consumers`;
-their focused tests do not establish full downstream package compatibility. Selected
-packages can use the existing opt-in Node bridge;
-its bounded references and value/callback restrictions are not a general Node fallback.
+Run the current source against the real pinned fixtures after preparing dependencies
+and a matching native build. Use fresh scratch paths and an explicit binary:
 
-See [the current Node guide and limits](docs/JEST-AND-NODE.md),
-[Node-API addons](docs/node-api.md), and [legacy bridge limits](docs/LEGACY-ADDON-BRIDGE.md).
+```sh
+python3 scripts/agent/vitest-parity-audit.py --work /private/tmp/tt-vitest-api --report /private/tmp/tt-vitest-api.json
+python3 scripts/agent/vitest-flow-audit.py --work /private/tmp/tt-vitest-flow --report /private/tmp/tt-vitest-flow.json
+```
 
-## DOM and painting
+Both drivers accept `--binary` and `--profiles`; their defaults compare Node and DOM
+profiles. Exit 1 means a measured difference; exit 2 or an exception means reference
+or inventory validation failed. A deliberate negative fixture is not itself a runner
+failure. Native regressions live in `tests/vitest_v5_parity.rs` and adjacent targets.
 
-DOM environments use turbo-dom rather than a browser or upstream jsdom/happy-dom.
-Native document-stream operations have explicit markup/script limits. Optional raster
-capture paints restricted static light-DOM fixtures using explicit CSS and bundled fonts;
-it is inactive unless enabled and is not a browser screenshot API.
-
-See [DOM capture](docs/DOM-RASTER.md) and [compatibility notes](docs/JEST-AND-NODE.md#compatibility-notes).
-
-## Validation
-
-The [preceding Jest/Node receipt](docs/evidence/jest-node-parity-v0.8.10.json) identifies
-its source, dependency revision and probe inventory. Its changed-production branch coverage
-is separate from later Vitest fixes and the pending full Linux release gate. That recorded
-full suite had the upstream DOM UTF-16LE TextDecoder failure, also isolated by
-`tests/data/compat-0810/dom-decoder.test.cjs`.
-
-[Older measurement receipts](docs/RELEASE-NOTES-v0.8.8.md) retain their tested source and
-qualifications. Historical passes do not prove every later pin or consumer suite.
+Historical decoder failures and timing samples keep their original source labels.
+The runner's later FileReader host-decoder fix does not establish full producer
+TextDecoder encoding support. Local changed-code coverage does not replace Linux's
+99.75% whole-project gate or cross-platform release checks. See [building](docs/BUILDING.md)
+and [releasing](RELEASING.md) for current acceptance requirements.

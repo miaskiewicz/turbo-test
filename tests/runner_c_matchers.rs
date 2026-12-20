@@ -80,6 +80,48 @@ fn failed_matchers_throw_what_vitest_throws() {
 }
 
 #[test]
+fn error_snapshots_require_a_throw_even_during_update() {
+    let p = Project::new("rc-error-snapshot-throw");
+    let source = r#"test('inline', () => expect(() => {}).toThrowErrorMatchingInlineSnapshot(`undefined`));
+test('new inline', () => expect(() => 123).toThrowErrorMatchingInlineSnapshot());
+test('file', () => expect(() => 123).toThrowErrorMatchingSnapshot());
+test('value', () => expect(42).toThrowErrorMatchingInlineSnapshot(`42`));"#;
+    p.file("snap.test.js", source);
+    let r = turbo_test(&p.dir, &["--reporter", "json", "-u", "snap.test.js"], &[]);
+    assert_eq!(r.code, Some(1), "{}", r.all());
+    let report = common::json_report(&r);
+    assert_eq!(report["numFailedTests"], 4, "{}", r.all());
+    assert_eq!(report["snapshot"]["total"], 0);
+    assert!(!p.path("__snapshots__/snap.test.js.snap").exists());
+    assert_eq!(
+        std::fs::read_to_string(p.path("snap.test.js")).unwrap(),
+        source
+    );
+}
+
+#[test]
+fn error_snapshots_keep_vitest_promise_and_falsy_throw_semantics() {
+    // Vitest 5.1.2 snapshots the actual value, including a thrown undefined.
+    let p = Project::new("rc-error-snapshot-values");
+    p.file(
+        "snap.test.js",
+        r#"test('rejected', () => expect(Promise.reject(new Error('boom'))).rejects.toThrowErrorMatchingSnapshot());
+test('inline', () => expect(Promise.reject(new Error('boom'))).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: boom]`));
+test('resolved', () => expect(Promise.resolve(42)).resolves.toThrowErrorMatchingInlineSnapshot(`42`));
+test('undefined', () => expect(() => { throw undefined; }).toThrowErrorMatchingInlineSnapshot(`undefined`));
+test('null', () => expect(() => { throw null; }).toThrowErrorMatchingInlineSnapshot(`null`));
+test('zero', () => expect(() => { throw 0; }).toThrowErrorMatchingInlineSnapshot(`0`));"#,
+    );
+    let snapshot = "// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html\n\nexports[`rejected 1`] = `[Error: boom]`;\n";
+    p.file("__snapshots__/snap.test.js.snap", snapshot);
+    let r = turbo_test(&p.dir, &["--reporter", "json", "snap.test.js"], &[]);
+    assert_eq!(r.code, Some(0), "{}", r.all());
+    let report = common::json_report(&r);
+    assert_eq!(report["numPassedTests"], 6, "{}", r.all());
+    assert_eq!(report["snapshot"]["matched"], 6);
+}
+
+#[test]
 fn snapshot_files_are_vitests() {
     // turbo-test#73: turbo-test wrote (and expected) its own snapshot format, so a file vitest
     // wrote mismatched. `f.test.js.snap` is the file vitest 4.1.12 writes for `f.test.js`.

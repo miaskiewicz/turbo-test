@@ -23,8 +23,24 @@ probe('HTTP Agent names cover default and local address',()=>{
 probe('HTTP Agent invalid scheduling',()=>probe.error(()=>new (require('node:http').Agent)({scheduling:'random'})));
 probe('HTTP rejects invalid agent',()=>probe.error(()=>require('node:http').request({agent:{}})));
 probe('HTTP rejects agent protocol mismatch',()=>{const a=new (require('node:http').Agent)();a.protocol='https:';return probe.error(()=>require('node:http').request({agent:a}));});
+// Node 26.11 uses a direct null prototype; 26.15 uses an empty null-rooted one.
+function safeAgentOptionsPrototype(options) {
+ const parent=Object.getPrototypeOf(options);
+ return options.constructor===undefined && (parent===null ||
+  (Object.getPrototypeOf(parent)===null && Reflect.ownKeys(parent).length===0));
+}
 probe('HTTP Agent callable constructor and options identity',()=>{
- const {Agent}=require('node:http');const a=Agent({keepAlive:true});return {instance:a instanceof Agent,constructor:a.constructor===Agent,nullOptions:Object.getPrototypeOf(a.options)===null,noDelay:a.options.noDelay};
+ const empty=Object.create(null);
+ for(const [options,safe] of [[Object.create(null),true],[Object.create(empty),true],
+  [{},false],[Object.create({}),false],
+  [Object.create(Object.assign(Object.create(null),{constructor:undefined})),false],
+  [Object.create(Object.assign(Object.create(null),{pollution:true})),false]]) {
+  expect(safeAgentOptionsPrototype(options)).toBe(safe);
+ }
+ const {Agent}=require('node:http');const a=Agent({keepAlive:true});
+ return {instance:a instanceof Agent,constructor:a.constructor===Agent,
+  safeOptionsPrototype:safeAgentOptionsPrototype(a.options),
+  optionsConstructorUndefined:a.options.constructor===undefined,noDelay:a.options.noDelay};
 });
 probe('HTTP Agent edge defaults and limits',()=>{
  const {Agent}=require('node:http');return [null,{keepAliveMsecs:0,maxFreeSockets:0},{keepAlive:'yes'},{noDelay:false},{scheduling:''},{maxTotalSockets:0},{maxTotalSockets:null},{maxTotalSockets:'2'},{maxTotalSockets:NaN},{maxTotalSockets:1.5},{defaultPort:81,protocol:'custom:'}].map(options=>{

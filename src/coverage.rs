@@ -18,6 +18,8 @@ use base64::Engine;
 
 #[path = "coverage_source.rs"]
 pub(crate) mod source;
+#[path = "coverage_vue.rs"]
+pub(crate) mod vue;
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 pub fn enable() {
@@ -434,6 +436,7 @@ struct BranchCC {
 }
 
 struct ScriptMeta {
+    vue: Option<Arc<vue::Projection>>,
     prefix: usize,                       // CJS wrapper lines, or zero for native ESM
     line_start: Vec<usize>,              // UTF-16 line starts of the compiled source
     genmap: HashMap<u32, u32>,           // gen line -> src line (first segment) — line coverage
@@ -579,7 +582,15 @@ fn build_meta(
     prefix: usize,
 ) -> Option<Arc<ScriptMeta>> {
     scan_ignore_directive(file, orig_source);
-    decode_inline_map(wrapped).map(|(genmap, segments)| {
+    let component = vue::compiled(file);
+    let orig_source = component
+        .as_ref()
+        .map_or(orig_source, |component| component.source.as_str());
+    let mapping = component
+        .as_ref()
+        .map(|component| parse_mappings_full(&component.mappings))
+        .or_else(|| decode_inline_map(wrapped));
+    mapping.map(|(genmap, segments)| {
         let u16s: Vec<u16> = wrapped.encode_utf16().collect();
         let mut line_start = vec![0usize];
         for (i, &c) in u16s.iter().enumerate() {
@@ -588,7 +599,13 @@ fn build_meta(
             }
         }
         // parse the original source ONCE → branch decision points + statement starts, in (line, col).
-        let (raw_branches, raw_stmts) = crate::coverage_branch::extract_all(file, orig_source);
+        let syntax_path = if component.is_some() {
+            file.with_extension("vue.ts")
+        } else {
+            file.to_owned()
+        };
+        let (raw_branches, raw_stmts) =
+            crate::coverage_branch::extract_all(&syntax_path, orig_source);
         let branches = raw_branches
             .into_iter()
             .map(|b| BranchCC {
@@ -614,6 +631,9 @@ fn build_meta(
         let leads = segment_leads(&gen16, &orig16, &segments);
         let blank_first = blank_first_segments(&gen16, &segments);
         Arc::new(ScriptMeta {
+            vue: component
+                .as_ref()
+                .map(|component| Arc::clone(&component.projection)),
             prefix,
             line_start,
             genmap,
@@ -934,6 +954,15 @@ fn map_script_meta(
     ranges: &[(usize, usize, i64)],
     funcs: &[(String, usize, i64)],
 ) {
+    if meta.vue.is_some() {
+        vue::lines(meta, ranges);
+    } else {
+        map_source_lines(file, meta, ranges);
+    }
+    map_functions(file, meta, funcs);
+}
+
+fn map_source_lines(file: &Path, meta: &ScriptMeta, ranges: &[(usize, usize, i64)]) {
     let line_start = &meta.line_start;
     let genmap = &meta.genmap;
 
@@ -979,7 +1008,9 @@ fn map_script_meta(
             record(file, src_line, count.max(0) as u64);
         }
     }
+}
 
+fn map_functions(file: &Path, meta: &ScriptMeta, funcs: &[(String, usize, i64)]) {
     // function coverage — each function's outer range start offset → its declaration line. A
     // function in esbuild's interop prologue (an export getter `name: () => name`) is not one of
     // the source's functions.
@@ -987,7 +1018,15 @@ fn map_script_meta(
         let Some(li) = meta.code_line(*start) else {
             continue;
         };
-        if let Some(src_line) = src_line_of(li) {
+        if let Some(projection) = &meta.vue {
+            projection.function(gen_to_orig(meta, *start), name, (*count).max(0) as u64);
+            continue;
+        }
+        if let Some(src_line) = meta
+            .genmap
+            .get(&((li - meta.prefix) as u32))
+            .map(|&line| line + 1)
+        {
             let n = if name.is_empty() {
                 "(anonymous)"
             } else {
@@ -1061,7 +1100,6 @@ fn map_branches_meta(file: &Path, meta: &ScriptMeta, ranges: &[(usize, usize, i6
     let count_at = |p: OrigPos| innermost(&oranges, p).map(|r| r.2).unwrap_or(0).max(0) as u64;
     for (block, br) in meta.branches.iter().enumerate() {
         let block_id = block as u32;
-        let line = br.decision.0 + 1; // 1-based source line of the decision
         let block_count = count_at(br.decision);
         let reached = block_count > 0;
         if br.implicit_else && br.arms.len() == 2 {
@@ -1075,11 +1113,11 @@ fn map_branches_meta(file: &Path, meta: &ScriptMeta, ranges: &[(usize, usize, i6
             // `if` may belong to a later nested function).
             let then_taken = count_at(br.arms[0]);
             let else_taken = block_count.saturating_sub(then_taken);
-            record_branch(file, block_id, 0, line, reached, then_taken);
-            record_branch(file, block_id, 1, line, reached, else_taken);
+            vue::branch(file, meta, br, block_id, 0, reached, then_taken);
+            vue::branch(file, meta, br, block_id, 1, reached, else_taken);
         } else {
             for (i, &arm) in br.arms.iter().enumerate() {
-                record_branch(file, block_id, i as u32, line, reached, count_at(arm));
+                vue::branch(file, meta, br, block_id, i as u32, reached, count_at(arm));
             }
         }
     }
@@ -1100,9 +1138,8 @@ fn map_statements_meta(file: &Path, meta: &ScriptMeta, ranges: &[(usize, usize, 
     let oranges = orig_ranges(meta, ranges);
     let count_at = |p: OrigPos| innermost(&oranges, p).map(|r| r.2);
     for (idx, &pos) in meta.statements.iter().enumerate() {
-        let line = pos.0 + 1; // 1-based source line of the statement
         let count = count_at(pos).unwrap_or(0).max(0) as u64;
-        record_stmt(file, idx as u32, line, count);
+        vue::statement(file, meta, pos, idx as u32, count);
     }
 }
 
@@ -1155,10 +1192,13 @@ impl Row {
 /// Walk the cwd for source files matching the include globs that were never executed, and inject
 /// them into COV with every non-blank line counted at zero hits. Called when `--coverage-all` /
 /// `coverage.all: true` is set, so the report denominator reflects the full source surface.
-fn inject_unexecuted_files() {
+fn inject_unexecuted_files() -> bool {
     let inc = INCLUDE.lock().unwrap().clone();
     if inc.is_empty() {
-        return;
+        return true;
+    }
+    if !valid_vue_coverage_mode() {
+        return false;
     }
     let exc = EXCLUDE.lock().unwrap().clone();
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -1170,10 +1210,39 @@ fn inject_unexecuted_files() {
         .map(|m| m.keys().map(|k| canonical(k)).collect())
         .unwrap_or_default();
     for file in discover_source_files(&cwd, &inc, &exc) {
-        if !existing.contains(&canonical(&file)) {
-            inject_zero_file(&file, &std::fs::read_to_string(&file).unwrap_or_default());
+        if !existing.contains(&canonical(&file)) && !inject_unexecuted_file(&file) {
+            return false;
         }
     }
+    true
+}
+
+fn valid_vue_coverage_mode() -> bool {
+    if let Err(error) = crate::vue::coverage_mode() {
+        eprintln!("Vue coverage-all configuration: {error}");
+        return false;
+    }
+    true
+}
+
+fn inject_unexecuted_file(file: &Path) -> bool {
+    let source = std::fs::read_to_string(file).unwrap_or_default();
+    scan_ignore_directive(file, &source);
+    if is_ignored(file) {
+        return true;
+    }
+    if crate::vue::is_component(file) && crate::vue::coverage_enabled() {
+        if let Err(error) = vue::zero_component(file) {
+            eprintln!(
+                "Vue coverage-all compile failed: {}: {error}",
+                file.display()
+            );
+            return false;
+        }
+    } else {
+        inject_zero_file(file, &source);
+    }
+    true
 }
 
 fn canonical(p: &Path) -> PathBuf {
@@ -1215,16 +1284,25 @@ fn inject_zero_file(file: &Path, src: &str) {
 /// tools' config files (`vite.config.ts`, not `app.config.ts`), `test/` / `tests/` at the root,
 /// `__tests__` / `__mocks__`, and anything that is not a JS/TS source.
 fn default_coverage_excluded(rel: &str) -> bool {
-    const SOURCE: [&str; 8] = ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"];
     let name = rel.rsplit('/').next().unwrap_or(rel);
     let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
     let first_dir = rel.split('/').next().filter(|_| rel.contains('/'));
-    !SOURCE.contains(&ext)
+    !source_extension(ext)
         || stem.ends_with(".d")
         || is_test_stem(stem.strip_suffix("-d").unwrap_or(stem))
         || is_tool_config(stem)
         || matches!(first_dir, Some("test" | "tests"))
         || rel.split('/').any(|c| c == "__tests__" || c == "__mocks__")
+}
+
+fn source_extension(extension: &str) -> bool {
+    let vue = extension == "vue" && crate::vue::coverage_enabled();
+    source_extension_with_vue(extension, vue)
+}
+
+fn source_extension_with_vue(extension: &str, vue: bool) -> bool {
+    const SOURCE: [&str; 8] = ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"];
+    SOURCE.contains(&extension) || (vue && extension == "vue")
 }
 
 /// `a.test`, `a-spec`, `a.bench` …: a test / benchmark marker as the stem's last part.
@@ -1280,8 +1358,8 @@ fn is_coverable(path: &Path, root: &Path, inc: &[String], exc: &[String]) -> boo
 /// passed (or no thresholds were configured), `false` if any threshold was unmet — the caller
 /// turns a `false` into a non-zero process exit.
 pub fn report() -> bool {
-    if ALL.load(Ordering::Relaxed) {
-        inject_unexecuted_files();
+    if ALL.load(Ordering::Relaxed) && !inject_unexecuted_files() {
+        return false;
     }
     let g = COV.lock().unwrap();
     let map = g.as_ref();

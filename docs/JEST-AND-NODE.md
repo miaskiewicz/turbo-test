@@ -1,8 +1,10 @@
 # Jest and Node compatibility
 
-[Back to README](../README.md). Scope: the registry-only 0.8.10 release. See the
-[changelog](../CHANGELOG.md#0810--2026-12-10) and
-[Jest/Node audit receipt](evidence/jest-node-parity-v0.8.10.json) for changes and validation scope.
+[Back to README](../README.md). This guide describes the current branch's bounded
+Jest and native Node contracts. The v0.8.11 candidate adds only explicit opt-in
+[plugin and transform modes](RELEASE-NOTES-v0.8.11.md); defaults remain unchanged.
+The [changelog](../CHANGELOG.md) holds release history. Historical audit receipts
+remain source-bound and do not establish final candidate acceptance.
 
 ## Jest compatibility (experimental)
 
@@ -33,8 +35,10 @@ phases, aliases, runtime flags and dependency export conditions:
   `toExecutor`). This is not the full normalized Jest configuration object;
 - `moduleNameMapper` (0.8.3+): regex keys in config order, `$n` captures, a list of targets or
   `require.resolve(...)`; it is read from the config text, so mappings built in code (a spread, a
-  helper's result or computed entry) cause an incomplete-mapper warning on stderr and should
-  be written as literal entries;
+  helper's result or computed entry) cause an incomplete-mapper warning on stderr by
+  default. `TURBO_TS_JEST_COMPAT=1` enables the bounded real config/helper path;
+  see [transform setup and limits](compat/TRANSFORM-PLUGINS.md). Nested config
+  evaluation preserves invocation `process.cwd()` while imports/rootDir stay config-relative;
 - Discovery uses the selected Jest config's `rootDir` and `roots` (default:
   the config directory / `rootDir`). Literal `testRegex` strings or arrays and
   `testPathIgnorePatterns` are supported in 0.8.8, with JS string escapes decoded.
@@ -85,10 +89,9 @@ turbo-test's own runtime (never the real `@jest/globals` package), the same buil
 Sequelize need at runtime (`@Injectable` constructor injection, `@Prop`/`@Column` reading
 `design:type`). turbo-test handles it with **retry-on-load**: files transform on fast esbuild by
 default, and only a decorator file that actually *throws* at load (a missing-metadata error) is
-re-transformed through the project's own TypeScript (`ts.transpileModule`, exact ts-jest parity —
+re-transformed through the project's own TypeScript (`ts.transpileModule` for these transpile-only metadata cases —
 local type aliases like `type Percentage = number` resolve to `Number`, not `Object`), falling back
-to oxc's metadata transform when the project ships no `typescript`. The common path never pays the
-cost and never regresses. A plain `import { SomeInterface }` used as a decorated member's type
+to oxc's metadata transform when the project ships no `typescript`. Ordinary files stay on the fast path; the metadata fallback runs only after a matching load failure. A plain `import { SomeInterface }` used as a decorated member's type
 needs no `import type`: imports used only as types are read through a namespace import (TypeScript's
 own fix for TS1272), so their `design:type` is `Object` and ES-module linking never looks for the
 missing export. (The oxc fallback has no type information and still needs `import type` there.)
@@ -219,6 +222,50 @@ Promise intrinsics work on genuine VM Promise values without sharing the sandbox
 `vm.Script` checks syntax during construction without executing its body and preserves
 the compile filename in syntax errors and contextual execution.
 
+## HTTPS clients
+
+Since v0.8.9, native `node:https.request` and `get` are available for tests using the
+**Node environment**. The DOM environment rejects these operations. Plain HTTP and
+global `fetch` retain their existing scope; this does not add HTTPS to `fetch`.
+
+```js
+import https from 'node:https';
+import { readFileSync } from 'node:fs';
+
+const body = await new Promise((resolve, reject) => {
+  const request = https.get('https://localhost:8443/data', {
+    ca: readFileSync('./test-ca.pem'),
+  }, response => {
+    const chunks = [];
+    response.on('data', chunk => chunks.push(chunk));
+    response.on('end', () => resolve(Buffer.concat(chunks)));
+    response.on('error', reject);
+  });
+  request.on('error', reject);
+  request.setTimeout(5000, () => request.destroy(new Error('Download timed out')));
+});
+```
+
+TLS uses Rustls with public roots, hostname verification, SNI and HTTP/1.1 ALPN.
+An explicit `ca` replaces default roots; `NODE_EXTRA_CA_CERTS` augments default
+roots. Agent options and request overrides are supported. Verification stays on by
+default; explicit per-request opt-out is isolated to that request. Prefer a trusted
+local test CA. DNS/connection/handshake work does not run on the guest JS thread.
+
+Responses use the existing readable-stream APIs. Requests support headers, bodies,
+Basic URL credentials, timeout notification and explicit destruction. HTTPS itself
+does not follow redirects; a compatible client such as `follow-redirects` may do so.
+Read work is bounded per native poll; this is not full OS-level stream backpressure.
+The Unix file-stream backend supports piping downloads to real files in bounded
+chunks and closes descriptors before pipeline completion. Custom filesystem
+callbacks, abort-signal options and other unlisted file-stream options are not added.
+
+HTTPS servers, arbitrary `tls.connect`, client certificates, custom connection or
+hostname-verification callbacks, proxy tunnels, configurable cipher/version policy
+and connection pooling are not added. Unsupported configured TLS options fail with
+an explicit error. No TLS handshake or certificate store is created for ordinary
+non-HTTPS tests. DOM tests cannot opt into this client by changing guest globals.
+
 ## Tested Jest contracts
 
 Jest support is experimental and targets concrete contracts, checked against Jest 30.5.2
@@ -227,7 +274,7 @@ on Node 26.11.0, plus framework-specific Vitest controls. The preceding 0.8.10
 adversarial review/fix rounds and the final changed-production branch gate. This is distinct
 from full-release acceptance: the recorded broad run retains one upstream DOM TextDecoder
 failure at its recorded producer revision. That branch result does not cover the later
-Vitest changes; see [their separate fix and review receipts](VITEST-5.1.2-FIXES.md).
+Vitest changes; see [their separate fix and review receipts](../vitest.compat.md).
 Linux whole-project release coverage remains a separate required gate. These results do not establish
 complete compatibility with every transformer, runner extension or Jest version. Each area has a native regression suite:
 
@@ -255,14 +302,15 @@ graph; a separately installed Sinon 15.5.0 has different async timer phase behav
 not used to broaden expected results. These are targeted contracts, not a claim of universal
 Jest parity.
 
-Vitest controls remain version-specific. The separate [Vitest 5.1.2 audit](VITEST-5.1.2-PARITY-AUDIT.md)
-retains the original red baseline. Current release fixes match scoped paired controls
-for assertion awaiting/polling, mock and fixture behavior, plus literal Vitest setup and
-provided-context paths. Jest hook tests remain separate evidence; they do not establish
-Vitest config/hook parity. Two adversarial review/fix rounds are complete; see
-[current fixes and validation](VITEST-5.1.2-FIXES.md) for the later batch.
+Vitest has a separate [current guide and validation ledger](../vitest.compat.md).
+Passing Jest hooks does not prove Vitest config or fixture behavior.
 
 ## Compatibility notes
+
+`node:worker_threads` exposes supported main-thread metadata and Node MessagePorts.
+Its `Worker` constructor remains unsupported. Node ports stay separate from the
+browser `MessageChannel`/`MessagePort` installed by turbo-dom.
+
 
 The public filesystem surface remains a subset: `fs.readlinkSync` is not currently
 exposed. A native readlink helper used internally by copies does not establish support
@@ -290,9 +338,9 @@ for every corresponding public Node API.
   one Promise; the native operation can continue. Worker failure invalidates its references,
   while `--no-isolate` intentionally retains the worker and resumes pending delivery between
   files. See
-  [async and lifetime rules](LEGACY-ADDON-ASYNC.md),
-  [object compatibility](LEGACY-ADDON-OBJECTS.md), and
-  [the bridge plan](LEGACY-ADDON-BRIDGE.md).
+  [async and lifetime rules](LEGACY-ADDON-BRIDGE.md#callbacks-promises-and-lifetime),
+  [object compatibility](LEGACY-ADDON-BRIDGE.md#objects-and-references), and
+  [the bridge guide](LEGACY-ADDON-BRIDGE.md).
 
 - `fetch` supports `data:` URLs and the native loopback HTTP transport; HTTPS and non-loopback
   network requests remain unsupported. `fs.watch` drains OS notifications without waiting on the test thread; `persistent: false`
@@ -312,7 +360,8 @@ for every corresponding public Node API.
   assertions pass deterministically.
 - Node built-in modules (`node:buffer`, `fs/promises`, `assert/strict`, `timers/promises`,
   `querystring`, `string_decoder`, `vm`, `worker_threads`, …) are runtime shims; what each one
-  provides is listed in [vitest.compat.md](../vitest.compat.md#node-built-in-modules).
+  provides is described in the native Node sections above; importable module names
+  do not imply every upstream method is implemented.
 - The legacy `node:url.parse` shim supports common hierarchical connection URLs and relative
   paths; it does not cover every historical opaque-scheme or malformed-input case.
 - Under a DOM environment the window is a 1024 x 768 viewport at `devicePixelRatio` 1, the size

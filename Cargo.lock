@@ -622,7 +622,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -3592,9 +3592,9 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "53ee18517cea78b598492dac1fabcfb2fbd1e146af1fdd1c81c82917245d2abe"
+checksum = "3e3361d70cd7737fb0388890773da3aa4e323729a08b144f1d4faf621a24de54"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -3604,15 +3604,17 @@ dependencies = [
  "smallvec",
  "smol_str",
  "unicode-bidi",
+ "xml",
 ]
 
 [[package]]
 name = "turbo-dom-browser-env"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a96547b2eab92283bba70a0624f70c86c0b9deee5744bd0607dbc65a31ffd875"
+checksum = "cdacb6f4a2ab7f3ed7d4999aedd31d681d37da21064e78c6b6d2ce3d969cbf97"
 dependencies = [
  "cssparser",
+ "encoding_rs",
  "kurbo",
  "lightningcss",
  "psl",
@@ -3623,24 +3625,29 @@ dependencies = [
  "turbo-dom",
  "turbo-dom-layout",
  "turbo-dom-v8",
+ "unicode-bidi",
+ "unicode-properties",
+ "unicode-script",
  "url",
- "xml",
 ]
 
 [[package]]
 name = "turbo-dom-layout"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c1bca0076119e151cea1f32d5fbadcf53c5d4d4dc03042d40fc24e95fa2e383"
+checksum = "ac834b8ed720a84c8d45efb9e6dd1b81c875baaca54db8a84d42d9bdd6812896"
 dependencies = [
  "core-foundation",
  "core-text",
+ "cssparser",
  "encoding_rs",
  "jpeg-decoder",
+ "kurbo",
  "png 0.18.1",
  "resvg",
  "rustybuzz",
  "self_cell",
+ "svgtypes",
  "taffy",
  "thiserror",
  "turbo-dom",
@@ -3650,9 +3657,9 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-raster"
-version = "0.8.10"
+version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "374c53019572f627c755f04434703996883c784e83f70432967d0d4a12fa02ba"
+checksum = "abd6198fa4dfc419d1ff35e4d1acb13fb5a7efac8b0fecd27c03c366e03f7e3d"
 dependencies = [
  "image",
  "serde_json",
@@ -3695,7 +3702,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-test"
-version = "0.8.10"
+version = "0.8.11"
 dependencies = [
  "aes-gcm",
  "base64",

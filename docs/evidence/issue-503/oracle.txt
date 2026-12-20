@@ -1,0 +1,25 @@
+
+> test
+> node --test oracle.test.mjs
+
+`transformWithEsbuild` is deprecated and will be removed in the future. Please migrate to `transformWithOxc`.
+✔ real SVG children, attributes, props and escaping match upstream (141.765541ms)
+✔ supported options match upstream rendering (16.49625ms)
+✔ forwarded ref and named export match upstream (4.814042ms)
+✔ memo output matches upstream (3.073583ms)
+✔ upstream plugin ignores URL/plain imports (0.1115ms)
+✔ invalid SVG rejects instead of returning a stub (0.408666ms)
+✔ unsupported/invalid options fail explicitly (0.173125ms)
+✔ compile isolates options and changed sources (3.871458ms)
+✔ missing dependencies name failure, real package remains installed (1.635375ms)
+✔ invalid option values are rejected even when upstream coerces them (4.460333ms)
+✔ host-resolved React path wins over Node package resolution (1.323958ms)
+✔ React import binding never rewrites SVG text or attributes (3.8965ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 268.3815
