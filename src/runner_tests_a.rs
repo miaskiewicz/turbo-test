@@ -1613,6 +1613,25 @@ fn read_transformed_passes_plain_js_through_on_the_esm_path() {
     assert_eq!(read_transformed(&d.join("missing.js"), false, false), None);
 }
 
+// A write in place follows a link at the entry and writes through it; publishing a temp file by
+// rename replaces the entry itself, which is what keeps a reader from seeing a half-written one.
+#[cfg(unix)]
+#[test]
+fn esm_transform_cache_entry_replaces_the_path_instead_of_writing_through_it() {
+    let d = tmp("esm-cache-replace");
+    let f = put(&d, "a.ts", "export const a: number = 1;\n");
+    let raw = std::fs::read_to_string(&f).unwrap();
+    let stem = format!("{:016x}", esm_coverage_cache_key(&f, &raw, false));
+    let entry = cache_dir().join(format!("{stem}.js"));
+    let _ = std::fs::remove_file(&entry);
+    let target = d.join("written-through.js");
+    std::os::unix::fs::symlink(&target, &entry).unwrap();
+    let out = transform_esm_cached(&f, &raw, false).expect("the module transforms");
+    assert!(std::fs::symlink_metadata(&entry).unwrap().is_file());
+    assert_eq!(std::fs::read_to_string(&entry).unwrap(), out);
+    assert!(!target.exists());
+}
+
 #[test]
 fn tsc_transform_esm_requires_typescript() {
     let d = tmp("tsc-none");

@@ -6430,7 +6430,7 @@ fn transform_esm_cached(abs: &Path, raw: &str, legacy_decorators: bool) -> Optio
         // interface-typed import for its `design:type` reference → ESM link failure.
         if let Some(root) = tsc_root(abs) {
             if let Some(esm) = tsc_transform_esm(abs, &root) {
-                let _ = std::fs::write(&path, &esm);
+                write_atomic(&path, &esm);
                 return Some(esm);
             }
         }
@@ -6442,7 +6442,7 @@ fn transform_esm_cached(abs: &Path, raw: &str, legacy_decorators: bool) -> Optio
             }
         })
         .ok()?;
-    let _ = std::fs::write(&path, &out);
+    write_atomic(&path, &out);
     Some(out)
 }
 
