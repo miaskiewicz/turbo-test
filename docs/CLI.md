@@ -156,6 +156,39 @@ keeps them eligible for the next run; the CLI prints a warning. This helper load
 configuration and runs its plugin hooks, so those hooks have the same side effects they have
 when Vite transforms modules.
 
+## Test tags
+
+`--tagsFilter <expression>` (also `--tags-filter`) runs only the tests whose tags satisfy the
+expression, as Vitest's does; a test left out is reported skipped, and a describe with no test
+left runs none of its hooks. Repeat the flag to require every expression. The flag replaces
+`test.tagsFilter` (an array of expressions) from the config.
+
+An expression combines tag names with `&&` / `and`, `||` / `or`, `!` / `not` and parentheses,
+and a `*` in a name matches any characters: `db && !slow`, `(unit || e2e) and not flaky`,
+`unit-*`. Every name or wildcard must match a tag the config defines (`test.tags`), and a
+malformed expression is an error that fails every file with Vitest's message. Vitest's
+tokenizer never returns on a lone `&` or `|`, where turbo-test reports
+`Invalid tags expression: unexpected "&"`.
+
+Tags come from the `tags` option of `test` and `describe` (a string or an array), from
+`@module-tag <name>` comment lines of the file, and from the enclosing describes; a task has
+all of them. The JSON reporter lists them as each test's `tags`.
+
+`--strictTags` / `--no-strictTags` (default on; also `--strict-tags`) set whether a tag the
+config does not define is an error when the file is collected, as `test.strictTags` does.
+
+A tag definition takes Vitest's test options, which apply to the tests with the tag: `timeout`,
+`retry` (a number), `repeats`, `concurrent`, `skip`, `only`, `todo`, `fails` and `meta`, plus `name`,
+`description` and `priority`. A test's own options win over its tags', and the tags' win over its
+describes'; of two tags the lower `priority` number wins. `skip: true` on a tag skips its tests.
+
+The config is parsed, not run. Every value of `test.tags` must be a literal (numbers may use `_`
+separators), inside a plain object or a function that returns one; a value such as `skip: !LIVE`,
+an option this runner does not apply, or a value of the wrong type stops the run with an error naming
+the tag and the option. Nothing is skipped silently.
+
+Not supported: `--list-tags`, a `retry` object, and tags merged across projects.
+
 ## Benchmarks
 
 `npx turbo-test bench` runs `*.bench.*` and `*.benchmark.*` files. Positional

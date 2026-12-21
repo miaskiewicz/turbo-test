@@ -26,6 +26,7 @@ imports are supported. See [CLI and discovery](docs/CLI.md), [configuration](doc
 | Tests and hooks | Nested suites, selection, parameterized tests, retries, skip/fail modes, task context, and supported `aroundEach`/`aroundAll` lifecycle forms. |
 | Assertions | Chai-backed expect, custom/soft assertions, independent local expect state, assertion counts, awaited promise assertions and failure tracking for unawaited assertions. |
 | Polling | Hard deadlines, timeout cancellation and cancellation context. A late successful callback does not erase a timeout. |
+| Test tags | The `tags` option of tests and describes, `@module-tag` file tags, `test.tags` definitions with every test option (`skip`, `only`, `todo`, `fails`, `concurrent`, `timeout`, `retry`, `repeats`, `meta`) and `priority`; non-literal values are an error, `--tagsFilter` / `test.tagsFilter` expressions with `*` wildcards, `strictTags`, and the JSON reporter's `tags`. Not `--list-tags` or cross-project tag merging. See [test tags](docs/CLI.md#test-tags). |
 | Fixtures | Dependency injection, test/worker scope, automatic fixtures, option tuples and setup/body/cleanup lifetimes. Unsupported forms fail explicitly. |
 | Mocks | Function/class mocks, spies, conditional `vi.when`, object graph identity, reset/restoration, module factories and supported hoisting. Nested invalid hoisted calls fail collection. |
 | Timers | Supported fake timers, Date/Temporal clock controls and exclusions. Real engine I/O stays separate from fake user jobs. |

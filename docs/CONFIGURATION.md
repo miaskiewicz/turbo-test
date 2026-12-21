@@ -160,6 +160,13 @@ semi-space size is 128 MiB.
 turbo-test reads your project's `vitest.config.ts` for `setupFiles`, `environment`, `isolate`, and
 `test.include` / `test.exclude`. No separate config needed for most suites.
 
+`test.tags` (an array of object literals with a `name` and Vitest's test options: `timeout`, `retry`,
+`repeats`, `concurrent`, `skip`, `only`, `todo`, `fails`, `meta`, `description`, `priority`),
+`test.tagsFilter` (an array of strings, as in Vitest) and `test.strictTags: false` are read from the
+config too; see [test tags](CLI.md#test-tags). The options of a tag apply to the tests that carry it,
+below the test's own options; the lowest `priority` number wins when tags disagree. A value that is
+not a literal stops the run with an error.
+
 An explicit `--config path` selects the supported static settings from that Jest/Vitest
 config for the entire run, including environments, setup files, aliases, runtime flags
 and dependency export conditions. Jest global setup/teardown paths have their own tested

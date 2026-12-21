@@ -172,6 +172,30 @@ fn parse_env_flags() {
 }
 
 #[test]
+fn parse_tags_flags() {
+    // a repeated filter is one env value (every expression must match)
+    let o = parse(&["--tagsFilter", "a && b", "--tags-filter=c", "--tagsFilter"]);
+    assert_eq!(
+        o.env,
+        vec![("TURBO_TEST_TAGS_FILTER", "a && b\u{1f}c".to_string())]
+    );
+    assert!(o.warnings.is_empty(), "{:?}", o.warnings);
+    let strict = |flag: &str| parse(&[flag]).env;
+    for on in ["--strictTags", "--strict-tags"] {
+        assert_eq!(
+            strict(on),
+            vec![("TURBO_TEST_STRICT_TAGS", "1".to_string())]
+        );
+    }
+    for off in ["--no-strictTags", "--no-strict-tags"] {
+        assert_eq!(
+            strict(off),
+            vec![("TURBO_TEST_STRICT_TAGS", "0".to_string())]
+        );
+    }
+}
+
+#[test]
 fn parse_allow_only_toggles() {
     assert_eq!(parse(&[]).allow_only, None);
     assert_eq!(parse(&["--no-allowOnly"]).allow_only, Some(false));

@@ -1230,6 +1230,55 @@ fn plan_drops_noop_vitest_flags() {
 }
 
 #[test]
+fn plan_forwards_the_config_tags_to_the_runner_env() {
+    let t = Tmp::new("plan-tags");
+    t.file("proj/a.test.ts", T);
+    t.file(
+        "proj/vitest.config.ts",
+        "export default { test: { tags: [{ name: 'db', retry: 2 }], tagsFilter: ['db', '!slow'], strictTags: false } }",
+    );
+    let p = run_plan(&t, &["--root", "proj"]);
+    assert_eq!(
+        env_of(&p, "TURBO_TEST_TAGS"),
+        Some(r#"[{"name":"db","retry":2.0}]"#)
+    );
+    assert_eq!(env_of(&p, "TURBO_TEST_TAGS_FILTER"), Some("db\u{1f}!slow"));
+    assert_eq!(env_of(&p, "TURBO_TEST_STRICT_TAGS"), Some("0"));
+    // a non-literal tags or a string tagsFilter fails the plan with a message
+    for (name, config, message) in [
+        (
+            "tags",
+            "{ test: { tags: base } }",
+            "test.tags must be an array of object literals",
+        ),
+        (
+            "filter",
+            "{ test: { tagsFilter: 'db' } }",
+            "test.tagsFilter must be an array",
+        ),
+    ] {
+        let t = Tmp::new(&format!("plan-bad-{name}"));
+        t.file("a.test.ts", T);
+        t.file("vitest.config.ts", &format!("export default {config}"));
+        let p = run_plan(&t, &[]);
+        assert_eq!(p.outcome, Err(1), "{name}");
+        assert!(
+            p.messages[0].starts_with("turbo-test: ") && p.messages[0].contains(message),
+            "{:?}",
+            p.messages
+        );
+    }
+    // no config: nothing is set
+    let t = Tmp::new("plan-no-tags");
+    t.file("a.test.ts", T);
+    let p = run_plan(&t, &[]);
+    assert!(p
+        .env
+        .iter()
+        .all(|(k, _)| !k.starts_with("TURBO_TEST_TAGS") && *k != "TURBO_TEST_STRICT_TAGS"));
+}
+
+#[test]
 fn plan_isolate_environment_and_root_flags() {
     let t = Tmp::new("plan-env");
     t.file("proj/a.test.ts", T);
