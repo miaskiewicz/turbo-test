@@ -95,6 +95,19 @@ pub fn native_rename(
     }
 }
 
+/// native __fs_link(existing, new): a hard link; Node's error names both paths
+pub fn native_link(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let existing = text(scope, &args, 0);
+    let new = text(scope, &args, 1);
+    if let Err(error) = std::fs::hard_link(&existing, &new) {
+        throw_fs_dest_error(scope, &error, "link", &existing, &new);
+    }
+}
+
 /// Node's stringToFlags: the open(2) flags of an `fs.open` flag string (None when invalid).
 pub(crate) fn open_flags(flags: &str) -> Option<libc::c_int> {
     use libc::{O_APPEND, O_CREAT, O_EXCL, O_RDONLY, O_RDWR, O_SYNC, O_TRUNC, O_WRONLY};

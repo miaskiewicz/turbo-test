@@ -27,6 +27,7 @@ const __fsFileMode = (mode, name, fallback) => {
 const __accessSync = (p, mode) => { __fsNative('__fs_access', 'access')(__fsCheckedPath(p, 'path'), __fsAccessMode(mode)); };
 const __chmodSync = (p, mode) => { __fsNative('__fs_chmod', 'chmod')(__fsCheckedPath(p, 'path'), __fsFileMode(mode, 'mode')); };
 const __renameSync = (from, to) => { __fsNative('__fs_rename', 'rename')(__fsCheckedPath(from, 'oldPath'), __fsCheckedPath(to, 'newPath')); };
+const __linkSync = (existing, link) => { __fsNative('__fs_link', 'link')(__fsCheckedPath(existing, 'existingPath'), __fsCheckedPath(link, 'newPath')); };
 const __openFlags = (flags) => {
   if (flags === undefined || flags === null) return __fsNative('__fs_openFlags', 'open')('r');
   if (typeof flags === 'number') return flags;
@@ -130,10 +131,27 @@ Object.assign(__fs, {
   fdatasyncSync: (fd) => { __fdOp('fdatasync', __fdChecked(fd)); },
   fchmodSync: (fd, mode) => { __fdOp('fchmod', __fdChecked(fd), __fsFileMode(mode, 'mode')); },
 });
+// truncateSync(path, len): like Node, open the file r+ and ftruncate it; a descriptor is
+// forwarded to ftruncateSync. A negative length is 0.
+const __truncateLength = (len) => {
+  if (len === undefined) return 0;
+  if (typeof len !== 'number') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'The "len" argument must be of type number.' + __usageReceived(len));
+  if (!Number.isInteger(len)) throw __fsArgumentError('ERR_OUT_OF_RANGE', `The value of "len" is out of range. It must be an integer. Received ${len}`, RangeError);
+  return Math.max(0, len);
+};
+const __truncateSync = (p, len) => {
+  const length = __truncateLength(len);
+  if (typeof p === 'number') { __fs.ftruncateSync(p, length); return; }
+  const fd = __openSync(p, 'r+');
+  try { __fs.ftruncateSync(fd, length); } finally { __fs.closeSync(fd); }
+};
+Object.assign(__fs, { linkSync: __linkSync, truncateSync: __truncateSync });
 Object.assign(__fs.promises, {
   access: __promised(__accessSync),
   chmod: __promised(__chmodSync),
   rename: __promised(__renameSync),
   realpath: __promised(__realpathNative),
   open: __promised(__openOperation),
+  link: __promised(__linkSync),
+  truncate: __promised(__truncateSync),
 });
