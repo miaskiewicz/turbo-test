@@ -65,6 +65,9 @@ libc = "0.2"
 # js-tokens' identifier classes, for vitest's code-frame highlighting
 unicode-id-start = "1.4"
 base64 = "0.22"
+# Native `node:sqlite` (DatabaseSync/StatementSync): the SQLite amalgamation, compiled in, so
+# a test never depends on a system libsqlite3.
+rusqlite = { version = "0.37", features = ["bundled", "column_decltype", "column_metadata"] }
 sha2 = "0.10.9"
 md-5 = "0.10.6"
 sha1 = "0.11.0"

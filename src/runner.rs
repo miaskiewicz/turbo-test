@@ -12191,6 +12191,7 @@ fn reset_backend_transports() {
     crate::http_compat::reset();
     crate::async_process::reset();
     crate::tcp_compat::reset();
+    crate::node_sqlite::reset();
 }
 
 fn install_unhandled_frame_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
@@ -12255,6 +12256,12 @@ fn install_backend_natives(scope: &mut v8::PinScope, global: v8::Local<v8::Objec
         global,
         "__ttBlockList",
         crate::blocklist::native_blocklist,
+    );
+    bind_fn(
+        scope,
+        global,
+        "__ttSqlite",
+        crate::node_sqlite_native::native_sqlite,
     );
     bind_fn(
         scope,
@@ -13109,8 +13116,15 @@ const NODE_BUILTINS: &[&str] = &[
     "process", "async_hooks", "worker_threads", "vm", "inspector",
 ];
 
+/// Builtins that exist only under the `node:` scheme: `require('sqlite')` is a package lookup,
+/// as in Node. Each has an entry in `__nodeBuiltins` like the others.
+const NODE_SCHEME_ONLY_BUILTINS: &[&str] = &["sqlite"];
+
 fn is_node_builtin(spec: &str) -> bool {
-    NODE_BUILTINS.contains(&spec.strip_prefix("node:").unwrap_or(spec))
+    match spec.strip_prefix("node:") {
+        Some(name) => NODE_BUILTINS.contains(&name) || NODE_SCHEME_ONLY_BUILTINS.contains(&name),
+        None => NODE_BUILTINS.contains(&spec),
+    }
 }
 
 /// Register a node builtin as a synthetic module sourced from globalThis.__nodeBuiltins[name].
@@ -14295,6 +14309,8 @@ fn run_test_file_reused(entry_abs: &Path, plan: &EntryPlan) -> Result<TestReport
             recycle,
         )
     });
+    // A database a file left open must not hold its locks into the worker's next file.
+    crate::node_sqlite::reset();
     if recycle {
         let cleanup = finish_worker();
         return outcome.and_then(|report| cleanup.map(|()| report));

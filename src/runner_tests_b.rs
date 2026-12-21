@@ -283,10 +283,12 @@ fn builtin_and_test_api_module_names() {
         "node:path",
         "worker_threads",
         "inspector",
+        "node:sqlite",
     ] {
         assert!(is_node_builtin(s), "{s}");
     }
-    for s in ["lodash", "node:nope", "fs/extra", "./fs"] {
+    // `sqlite` exists only under the `node:` scheme
+    for s in ["lodash", "node:nope", "fs/extra", "./fs", "sqlite"] {
         assert!(!is_node_builtin(s), "{s}");
     }
     assert!(is_test_api_module("vitest"));
@@ -300,13 +302,16 @@ fn every_node_builtin_has_a_non_empty_shim() {
     // each name (bare and `node:`-prefixed) resolves to a runtime.js shim with exports — no
     // builtin imports as an empty module
     with_context(|scope, _| {
-        for name in NODE_BUILTINS {
-            for spec in [name.to_string(), format!("node:{name}")] {
-                assert_eq!(ensure_node_builtin(scope, &spec), Some(()), "{spec}");
-                let key = PathBuf::from(format!("<node:{spec}>"));
-                let names = REGISTRY.with(|r| r.borrow().cjs_export_names.get(&key).cloned());
-                assert!(names.is_some_and(|n| !n.is_empty()), "{spec}: no exports");
-            }
+        let prefixed = |name: &&str| format!("node:{name}");
+        let both = NODE_BUILTINS
+            .iter()
+            .flat_map(|name| [name.to_string(), prefixed(name)]);
+        let scheme_only = NODE_SCHEME_ONLY_BUILTINS.iter().map(prefixed);
+        for spec in both.chain(scheme_only) {
+            assert_eq!(ensure_node_builtin(scope, &spec), Some(()), "{spec}");
+            let key = PathBuf::from(format!("<node:{spec}>"));
+            let names = REGISTRY.with(|r| r.borrow().cjs_export_names.get(&key).cloned());
+            assert!(names.is_some_and(|n| !n.is_empty()), "{spec}: no exports");
         }
         // a name without a shim is refused, not served as `{}`
         assert_eq!(ensure_node_builtin(scope, "missing-shim"), None);
