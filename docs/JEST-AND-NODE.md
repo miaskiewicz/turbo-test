@@ -125,6 +125,8 @@ is bounded to 1–1,048,576 bytes and at most 1,000,000 digest block-rounds:
 `iterations × ceil(keyLength / digestBytes)`, where digestBytes is 16 for MD5, 20 for SHA-1 and
 32 for SHA-256. Over-budget requests fail before derivation. Long HMAC passwords are
 normalized once per derivation. Other derivation hashes remain unsupported.
+`crypto.hkdfSync` and `crypto.hkdf` likewise support MD5/SHA-1/SHA-256 only (other digests throw
+`ERR_FEATURE_UNAVAILABLE_ON_PLATFORM`), and `ikm`/`salt` as a KeyObject are not supported.
 
 WebCrypto supports raw, non-extractable PBKDF2 keys with `deriveBits` for SHA-1 and
 SHA-256 in Node and DOM profiles. This covers the node-postgres SCRAM call shape.
