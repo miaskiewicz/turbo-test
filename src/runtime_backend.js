@@ -19,7 +19,7 @@ function __cryptoCheckCallback(callback) {
 function __cryptoComplete(callback, values) {
   (globalThis.__ttRealNextTick || __realJobs.nextTick)(() => callback(...values));
 }
-Object.assign(__crypto, __nodeKeys, __nodeAes, __nodeX509, { pbkdf2Sync: __cryptoPbkdf2, pbkdf2: __cryptoPbkdf2Async });
+Object.assign(__crypto, __nodeKeys, __nodeAes, __nodeX509, { pbkdf2Sync: __cryptoPbkdf2, pbkdf2: __cryptoPbkdf2Async, hkdfSync: __cryptoHkdfSync, hkdf: __cryptoHkdfAsync });
 __utilPromisifyArgs.set(__generateKeyPair, ['publicKey', 'privateKey']);
 // http/https/net/tls: enough surface that connection-agent libs (agent-base, https-proxy-agent —
 // pulled in transitively by e.g. @playwright/test) load. agent-base does `class X extends

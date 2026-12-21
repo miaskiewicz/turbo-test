@@ -3138,7 +3138,7 @@ const __crypto = {
   timingSafeEqual: (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a[i] ^ b[i]; return r === 0; },
 };
 Object.assign(__crypto, __nodeCryptoHashes);
-for (const name of ['generateKeyPairSync', 'generateKeyPair', 'pbkdf2', 'createPrivateKey', 'createPublicKey', 'X509Certificate']) {
+for (const name of ['generateKeyPairSync', 'generateKeyPair', 'pbkdf2', 'hkdfSync', 'hkdf', 'createPrivateKey', 'createPublicKey', 'X509Certificate']) {
   __crypto[name] = __runtimeBackendUnavailable('crypto.' + name);
 }
 // Empty metadata is safe to enumerate for shared HMAC imports; RSA constants are backend-only.
@@ -3921,7 +3921,11 @@ function __utilPromisify(original) {
     });
   };
 }
+/* __TT_NODE_PARSE_ARGS__ */
+/* __TT_NODE_STYLE_TEXT__ */
 const __util = {
+  parseArgs: (config) => __parseArgs(config),
+  styleText: (format, text, options) => __styleText(format, text, options),
   inherits(ctor, superCtor) { if (ctor && ctor.prototype && superCtor && superCtor.prototype) { ctor.super_ = superCtor; Object.setPrototypeOf(ctor.prototype, superCtor.prototype); } },
   promisify: (f) => f[Symbol.for('nodejs.util.promisify.custom')] || __utilPromisify(f),
   callbackify: (f) => (...args) => { const cb = args.pop(); Promise.resolve(f(...args)).then((v) => cb(null, v), (e) => cb(e)); },
@@ -3937,6 +3941,7 @@ const __util = {
   TextDecoder: globalThis.TextDecoder,
 };
 __util.inspect.custom = Symbol.for('nodejs.util.inspect.custom');
+__util.inspect.colors = __styleTextColors;
 __util.promisify.custom = Symbol.for('nodejs.util.promisify.custom');
 // ---- querystring (Node's legacy API, per its docs; verified against Node's results) ----
 const __qsUnescape = (s) => {
