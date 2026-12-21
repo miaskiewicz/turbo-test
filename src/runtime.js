@@ -181,20 +181,34 @@ function __hrtimeOf(ms, prev) {
 }
 function __realHrtime(prev) { return __hrtimeOf(__loop.elapsed() - __perfOrigin, prev); }
 __realHrtime.bigint = () => { const [s, n] = __realHrtime(); return BigInt(s) * 1000000000n + BigInt(n); };
-function __schedule(cb, delay, interval, fake, immediate, clamped) {
-  cb = __captureAsyncContext(cb);
-  const id = __loop.seq++;
+// One scheduled timer: where it runs (`fake` clock or real), its delay, interval and captured
+// callback. A Node-style handle (Timeout / Immediate, below) keeps it so refresh() can re-arm it.
+function __arm(s) {
   // `immediate`: a setImmediate (jest's legacy runAllImmediates)
-  if (fake) __loop.fmacro.push({ id, due: __loop.fnow + Math.max(0, delay | 0), cb, interval, gen: __loop.gen, immediate });
+  if (s.fake) __loop.fmacro.push({ id: s.id, seq: __loop.seq++, due: __loop.fnow + Math.max(0, s.delay | 0), cb: s.cb, interval: s.interval, gen: __loop.gen, immediate: s.immediate });
   else {
-    const due = __loop.now + Math.max(0, delay | 0);
+    const due = __loop.now + Math.max(0, s.delay | 0);
     // `ord`: where the timer runs. A zero-delay timer (`clamped`) is due now but runs where Node's
     // 1 ms timer does, after the immediates and messages queued alongside it (turbo-test#237)
-    __loop.macro.push({ id, due, ord: clamped ? due + 1 : due, cb, interval, gen: __loop.gen });
+    __loop.macro.push({ id: s.id, seq: __loop.seq++, due, ord: s.clamped ? due + 1 : due, cb: s.cb, interval: s.interval, gen: __loop.gen });
   }
-  return id;
 }
-const __byOrd = (a, b) => a.ord - b.ord || a.id - b.id;
+// The spec of the timer __schedule armed last: __newTimer reads it right after the call, so the
+// async-hooks wrapper that replaces __schedule (node_async_hooks.js) still sees every timer.
+let __lastSpec = null;
+function __schedule(cb, delay, interval, fake, immediate, clamped) {
+  const spec = { id: __loop.seq++, cb: __captureAsyncContext(cb), delay, interval, fake, immediate, clamped, ref: true };
+  __arm(spec);
+  __lastSpec = spec;
+  return spec.id;
+}
+function __newTimer(cb, delay, interval, fake, immediate, clamped) {
+  __schedule(cb, delay, interval, fake, immediate, clamped);
+  const spec = __lastSpec;
+  __lastSpec = null;
+  return spec;
+}
+const __byOrd = (a, b) => a.ord - b.ord || a.seq - b.seq;
 // Isolate-reuse: drop timers left over from a PRIOR file (gen < current) WITHOUT running them.
 // A finished file's leaked setInterval / self-rescheduling setTimeout would otherwise fire in the
 // next file and re-arm itself → the loop never settles → the 2M guard spins (run crawls/hangs).
@@ -223,9 +237,9 @@ function __scheduleInternal(cb, delay) {
 }
 function __clearInternal(id) { __loop.internal = __loop.internal.filter((t) => t.id !== id); }
 function __dueSorted(upto) {
-  return __loop.fmacro.filter((t) => t.due <= upto).sort((a, b) => a.due - b.due || a.id - b.id);
+  return __loop.fmacro.filter((t) => t.due <= upto).sort((a, b) => a.due - b.due || a.seq - b.seq);
 }
-const __byDue = (a, b) => a.due - b.due || a.id - b.id;
+const __byDue = (a, b) => a.due - b.due || a.seq - b.seq;
 // one real-clock macrotask (sinon's `originalSetTimeout(…, 0)`): what the *Async fake-timer
 // functions yield between timers so promise callbacks run and can set more timers
 const __realTick = () => new Promise((resolve) => __scheduleInternal(resolve, 0));
@@ -482,28 +496,72 @@ let __ttZeroDelay = true;
 const __nodeDelay = (d) => { const n = Number(d); return n >= 1 && n <= 2147483647 ? n : __ttZeroDelay ? 0 : 1; };
 // a real timer zeroDelayTimers took below Node's 1 ms clamp: it keeps Node's order (__schedule)
 const __clamped = (d) => __ttZeroDelay && !(Number(d) >= 1 && Number(d) <= 2147483647);
-function __timerFns(fake) {
+// Node-style timer handles (turbo-test returns what Node returns from the timer functions: a
+// Timeout or an Immediate, Node >= 12.19 / 14.9 for the numeric id, all of it in Node 22 LTS):
+// in every environment, as under Vitest, whose jsdom and happy-dom keep Node's timers on the global
+// (the runner's own timers and requestAnimationFrame keep numeric ids).
+// ref()/unref()/hasRef() only keep the flag: a test run does not stay alive for a timer the way a
+// Node process does, so unref() never changes whether or when a callback fires.
+const __handleSpecs = new WeakMap();
+const [__Timeout, __Immediate] = (() => {
+  class Handle {
+    constructor(spec) { __handleSpecs.set(this, spec); }
+    ref() { __handleSpecs.get(this).ref = true; return this; }
+    unref() { __handleSpecs.get(this).ref = false; return this; }
+    hasRef() { return __handleSpecs.get(this).ref; }
+  }
+  class Timeout extends Handle {
+    // restarts the timer with the same delay
+    refresh() { __refreshTimer(__handleSpecs.get(this)); return this; }
+    close() { __clearTimer(__handleSpecs.get(this).id); return this; }
+    [Symbol.toPrimitive]() { return __handleSpecs.get(this).id; }
+  }
+  class Immediate extends Handle {}
+  if (Symbol.dispose) {
+    Timeout.prototype[Symbol.dispose] = function () { __clearTimer(__handleSpecs.get(this).id); };
+    Immediate.prototype[Symbol.dispose] = Timeout.prototype[Symbol.dispose];
+  }
+  return [Timeout, Immediate];
+})();
+// refresh() re-arms the same timer (same id, callback and async resource) with a new order, as Node
+// and @sinonjs/fake-timers do: also one that already fired, or from inside its own callback. It
+// never goes through __clearTimer, which the async hooks wrap to destroy the resource.
+function __refreshTimer(s) {
+  if (s.fake) __loop.fmacro = __loop.fmacro.filter((t) => t.id !== s.id);
+  else __loop.macro = __loop.macro.filter((t) => t.id !== s.id);
+  __arm(s);
+}
+// the numeric id of a handle (clearTimeout takes the handle or its id)
+function __timerId(x) {
+  const spec = x !== null && typeof x === 'object' ? __handleSpecs.get(x) : undefined;
+  return spec ? spec.id : x;
+}
+function __timerFns(fake, handles) {
+  const out = (spec, Handle) => (handles ? new Handle(spec) : spec.id);
+  const clear = (x) => __clearTimer(__timerId(x));
   return {
     // Node makes a real timer's delay below 1 ms (0, NaN, negative) 1 ms, so a setImmediate or a
     // MessageChannel message queued after a setTimeout(fn, 0) runs first (turbo-test#212); that
     // clamp applies with zeroDelayTimers off (above). The fake clock (sinon) keeps 0
-    setTimeout: (cb, d, ...a) => __schedule(() => cb(...a), fake ? d : __nodeDelay(d), null, fake, false, !fake && __clamped(d)),
-    setInterval: (cb, d, ...a) => __schedule(() => cb(...a), fake ? d : __nodeDelay(d), Math.max(1, d | 0), fake, false, !fake && __clamped(d)),
-    setImmediate: (cb, ...a) => __schedule(() => cb(...a), 0, null, fake, true),
-    clearTimeout: (id) => __clearTimer(id),
-    clearInterval: (id) => __clearTimer(id),
-    clearImmediate: (id) => __clearTimer(id),
+    setTimeout: (cb, d, ...a) => out(__newTimer(() => cb(...a), fake ? d : __nodeDelay(d), null, fake, false, !fake && __clamped(d)), __Timeout),
+    setInterval: (cb, d, ...a) => out(__newTimer(() => cb(...a), fake ? d : __nodeDelay(d), Math.max(1, d | 0), fake, false, !fake && __clamped(d)), __Timeout),
+    setImmediate: (cb, ...a) => out(__newTimer(() => cb(...a), 0, null, fake, true), __Immediate),
+    clearTimeout: (x) => clear(x),
+    clearInterval: (x) => clear(x),
+    clearImmediate: (x) => clear(x),
   };
 }
-const __realTimers = __timerFns(false);
-const __fakeTimers = __timerFns(true);
+// the runner's own timers (numeric ids), the global and node:timers ones, and the fake clock's
+const __realTimers = __timerFns(false, false);
+const __globalTimers = __timerFns(false, true);
+const __fakeTimers = __timerFns(true, true);
 // @testing-library's jestFakeTimersAreEnabled() checks `setTimeout.clock` (sinon sets it on
 // every faked function)
 for (const k of Object.keys(__fakeTimers)) __fakeTimers[k].clock = __loop;
 function __installTimers(set) {
   for (const k of Object.keys(set)) globalThis[k] = set[k];
 }
-__installTimers(__realTimers);
+__installTimers(__globalTimers);
 // Fake `process.hrtime` / `performance` (turbo-test#172): sinon's, counting the fake clock's
 // time since install (setSystemTime does not move them).
 function __fakeHrtime(prev) { return __hrtimeOf(__loop.fnow - __loop.fstart, prev); }
@@ -627,7 +685,7 @@ function __installFake(cfg) {
   if (c.shouldAdvanceTime === true) __setTickMode('interval', c.advanceTimeDelta);
 }
 function __swapFakeTimers() {
-  for (const k of Object.keys(__fakeTimers)) globalThis[k] = __loop.faked.has(k) ? __fakeTimers[k] : __realTimers[k];
+  for (const k of Object.keys(__fakeTimers)) globalThis[k] = __loop.faked.has(k) ? __fakeTimers[k] : __globalTimers[k];
 }
 // the faked performance / process.hrtime of __installFake
 function __installFakeClocks() {
@@ -671,7 +729,7 @@ function __uninstallFake() {
   __loop.dropFake();
   __restoreFakeJobs();
   __restoreDate();
-  __installTimers(__realTimers);
+  __installTimers(__globalTimers);
   if (__loop.realPerf) { Object.defineProperty(globalThis, 'performance', __loop.realPerf); __loop.realPerf = null; }
   if (__loop.realHrtime) { globalThis.process.hrtime = __loop.realHrtime; __loop.realHrtime = null; }
   __setTickMode('manual');
@@ -4497,7 +4555,7 @@ const __timersPromises = {
 };
 const __timers = {
   // node:timers is never faked (vitest fakes the globals only)
-  ...__realTimers,
+  ...__globalTimers,
   promises: __timersPromises,
 };
 // ---- vm / worker_threads / inspector: owned host capabilities; unsupported operations throw ----
