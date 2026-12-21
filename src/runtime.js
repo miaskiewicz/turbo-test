@@ -4565,7 +4565,7 @@ globalThis.__nodeBuiltins = {
 };
 
 // Module imports fail explicitly instead of initializing backend code in a DOM context.
-for (const name of ['child_process', 'http', 'https', 'net', 'tls', 'zlib', 'tty', 'dns', 'http2', 'dgram', 'readline', 'v8', 'async_hooks', 'vm', 'inspector']) {
+for (const name of ['child_process', 'http', 'https', 'net', 'tls', 'zlib', 'tty', 'dns', 'http2', 'dgram', 'readline', 'v8', 'async_hooks', 'vm', 'inspector', 'sqlite']) {
   __runtimeBackendSlot(globalThis.__nodeBuiltins, name);
   __runtimeBackendSlot(globalThis.__nodeBuiltins, 'node:' + name);
 }

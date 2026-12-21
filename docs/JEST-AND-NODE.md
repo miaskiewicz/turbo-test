@@ -312,6 +312,12 @@ Its `Worker` constructor remains unsupported. Node ports stay separate from the
 browser `MessageChannel`/`MessagePort` installed by turbo-dom.
 
 
+`node:sqlite` follows the Node 22 LTS API: `DatabaseSync` and `StatementSync` (`run`, `get`,
+`all`, `iterate`, `columns`, the `set*` switches, `sourceSQL`, `expandedSQL`) over a bundled
+SQLite, available only under the `node:` scheme. Booleans and `ArrayBuffer` bind as parameters
+only with `--node-features 24` or later, `undefined` only with `--node-features 26`. Custom functions, aggregates, sessions, backups
+and extension loading are not supported.
+
 The public filesystem surface remains a subset: `fs.readlinkSync` is not currently
 exposed. A native readlink helper used internally by copies does not establish support
 for every corresponding public Node API.

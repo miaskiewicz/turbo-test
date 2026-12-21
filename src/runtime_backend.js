@@ -132,6 +132,7 @@ const __inspector = {
 };
 /* __TT_NODE_PROCESSES__ */
 /* __TT_NODE_ASYNC_PROCESSES__ */
+/* __TT_NODE_SQLITE__ */
 Object.assign(globalThis.__nodeBuiltins, {
   http2: __http2,
   v8: __v8,
@@ -164,6 +165,9 @@ Object.assign(globalThis.__nodeBuiltins, {
   vm: __vm,
   inspector: __inspector,
 });
+for (const name of ['sqlite', 'node:sqlite']) {
+  Object.defineProperty(globalThis.__nodeBuiltins, name, { get: __sqliteLoad, enumerable: true, configurable: true });
+}
 // Prefix aliases must replace their DOM capability slots as well as the bare exports.
 for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(globalThis.__nodeBuiltins))) {
   if (!name.startsWith('node:') && Object.hasOwn(descriptor, 'value')) {

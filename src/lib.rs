@@ -46,6 +46,8 @@ pub mod mock_scope;
 pub mod napi_host;
 pub(crate) mod native_cancellation;
 pub mod node_compat;
+pub mod node_sqlite;
+pub mod node_sqlite_native;
 pub mod parse_error;
 mod plugin_canvas_axe;
 pub(crate) mod plugin_deep_ws;
