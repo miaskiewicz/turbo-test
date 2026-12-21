@@ -18,8 +18,17 @@ function __brotliParam(params, origKey, encode) {
   return [key, Number(value)];
 }
 // [level, params]: zlib modes take a level, Brotli modes (key, value) pairs for the native init.
+// Inflate and Gunzip take Node's rejectGarbageAfterEnd as an init param: bytes after the end of
+// the stream are an ERR_TRAILING_JUNK_AFTER_STREAM_END error (a zero byte after a gzip member, any
+// other byte after a deflate stream; another gzip member is read as usual).
+const __zlibRejectGarbageKey = 1 << 16;
+function __zlibGarbageParams(options, mode) {
+  const value = options.rejectGarbageAfterEnd;
+  if (value !== undefined && typeof value !== 'boolean') throw __zlibError(TypeError, 'ERR_INVALID_ARG_TYPE', `The "options.rejectGarbageAfterEnd" property must be of type boolean. Received ${__bufferReceived(value)}`);
+  return value && (mode === 2 || mode === 4) ? new Uint32Array([__zlibRejectGarbageKey, 1]) : undefined;
+}
 function __zlibConfig(options, mode) {
-  if (mode < 8) return [__gzipLevel(__deflateOptions(options)), undefined];
+  if (mode < 8) return [__gzipLevel(__deflateOptions(options)), __zlibGarbageParams(options, mode)];
   for (const name of ['flush', 'finishFlush']) {
     if (options[name] !== undefined) throw __zlibError(Error, 'ERR_TURBO_UNSUPPORTED_ZLIB_OPTION', `turbo-test: zlib option ${name} is unsupported`);
   }

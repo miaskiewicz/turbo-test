@@ -13103,7 +13103,7 @@ pub(crate) fn stat_fields(m: &std::fs::Metadata) -> [f64; 14] {
 #[rustfmt::skip]
 const NODE_BUILTINS: &[&str] = &[
     "fs", "fs/promises", "path", "module", "os", "child_process", "url", "util", "util/types", "events",
-    "console", "stream/consumers", "stream", "stream/promises", "assert", "assert/strict", "perf_hooks", "crypto", "buffer", "querystring",
+    "console", "stream/consumers", "stream", "stream/promises", "stream/web", "assert", "assert/strict", "perf_hooks", "crypto", "buffer", "querystring",
     "string_decoder", "timers", "timers/promises", "http", "http2", "https", "net", "tls", "zlib",
     "dns", "dns/promises", "tty", "constants", "dgram", "readline", "v8", "diagnostics_channel",
     "process", "async_hooks", "worker_threads", "vm", "inspector",

@@ -48,6 +48,8 @@ pub enum ZlibError {
     Init,
     /// A mode that is not one of Node's zlib / Brotli modes.
     Mode,
+    /// Bytes after the end of the stream, which `rejectGarbageAfterEnd` does not allow.
+    TrailingJunk,
 }
 
 impl ZlibError {
@@ -66,6 +68,11 @@ impl ZlibError {
                 None,
             ),
             ZlibError::Mode => ("invalid zlib mode", "ERR_INVALID_ARG_VALUE", None),
+            ZlibError::TrailingJunk => (
+                "Trailing junk found after the end of the compressed stream",
+                "ERR_TRAILING_JUNK_AFTER_STREAM_END",
+                None,
+            ),
         };
         (message, code.to_string(), errno)
     }
@@ -74,6 +81,10 @@ impl ZlibError {
 pub(crate) type Result<T> = std::result::Result<T, ZlibError>;
 
 const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+
+/// The init param key (with value 1) that turns on Node's `rejectGarbageAfterEnd` for an
+/// Inflate or Gunzip handle.
+pub const REJECT_GARBAGE_AFTER_END: u32 = 1 << 16;
 #[cfg(target_os = "macos")]
 const GZIP_OS: u8 = 19;
 #[cfg(not(target_os = "macos"))]
@@ -83,6 +94,7 @@ const GZIP_OS: u8 = 3;
 struct Inflater {
     body: Decompress,
     ended: bool,
+    reject_garbage: bool,
 }
 
 /// A gzip compressor: header (until written), raw deflate body, CRC of the input.
@@ -104,6 +116,7 @@ struct GzipIn {
     member: Member,
     body: Decompress,
     crc: Crc,
+    reject_garbage: bool,
 }
 
 enum Codec {
@@ -184,16 +197,24 @@ fn inflate<'a>(
 }
 
 impl Inflater {
-    fn new(zlib: bool) -> Self {
+    fn new(zlib: bool, reject_garbage: bool) -> Self {
         Inflater {
             body: Decompress::new(zlib),
             ended: false,
+            reject_garbage,
         }
     }
 
     fn write(&mut self, input: &[u8], finish: bool, out: &mut Vec<u8>) -> Result<()> {
-        if !self.ended {
-            self.ended = inflate(&mut self.body, input, out)?.is_some();
+        let after = if self.ended {
+            input
+        } else {
+            let after = inflate(&mut self.body, input, out)?;
+            self.ended = after.is_some();
+            after.unwrap_or(&[])
+        };
+        if self.reject_garbage && !after.is_empty() {
+            return Err(ZlibError::TrailingJunk);
         }
         if finish && !self.ended {
             return Err(ZlibError::Truncated);
@@ -276,11 +297,12 @@ fn rest(input: &[u8], buffered: usize, used: usize) -> &[u8] {
 }
 
 impl GzipIn {
-    fn new() -> Self {
+    fn new(reject_garbage: bool) -> Self {
         GzipIn {
             member: Member::Header(Vec::new()),
             body: Decompress::new(false),
             crc: Crc::new(),
+            reject_garbage,
         }
     }
 
@@ -320,13 +342,18 @@ impl GzipIn {
         Ok(&input[take..])
     }
 
-    /// After a member: another member starts with the magic byte, anything else is ignored.
-    fn next<'a>(&mut self, input: &'a [u8]) -> &'a [u8] {
-        if input[0] != GZIP_MAGIC[0] {
-            return &[];
+    /// After a member: another member starts with the magic byte, anything else is ignored. With
+    /// `rejectGarbageAfterEnd`, as in Node, a zero byte is junk and any other byte starts a
+    /// member (so a bad header is a data error).
+    fn next<'a>(&mut self, input: &'a [u8]) -> Result<&'a [u8]> {
+        if self.reject_garbage && input[0] == 0 {
+            return Err(ZlibError::TrailingJunk);
         }
-        *self = GzipIn::new();
-        input
+        if !self.reject_garbage && input[0] != GZIP_MAGIC[0] {
+            return Ok(&[]);
+        }
+        *self = GzipIn::new(self.reject_garbage);
+        Ok(input)
     }
 
     fn step<'a>(&mut self, input: &'a [u8], out: &mut Vec<u8>) -> Result<&'a [u8]> {
@@ -337,7 +364,7 @@ impl GzipIn {
                 self.body(input, out)
             }
             Member::Trailer(buf) => self.trailer(buf, input),
-            Member::Done => Ok(self.next(input)),
+            Member::Done => self.next(input),
         }
     }
 
@@ -356,19 +383,25 @@ impl GzipIn {
 fn unzip_choice(pending: &[u8]) -> Option<Codec> {
     match pending {
         [] | [0x1f] => None,
-        [0x1f, 0x8b, ..] => Some(Codec::Gunzip(GzipIn::new())),
-        _ => Some(Codec::Inflate(Inflater::new(true))),
+        [0x1f, 0x8b, ..] => Some(Codec::Gunzip(GzipIn::new(false))),
+        _ => Some(Codec::Inflate(Inflater::new(true, false))),
     }
+}
+
+/// Whether `params` turn on `rejectGarbageAfterEnd`, which only Inflate and Gunzip take.
+fn rejects_garbage(mode: u32, params: &[(u32, u32)]) -> bool {
+    matches!(mode, INFLATE | GUNZIP) && params.contains(&(REJECT_GARBAGE_AFTER_END, 1))
 }
 
 impl Codec {
     fn new(mode: u32, level: u32, params: &[(u32, u32)]) -> Result<Codec> {
         let compression = Compression::new(level);
+        let reject = rejects_garbage(mode, params);
         Ok(match mode {
             DEFLATE | DEFLATERAW => Codec::Deflate(Compress::new(compression, mode == DEFLATE)),
-            INFLATE | INFLATERAW => Codec::Inflate(Inflater::new(mode == INFLATE)),
+            INFLATE | INFLATERAW => Codec::Inflate(Inflater::new(mode == INFLATE, reject)),
             GZIP => Codec::Gzip(GzipOut::new(level)),
-            GUNZIP => Codec::Gunzip(GzipIn::new()),
+            GUNZIP => Codec::Gunzip(GzipIn::new(reject)),
             UNZIP => Codec::Unzip(Vec::new()),
             BROTLI_DECODE | BROTLI_ENCODE => {
                 Codec::Brotli(Box::new(crate::brotli_stream::open(mode, params)?))

@@ -173,6 +173,50 @@ fn malformed_input_is_a_data_error_with_zlibs_message() {
     }
 }
 
+/// Feeds `chunks` through a handle of `mode` opened with `rejectGarbageAfterEnd`, then finishes.
+fn run_rejecting(mode: u32, chunks: &[Vec<u8>]) -> Result<Vec<u8>> {
+    let id = open(mode, 6, &[(REJECT_GARBAGE_AFTER_END, 1)]).unwrap();
+    let mut out = Vec::new();
+    for chunk in chunks {
+        out.extend(write(id, chunk, NO_FLUSH)?);
+    }
+    out.extend(write(id, &[], FINISH)?);
+    Ok(out)
+}
+
+#[test]
+fn reject_garbage_after_end_applies_to_inflate_and_gunzip() {
+    let junk = Err(ZlibError::TrailingJunk);
+    let deflated = run(DEFLATE, b"hi", 8).unwrap();
+    assert_eq!(
+        run_rejecting(INFLATE, std::slice::from_ref(&deflated)).unwrap(),
+        b"hi"
+    );
+    let with_junk = [deflated.clone(), b"x".to_vec()].concat();
+    assert_eq!(run_rejecting(INFLATE, &[with_junk]), junk);
+    let later = [deflated.clone(), b"x".to_vec()];
+    assert_eq!(run_rejecting(INFLATE, &later), junk);
+    let empty_then_junk = [deflated, Vec::new(), vec![0]];
+    assert_eq!(run_rejecting(INFLATE, &empty_then_junk), junk);
+    let member = gzip_member(b"hi");
+    assert_eq!(
+        run_rejecting(GUNZIP, std::slice::from_ref(&member)).unwrap(),
+        b"hi"
+    );
+    let two = [member.clone(), member.clone()];
+    assert_eq!(run_rejecting(GUNZIP, &two).unwrap(), b"hihi");
+    assert_eq!(run_rejecting(GUNZIP, &[two.concat()]).unwrap(), b"hihi");
+    assert_eq!(run_rejecting(GUNZIP, &[member.clone(), vec![0, 0]]), junk);
+    assert_eq!(
+        run_rejecting(GUNZIP, &[member, b"junk".to_vec()]),
+        Err(ZlibError::Data("incorrect header check"))
+    );
+    let raw = run(DEFLATERAW, b"hi", 8).unwrap();
+    let id = open(INFLATERAW, 6, &[(REJECT_GARBAGE_AFTER_END, 1)]).unwrap();
+    let with_junk = [raw, b"junk".to_vec()].concat();
+    assert_eq!(write(id, &with_junk, FINISH).unwrap(), b"hi");
+}
+
 #[test]
 fn bytes_after_a_finished_deflate_stream_are_ignored() {
     let mut packed = run(DEFLATE, b"hi", 8).unwrap();
@@ -253,6 +297,14 @@ fn errors_map_to_nodes_message_code_and_errno() {
         (
             ZlibError::Mode,
             ("invalid zlib mode", "ERR_INVALID_ARG_VALUE", None),
+        ),
+        (
+            ZlibError::TrailingJunk,
+            (
+                "Trailing junk found after the end of the compressed stream",
+                "ERR_TRAILING_JUNK_AFTER_STREAM_END",
+                None,
+            ),
         ),
     ];
     for (error, (message, code, errno)) in cases {
