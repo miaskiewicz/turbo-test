@@ -65,12 +65,15 @@ class __KeyObject {
   }
   get asymmetricKeyDetails() {
     const record = __keyRecords.get(this);
+    if (__okpIs(record.algorithm)) return {};
     if (record.algorithm === 'ec') return { namedCurve: 'prime256v1' };
     const [modulusLength, exponent] = globalThis.__ttRsa('details-' + record.type, record.der);
     return { modulusLength, publicExponent: BigInt(exponent) };
   }
+  equals(other) { return __keyEquals(this, other); }
   export(options) {
     const record = __keyRecords.get(this);
+    if (options && options.format === 'jwk') return __keyExportJwk(record, options);
     const encryption = __keyExportOptions(record.type, options);
     const der = encryption ? globalThis.__ttEncryptPkcs8(record.der, encryption.passphrase, encryption.cipher) : record.der;
     if (options.format === 'der') return Buffer.from(der);
@@ -90,9 +93,13 @@ function __keyDecodeDer(descriptor) {
   const der = new Uint8Array(descriptor.key.buffer, descriptor.key.byteOffset, descriptor.key.byteLength);
   return { type: descriptor.type === 'pkcs8' ? 'private' : 'public', der };
 }
-function __keyDecode(input) {
+function __keyDecodeFormat(descriptor, context) {
+  if (descriptor.format === undefined || descriptor.format === 'pem') return __keyDecodePem(descriptor.key);
+  return descriptor.format === 'jwk' ? __okpDecodeJwk(descriptor.key, context) : __keyDecodeDer(descriptor);
+}
+function __keyDecode(input, context) {
   const descriptor = __keyDescriptor(input);
-  const decoded = descriptor.format === undefined || descriptor.format === 'pem' ? __keyDecodePem(descriptor.key) : __keyDecodeDer(descriptor);
+  const decoded = __keyDecodeFormat(descriptor, context);
   if (decoded.encrypted && descriptor.passphrase === undefined) throw new Error('Encrypted PKCS8 key requires a passphrase');
   if (descriptor.passphrase !== undefined && decoded.type === 'private') {
     decoded.der = new Uint8Array(globalThis.__ttDecryptPkcs8(decoded.der, __hashBytes(descriptor.passphrase)));
@@ -102,14 +109,19 @@ function __keyDecode(input) {
 function __keyDescriptor(input) {
   return input && typeof input === 'object' && !ArrayBuffer.isView(input) ? input : { key: input };
 }
-function __keyBackend(algorithm) { return algorithm === 'rsa' ? globalThis.__ttRsa : globalThis.__ttEc; }
+function __keyBackend(algorithm) {
+  if (algorithm === 'rsa') return globalThis.__ttRsa;
+  return __okpIs(algorithm) ? __okpBackend(algorithm) : globalThis.__ttEc;
+}
 function __keyImport(type, der, operation) {
+  const okp = __okpImport(type, der, operation);
+  if (okp) return okp;
   try { return new __KeyObject(__keyToken, type, globalThis.__ttEc(operation, der), 'ec'); }
   catch { return new __KeyObject(__keyToken, type, globalThis.__ttRsa(operation, der), 'rsa'); }
 }
 function __createPrivateKey(input) {
   if (__keyRecords.has(input)) throw new TypeError('createPrivateKey requires encoded key material');
-  const decoded = __keyDecode(input);
+  const decoded = __keyDecode(input, 'private');
   if (decoded.type !== 'private') throw new TypeError('A private key is required');
   return __keyImport('private', decoded.der, 'private');
 }
@@ -123,7 +135,7 @@ function __publicFromRecord(record) {
 function __createPublicKey(input) {
   const own = __keyObjectRecord(input);
   if (own) return __publicFromRecord(own);
-  const record = __keyDecode(input);
+  const record = __keyDecode(input, 'public');
   return __keyImport('public', record.der, record.type === 'private' ? 'derive' : 'public');
 }
 function __keyEncoded(key, options) { return options === undefined ? key : key.export(options); }
@@ -151,17 +163,22 @@ function __generateRsaKeyPair(options) {
   __keyGenerationEncodings(options);
   return __keyGenerated(globalThis.__ttRsa('generate', undefined, undefined, undefined, bits, exponent), 'rsa', options);
 }
-function __generateKeyPairSync(type, options) {
-  if (type === 'rsa') return __generateRsaKeyPair(options);
-  if (type !== 'ec') __keyUnsupported('Key generation algorithm ' + type);
+function __generateEcKeyPair(options) {
   __keyOptions(options);
   if (options.namedCurve !== 'prime256v1' && options.namedCurve !== 'P-256') __keyUnsupported('EC curve ' + options.namedCurve);
   if (options.paramEncoding !== undefined && options.paramEncoding !== 'named') __keyUnsupported('Explicit EC parameters');
   __keyGenerationEncodings(options);
   return __keyGenerated(globalThis.__ttEc('generate'), 'ec', options);
 }
+function __generateKeyPairSync(type, options) {
+  if (type === 'rsa') return __generateRsaKeyPair(options);
+  if (__okpIs(type)) return __okpGenerateKeyPair(type, options);
+  if (type !== 'ec') __keyUnsupported('Key generation algorithm ' + type);
+  return __generateEcKeyPair(options);
+}
 // Computation retains the bounded native sync backend; successful callbacks use real jobs.
 const __generateKeyPair = function generateKeyPair(type, options, callback) {
+  if (typeof options === 'function' && callback === undefined) [options, callback] = [undefined, options];
   __cryptoCheckCallback(callback);
   const pair = __generateKeyPairSync(type, options);
   __cryptoComplete(callback, [null, pair.publicKey, pair.privateKey]);
@@ -170,8 +187,19 @@ function __keyAlgorithm(algorithm) {
   const name = typeof algorithm === 'string' ? algorithm.toLowerCase().replace(/-/g, '') : '';
   if (name !== 'sha256' && name !== 'rsasha256') __keyUnsupported('Signing digest ' + String(algorithm));
 }
+// the suffix of the native operation name for an ECDSA key's `dsaEncoding`: '' is DER
+function __keyDsaEncoding(input, record) {
+  const encoding = input !== null && typeof input === 'object' ? input.dsaEncoding : undefined;
+  if (encoding === undefined || encoding === 'der') return '';
+  if (encoding === 'ieee-p1363') return record.algorithm === 'ec' ? '-p1363' : '';
+  throw __keyInvalidOption('dsaEncoding', encoding, 'is invalid');
+}
+// Node: an Ed25519 key signs without a digest; the others default to SHA-256
+function __keyDigestFor(record, algorithm) {
+  if (__okpIs(record.algorithm)) __okpCheckDigest(algorithm);
+  else if (algorithm !== null && algorithm !== undefined) __keyAlgorithm(algorithm);
+}
 function __keySignOptions(input) {
-  if (input && input.dsaEncoding !== undefined && input.dsaEncoding !== 'der') __keyUnsupported('ECDSA signature encoding ' + input.dsaEncoding);
   if (input && input.padding !== undefined) __keyUnsupported('ECDSA padding options');
 }
 function __privateRecord(input) {
@@ -193,15 +221,15 @@ function __publicRecord(input) {
 function __keyBufferSource(data) { return data instanceof ArrayBuffer ? new Uint8Array(data) : __hashBytes(data); }
 function __sign(algorithm, data, key, callback) {
   if (callback !== undefined) __keyUnsupported('Asynchronous signing');
-  __keyAlgorithm(algorithm);
   const record = __privateRecord(key);
-  return Buffer.from(__keyBackend(record.algorithm)('sign', __keyBufferSource(data), record.der));
+  __keyDigestFor(record, algorithm);
+  return Buffer.from(__keyBackend(record.algorithm)('sign' + __keyDsaEncoding(key, record), __keyBufferSource(data), record.der));
 }
 function __verify(algorithm, data, key, signature, callback) {
   if (callback !== undefined) __keyUnsupported('Asynchronous verification');
-  __keyAlgorithm(algorithm);
   const record = __publicRecord(key);
-  return __keyBackend(record.algorithm)('verify', __keyBufferSource(data), record.der, __keyBufferSource(signature));
+  __keyDigestFor(record, algorithm);
+  return __keyBackend(record.algorithm)('verify' + __keyDsaEncoding(key, record), __keyBufferSource(data), record.der, __keyBufferSource(signature));
 }
 function __keyEnd(accumulator, data, encoding) {
   if (typeof data === 'function' || typeof encoding === 'function') __keyUnsupported('Asynchronous signer completion');
@@ -218,14 +246,20 @@ function __keyAccumulator(algorithm, verifying) {
     end(data, encoding) { return __keyEnd(this, data, encoding); },
   };
   const consume = () => { check(); finalized = true; const data = Buffer.concat(chunks); chunks.length = 0; return data; };
-  if (verifying) accumulator.verify = (key, signature, encoding) => __verify(algorithm, consume(), key, __hashBytes(signature, encoding));
-  else accumulator.sign = (key, encoding) => __hashOutput(__sign(algorithm, consume(), key), encoding);
+  if (verifying) accumulator.verify = (key, signature, encoding) => {
+    __okpRejectAccumulated(__publicRecord(key));
+    return __verify(algorithm, consume(), key, __hashBytes(signature, encoding));
+  };
+  else accumulator.sign = (key, encoding) => {
+    __okpRejectAccumulated(__privateRecord(key));
+    return __hashOutput(__sign(algorithm, consume(), key), encoding);
+  };
   return accumulator;
 }
 const __nodeKeys = {
   KeyObject: __KeyObject, generateKeyPairSync: __generateKeyPairSync, generateKeyPair: __generateKeyPair,
   createPrivateKey: __createPrivateKey, createPublicKey: __createPublicKey,
-  sign: __sign, verify: __verify,
+  sign: __sign, verify: __verify, diffieHellman: __diffieHellman,
   createSign: (algorithm) => __keyAccumulator(algorithm, false),
   createVerify: (algorithm) => __keyAccumulator(algorithm, true),
 };

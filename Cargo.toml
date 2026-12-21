@@ -76,6 +76,10 @@ des = "0.8.1"
 p256 = { version = "0.13.2", features = ["ecdsa", "pkcs8", "pem"] }
 getrandom = "0.2.17"
 rsa = { version = "0.9.10", features = ["sha2"] }
+# Ed25519 (already in the graph through rustls)
+ring = "0.17"
+# X25519: constant-time scalar multiplication (BSD-3-Clause)
+x25519-dalek = { version = "2", default-features = false, features = ["static_secrets", "zeroize"] }
 rand_chacha = "0.3.1"
 aes-gcm = { version = "0.10.3", default-features = false, features = ["aes", "alloc", "zeroize"] }
 zeroize = { version = "1", features = ["alloc"] }
