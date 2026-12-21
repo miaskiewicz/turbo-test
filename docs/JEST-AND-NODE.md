@@ -152,6 +152,19 @@ drain buffered bytes. Readable controls cover Jest/Vitest in Node and DOM profil
 loopback HTTP controls run in the Node profile.
 
 `Buffer.readUInt32BE` respects view and offset bounds.
+
+`node:stream/web` (and `stream/web`) re-exports the web stream globals, which are the same
+objects (Node 16.5, stable 21): `ReadableStream`, `WritableStream`, `TransformStream`, their
+default readers, writers and controllers, `CountQueuingStrategy`, `ByteLengthQueuingStrategy`,
+`TextEncoderStream`, `TextDecoderStream`, `CompressionStream` and `DecompressionStream`
+(`gzip`, `deflate`, `deflate-raw`). A strategy's `size()` sets the desired size of readable and
+writable streams. The compression streams wrap the streaming zlib classes; a DOM environment
+activates the Node backend when one is first constructed. `DecompressionStream` rejects bytes
+after the end of a `gzip` or `deflate` stream through the zlib `rejectGarbageAfterEnd` option of
+`Inflate` and `Gunzip`, and reports a failed codec as Node 22 does. Not supported:
+`ReadableStreamBYOBReader`, `ReadableStreamBYOBRequest` and `ReadableByteStreamController`,
+because `ReadableStream` has no `type: 'bytes'` source or BYOB reader.
+
 Zlib buffer helpers and streams exchange real compressed bytes with Node. Unsupported
 dictionary/tuning options report explicit errors; see `src/node_zlib.js` for accepted
 options and `tests/data/buffer-085/brotli-streams.cjs` for stream controls.
