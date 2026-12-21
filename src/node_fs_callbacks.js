@@ -54,6 +54,7 @@ function __fsInstallCallbacks() {
     read: [(fd, ...a) => __fdRead(__fdChecked(fd), ...a), __fsFdResult('bytesRead')], write: [(fd, ...a) => __fdWrite(__fdChecked(fd), ...a), __fsFdResult('bytesWritten')],
     fstat: [__fs.fstatSync, __cbValue], ftruncate: [__fs.ftruncateSync, __cbNone], fsync: [__fs.fsyncSync, __cbNone],
     fdatasync: [__fs.fdatasyncSync, __cbNone], fchmod: [__fs.fchmodSync, __cbNone],
+    link: [__linkSync, __cbNone], truncate: [__truncateSync, __cbNone], opendir: [__opendirSync, __cbValue, path],
   };
   for (const [name, [sync, shape, checkPath]] of Object.entries(forms)) __fs[name] = __fsCallbackForm(sync, shape, checkPath);
   __fs.realpath.native = __fsCallbackForm(__realpathNative, __cbValue, path);

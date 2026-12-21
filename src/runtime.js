@@ -80,6 +80,7 @@ globalThis.process = {
   cwd: () => globalThis.__ttProcessCwd || globalThis.__cwd || '/',
   chdir: (directory) => __processChdir(directory),
   nextTick: (fn, ...a) => __loop.nextTicks.push(__captureAsyncContext(() => fn(...a))),
+  getBuiltinModule: (id) => __getBuiltinModule(id),
   // the real clock (real time plus the drive loop's jumps) since the runtime started
   // (turbo-test#178; it was a constant [0, 0])
   hrtime: __realHrtime,
@@ -2872,6 +2873,7 @@ const __fs = {
 };
 /* __TT_NODE_FS_WALK__ */
 /* __TT_NODE_FS_HANDLES__ */
+/* __TT_NODE_FS_DIR__ */
 /* __TT_NODE_FS_CALLBACKS__ */
 const __module = {
   // a require(): the `require` export condition (turbo-test#134)
@@ -4563,6 +4565,41 @@ globalThis.__nodeBuiltins = {
   string_decoder: { StringDecoder: __StringDecoder },
   constants: __constants,
 };
+
+// process.getBuiltinModule(id) (Node 22.3 and 20.16): the module `require` returns for a builtin
+// name, spelled with or without `node:`; undefined for any other id.
+function __getBuiltinModule(id) {
+  if (typeof id !== 'string') throw __fsArgumentError('ERR_INVALID_ARG_TYPE', 'The "id" argument must be of type string.' + __usageReceived(id));
+  const name = id.startsWith('node:') ? id.slice(5) : id;
+  const known = !name.startsWith('node:') && Object.hasOwn(globalThis.__nodeBuiltins, name);
+  return known ? globalThis.__nodeBuiltins[name] : undefined;
+}
+// the global `navigator` of Node's node environment (Node 21.0): userAgent, language(s), platform
+// and hardwareConcurrency, an enumerable accessor on globalThis as in Node. language is the Intl
+// default locale. A DOM environment brings its own (setup_dom removes this one first).
+const __navigatorLinuxArch = { ia32: 'i686', x64: 'x86_64' };
+const __navigatorPlatforms = {
+  darwin: () => 'MacIntel',
+  win32: () => 'Win32',
+  linux: () => 'Linux ' + (__navigatorLinuxArch[process.arch] || process.arch),
+};
+const __navigatorToken = Symbol('navigator');
+class Navigator {
+  constructor(token) {
+    if (token !== __navigatorToken) throw Object.assign(new TypeError('Illegal constructor'), { code: 'ERR_ILLEGAL_CONSTRUCTOR' });
+  }
+  get hardwareConcurrency() { return __os.availableParallelism(); }
+  get language() { return new Intl.DateTimeFormat().resolvedOptions().locale; }
+  get languages() { return [this.language]; }
+  get platform() {
+    const known = __navigatorPlatforms[process.platform];
+    return known ? known() : process.platform[0].toUpperCase() + process.platform.slice(1);
+  }
+  get userAgent() { return 'Node.js/' + process.version.slice(1).split('.')[0]; }
+}
+const __navigator = new Navigator(__navigatorToken);
+Object.defineProperty(globalThis, 'Navigator', { value: Navigator, writable: true, configurable: true });
+Object.defineProperty(globalThis, 'navigator', { get: () => __navigator, enumerable: true, configurable: true });
 
 // Module imports fail explicitly instead of initializing backend code in a DOM context.
 for (const name of ['child_process', 'http', 'https', 'net', 'tls', 'zlib', 'tty', 'dns', 'http2', 'dgram', 'readline', 'v8', 'async_hooks', 'vm', 'inspector']) {
