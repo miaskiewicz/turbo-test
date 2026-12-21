@@ -39,6 +39,8 @@ export interface TestOptions {
   retry?: number;
   repeats?: number;
   concurrent?: boolean;
+  /** Tags of the test (or of every test in the describe), filtered by `--tagsFilter`. */
+  tags?: string | string[];
 }
 
 // `it.each` typing — lifted verbatim from vitest (`@vitest/runner`'s `ExtractEachCallbackArgs` /

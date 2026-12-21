@@ -48,7 +48,7 @@ pub const VITEST_CONFIG_FILES: [&str; 12] = [
 /// Runner flags that take a following value (so a file arg isn't mistaken for the value, and the
 /// value isn't mistaken for a file). Mirrors the value-flag set cli.js forwarded with their arg.
 /// `cli::parse_args` also accepts each `--` one in its inline `--flag=value` form.
-pub(crate) const VALUE_FLAGS: [&str; 25] = [
+pub(crate) const VALUE_FLAGS: [&str; 27] = [
     "-j",
     "--compat",
     "--node-features",
@@ -60,6 +60,8 @@ pub(crate) const VALUE_FLAGS: [&str; 25] = [
     "--output-file",
     "-t",
     "--testNamePattern",
+    "--tagsFilter",
+    "--tags-filter",
     "--testTimeout",
     "--hookTimeout",
     "--maxConcurrency",
@@ -116,7 +118,7 @@ fn walk(
 }
 
 /// Skip ASCII whitespace forward from `i`. Returns the new index.
-fn skip_ws(b: &[u8], mut i: usize) -> usize {
+pub(crate) fn skip_ws(b: &[u8], mut i: usize) -> usize {
     while i < b.len() && b[i].is_ascii_whitespace() {
         i += 1;
     }
@@ -150,7 +152,7 @@ fn scan_string_array(text: &str, key: &str) -> Option<Vec<String>> {
 
 /// Pull every quoted (`'` `"` or `` ` ``) string out of `s`, in order. Mirrors cli.js
 /// `m[1].match(/['"`]([^'"`]+)['"`]/g)`.
-fn extract_quoted(s: &str) -> Vec<String> {
+pub(crate) fn extract_quoted(s: &str) -> Vec<String> {
     let mut out = Vec::new();
     let bytes = s.as_bytes();
     let mut i = 0;
@@ -488,7 +490,7 @@ fn scan_bool_true(text: &str, key: &str) -> bool {
     false
 }
 
-fn scan_number(text: &str, key: &str) -> Option<String> {
+pub(crate) fn scan_number(text: &str, key: &str) -> Option<String> {
     let b = text.as_bytes();
     let mut from = 0usize;
     while let Some(rel) = text[from..].find(key) {
@@ -506,7 +508,7 @@ fn scan_number(text: &str, key: &str) -> Option<String> {
 
 /// `key` matched at `at` is a real key, not the tail of another identifier: its preceding char
 /// (if any) is not `.`, `_` or alphanumeric.
-fn is_key_boundary_prev(b: &[u8], at: usize) -> bool {
+pub(crate) fn is_key_boundary_prev(b: &[u8], at: usize) -> bool {
     if at == 0 {
         return true;
     }
@@ -1847,6 +1849,10 @@ Options:
   -r, --root <path>                   Root path (test files are named relative to it)
   --dir <path>                        Base directory to scan for the test files
   -t, --testNamePattern <pattern>     Run tests with full names matching the specified regexp pattern
+  --tagsFilter <expression>           Run only tests with the specified tags (&&, ||, !, and, or,
+                                      not, * wildcards); repeat the flag to require every one
+  --strictTags / --no-strictTags      Whether a test tag missing from the config is an error
+                                      (default: true)
   -u, --update                        Update snapshots
   --reporter <name>                   Reporter: default, verbose, dot, json, junit, tap, tap-flat
   --outputFile <path>                 Write the reporter's output to a file
@@ -2012,7 +2018,7 @@ fn plan_files(
             outcome: Err(1),
         };
     }
-    if let Err(error) = push_ts_jest_mapper(&cwd, forced.as_deref(), &mut env) {
+    if let Err(error) = push_config_literals(&cwd, forced.as_deref(), &mut env) {
         return Plan {
             env,
             messages: vec![error],
@@ -2456,6 +2462,46 @@ fn push_config_env(
     if find_config(cwd, forced).is_some_and(|c| config_true(&c.text, "includeTaskLocation")) {
         env.push(("TURBO_TASK_LOCATION", "1".to_string()));
     }
+}
+
+/// The config reads that can reject the run: the ts-jest mapper, and the test tags (their
+/// errors are worded as the CLI prints them).
+fn push_config_literals(
+    cwd: &Path,
+    forced: Option<&Path>,
+    env: &mut Vec<(&'static str, String)>,
+) -> Result<(), String> {
+    push_ts_jest_mapper(cwd, forced, env)?;
+    push_tags_env(cwd, forced, env).map_err(|error| format!("turbo-test: {error}"))
+}
+
+/// Vitest's test tags from the config: `test.tags` (the definitions), `test.tagsFilter` and
+/// `test.strictTags: false`. The `--tagsFilter` / `--strictTags` flags set the same variables
+/// later (`cli::apply_cli_prelude`), so the command line wins over the config. A `tags` or
+/// `tagsFilter` that is not literal is an error.
+fn push_tags_env(
+    cwd: &Path,
+    forced: Option<&Path>,
+    env: &mut Vec<(&'static str, String)>,
+) -> Result<(), String> {
+    let Some(config) = find_config(cwd, forced) else {
+        return Ok(());
+    };
+    let path = config
+        .source
+        .as_deref()
+        .unwrap_or(Path::new("vitest.config.ts"));
+    let tags = crate::tags_config::read(&config.text, path)?;
+    if let Some(definitions) = tags.definitions {
+        env.push((crate::cli::TAGS_ENV, definitions));
+    }
+    if !tags.filter.is_empty() {
+        env.push((crate::cli::TAGS_FILTER_ENV, tags.filter.join("\u{1f}")));
+    }
+    if tags.strict_off {
+        env.push((crate::cli::STRICT_TAGS_ENV, "0".to_string()));
+    }
+    Ok(())
 }
 
 fn push_global_selection(

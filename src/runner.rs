@@ -12389,10 +12389,32 @@ fn runtime_prelude() -> String {
         }
     }
     append_boolean_flags(&mut prelude);
+    append_tag_globals(&mut prelude);
     append_fetch_mock_flag(&mut prelude);
     append_serializer_compat_flag(&mut prelude);
     crate::plugin_matchers::append_capture_flag(&mut prelude);
     prelude
+}
+
+/// Vitest's test tags (cli.rs / launcher.rs set the env): `__TT_TAGS` (the config's tag
+/// definitions), `__TT_TAGS_FILTER` (the filter expressions) and `__TT_STRICT_TAGS=false`.
+fn append_tag_globals(prelude: &mut String) {
+    if let Ok(defs) = std::env::var(crate::cli::TAGS_ENV) {
+        prelude.push_str(&format!(
+            "globalThis.__TT_TAGS=JSON.parse({});",
+            json_string(&defs)
+        ));
+    }
+    if let Ok(filter) = std::env::var(crate::cli::TAGS_FILTER_ENV) {
+        let expressions: Vec<&str> = filter.split('\u{1f}').collect();
+        prelude.push_str(&format!(
+            "globalThis.__TT_TAGS_FILTER={};",
+            serde_json::json!(expressions)
+        ));
+    }
+    if std::env::var(crate::cli::STRICT_TAGS_ENV).as_deref() == Ok("0") {
+        prelude.push_str("globalThis.__TT_STRICT_TAGS=false;");
+    }
 }
 
 fn append_serializer_compat_flag(prelude: &mut String) {
@@ -13230,6 +13252,8 @@ pub struct TestCase {
     pub note: String,
     /// Its `ctx.annotate()` calls, in order (turbo-test#96).
     pub annotations: Vec<Annotation>,
+    /// Its tags (the file's, its describes' and its own): vitest's JSON `tags`.
+    pub tags: Vec<String>,
 }
 
 /// A test annotation (`ctx.annotate(message, type)`): where it was made in the test file
@@ -13799,6 +13823,18 @@ fn reset_hoisted_idx(scope: &mut v8::PinScope) {
     }
 }
 
+/// The file's `@module-tag` docblock tags (vitest's test tags) for its collection: set before
+/// the module runs, for every file (so isolate reuse never keeps the last file's).
+fn set_file_tags(scope: &mut v8::PinScope, entry_abs: &Path) {
+    let tags = std::fs::read_to_string(entry_abs)
+        .map(|src| crate::tags_config::module_tags(&src))
+        .unwrap_or_default();
+    compile_and_run(
+        scope,
+        &format!("globalThis.__ttFileTags={};", serde_json::json!(tags)),
+    );
+}
+
 /// Load + run the test module (its mocks already registered), then drive its tests.
 fn load_and_drive_entry(
     scope: &mut v8::PinScope,
@@ -13806,6 +13842,7 @@ fn load_and_drive_entry(
     entry_abs: &Path,
     load_target: &Path,
 ) -> Result<TestReport, String> {
+    set_file_tags(scope, entry_abs);
     // Module-runner: load the entry as CJS (native oxc or esbuild --format=cjs transform);
     // its body (describe/it + inline vi.mock) runs in-realm via the CJS wrapper, with the
     // require-graph loaded per-module (live bindings, shared react). No ESM bundle.
@@ -14971,6 +15008,7 @@ fn test_case_of<'s>(scope: &mut v8::PinScope<'s, '_>, o: v8::Local<'s, v8::Objec
         logs: pairs_of(scope, o, "logs"),
         errors: errors_of(scope, o),
         note: text(scope, "note"),
+        tags: string_array(scope, o, "tags"),
         annotations: string_tuples(scope, o, "annotations")
             .into_iter()
             .map(|a| {

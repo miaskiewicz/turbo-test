@@ -59,6 +59,7 @@ pub mod runner;
 pub(crate) mod runtime_sources;
 pub mod structured_clone;
 mod svgr;
+mod tags_config;
 pub mod text_decoder;
 pub mod transform;
 pub mod vite_asset;
